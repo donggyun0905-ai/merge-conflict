@@ -62,6 +62,13 @@ body {
 
 button {
   font: inherit;
+  color: inherit;
+}
+
+/* While a window is being dragged or resized */
+body.dragging {
+  user-select: none;
+  cursor: grabbing;
 }
 
 ::-webkit-scrollbar {

@@ -32,6 +32,6 @@ export const firstDayMessages: Message[] = [
   {
     from: 'angel',
     time: '09:06',
-    text: '…실장님 말씀도 맞긴 해요. 터미널에서 `ls`로 둘러보고 `cd commute-app`으로 저장소에 들어가 봐요. 명령어가 궁금하면 `help`!',
+    text: '…실장님 말씀도 맞긴 해요. 바탕화면에서 터미널을 열고 `ls`로 둘러본 다음 `cd commute-app`으로 저장소에 들어가 봐요. 명령어가 궁금하면 `help`!',
   },
 ]

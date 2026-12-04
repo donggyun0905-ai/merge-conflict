@@ -180,7 +180,6 @@ onBeforeUnmount(() => {
 .frame {
   height: 100%;
   padding: 14px 6px 8px 16px;
-  border-radius: var(--radius-sm);
   background: var(--term-bg);
   overflow: hidden;
 }

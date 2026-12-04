@@ -71,8 +71,6 @@ function onKeydown(e: KeyboardEvent) {
   display: flex;
   flex-direction: column;
   height: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .bar {
@@ -117,7 +115,6 @@ textarea {
   height: 100%;
   text-align: center;
   color: var(--muted);
-  border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
 code {

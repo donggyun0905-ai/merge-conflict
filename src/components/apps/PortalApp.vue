@@ -1,0 +1,146 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { bosses } from '../../data/messages'
+import { mission } from '../../game/mission'
+import { openApp } from '../../os/windows'
+import AppIcon from '../os/AppIcon.vue'
+
+const doneCount = computed(() => mission.steps.filter((s) => s.done).length)
+const services = computed(() => [
+  { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
+  { name: 'Engram', desc: '데이터 파이프라인', uptime: 100 },
+  { name: '맑은 출근길', desc: '레거시 데스크톱 앱', uptime: mission.completed ? 99.9 : 96.4 },
+])
+</script>
+
+<template>
+  <div class="portal">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">(주)다티부스 업무 포털</p>
+        <h1>좋은 아침이에요, 인턴님 👋</h1>
+      </div>
+      <div class="quick">
+        <button @click="openApp('messenger')"><AppIcon app="messenger" :size="28" />메신저</button>
+        <button @click="openApp('terminal')"><AppIcon app="terminal" :size="28" />터미널</button>
+        <button @click="openApp('wiki')"><AppIcon app="wiki" :size="28" />위키</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card ticket">
+        <div class="ticket-head">
+          <span :class="['requester', mission.from]">
+            {{ bosses[mission.from].emoji }} {{ bosses[mission.from].name }} {{ bosses[mission.from].title }} 요청
+          </span>
+          <span class="count">{{ doneCount }}/{{ mission.steps.length }}</span>
+        </div>
+        <h3>{{ mission.title }}</h3>
+        <div class="progress"><div class="fill" :style="{ width: `${(doneCount / mission.steps.length) * 100}%` }" /></div>
+        <ol class="steps">
+          <li v-for="step in mission.steps" :key="step.id" :class="{ done: step.done }">
+            <span class="check">{{ step.done ? '✓' : '' }}</span>{{ step.label }}
+          </li>
+        </ol>
+        <p v-if="mission.completed" class="complete">업무 완료 🎉</p>
+      </section>
+
+      <div class="col">
+        <section class="card">
+          <h2>서비스 상태</h2>
+          <ul class="services">
+            <li v-for="svc in services" :key="svc.name">
+              <span :class="['dot', svc.uptime >= 99 ? 'ok' : 'warn']" />
+              <span class="svc"><strong>{{ svc.name }}</strong><small>{{ svc.desc }}</small></span>
+              <span :class="['value', svc.uptime >= 99 ? 'ok' : 'warn']">{{ svc.uptime }}%</span>
+            </li>
+          </ul>
+        </section>
+        <section class="card notice">
+          <h2>공지</h2>
+          <p>📌 신입 온보딩: 사내 위키 <b>Git 기초</b> 문서를 먼저 읽어주세요.</p>
+          <p>🔒 main 브랜치 직접 push는 금지예요. PR로 올려주세요.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.portal { padding: 20px; background: var(--bg); overflow-y: auto; }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.eyebrow { margin: 0; font-size: 12px; color: var(--muted); }
+h1 { margin: 4px 0 0; font-size: 20px; }
+.quick { display: flex; gap: 8px; }
+.quick button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.quick button:hover { background: var(--sky-soft); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+.col { display: flex; flex-direction: column; gap: 14px; }
+.card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+h3 { margin: 12px 0 10px; font-size: 16px; line-height: 1.45; }
+
+.ticket-head { display: flex; align-items: center; justify-content: space-between; }
+.requester { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.requester.devil { background: var(--devil-soft); color: var(--devil); }
+.requester.angel { background: var(--angel-soft); color: var(--angel); }
+.count { font-size: 13px; color: var(--muted); }
+.progress { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.fill { height: 100%; border-radius: inherit; background: var(--sky-strong); transition: width 0.4s ease; }
+.steps { list-style: none; margin: 14px 0 0; padding: 0; }
+.steps li { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; color: var(--muted); }
+.steps li.done { color: var(--text); }
+.check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #c9d9e6;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.steps li.done .check { border-color: var(--accent); background: var(--accent); }
+.complete {
+  margin: 12px 0 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-weight: 600;
+  text-align: center;
+}
+
+.services { list-style: none; margin: 0; padding: 0; }
+.services li { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.services li + li { border-top: 1px solid var(--line); }
+.svc { flex: 1; display: flex; flex-direction: column; font-size: 14px; }
+.svc small { font-size: 12px; color: var(--muted); }
+.value { font-weight: 700; font-size: 14px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot.ok { background: var(--ok); }
+.dot.warn { background: var(--warn); }
+.value.ok { color: var(--ok); }
+.value.warn { color: var(--warn); }
+.notice p { margin: 6px 0; font-size: 13px; line-height: 1.6; }
+</style>
