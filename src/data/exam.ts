@@ -395,6 +395,21 @@ export const examQuestions: ExamQuestion[] = [
     answer: 2,
     explain: '테스트는 "이렇게 동작해야 한다"는 약속이에요. 코드를 고쳐 통과시켜요.',
   },
+  {
+    kind: 'choice',
+    id: 'security-sql-injection',
+    skill: 'work',
+    missionId: 'login-brute-force',
+    question: "로그인 로그에 user=admin'-- 로 로그인 성공한 줄이 있다. 근본적인 해결은?",
+    choices: [
+      '그 IP 를 차단한다',
+      '아이디에 작은따옴표를 못 쓰게 화면에서 막는다',
+      'SQL 에 입력을 이어 붙이지 않고 ? 자리표시자로 값만 넘긴다',
+      '관리자 계정을 지운다',
+    ],
+    answer: 2,
+    explain: 'IP 차단 · 화면 검사는 우회돼요. 자리표시자(PreparedStatement)를 쓰면 입력은 끝까지 그냥 값이에요.',
+  },
 ]
 
 export const examQuestionById = Object.fromEntries(examQuestions.map((q) => [q.id, q])) as Record<string, ExamQuestion>

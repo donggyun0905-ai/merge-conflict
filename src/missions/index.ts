@@ -16,6 +16,7 @@ import { serverDiskFull } from './serverDiskFull'
 import { slowPostmortem } from './slowPostmortem'
 import { batchCrash } from './batchCrash'
 import { slowReport } from './slowReport'
+import { loginAttack } from './loginAttack'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -38,6 +39,7 @@ export const missions: MissionDef[] = [
   slowPostmortem,
   batchCrash,
   slowReport,
+  loginAttack,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>
