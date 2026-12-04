@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
-import {
-  appMeta,
-  closeApp,
-  desktop,
-  focusApp,
-  focusedApp,
-  minimizeApp,
-  toggleMaximize,
-} from '../../os/windows'
+import { appMeta, closeApp, desktop, focusApp, focusedApp, minimizeApp, toggleMaximize } from '../../os/windows'
 import type { Win } from '../../os/windows'
 
 const props = defineProps<{ win: Win }>()
@@ -87,7 +79,10 @@ function startResize(e: PointerEvent) {
           <svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5" /></svg>
         </button>
         <button class="close" title="닫기" @click="closeApp(win.app)">
-          <svg viewBox="0 0 12 12"><line x1="3" y1="3" x2="9" y2="9" /><line x1="9" y1="3" x2="3" y2="9" /></svg>
+          <svg viewBox="0 0 12 12">
+            <line x1="3" y1="3" x2="9" y2="9" />
+            <line x1="9" y1="3" x2="3" y2="9" />
+          </svg>
         </button>
       </div>
     </header>
@@ -106,15 +101,27 @@ function startResize(e: PointerEvent) {
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid rgba(17, 20, 24, 0.1);
-  box-shadow: 0 10px 30px rgba(17, 20, 24, 0.12), 0 2px 6px rgba(17, 20, 24, 0.06);
+  box-shadow:
+    0 10px 30px rgba(17, 20, 24, 0.12),
+    0 2px 6px rgba(17, 20, 24, 0.06);
   overflow: hidden;
   animation: open 0.16s ease-out;
 }
 .window.focused {
-  box-shadow: 0 18px 48px rgba(17, 20, 24, 0.22), 0 2px 8px rgba(17, 20, 24, 0.08);
+  box-shadow:
+    0 18px 48px rgba(17, 20, 24, 0.22),
+    0 2px 8px rgba(17, 20, 24, 0.08);
 }
-.window.maximized { border-radius: 0; animation: none; }
-@keyframes open { from { opacity: 0; transform: scale(0.97); } }
+.window.maximized {
+  border-radius: 0;
+  animation: none;
+}
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
 
 .titlebar {
   flex: none;
@@ -128,10 +135,21 @@ function startResize(e: PointerEvent) {
   cursor: grab;
   user-select: none;
 }
-.window:not(.focused) .titlebar { background: #f7fafc; }
-.window:not(.focused) .title { color: var(--muted); }
-.title { flex: 1; font-size: 13px; font-weight: 600; }
-.controls { display: flex; gap: 2px; }
+.window:not(.focused) .titlebar {
+  background: #f7fafc;
+}
+.window:not(.focused) .title {
+  color: var(--muted);
+}
+.title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+}
+.controls {
+  display: flex;
+  gap: 2px;
+}
 .controls button {
   display: grid;
   place-items: center;
@@ -150,16 +168,24 @@ function startResize(e: PointerEvent) {
   stroke-width: 1.4;
   stroke-linecap: round;
 }
-.controls button:hover { background: rgba(17, 20, 24, 0.07); }
-.controls .close:hover { background: #e5484d; }
-.controls .close:hover svg { stroke: #fff; }
+.controls button:hover {
+  background: rgba(17, 20, 24, 0.07);
+}
+.controls .close:hover {
+  background: #e5484d;
+}
+.controls .close:hover svg {
+  stroke: #fff;
+}
 
 .content {
   flex: 1;
   min-height: 0;
   overflow: auto;
 }
-.content > :deep(*) { height: 100%; }
+.content > :deep(*) {
+  height: 100%;
+}
 
 .resize {
   position: absolute;

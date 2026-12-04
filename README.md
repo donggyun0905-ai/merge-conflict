@@ -1,7 +1,9 @@
 # 🔀 Merge Conflict
+
 > 천사와 악마 사이에서 살아남는 개발자 성장기
 
 ## 🎮 About
+
 신입 개발자로 입사한 당신.
 당신이 만든 프로젝트는 어느새 회사의 핵심 서비스가 되었다.
 이제 두 명의 상사가 업무를 던지기 시작한다.
@@ -10,6 +12,7 @@
 - 😈 **악마 상사**: 금요일 6시에 장애를 던지고, 데드라인은 어제다
 
 ## ✨ Core Features
+
 - **업무 미션**: Git, Kafka 등 실제 기술 스택 기반 문제 해결
 - **기술 교과서**: 사내 문서를 읽고 공부해서 새 스킬 해금
 - **핵심 프로젝트 운영**: 내 프로젝트를 업그레이드 / 수정 / 유지보수
@@ -18,6 +21,7 @@
 자세한 기획은 [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md), 코드 구조는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)를 참고하세요.
 
 ## 🗺️ Roadmap
+
 - [x] 게임 기획서 초안 작성
 - [x] 기술 스택 확정 (Vue 3 + TypeScript + Vite)
 - [x] 가상 사내 PC 레이아웃
@@ -32,24 +36,29 @@
 - [ ] 진급 심사 (직급 성장)
 
 ## 🛠️ Tech Stack
+
 - **Vue 3 + TypeScript + Vite**
 - 브라우저 실행 환경 (예정): xterm.js, Monaco Editor, PGlite, Pyodide, isomorphic-git
 - 배포: **Cloudflare Pages** (무료)
 
 ## 🚀 실행 방법
+
 ```bash
 npm install
 npm run dev      # 개발 서버
 npm run build    # dist/ 에 빌드
+npm run check    # lint · 포맷 · 테스트 · 빌드 한 번에
 ```
 
 ## ☁️ Cloudflare Pages 배포 설정
-| 항목 | 값 |
-|---|---|
-| Framework preset | Vue (또는 None) |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Node 버전 | `.node-version` 파일로 22 지정 |
+
+| 항목                   | 값                             |
+| ---------------------- | ------------------------------ |
+| Framework preset       | Vue (또는 None)                |
+| Build command          | `npm run build`                |
+| Build output directory | `dist`                         |
+| Node 버전              | `.node-version` 파일로 22 지정 |
 
 ## 📜 License
+
 MIT

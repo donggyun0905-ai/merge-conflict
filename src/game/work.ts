@@ -7,7 +7,7 @@ import { store } from './store'
 
 /** The mission currently assigned at work, if any. */
 export const currentMission = computed<MissionDef | null>(() =>
-  store.work.current ? missionById[store.work.current] ?? null : null,
+  store.work.current ? (missionById[store.work.current] ?? null) : null,
 )
 
 /** Today's ticket as the portal shows it. */

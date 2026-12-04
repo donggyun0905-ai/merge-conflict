@@ -15,6 +15,8 @@ export interface MissionStep {
 export interface SolutionStep {
   title: string
   commands?: string[]
+  /** A file change the player makes in the editor (applied after `commands`). Used by tests to auto-solve. */
+  edit?: { file: string; find: string; replace: string }
   text: string
 }
 

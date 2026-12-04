@@ -131,10 +131,7 @@ function clickDesktop() {
       <AppWindow v-for="win in desktop.windows" v-show="!win.minimized" :key="win.app" :win="win">
         <PortalApp v-if="win.app === 'portal'" />
         <MessengerApp v-else-if="win.app === 'messenger'" :active="active && !win.minimized" />
-        <TerminalPane
-          v-else-if="win.app === 'terminal'"
-          :active="active && focusedApp === 'terminal'"
-        />
+        <TerminalPane v-else-if="win.app === 'terminal'" :active="active && focusedApp === 'terminal'" />
         <EditorPane v-else-if="win.app === 'editor'" />
         <WikiPane v-else-if="win.app === 'wiki'" />
         <ArchiveApp v-else-if="win.app === 'archive'" :active="active && focusedApp === 'archive'" />
@@ -210,7 +207,11 @@ function clickDesktop() {
 </template>
 
 <style scoped>
-.desktop { display: flex; flex-direction: column; height: 100%; }
+.desktop {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 
 .area {
   position: relative;
@@ -231,8 +232,17 @@ function clickDesktop() {
   align-items: flex-end;
   pointer-events: none;
 }
-.wp-logo { font-size: 64px; font-weight: 800; letter-spacing: 10px; color: rgba(17, 20, 24, 0.08); }
-.wp-tag { font-size: 14px; letter-spacing: 6px; color: rgba(17, 20, 24, 0.12); }
+.wp-logo {
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: 10px;
+  color: rgba(17, 20, 24, 0.08);
+}
+.wp-tag {
+  font-size: 14px;
+  letter-spacing: 6px;
+  color: rgba(17, 20, 24, 0.12);
+}
 
 .icons {
   position: absolute;
@@ -260,8 +270,13 @@ function clickDesktop() {
   background: none;
   cursor: default;
 }
-.icon:hover { background: rgba(255, 255, 255, 0.35); }
-.icon.selected { background: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.8); }
+.icon:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+.icon.selected {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(255, 255, 255, 0.8);
+}
 .label {
   font-size: 12px;
   font-weight: 600;
@@ -293,7 +308,13 @@ function clickDesktop() {
   text-align: left;
   cursor: pointer;
 }
-.toast-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; }
+.toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 13px;
+}
 .toast-text span {
   color: var(--muted);
   display: -webkit-box;
@@ -310,11 +331,24 @@ function clickDesktop() {
   border-radius: 50%;
   font-size: 18px;
 }
-.avatar.angel { background: var(--angel-soft); }
-.avatar.devil { background: var(--devil-soft); }
-.toast-enter-active, .toast-leave-active { transition: all 0.25s ease; }
-.toast-enter-from { opacity: 0; transform: translateX(30px); }
-.toast-leave-to { opacity: 0; transform: translateX(30px); }
+.avatar.angel {
+  background: var(--angel-soft);
+}
+.avatar.devil {
+  background: var(--devil-soft);
+}
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.25s ease;
+}
+.toast-enter-from {
+  opacity: 0;
+  transform: translateX(30px);
+}
+.toast-leave-to {
+  opacity: 0;
+  transform: translateX(30px);
+}
 
 /* Start menu */
 .start-menu {
@@ -330,12 +364,31 @@ function clickDesktop() {
   backdrop-filter: blur(14px);
   box-shadow: 0 18px 48px rgba(17, 20, 24, 0.22);
 }
-.start-enter-active, .start-leave-active { transition: all 0.18s ease; }
-.start-enter-from, .start-leave-to { opacity: 0; transform: translateY(12px); }
-.profile { display: flex; align-items: center; gap: 12px; }
-.profile div { display: flex; flex-direction: column; }
-.profile strong { font-size: 15px; }
-.profile span { font-size: 12px; color: var(--muted); }
+.start-enter-active,
+.start-leave-active {
+  transition: all 0.18s ease;
+}
+.start-enter-from,
+.start-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.profile div {
+  display: flex;
+  flex-direction: column;
+}
+.profile strong {
+  font-size: 15px;
+}
+.profile span {
+  font-size: 12px;
+  color: var(--muted);
+}
 .me {
   display: grid;
   place-items: center;
@@ -345,8 +398,17 @@ function clickDesktop() {
   background: var(--sky-soft);
   font-size: 22px;
 }
-.section { margin: 16px 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
-.start-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.section {
+  margin: 16px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.start-apps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
 .start-apps button {
   display: flex;
   flex-direction: column;
@@ -359,7 +421,9 @@ function clickDesktop() {
   font-size: 12px;
   cursor: pointer;
 }
-.start-apps button:hover { background: var(--sky-soft); }
+.start-apps button:hover {
+  background: var(--sky-soft);
+}
 .start-foot {
   display: flex;
   gap: 6px;
@@ -375,10 +439,21 @@ function clickDesktop() {
   font-weight: 600;
   cursor: pointer;
 }
-.start-foot .primary { background: var(--accent); color: #fff; }
-.start-foot .danger { margin-right: auto; background: none; color: var(--devil); }
-.start-foot button:not(.primary):not(.danger) { background: var(--surface-2); }
-.start-foot .danger:hover { background: var(--devil-soft); }
+.start-foot .primary {
+  background: var(--accent);
+  color: #fff;
+}
+.start-foot .danger {
+  margin-right: auto;
+  background: none;
+  color: var(--devil);
+}
+.start-foot button:not(.primary):not(.danger) {
+  background: var(--surface-2);
+}
+.start-foot .danger:hover {
+  background: var(--devil-soft);
+}
 
 /* Taskbar */
 .taskbar {
@@ -404,8 +479,15 @@ function clickDesktop() {
   font-weight: 800;
   cursor: pointer;
 }
-.start.on, .start:hover { background: #2b3036; }
-.pinned { display: flex; gap: 2px; margin-left: 6px; }
+.start.on,
+.start:hover {
+  background: #2b3036;
+}
+.pinned {
+  display: flex;
+  gap: 2px;
+  margin-left: 6px;
+}
 .task {
   position: relative;
   display: grid;
@@ -417,8 +499,12 @@ function clickDesktop() {
   background: none;
   cursor: pointer;
 }
-.task:hover { background: rgba(17, 20, 24, 0.06); }
-.task.focused { background: rgba(17, 20, 24, 0.08); }
+.task:hover {
+  background: rgba(17, 20, 24, 0.06);
+}
+.task.focused {
+  background: rgba(17, 20, 24, 0.08);
+}
 .indicator {
   position: absolute;
   bottom: 2px;
@@ -428,9 +514,15 @@ function clickDesktop() {
   background: var(--sky-strong);
   transition: width 0.15s;
 }
-.task.open .indicator { width: 6px; }
-.task.focused .indicator { width: 16px; }
-.spacer { flex: 1; }
+.task.open .indicator {
+  width: 6px;
+}
+.task.focused .indicator {
+  width: 16px;
+}
+.spacer {
+  flex: 1;
+}
 .tray {
   display: flex;
   align-items: center;
@@ -443,8 +535,13 @@ function clickDesktop() {
   font-size: 13px;
   cursor: pointer;
 }
-.tray:hover { background: rgba(17, 20, 24, 0.06); }
-.bell { position: relative; font-size: 16px; }
+.tray:hover {
+  background: rgba(17, 20, 24, 0.06);
+}
+.bell {
+  position: relative;
+  font-size: 16px;
+}
 .bell-count {
   position: absolute;
   top: 2px;
@@ -466,6 +563,11 @@ function clickDesktop() {
   cursor: default;
   font-variant-numeric: tabular-nums;
 }
-.clock small { font-size: 11px; color: var(--muted); }
-.leave { font-weight: 600; }
+.clock small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.leave {
+  font-weight: 600;
+}
 </style>

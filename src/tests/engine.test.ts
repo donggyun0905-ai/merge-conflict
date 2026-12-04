@@ -1,0 +1,91 @@
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { emit } from '../game/events'
+import { installRules } from '../game/rules'
+import { endDay, startDay } from '../game/career'
+import { assign } from '../game/work'
+import { initialProgress, store, totalUnread } from '../game/store'
+import { migrate, SAVE_VERSION } from '../game/saveMigrations'
+
+const DAY1 = 'commute-dust-grade'
+const texts = () => store.messages.filter((m) => !m.system).map((m) => m.text)
+const lastFrom = (from: 'angel' | 'devil') => [...store.messages].reverse().find((m) => m.from === from && !m.system)
+
+beforeAll(() => installRules())
+beforeEach(() => Object.assign(store, initialProgress()))
+
+describe('출근 · 퇴근', () => {
+  it('Day 1 출근: 아침 메시지와 첫 업무, 답장 선택지가 준비된다', () => {
+    startDay(1)
+    expect(store.work.current).toBe(DAY1)
+    expect(store.pending).toEqual({ devil: 'd1-start', angel: 'a1-start' })
+    expect(store.messages.find((m) => m.from === 'devil' && !m.system)?.time).toBe('09:05')
+    expect(totalUnread()).toBe(3) // Day 구분선은 안 읽은 메시지로 세지 않는다
+  })
+
+  it('업무를 남기고 퇴근하면 실장 호감도 −5, 업무는 다음 날로 이월된다', () => {
+    startDay(1)
+    endDay()
+    expect(store.career.day).toBe(2)
+    expect(store.affinity.devil).toBe(45)
+    expect(store.work.current).toBe(DAY1)
+    expect(store.work.completed).toBe(false)
+    expect(lastFrom('angel')?.text).toContain('어제 업무가 아직 남아')
+    expect(store.pending).toEqual({ devil: null, angel: null })
+  })
+
+  it('업무를 끝내고 퇴근하면 벌점 없이 다음 날은 빈 업무로 시작한다', () => {
+    startDay(1)
+    store.work.done = store.work.done.map(() => true)
+    store.work.completed = true
+    endDay()
+    expect(store.affinity.devil).toBe(50)
+    expect(texts()).toContain('오늘 수고 많았어요! 내일 봐요 👋')
+    expect(store.work.current).toBeNull()
+    expect(store.clock).toBeGreaterThanOrEqual(9 * 60)
+  })
+})
+
+describe('업무', () => {
+  it('진행 중인 업무가 있으면 새 업무는 대기열로 간다', () => {
+    startDay(1)
+    assign(DAY1)
+    expect(store.work.queue).toEqual([DAY1])
+  })
+
+  it('업무를 끝내면 완료 대사가 나오고 기록실에 등록된다', () => {
+    startDay(1)
+    emit('mission.completed', { missionId: DAY1 })
+    expect(store.records[DAY1]?.doneAt).toMatch(/^Day 1 \d\d:\d\d$/)
+    expect(store.pending.devil).toBe('d-done')
+  })
+
+  it('main push 경고는 한 번만 한다', () => {
+    startDay(1)
+    emit('push.rejected', { branch: 'main' })
+    emit('push.rejected', { branch: 'main' })
+    expect(texts().filter((t) => t.startsWith('main에 직접 push')).length).toBe(1)
+  })
+})
+
+describe('세이브 마이그레이션', () => {
+  it('v1 세이브를 최신 버전으로 바꾼다', () => {
+    const v1 = {
+      version: 1,
+      diskId: 'disk',
+      savedAt: 1,
+      progress: { messages: [], affinity: { angel: 60, devil: 40 } },
+      mission: { done: [true, true, true, true, true], completed: true },
+    }
+    const save = migrate(v1)
+    expect(save?.version).toBe(SAVE_VERSION)
+    expect(save?.progress.career).toEqual({ day: 1, rank: 'intern' })
+    expect(save?.progress.work).toMatchObject({ current: DAY1, completed: true })
+    expect(save?.progress.records[DAY1]).toBeTruthy()
+    expect(save?.progress.affinity).toEqual({ angel: 60, devil: 40 })
+  })
+
+  it('알 수 없는 버전은 읽지 않는다', () => {
+    expect(migrate({ version: 0, diskId: 'x', progress: {} })).toBeNull()
+    expect(migrate({ version: 99, diskId: 'x', progress: {} })).toBeNull()
+  })
+})

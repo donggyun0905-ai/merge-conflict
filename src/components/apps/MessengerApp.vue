@@ -114,7 +114,10 @@ watch(
 </template>
 
 <style scoped>
-.messenger { display: flex; height: 100%; }
+.messenger {
+  display: flex;
+  height: 100%;
+}
 
 .rooms {
   width: 230px;
@@ -124,7 +127,12 @@ watch(
   border-right: 1px solid var(--line);
   overflow-y: auto;
 }
-.rooms-head { padding: 4px 10px 10px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rooms-head {
+  padding: 4px 10px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
 .room {
   width: 100%;
   display: flex;
@@ -137,11 +145,31 @@ watch(
   text-align: left;
   cursor: pointer;
 }
-.room:hover { background: rgba(17, 20, 24, 0.04); }
-.room.selected { background: var(--surface); box-shadow: 0 1px 3px rgba(17, 20, 24, 0.08); }
-.room-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.room-name { font-size: 13px; font-weight: 600; }
-.preview { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room:hover {
+  background: rgba(17, 20, 24, 0.04);
+}
+.room.selected {
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(17, 20, 24, 0.08);
+}
+.room-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.room-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.preview {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .unread {
   min-width: 20px;
   padding: 1px 6px;
@@ -152,7 +180,12 @@ watch(
   font-weight: 700;
   text-align: center;
 }
-.waiting { width: 8px; height: 8px; border-radius: 50%; background: var(--sky-strong); }
+.waiting {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sky-strong);
+}
 
 .avatar {
   flex: none;
@@ -163,11 +196,24 @@ watch(
   border-radius: 50%;
   font-size: 18px;
 }
-.avatar.sm { width: 28px; height: 28px; font-size: 14px; }
-.avatar.angel { background: var(--angel-soft); }
-.avatar.devil { background: var(--devil-soft); }
+.avatar.sm {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+.avatar.angel {
+  background: var(--angel-soft);
+}
+.avatar.devil {
+  background: var(--devil-soft);
+}
 
-.chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chat {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 .chat-head {
   display: flex;
   align-items: center;
@@ -184,14 +230,40 @@ watch(
   font-size: 12px;
   color: var(--muted);
 }
-.affinity-bar { width: 72px; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.affinity-bar span { display: block; height: 100%; border-radius: inherit; transition: width 0.4s ease; }
-.affinity-bar .angel { background: var(--angel); }
-.affinity-bar .devil { background: var(--devil); }
+.affinity-bar {
+  width: 72px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.affinity-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+.affinity-bar .angel {
+  background: var(--angel);
+}
+.affinity-bar .devil {
+  background: var(--devil);
+}
 
-.messages { flex: 1; overflow-y: auto; padding: 16px; }
-.message { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 12px; }
-.message.mine { flex-direction: row-reverse; }
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.message {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.message.mine {
+  flex-direction: row-reverse;
+}
 .bubble {
   max-width: 78%;
   margin: 0;
@@ -203,7 +275,11 @@ watch(
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.mine .bubble { border-radius: 14px 4px 14px 14px; background: var(--accent); color: #fff; }
+.mine .bubble {
+  border-radius: 14px 4px 14px 14px;
+  background: var(--accent);
+  color: #fff;
+}
 .bubble code {
   padding: 1px 6px;
   border-radius: 6px;
@@ -212,7 +288,11 @@ watch(
   font-family: var(--mono);
   font-size: 12.5px;
 }
-.message time { flex: none; font-size: 11px; color: var(--faint); }
+.message time {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
 .note {
   width: fit-content;
   margin: 4px auto 14px;
@@ -223,7 +303,11 @@ watch(
   font-size: 12px;
   font-weight: 600;
 }
-.typing { display: flex; gap: 4px; padding: 14px 16px; }
+.typing {
+  display: flex;
+  gap: 4px;
+  padding: 14px 16px;
+}
 .typing span {
   width: 6px;
   height: 6px;
@@ -231,13 +315,39 @@ watch(
   background: var(--faint);
   animation: dot 1s ease-in-out infinite;
 }
-.typing span:nth-child(2) { animation-delay: 0.15s; }
-.typing span:nth-child(3) { animation-delay: 0.3s; }
-@keyframes dot { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+.typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dot {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
 
-.composer { padding: 12px 16px 14px; border-top: 1px solid var(--line); }
-.composer-label { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
-.choices { display: flex; flex-direction: column; gap: 6px; }
+.composer {
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+.composer-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .choices button {
   padding: 10px 14px;
   border: 1px solid var(--line);
@@ -246,10 +356,18 @@ watch(
   font-size: 14px;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
-.choices button:hover:not(:disabled) { background: var(--sky-soft); border-color: var(--sky); }
-.choices button:disabled { opacity: 0.5; cursor: default; }
+.choices button:hover:not(:disabled) {
+  background: var(--sky-soft);
+  border-color: var(--sky);
+}
+.choices button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .composer-empty {
   margin: 0;
   padding: 10px 14px;

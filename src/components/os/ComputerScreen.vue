@@ -49,11 +49,22 @@ function logIn() {
 </template>
 
 <style scoped>
-.computer { height: 100%; background: #0e1217; }
-.computer > * { height: 100%; }
+.computer {
+  height: 100%;
+  background: #0e1217;
+}
+.computer > * {
+  height: 100%;
+}
 
-.fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
 
 .boot {
   display: flex;
@@ -75,10 +86,32 @@ function logIn() {
   font-size: 34px;
   font-weight: 800;
 }
-.boot p { margin: 0; letter-spacing: 4px; font-size: 14px; color: #8fcdf0; }
-.boot-bar { width: 180px; height: 4px; border-radius: 999px; background: #233040; overflow: hidden; }
-.boot-bar div { height: 100%; background: #8fcdf0; animation: load 1.5s ease-out forwards; }
-@keyframes load { from { width: 0; } to { width: 100%; } }
+.boot p {
+  margin: 0;
+  letter-spacing: 4px;
+  font-size: 14px;
+  color: #8fcdf0;
+}
+.boot-bar {
+  width: 180px;
+  height: 4px;
+  border-radius: 999px;
+  background: #233040;
+  overflow: hidden;
+}
+.boot-bar div {
+  height: 100%;
+  background: #8fcdf0;
+  animation: load 1.5s ease-out forwards;
+}
+@keyframes load {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
 
 .login {
   position: relative;
@@ -109,8 +142,13 @@ function logIn() {
   background: #ffffff;
   font-size: 40px;
 }
-.login-card strong { font-size: 18px; }
-.login-mail { font-size: 13px; color: var(--muted); }
+.login-card strong {
+  font-size: 18px;
+}
+.login-mail {
+  font-size: 13px;
+  color: var(--muted);
+}
 .login-card button {
   margin-top: 14px;
   padding: 10px 40px;
@@ -122,8 +160,14 @@ function logIn() {
   font-weight: 600;
   cursor: pointer;
 }
-.login-card button:hover { background: #2b3036; }
-.login-hint { margin-top: 10px; font-size: 12px; color: var(--faint); }
+.login-card button:hover {
+  background: #2b3036;
+}
+.login-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--faint);
+}
 .login-leave {
   position: absolute;
   left: 20px;
