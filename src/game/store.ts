@@ -53,6 +53,22 @@ export interface ReviewRecord {
 }
 
 /** An emergency in progress. */
+/** One capstone round the player submitted to. */
+export interface CapstoneRecord {
+  /** First day of the round. */
+  round: number
+  theme: string
+  /** Day it was handed in. */
+  day: number
+  function: number
+  quality: number
+  presentation: number
+  score: number
+  rank: number
+  field: number
+  prize: number
+}
+
 export interface ActiveIncident {
   id: string
   startedAt: number
@@ -122,6 +138,11 @@ export function initialProgress() {
     /** In-house coding contests taken part in. */
     contest: {
       history: [] as { day: number; score: number; rank: number; field: number; prize: number }[],
+    },
+    /** Capstone project contests. `forcedStart`: a round opened from the dev panel. */
+    capstone: {
+      forcedStart: null as number | null,
+      history: [] as CapstoneRecord[],
     },
     /** Promotion review: the task, then the interview. */
     promotion: {

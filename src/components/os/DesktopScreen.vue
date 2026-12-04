@@ -22,6 +22,7 @@ import { balance } from '../../config/balance'
 import { nextPayday } from '../../game/wallet'
 import { nextPromotion } from '../../game/promotion'
 import { enteredToday, nextContestDay } from '../../game/contest'
+import { eligible as capstoneEligible, nextRound, recordFor, roundOn } from '../../game/capstone'
 import { rankById } from '../../data/ranks'
 import { requestClockOut } from '../../game/visits'
 import { apps, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
@@ -171,6 +172,12 @@ const upcoming = computed(() => {
     label: '🏆 사내 코딩 대회',
     note: contestDay === day && !contestDone ? '오늘!' : '',
   })
+  if (capstoneEligible()) {
+    const open = roundOn(day)
+    if (open !== null && !recordFor(open))
+      items.push({ day: open + balance.capstone.days - 1, label: '🏗 캡스톤 대회 제출 마감', note: '진행 중' })
+    else items.push({ day: nextRound(open !== null ? day + 1 : day), label: '🏗 캡스톤 대회', note: '' })
+  }
   const promo = nextPromotion.value
   if (store.promotion.stage) items.push({ day, label: `🎓 ${rankById[promo!.to].name} 진급 심사`, note: '진행 중' })
   else if (promo && store.promotion.nextTryDay > day)

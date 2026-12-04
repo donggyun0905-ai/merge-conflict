@@ -23,6 +23,7 @@ import {
   startContestNow,
 } from '../game/debug'
 import { contest, finishContest, nextContestDay } from '../game/contest'
+import { capstone, forceCapstone, nextRound, roundOn } from '../game/capstone'
 import { startInterview } from '../game/promotion'
 import { startExam } from '../game/review'
 import { incidents } from '../data/incidents'
@@ -212,6 +213,25 @@ function doNewGame() {
             대회 바로 시작
           </button>
           <button :disabled="contest.phase !== 'coding'" @click="finishContest">지금 제출 마감</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">
+          캡스톤 대회
+          <span class="muted"
+            >{{
+              roundOn(store.career.day) !== null
+                ? `Day ${roundOn(store.career.day)} 회차 진행 중`
+                : `다음 Day ${nextRound(store.career.day)}`
+            }}
+            · 제출 {{ store.capstone.history.length }}회</span
+          >
+        </p>
+        <div class="row">
+          <button :disabled="capstone.phase !== 'idle' || roundOn(store.career.day) !== null" @click="forceCapstone">
+            오늘부터 대회 열기
+          </button>
         </div>
       </div>
 

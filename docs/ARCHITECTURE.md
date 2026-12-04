@@ -106,6 +106,16 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - 브라우저에서는 Web Worker 가 Pyodide(약 10MB)를 jsDelivr CDN 에서 처음 한 번 받아 둡니다 (`PYODIDE_VERSION` 은 npm 패키지와 같아야 하고 테스트가 확인). 10초가 넘으면 워커를 끝내고 새로 띄워요. 테스트(Node)는 node_modules 의 Pyodide 를 그 자리에서 씁니다.
 - 긴급 이벤트에 `minRank`(그 직급부터)와 `recover`(시간 초과 시 대신 고치기)를 줄 수 있어요. 서버 다운은 주니어부터, 로그인 공격(해킹)은 미들부터. 로그인 공격이 시간 초과되면 보안팀이 IP 만 막아 줘요 (코드 구멍은 그대로).
 
+## 캡스톤 대회
+
+- `game/capstone.ts` · `data/capstone.ts`. 주니어부터, `balance.capstone` 일정(Day 50 + 60일마다, 3일간 — 코딩 대회 날과 겹치지 않게)으로 열려요. 개발자 패널에서 오늘부터 열 수도 있어요 (`store.capstone.forcedStart`).
+- 회차 첫날 아침(또는 포털 카드가 보일 때) 키트를 `capstone/<주제>` 브랜치로 깔아요 (`commitToBranch`, 작업 폴더는 건드리지 않음).
+- 제출 = main 이 아닌 브랜치의 **가장 최근 push** 중 모듈이 키트와 다른 것. 포털 "발표하고 제출" → 발표 질문 → 심사:
+  - 기능: 숨겨진 케이스를 Python 으로 실행 (`runPython` 의 `extraFiles` 로 /tmp 에 제출 코드와 심사 스크립트를 넣음, 디스크엔 안 남음)
+  - 코드 품질: docstring · 100자 · TODO · print · assert 추가 다섯 가지
+  - 발표: 주제별 3문제
+- NPC 점수는 회차별로 고정된 난수(사내 코딩 대회와 같은 동료들). 1~3위 상금, 대상은 두 상사 호감도 +.
+
 ## 교과서 (사내 위키)
 
 - 내용은 `data/textbook.ts`: 책 6권(터미널 · Git 기초 · Git 협업 · SQL · 리눅스 서버 · 장애 대응) → 장. 본문은 블록(`p` · `code` · `tip` · `warn` · `list` · `table`)이고 글 안에 `` `코드` `` · `**굵게**` 를 씁니다 (`components/RichText.vue`).

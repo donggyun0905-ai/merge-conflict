@@ -14,6 +14,7 @@ import type { BossId } from '../../data/messages'
 import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
 import StepHint from './StepHint.vue'
+import CapstoneCard from './CapstoneCard.vue'
 import { missionById } from '../../missions'
 import { learnedCount } from '../../game/textbook'
 import { chapters } from '../../data/textbook'
@@ -125,6 +126,8 @@ const services = computed(() => [
     <p v-else-if="contestIn <= balance.contest.announceDaysBefore" class="soon">
       📢 사내 코딩 대회 D-{{ contestIn }} · Day {{ nextContestDay(store.career.day) }}
     </p>
+
+    <CapstoneCard />
 
     <div class="grid">
       <section v-if="ticket" class="card ticket">

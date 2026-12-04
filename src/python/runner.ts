@@ -28,6 +28,8 @@ export interface RunOptions {
   argv: string[]
   cwd: string
   stdin?: string
+  /** Files only Python sees (outside the mirrored folders, e.g. under /tmp); never written back. */
+  extraFiles?: PyFile[]
   /** Called once if the interpreter still has to be downloaded. */
   onLoading?: () => void
   timeoutMs?: number
@@ -101,7 +103,7 @@ async function inPlace(req: Parameters<typeof execute>[1]): Promise<PyResult> {
 export async function runPython(disk: Disk, opts: RunOptions): Promise<PyResult> {
   const files: PyFile[] = []
   for (const m of MOUNTS) await collect(disk, m, files)
-  const req = { argv: opts.argv, cwd: opts.cwd, files, stdin: opts.stdin ?? '' }
+  const req = { argv: opts.argv, cwd: opts.cwd, files: [...files, ...(opts.extraFiles ?? [])], stdin: opts.stdin ?? '' }
   const result = typeof Worker === 'undefined' ? await inPlace(req) : await inWorker(req, opts)
   for (const f of result.changed) {
     if (!mounted(f.path)) continue
