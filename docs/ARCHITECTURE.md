@@ -11,7 +11,8 @@ src/
 │  ├─ ranks.ts      직급 목록
 │  ├─ visits.ts     상사가 자리로 찾아오는 방문 (계기 · 조건 · 확률 · 선택지)
 │  ├─ home.ts       집에서 할 수 있는 저녁 활동
-│  └─ incidents.ts  긴급 이벤트 (어떤 미션, 언제, 제한 시간, 보상 · 벌점)
+│  ├─ incidents.ts  긴급 이벤트 (어떤 미션, 언제, 제한 시간, 보상 · 벌점)
+│  └─ exam.ts       연봉 평가 시험 문제 (객관식 · SQL 실습)
 ├─ config/
 │  └─ balance.ts    밸런스 숫자 한곳 모음 (시간 속도, 근무 시간, 벌점 …)
 ├─ missions/        콘텐츠: 업무 1개 = 파일 1개
@@ -27,6 +28,7 @@ src/
 │  ├─ condition.ts  컨디션 0~100: 일하면 −, 점심 · 휴식 · 커피 · 밤잠으로 +
 │  ├─ home.ts       퇴근 후 집: 저녁 활동, 재택 야근, 잠 회복량
 │  ├─ incidents.ts  긴급 이벤트: 발생 · 제한 시간 · 단계 판정 · 해결/실패
+│  ├─ review.ts     분기 연봉 평가: 실적 집계, 시험 출제 · 채점, 등급, 협상
 │  ├─ work.ts       지금 맡은 업무, 단계 판정(checkWork), 대기열
 │  ├─ practice.ts   업무 기록실 연습 실행
 │  ├─ replies.ts    답장 고르기 → 호감도
@@ -62,6 +64,14 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - SQL 미션은 `tool: 'sql'`, 시작 상태는 `setupDb(db)`, 판정은 `ws.db` 를 직접 조회합니다. 풀이는 `sql` 필드에 적으면 테스트가 그대로 실행해 봅니다.
 - 긴급 이벤트는 `data/incidents.ts` 에 미션 id · 발생 날짜/시각 · 제한 시간 · 보상을 적습니다. 엔진은 `mission.assigned/step/completed` 를 그대로 내보내므로 대사 · 기록실은 일반 업무와 같은 길을 씁니다.
 - 회사 DB는 IndexedDB(`/pglite/merge-conflict-db`)에 저장되고, 새 게임이면 지웁니다.
+
+## 분기 연봉 평가
+
+- `balance.review.everyDays` 마다 평가일(`review.due`). 그날 포털에서 시험을 보고, 안 보고 퇴근하면 시험 0점으로 처리됩니다.
+- 시험 문제는 `data/exam.ts`. `missionId` 가 있는 문제는 그 미션을 끝낸 뒤에만 나옵니다.
+- SQL 실습은 `examDb`(메모리) 에서 트랜잭션 안에 실행하고 항상 ROLLBACK, 정답 쿼리와 결과 행을 비교해 채점합니다 (`sameRows`).
+- 종합 = 시험 × `examWeight` + 분기 실적(호감도 · 업무 · 장애 대응 · 공부) × 나머지. 등급표와 협상 조건도 `balance.review` 에 있습니다.
+- 분기 실적은 `mission.completed`, `incident.resolved/failed` 이벤트로 쌓이고, 평가가 끝나면 초기화됩니다.
 
 ## 돈 · 컨디션
 
