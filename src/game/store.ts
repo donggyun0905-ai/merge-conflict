@@ -167,6 +167,7 @@ export const store = reactive({
   banner: null as Banner | null, // full-screen notice, e.g. a new day
   visit: null as ActiveVisit | null, // a boss standing at the desk right now
   examOpen: false, // the review exam is on screen (the clock stops)
+  paused: false, // the player pressed Esc (the clock stops, the screen is covered)
   ...initialProgress(),
 })
 
