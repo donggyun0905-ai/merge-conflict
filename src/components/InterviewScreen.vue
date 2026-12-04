@@ -98,7 +98,9 @@ const rankName = computed(() => rankById[store.career.rank].name)
             </dl>
           </div>
           <p v-if="interview.result.passed" class="news">
-            <GameIcon name="party" /> 오늘부로 <b>{{ rankName }} 개발자</b>! 연봉 {{ won(store.wallet.salary) }}
+            <GameIcon name="party" /> 오늘부로
+            <b>{{ store.career.rank === 'cto' ? rankName : `${rankName} 개발자` }}</b>! 연봉
+            {{ won(store.wallet.salary) }}
           </p>
           <p v-else class="news">다음 심사는 Day {{ store.promotion.nextTryDay }}부터. 과제 점수는 그대로 인정돼요.</p>
           <footer>

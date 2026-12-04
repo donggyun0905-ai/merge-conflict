@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import type { BossId } from './messages'
 
 /** (주)다티부스 organization: departments and the people the player works with. */
@@ -70,7 +71,8 @@ export const departments: Department[] = [
 ]
 export const deptById = Object.fromEntries(departments.map((d) => [d.id, d])) as Record<DeptId, Department>
 
-export const staff: StaffMember[] = [
+/** Reactive: titles change as the story goes on (백도윤 becomes 대표 when the player is CTO). */
+export const staff: StaffMember[] = reactive<StaffMember[]>([
   {
     id: 'cto',
     name: '백도윤',
@@ -217,7 +219,7 @@ export const staff: StaffMember[] = [
       '진급 심사 일정 나오면 제가 제일 먼저 알려 드릴게요.',
     ],
   },
-]
+])
 export const staffById = Object.fromEntries(staff.map((s) => [s.id, s])) as Record<StaffId, StaffMember>
 
 /** Everyone the player can chat with in the messenger: the two bosses first, then colleagues. */

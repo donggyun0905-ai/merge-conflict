@@ -22,6 +22,7 @@ import { learnedCount } from '../../game/textbook'
 import { chapters } from '../../data/textbook'
 import { conditionLevel, levelName } from '../../game/condition'
 import { nextPayday, weeklyPay, won } from '../../game/wallet'
+import { openEnding } from '../../game/ending'
 
 const bossIds: BossId[] = ['angel', 'devil']
 const rankName = computed(() => rankById[store.career.rank].name)
@@ -230,6 +231,11 @@ const services = computed(() => [
           <p v-else-if="reqs.every((r) => r.met)" class="retry">
             요건 충족! 내일 아침 인사팀 나은비 매니저의 공지가 와요.
           </p>
+        </section>
+        <section v-if="store.ending.seen" class="card">
+          <h2>커리어 회고</h2>
+          <p class="retry">인턴 첫날부터 CTO 까지, Day {{ store.ending.day }}에 남긴 기록이에요.</p>
+          <button class="primary-btn" @click="openEnding">회고 다시 보기</button>
         </section>
         <section class="card">
           <h2>서비스 상태</h2>

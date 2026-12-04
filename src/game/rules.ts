@@ -14,6 +14,7 @@ import { eligible, installPromotionRules } from './promotion'
 import { installContestRules } from './contest'
 import { installCapstoneRules } from './capstone'
 import { installTextbookRules } from './textbook'
+import { installEndingRules } from './ending'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -34,6 +35,7 @@ export function installRules() {
   installContestRules()
   installCapstoneRules()
   installTextbookRules()
+  installEndingRules()
 
   // Leaving with unfinished work is handled in person (visits.ts: devil-leave-unfinished).
   on('day.ended', ({ unfinished }) => {

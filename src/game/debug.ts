@@ -88,6 +88,8 @@ export function startPromotionNow() {
 }
 
 /** Start a contest right now, whatever the day. */
+export { openEnding } from './ending'
+
 export function startContestNow() {
   startContest(true)
 }
