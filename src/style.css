@@ -1,0 +1,28 @@
+:root {
+  --bg: #15171c;
+  --panel: #1d2027;
+  --line: #2a2e37;
+  --text: #e6e8ec;
+  --muted: #8b919c;
+  --accent: #6ea8fe;
+  --angel: #f5d36b;
+  --devil: #ef6a6a;
+  --ok: #5fd08a;
+  --warn: #f0a35e;
+  --mono: 'D2Coding', 'Consolas', ui-monospace, monospace;
+
+  color-scheme: dark;
+  font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}

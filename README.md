@@ -15,17 +15,36 @@
 - **핵심 프로젝트 운영**: 내 프로젝트를 업그레이드 / 수정 / 유지보수
 - **직급 성장**: 인턴 → 주니어 → 시니어 → 리드 → CTO
 
+자세한 기획은 [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)를 참고하세요.
+
 ## 🗺️ Roadmap
-- [ ] 게임 기획서 작성
-- [ ] 기술 스택 확정 (웹)
+- [x] 게임 기획서 초안 작성
+- [x] 기술 스택 확정 (Vue 3 + TypeScript + Vite)
+- [x] 가상 사내 PC 레이아웃
 - [ ] 프로토타입: 첫 출근 & Git 미션
 - [ ] 상사 시스템 (천사/악마)
 - [ ] 교과서(문서) 시스템
 - [ ] 직급 성장 시스템
 
 ## 🛠️ Tech Stack
-- Platform: Web
-- 세부 스택: TBD
+- **Vue 3 + TypeScript + Vite**
+- 브라우저 실행 환경 (예정): xterm.js, Monaco Editor, PGlite, Pyodide, isomorphic-git
+- 배포: **Cloudflare Pages** (무료)
+
+## 🚀 실행 방법
+```bash
+npm install
+npm run dev      # 개발 서버
+npm run build    # dist/ 에 빌드
+```
+
+## ☁️ Cloudflare Pages 배포 설정
+| 항목 | 값 |
+|---|---|
+| Framework preset | Vue (또는 None) |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Node 버전 | `.node-version` 파일로 22 지정 |
 
 ## 📜 License
 MIT
