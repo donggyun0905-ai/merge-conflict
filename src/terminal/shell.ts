@@ -9,6 +9,7 @@ const HELP = `사내 PC 명령어
   cd <경로>          디렉터리 이동 (cd .. 은 상위로)
   pwd                현재 위치
   cat <파일>         파일 내용 보기
+  rm <파일>          파일 지우기
   code <파일>        코드 에디터로 열기
   git ...            Git 명령 (git help 로 목록 보기)
   clear              화면 지우기
@@ -57,6 +58,17 @@ export function createShell(io: TermIO, ws: Workspace) {
         if (await isDir(path)) println(io, `cat: ${arg}: 디렉터리입니다`)
         else if (!(await exists(path))) println(io, `cat: ${arg}: 그런 파일이나 디렉터리가 없습니다`)
         else println(io, (await readText(path)).replace(/\n$/, ''))
+      }
+    },
+
+    async rm(args, io) {
+      const files = args.filter((a) => !a.startsWith('-'))
+      if (!files.length) return println(io, 'rm: 지울 파일을 입력하세요')
+      for (const arg of files) {
+        const path = resolvePath(arg, ws.cwd)
+        if (!(await exists(path))) println(io, `rm: '${arg}'를 지울 수 없음: 그런 파일이나 디렉터리가 없습니다`)
+        else if (await isDir(path)) println(io, `rm: '${arg}'를 지울 수 없음: 디렉터리입니다`)
+        else await pfs.unlink(path)
       }
     },
 

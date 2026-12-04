@@ -1,10 +1,28 @@
 import { commuteDust } from './commuteDust'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
+import { busCache } from './busCache'
+import { strayChanges } from './strayChanges'
+import { releaseMerge } from './releaseMerge'
+import { revertTestServer } from './revertTestServer'
+import { vipUpgrade } from './vipUpgrade'
+import { signupDedupe } from './signupDedupe'
+import { reportIndex } from './reportIndex'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
-export const missions: MissionDef[] = [commuteDust, dbDeleteAccident, juniorDailyReport]
+export const missions: MissionDef[] = [
+  commuteDust,
+  busCache,
+  strayChanges,
+  releaseMerge,
+  revertTestServer,
+  dbDeleteAccident,
+  juniorDailyReport,
+  vipUpgrade,
+  signupDedupe,
+  reportIndex,
+]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>
 

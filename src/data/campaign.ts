@@ -1,4 +1,5 @@
 import type { Line } from './messages'
+import type { RankId } from './ranks'
 
 /** What happens on one working day. */
 export interface DayPlan {
@@ -18,7 +19,19 @@ export const campaign: DayPlan[] = [
     ],
     missions: ['commute-dust-grade'],
   },
+  { day: 2, morning: [], missions: ['bus-cache-timeout'] },
+  { day: 3, morning: [], missions: ['stray-debug-changes'] },
+  { day: 5, morning: [], missions: ['release-merge-conflict'] },
+  { day: 7, morning: [], missions: ['revert-test-server'] },
 ]
+
+/**
+ * Work that comes with a rank rather than a date: handed out one a morning,
+ * in order, on days with nothing else planned (the rank is reached on different days).
+ */
+export const rankTrack: Partial<Record<RankId, string[]>> = {
+  junior: ['vip-upgrade-reporters', 'signup-dedupe', 'report-station-index'],
+}
 
 /** A day with nothing new planned yet. */
 export function quietDay(day: number): DayPlan {

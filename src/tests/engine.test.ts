@@ -8,7 +8,6 @@ import { migrate, SAVE_VERSION } from '../game/saveMigrations'
 
 const DAY1 = 'commute-dust-grade'
 const texts = () => store.messages.filter((m) => !m.system).map((m) => m.text)
-const lastFrom = (from: 'angel' | 'devil') => [...store.messages].reverse().find((m) => m.from === from && !m.system)
 
 beforeAll(() => installRules())
 beforeEach(() => Object.assign(store, initialProgress()))
@@ -29,12 +28,16 @@ describe('출근 · 퇴근', () => {
     expect(store.affinity.devil).toBe(50)
     expect(store.work.current).toBe(DAY1)
     expect(store.work.completed).toBe(false)
-    expect(lastFrom('angel')?.text).toContain('어제 업무가 아직 남아')
+    expect(texts().join(' ')).toContain('어제 업무가 아직 남아')
+    expect(store.work.queue).toEqual(['bus-cache-timeout'])
     expect(store.pending).toEqual({ devil: null, angel: null })
   })
 
   it('업무를 끝내고 퇴근하면 벌점 없이 다음 날은 빈 업무로 시작한다', () => {
-    startDay(1)
+    for (const id of ['commute-dust-grade', 'bus-cache-timeout', 'stray-debug-changes']) {
+      store.records[id] = { doneAt: 'Day 1 10:00', runs: 0, stars: 0, bestSeconds: null, bestCommands: null }
+    }
+    startDay(3) // the next day (4) has nothing planned
     store.work.done = store.work.done.map(() => true)
     store.work.completed = true
     endDay()

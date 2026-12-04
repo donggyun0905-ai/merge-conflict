@@ -3,6 +3,7 @@ import { missionById } from '../missions'
 import type { MissionDef } from '../missions'
 import { emit } from './events'
 import { mainWorkspace } from './workspaces'
+import type { MissionDef as Def } from '../missions'
 import { store } from './store'
 
 /** The mission currently assigned at work, if any. */
@@ -26,6 +27,8 @@ export const ticket = computed(() => {
 /** The current mission is still open. */
 export const hasOpenWork = () => !!store.work.current && !store.work.completed
 
+let running: Promise<void> = Promise.resolve()
+
 /** Hand a mission to the player: queue it if one is already open. */
 export function assign(missionId: string) {
   if (!missionById[missionId]) return
@@ -37,6 +40,20 @@ export function assign(missionId: string) {
   store.work.done = missionById[missionId].steps.map(() => false)
   store.work.completed = false
   emit('mission.assigned', { missionId })
+  void prepare(missionById[missionId])
+}
+
+/** Set up the work PC for a new mission; step checks wait for it. */
+export function prepare(def: Def): Promise<void> {
+  running = running.then(async () => {
+    try {
+      await def.prepareWork?.(mainWorkspace.disk)
+      await def.setupDb?.(mainWorkspace.db)
+    } catch (e) {
+      console.error(`업무 준비 실패: ${def.id}`, e)
+    }
+  })
+  return running
 }
 
 /** Mark step `i` of the current mission done (and tell everyone). */
@@ -56,8 +73,6 @@ export function finishIfDone() {
   const next = store.work.queue.shift()
   if (next) assign(next)
 }
-
-let running: Promise<void> = Promise.resolve()
 
 /** Re-evaluate the current mission against the real state of the work PC; steps complete in order. */
 export function checkWork(): Promise<void> {
