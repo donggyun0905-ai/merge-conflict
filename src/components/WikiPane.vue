@@ -52,7 +52,8 @@
 <style scoped>
 .wiki {
   max-width: 760px;
-  padding: 24px 32px 48px;
+  margin: 0 auto;
+  padding: 12px 24px 48px;
   line-height: 1.7;
   font-size: 15px;
 }
@@ -61,7 +62,7 @@ h1 { font-size: 24px; margin: 6px 0 20px; }
 h2 { font-size: 17px; margin: 28px 0 8px; color: var(--text); text-transform: none; letter-spacing: 0; }
 pre {
   padding: 12px 14px;
-  background: var(--panel);
+  background: var(--surface-2);
   border-radius: 8px;
   font-family: var(--mono);
   font-size: 13px;

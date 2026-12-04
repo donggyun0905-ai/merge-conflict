@@ -1,20 +1,47 @@
+/*
+ * Design tokens — calm, warm light theme in a Material / Human Interface spirit:
+ * soft surfaces, gentle elevation, rounded corners, no decorative stripes.
+ */
 :root {
-  --bg: #15171c;
-  --panel: #1d2027;
-  --line: #2a2e37;
-  --text: #e6e8ec;
-  --muted: #8b919c;
-  --accent: #6ea8fe;
-  --angel: #f5d36b;
-  --devil: #ef6a6a;
-  --ok: #5fd08a;
-  --warn: #f0a35e;
-  --mono: 'D2Coding', 'Consolas', ui-monospace, monospace;
+  /* Surfaces */
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #f1efe9;
+  --line: #e7e4dc;
 
-  color-scheme: dark;
-  font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
+  /* Text */
+  --text: #24231f;
+  --muted: #75726b;
+  --faint: #a29e95;
+
+  /* Brand & status */
+  --accent: #c4673f;
+  --accent-soft: #f6e6dd;
+  --angel: #b8892a;
+  --angel-soft: #f7eed8;
+  --devil: #c8503f;
+  --devil-soft: #f8e1dc;
+  --ok: #2f8a58;
+  --ok-soft: #e1f1e7;
+  --warn: #b7741f;
+  --warn-soft: #f7ebd8;
+
+  /* Terminal (stays dark, like a real one) */
+  --term-bg: #1f1e1c;
+
+  /* Shape & depth */
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgba(36, 35, 31, 0.04), 0 4px 14px rgba(36, 35, 31, 0.05);
+
+  --mono: 'D2Coding', 'JetBrains Mono', Consolas, ui-monospace, monospace;
+
+  color-scheme: light;
+  font-family: 'Pretendard Variable', Pretendard, 'Malgun Gothic', system-ui, sans-serif;
+  font-size: 15px;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 *,
@@ -25,4 +52,22 @@
 
 body {
   margin: 0;
+}
+
+button {
+  font: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d9d5cb;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
