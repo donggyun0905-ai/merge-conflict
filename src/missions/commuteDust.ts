@@ -107,6 +107,7 @@ export const commuteDust: MissionDef = {
     {
       title: '고치고 저장',
       commands: ['code src/DustGrade.java'],
+      edit: { file: `${REPO_DIR}/${DUST_GRADE_PATH}`, find: 'pm10 <= 80) return "좋음"', replace: 'pm10 <= 30) return "좋음"' },
       text: '`if (pm10 <= 80) return "좋음";` 을 `if (pm10 <= 30) return "좋음";` 으로 바꾸고 Ctrl+S.',
     },
     {

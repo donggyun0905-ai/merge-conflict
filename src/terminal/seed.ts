@@ -137,7 +137,8 @@ export async function seedCommuteApp(disk: Disk) {
 // Its content ties a save game to this exact disk.
 const DISK_ID_FILE = '/etc/dativus/disk-id'
 
-async function seedWorkspace(): Promise<{ diskId: string; fresh: boolean }> {
+/** Set up the work PC's disk on first run; returns the id that ties a save to it. */
+export async function prepareMainDisk(): Promise<{ diskId: string; fresh: boolean }> {
   if (await exists(DISK_ID_FILE)) {
     return { diskId: (await readText(DISK_ID_FILE)).trim(), fresh: false }
   }
@@ -153,4 +154,3 @@ async function seedWorkspace(): Promise<{ diskId: string; fresh: boolean }> {
   return { diskId, fresh: true }
 }
 
-export const diskReady = seedWorkspace()

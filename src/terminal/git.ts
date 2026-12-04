@@ -38,8 +38,10 @@ function lineDiff(a: string[], b: string[]) {
   let i = 0
   let j = 0
   while (i < n && j < m) {
-    if (a[i] === b[j]) out.push({ t: ' ', s: a[i++] }), j++
-    else if (dp[i + 1][j] >= dp[i][j + 1]) out.push({ t: '-', s: a[i++] })
+    if (a[i] === b[j]) {
+      out.push({ t: ' ', s: a[i++] })
+      j++
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) out.push({ t: '-', s: a[i++] })
     else out.push({ t: '+', s: b[j++] })
   }
   while (i < n) out.push({ t: '-', s: a[i++] })
