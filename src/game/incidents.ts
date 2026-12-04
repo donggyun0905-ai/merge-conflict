@@ -1,6 +1,8 @@
 import { computed } from 'vue'
 import { balance } from '../config/balance'
 import { incidentById, incidents } from '../data/incidents'
+import { ranks } from '../data/ranks'
+import type { RankId } from '../data/ranks'
 import type { IncidentDef } from '../data/incidents'
 import type { BossId } from '../data/messages'
 import { missionById } from '../missions'
@@ -83,6 +85,7 @@ export async function failIncident() {
   def.failLines.forEach(post)
   applyEffects(def.failure)
   // The infra team restores everything, so the company keeps working.
+  await def.recover?.(ws().disk)
   for (const step of mission.solution)
     for (const sql of step.sql ?? [])
       await ws()
@@ -110,6 +113,7 @@ export function checkIncident(): Promise<void> {
   return running
 }
 
+const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
 const atWork = (m: number) => m >= balance.workStart && m < balance.workEnd
 
 export function installIncidentRules() {
@@ -120,7 +124,13 @@ export function installIncidentRules() {
     }
     if (store.home.at || store.visit || !atWork(minute)) return
     if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < balance.incidents.gapDays) return
-    const due = incidents.find((i) => !store.incidentLog[i.id] && store.career.day >= i.minDay && minute >= i.startAt)
+    const due = incidents.find(
+      (i) =>
+        !store.incidentLog[i.id] &&
+        store.career.day >= i.minDay &&
+        minute >= i.startAt &&
+        (!i.minRank || rankIndex(store.career.rank) >= rankIndex(i.minRank)),
+    )
     if (due) void startIncident(due.id)
   })
 

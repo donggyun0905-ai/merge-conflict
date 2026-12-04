@@ -438,6 +438,71 @@ export const books: Book[] = [
     ],
   },
   {
+    id: 'linux',
+    title: '리눅스 서버',
+    subtitle: '주니어부터는 서버도 내 일',
+    skill: 'work',
+    chapters: [
+      {
+        id: 'linux-logs',
+        title: '로그 읽기: grep · head · tail · 파이프',
+        blocks: [
+          {
+            p: '서버 프로그램은 하는 일을 **로그 파일**에 한 줄씩 남겨요. 우리 API 서버는 `/var/log/commute-api/app.log`.',
+          },
+          {
+            table: [
+              ['`tail -n 20 파일`', '끝 20줄 (가장 최근 기록)'],
+              ['`head -n 5 파일`', '앞 5줄'],
+              ['`grep ERROR 파일`', 'ERROR 가 든 줄만 (`-i` 대소문자 무시, `-n` 줄 번호, `-c` 개수, `-v` 반대로)'],
+              ['`wc -l 파일`', '줄 수'],
+            ],
+          },
+          {
+            code: 'grep ERROR app.log | wc -l          # 에러가 몇 줄?\ngrep ERROR app.log | tail -n 3       # 최근 에러 3개\ngrep ERROR app.log > ~/errors.txt    # 결과를 파일로 저장\ngrep WARN app.log >> ~/errors.txt    # 파일 끝에 덧붙이기',
+          },
+          {
+            p: '`|` (파이프)는 앞 명령의 결과를 뒤 명령에 넘겨요. `>` 는 화면 대신 파일로, `>>` 는 파일 끝에 덧붙여요.',
+          },
+          { tip: '설정 파일(`.properties`, `.yml`)은 서버가 **켜질 때** 읽어요. 고쳤으면 재시작해야 적용돼요.' },
+        ],
+        check: {
+          question: 'app.log 에서 ERROR 줄이 몇 개인지 세는 명령은?',
+          choices: ['`cat app.log`', '`grep ERROR app.log | wc -l`', '`tail ERROR`', '`rm app.log`'],
+          answer: 1,
+          explain: 'grep 으로 거른 결과를 파이프로 wc -l 에 넘겨 줄 수를 세요. `grep -c ERROR app.log` 도 같아요.',
+        },
+      },
+      {
+        id: 'linux-disk',
+        title: '디스크와 서비스: df · du · systemctl',
+        blocks: [
+          {
+            table: [
+              ['`df -h`', '디스크(볼륨)별 사용량. **Use%** 가 100% 에 가까우면 위험'],
+              ['`du -sh 폴더`', '폴더가 차지하는 크기'],
+              ['`ls -lh 폴더`', '파일마다 크기'],
+              ['`rm 폴더/app.log.*`', '`*` 패턴으로 여러 파일 한 번에 지우기'],
+            ],
+          },
+          {
+            code: 'systemctl status commute-api     # 살아 있나? 왜 죽었나? (Reason)\nsystemctl restart commute-api    # 다시 켜기 (설정 다시 읽음)\nsystemctl stop commute-api       # 끄기',
+          },
+          {
+            warn: '디스크가 꽉 차면 서버가 로그를 못 써서 **멈춰요**. 지금 쓰고 있는 로그(`app.log`)는 지우지 말고, 날짜별로 돌려 놓은 옛 로그(`app.log.1`, `.2` …)부터 정리해요.',
+          },
+          { p: '같은 일이 반복되지 않게 하려면 **logrotate** 로 오래된 로그를 자동으로 압축 · 삭제해요.' },
+        ],
+        check: {
+          question: '`rm app.log.*` 를 실행하면 지워지는 것은?',
+          choices: ['app.log 만', 'app.log.1 · app.log.2 … (점 뒤에 뭔가 붙은 것)', '폴더 전체', '아무것도 안 지워짐'],
+          answer: 1,
+          explain: '`*` 는 "아무 글자 여러 개"예요. `app.log.` 뒤에 글자가 있어야 하니 현재 로그 app.log 는 남아요.',
+        },
+      },
+    ],
+  },
+  {
     id: 'incident',
     title: '장애 대응',
     subtitle: '침착하게, 순서대로',

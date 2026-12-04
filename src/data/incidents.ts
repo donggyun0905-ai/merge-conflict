@@ -1,4 +1,7 @@
+import type { Disk } from '../terminal/fs'
+import { recoverDiskFull } from '../missions/serverDiskFull'
 import type { BossId, Line } from './messages'
+import type { RankId } from './ranks'
 
 /** An emergency at work: a mission with a deadline that interrupts whatever the player is doing. */
 export interface IncidentDef {
@@ -7,6 +10,8 @@ export interface IncidentDef {
   missionId: string
   /** First day it can happen. */
   minDay: number
+  /** Only from this rank up (the work it needs comes with the rank). */
+  minRank?: RankId
   /** In-game minute of the day it breaks out (if the player is at work). */
   startAt: number
   /** In-game minutes to fix it. */
@@ -17,6 +22,8 @@ export interface IncidentDef {
   failure: Partial<Record<BossId, number>>
   /** What the bosses say when time runs out (someone else cleans up). */
   failLines: Line[]
+  /** When time runs out, someone else repairs the work PC (SQL incidents replay their solution instead). */
+  recover?: (disk: Disk) => Promise<void>
 }
 
 export const incidents: IncidentDef[] = [
@@ -84,6 +91,25 @@ export const incidents: IncidentDef[] = [
       { from: 'devil', text: '시간 끝. DBA가 이력 테이블로 되돌렸어. VIP 고객센터 전화가 50통 왔다더라.' },
       { from: 'angel', text: 'UPDATE … FROM 은 처음 보면 헷갈려요. 기록실에서 천천히 다시 풀어 봐요.' },
     ],
+  },
+  {
+    id: 'server-down',
+    missionId: 'server-disk-full',
+    minDay: 1,
+    minRank: 'junior',
+    startAt: 10 * 60 + 15,
+    limitMinutes: 90,
+    reward: 350_000,
+    success: { devil: 8, angel: 3 },
+    failure: { devil: -12 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 인프라팀이 로그 지우고 살렸어. 서버 담당이 서버 죽은 걸 남한테 맡기면 안 되지.',
+      },
+      { from: 'angel', text: 'df, du, rm 순서만 기억하면 돼요. 기록실에서 다시 해 봐요!' },
+    ],
+    recover: recoverDiskFull,
   },
 ]
 

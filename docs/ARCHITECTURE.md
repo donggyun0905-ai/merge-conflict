@@ -19,6 +19,7 @@ src/
 │  └─ reactions.ts  사물을 눌렀을 때 대사 (사무실 · 집 · PC), 시간대
 ├─ config/
 │  └─ balance.ts    밸런스 숫자 한곳 모음 (시간 속도, 근무 시간, 벌점 …)
+├─ terminal/server.ts  가상 API 서버: /var/log 볼륨(용량 · 사용량), 설정 파일, systemctl 상태
 ├─ contest/
 │  └─ judge.ts      JS 채점기 (브라우저에선 Web Worker + 시간 제한, 테스트에선 바로 실행)
 ├─ missions/        콘텐츠: 업무 1개 = 파일 1개
@@ -94,9 +95,16 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - 질문한 상사의 호감도가 `hintAffinity` 이상이면 오답 하나를 빼 줍니다.
 - 합격하면 `career.promoted` 이벤트, 새 직급 · 연봉(직급 시작값과 +5% 중 큰 값), 축하 배너. 떨어지면 `retryAfterDays` 뒤 재도전 (과제는 다시 안 함).
 
+## 셸 · 리눅스 서버
+
+- 명령줄은 `parseLine` 으로 파이프(`|`)와 리다이렉트(`>` `>>`)를 따옴표 밖에서만 나눕니다. 각 명령은 `(args, io, stdin)` — 파일을 안 주면 앞 단계의 출력을 읽어요 (`cat` `grep` `head` `tail` `wc`).
+- 따옴표 없는 `*` `?` 는 파일 이름으로 펼쳐집니다 (맞는 게 없으면 글자 그대로).
+- `terminal/server.ts` 의 commute-api 서버는 같은 디스크에 삽니다: 로그 볼륨 `/var/log` (실제 2MB를 `SCALE` 배 해서 2.0G로 표시), 설정 `/srv/commute-api/application.properties`, 상태 `/run/commute-api/state.json`. `systemctl restart` 는 로그 볼륨이 95% 이상이면 실패하고, 아니면 그때의 설정으로 켜져요.
+- 긴급 이벤트에 `minRank`(그 직급부터)와 `recover`(시간 초과 시 대신 고치기)를 줄 수 있어요. 서버 다운은 주니어부터.
+
 ## 교과서 (사내 위키)
 
-- 내용은 `data/textbook.ts`: 책 5권(터미널 · Git 기초 · Git 협업 · SQL · 장애 대응) → 장. 본문은 블록(`p` · `code` · `tip` · `warn` · `list` · `table`)이고 글 안에 `` `코드` `` · `**굵게**` 를 씁니다 (`components/RichText.vue`).
+- 내용은 `data/textbook.ts`: 책 6권(터미널 · Git 기초 · Git 협업 · SQL · 리눅스 서버 · 장애 대응) → 장. 본문은 블록(`p` · `code` · `tip` · `warn` · `list` · `table`)이고 글 안에 `` `코드` `` · `**굵게**` 를 씁니다 (`components/RichText.vue`).
 - 장을 열면 읽음, 끝의 확인 문제를 맞히면 **익힘**: 공부 +1(분기 평가 반영), `textbook.learned` 이벤트. 저장은 `store.textbook.{read, learned}`.
 - 업무마다 `MissionDef.chapter` 가 있어요. 그 장을 익히면 포털 업무 · 긴급 카드에 단계별 힌트가 열리고(`StepHint.vue`), 업무가 배정될 때 아직 안 익혔으면 팀장님이 추천합니다.
 - 익힌 장의 확인 문제는 `tb-<장 id>` 로 분기 시험에 섞여 나와요 (`questionById`).

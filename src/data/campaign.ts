@@ -30,7 +30,7 @@ export const campaign: DayPlan[] = [
  * in order, on days with nothing else planned (the rank is reached on different days).
  */
 export const rankTrack: Partial<Record<RankId, string[]>> = {
-  junior: ['vip-upgrade-reporters', 'signup-dedupe', 'report-station-index'],
+  junior: ['vip-upgrade-reporters', 'signup-dedupe', 'report-station-index', 'api-timeout-logs'],
 }
 
 /** A day with nothing new planned yet. */
