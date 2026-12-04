@@ -8,7 +8,7 @@ import { stuckOn } from './help'
 import { say, sayMine, store } from './store'
 
 /**
- * Typing to a colleague in your own words. The answer comes from Grok through /api/chat;
+ * Typing to a colleague in your own words. The answer comes from Groq through /api/chat;
  * if that is not set up, too slow or fails, they still answer with one of their scripted lines.
  */
 

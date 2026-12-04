@@ -1,5 +1,5 @@
 /**
- * Free chat with colleagues, answered by an LLM (Grok) through the Cloudflare function in
+ * Free chat with colleagues, answered by an LLM (Groq) through the Cloudflare function in
  * functions/api/chat.ts. This file is shared by the game and the function, so it imports nothing:
  * the function decides who is speaking and how, and only takes the player's words from the browser.
  */
@@ -43,6 +43,8 @@ export const LIMITS = {
   taskChars: 120,
   /** Upper bound on the reply the model may write. */
   maxTokens: 220,
+  /** Extra room for models that reason before replying. */
+  thinkTokens: 300,
   replyChars: 300,
 }
 
@@ -93,6 +95,7 @@ export function systemPrompt(req: ChatRequest): string {
 /** Tidy the model's reply for a chat bubble. */
 export function cleanReply(text: string): string {
   return text
+    .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
     .replace(/^#+\s*/gm, '')
     .replace(/\*\*/g, '')
     .replace(/\s+/g, ' ')

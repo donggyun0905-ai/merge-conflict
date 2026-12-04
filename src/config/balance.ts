@@ -50,7 +50,7 @@ export const balance = {
   exhaustedBelow: 15,
   coffee: { price: 4_500, condition: 12, minutes: 10, maxPerDay: 3 },
 
-  /** Free chat with colleagues (answered by Grok when the server has a key). */
+  /** Free chat with colleagues (answered by Groq when the server has a key). */
   aiChat: {
     /** Messages the player can send in one game day, across all colleagues. */
     perDay: 10,

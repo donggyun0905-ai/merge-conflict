@@ -25,8 +25,8 @@ const post = (body: unknown, ip = '1.1.1.1') =>
   })
 const hello = { who: 'yuna', messages: [{ role: 'user', content: '안녕하세요' }] }
 
-/** Pretend xAI answered with `text`, and remember what was sent. */
-function stubGrok(text: string) {
+/** Pretend Groq answered with `text`, and remember what was sent. */
+function stubGroq(text: string) {
   const sent: { url: string; body: Record<string, unknown>; auth: string | null }[] = []
   vi.stubGlobal(
     'fetch',
@@ -65,6 +65,7 @@ describe('대화 요청 정리 (서버가 받는 것)', () => {
     expect(prompt).toContain('최유나')
     expect(prompt).not.toContain('해적')
     expect(cleanReply('## 제목\n**굵게** 말해요')).toBe('제목 굵게 말해요')
+    expect(cleanReply('<think>음… 짧게</think>네, 로그부터요.')).toBe('네, 로그부터요.')
   })
 })
 
@@ -75,24 +76,28 @@ describe('/api/chat', () => {
   })
 
   it('키는 서버에서만 붙이고, 답장만 돌려준다', async () => {
-    const sent = stubGrok('`git log --oneline` 부터 쳐 보세요.')
-    const res = await handleChat(post(hello), { XAI_API_KEY: 'test-key' })
+    const sent = stubGroq('`git log --oneline` 부터 쳐 보세요.')
+    const res = await handleChat(post(hello), { GROQ_API_KEY: 'test-key' })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ reply: '`git log --oneline` 부터 쳐 보세요.' })
-    expect(sent[0]!.url).toBe('https://api.x.ai/v1/chat/completions')
+    expect(sent[0]!.url).toBe('https://api.groq.com/openai/v1/chat/completions')
     expect(sent[0]!.auth).toBe('Bearer test-key')
     expect(sent[0]!.body.model).toBe(DEFAULT_MODEL)
-    expect(sent[0]!.body.max_tokens).toBe(LIMITS.maxTokens)
+    // gpt-oss thinks first: low effort, and room for it on top of the reply.
+    expect(sent[0]!.body.reasoning_effort).toBe('low')
+    expect(sent[0]!.body.max_completion_tokens).toBe(LIMITS.maxTokens + LIMITS.thinkTokens)
     const messages = sent[0]!.body.messages as { role: string }[]
     expect(messages[0]!.role).toBe('system')
 
-    await handleChat(post(hello), { XAI_API_KEY: 'k', XAI_MODEL: 'grok-x' })
-    expect(sent[1]!.body.model).toBe('grok-x')
+    await handleChat(post(hello), { GROQ_API_KEY: 'k', GROQ_MODEL: 'qwen/qwen3.8-27b' })
+    expect(sent[1]!.body.model).toBe('qwen/qwen3.8-27b')
+    expect(sent[1]!.body.reasoning_effort).toBeUndefined()
+    expect(sent[1]!.body.max_completion_tokens).toBe(LIMITS.maxTokens)
   })
 
-  it('잘못된 요청 400 · 한 사람이 너무 많이 보내면 429 · xAI 실패는 502', async () => {
-    stubGrok('네')
-    const env = { XAI_API_KEY: 'k' }
+  it('잘못된 요청 400 · 한 사람이 너무 많이 보내면 429 · Groq 실패는 502', async () => {
+    stubGroq('네')
+    const env = { GROQ_API_KEY: 'k' }
     expect((await handleChat(post({ who: 'nobody' }), env)).status).toBe(400)
     for (let i = 0; i < RATE.max; i++) expect((await handleChat(post(hello), env)).status).toBe(200)
     expect((await handleChat(post(hello), env)).status).toBe(429)
