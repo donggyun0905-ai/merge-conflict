@@ -1,6 +1,7 @@
 import type { Disk } from '../terminal/fs'
 import { recoverDiskFull } from '../missions/serverDiskFull'
 import { recoverLoginAttack } from '../missions/loginAttack'
+import { recoverConsumerLag } from '../missions/consumerLag'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 
@@ -130,6 +131,25 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'SQL 인젝션은 한 번 이해하면 평생 가요. 기록실에서 꼭 다시 풀어 봐요.' },
     ],
     recover: recoverLoginAttack,
+  },
+  {
+    id: 'consumer-lag',
+    missionId: 'engram-consumer-lag',
+    minDay: 13,
+    minRank: 'senior',
+    startAt: 13 * 60 + 30,
+    limitMinutes: 120,
+    reward: 700_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 데이터팀 윤성호 책임이 컨슈머 고치고 늘려서 겨우 따라잡았어. 상담팀은 오후 내내 손으로 분류했고. 시니어가 자기 파이프라인 장애를 남한테 넘기면 안 되지.',
+      },
+      { from: 'angel', text: 'DLQ 랑 컨슈머 수만 기억하면 돼요. 기록실에서 다시 해 봐요.' },
+    ],
+    recover: recoverConsumerLag,
   },
 ]
 

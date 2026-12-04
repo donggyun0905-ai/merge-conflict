@@ -20,6 +20,7 @@ import { loginAttack } from './loginAttack'
 import { chatbotFallback } from './chatbotFallback'
 import { chatbotRunbook } from './chatbotRunbook'
 import { engramOutbox } from './engramOutbox'
+import { consumerLag } from './consumerLag'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -46,6 +47,7 @@ export const missions: MissionDef[] = [
   chatbotFallback,
   chatbotRunbook,
   engramOutbox,
+  consumerLag,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>

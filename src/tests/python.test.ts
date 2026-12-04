@@ -4,6 +4,16 @@ import { batchCrash, expectedStats } from '../missions/batchCrash'
 import { expectedReport } from '../missions/slowReport'
 import { chatbotFallback } from '../missions/chatbotFallback'
 import { chatbotRunbook, currentHealth, runbookOk } from '../missions/chatbotRunbook'
+import {
+  DLQ,
+  PARTITIONS,
+  POISON,
+  RESULTS,
+  consumerLag,
+  consumers,
+  readState,
+  recoverConsumerLag,
+} from '../missions/consumerLag'
 import { LOST, TODAY, YESTERDAY, engramOutbox, publishedIds, readDb } from '../missions/engramOutbox'
 import { PYODIDE_VERSION } from '../python/execute'
 import { HOME } from '../terminal/fs'
@@ -152,6 +162,46 @@ describe('챗봇 업무', { timeout: 60_000 }, () => {
     expect(db.conversations).toHaveLength(YESTERDAY.length + TODAY.length)
     expect(db.outbox).toHaveLength(0)
     expect(await passedSteps(engramOutbox, ws)).toBe(0)
+  })
+
+  it('Consumer Lag: 고치기 전엔 깨진 메시지에서 죽고, 죽을 때마다 같은 메시지를 또 쓴다', async () => {
+    const disk = freshDisk()
+    await consumerLag.setup(disk)
+    const { ws, shell, output } = testWorkspace(disk)
+    await shell.run('cd ~/engram-classifier')
+    await shell.run('python3 consume.py')
+    expect(plainText(output.join(''))).toContain('ValueError')
+    await shell.run('python3 consume.py')
+    const results = await disk.readText(RESULTS)
+    expect(results.match(/"p2-00020"/g)).toHaveLength(2)
+    expect(await passedSteps(consumerLag, ws)).toBe(0)
+  })
+
+  it('Consumer Lag: 고쳐도 컨슈머 하나로는 lag 이 계속 늘어난다', async () => {
+    const disk = freshDisk()
+    await consumerLag.setup(disk)
+    const solved = consumerLag.solution.find((s) => s.edit?.file.endsWith('consume.py'))!.edit!
+    await disk.writeText(solved.file, (await disk.readText(solved.file)).replace(solved.find, solved.replace))
+    const { shell } = testWorkspace(disk)
+    await shell.run('cd ~/engram-classifier')
+    const total = async () => {
+      const s = (await readState(disk))!
+      return s.end.reduce((a, e, p) => a + e - s.committed[p]!, 0)
+    }
+    const before = await total()
+    await shell.run('python3 consume.py')
+    await shell.run('python3 consume.py')
+    expect(await total()).toBeGreaterThan(before)
+  })
+
+  it('Consumer Lag: 시간이 끝나면 데이터팀이 따라잡아 둔다', async () => {
+    const disk = freshDisk()
+    await consumerLag.setup(disk)
+    await recoverConsumerLag(disk)
+    const s = (await readState(disk))!
+    expect(s.committed).toEqual(s.end)
+    expect(await consumers(disk)).toBe(PARTITIONS)
+    expect(await disk.readText(DLQ)).toContain(POISON.id)
   })
 
   it('헬스체크 기대값은 지금 상태 파일을 따른다', async () => {
