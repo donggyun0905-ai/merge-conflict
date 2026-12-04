@@ -267,7 +267,7 @@ export async function submitCapstone() {
   if (rank === 1) for (const [boss, d] of Object.entries(K.winAffinity)) adjustAffinity(boss as 'angel' | 'devil', d)
   if (prize) {
     earn(prize, `캡스톤 대회 ${['대상', '우수상', '장려상'][rank - 1]}`)
-    note('angel', `🏆 캡스톤 대회 ${['대상', '우수상', '장려상'][rank - 1]} · 상금 ${won(prize)}`)
+    note('angel', `캡스톤 대회 ${['대상', '우수상', '장려상'][rank - 1]} · 상금 ${won(prize)}`)
   }
   Object.assign(capstone, { phase: 'result', functionResult: fn, quality, record, standings })
 }
@@ -281,9 +281,9 @@ export function closeCapstone() {
   store.clock = Math.min(balance.lastMinute, store.clock + K.gameMinutes)
   if (rank === 1) {
     say('devil', '대상이라고? …발표 들었다. 경계값까지 챙겼더라. 진급 심사 때 기억해 둘게.')
-    say('angel', '대상 축하해요!! 기술위원회에서도 칭찬 자자해요 🏆')
+    say('angel', '대상 축하해요!! 기술위원회에서도 칭찬 자자해요')
   } else if (rank <= K.prizes.length) {
-    say('angel', '수상 축하해요! 며칠 동안 고생 많았어요 🏅')
+    say('angel', '수상 축하해요! 며칠 동안 고생 많았어요')
     say('devil', '나쁘지 않아. 숨겨진 테스트에서 뭐가 틀렸는지는 꼭 찾아봐.')
   } else {
     say('angel', '끝까지 만들어 낸 것만으로도 멋져요. 다음 대회 땐 테스트를 더 많이 써 봐요!')
@@ -308,10 +308,10 @@ export function installCapstoneRules() {
     if (!eligible()) return
     const next = nextRound(day)
     if (next - day === K.announceDaysBefore) {
-      note('angel', `📢 기술위원회: Day ${next} 부터 ${K.days}일간 캡스톤 대회 · 대상 ${won(K.prizes[0]!)}`)
+      note('angel', `기술위원회: Day ${next} 부터 ${K.days}일간 캡스톤 대회 · 대상 ${won(K.prizes[0]!)}`)
       say(
         'angel',
-        `${K.announceDaysBefore}일 뒤에 캡스톤 대회가 열려요! ${K.days}일 동안 작은 기능을 만들어 제출하는 대회예요. 주제는 그날 공개돼요 😊`,
+        `${K.announceDaysBefore}일 뒤에 캡스톤 대회가 열려요! ${K.days}일 동안 작은 기능을 만들어 제출하는 대회예요. 주제는 그날 공개돼요`,
       )
     }
     const round = roundOn(day)

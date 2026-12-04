@@ -172,12 +172,12 @@ export const commuteDust: MissionDef = {
       { from: 'devil', text: '…PR 봤어. 신입치곤 나쁘지 않네. 내일은 이렇게 안 쉬울 거야.', prompt: 'd-done' },
       {
         from: 'angel',
-        text: '첫 PR 축하해요! 🎉 민원도 잠잠해졌어요. 끝낸 업무는 `업무 기록실`에서 언제든 다시 해볼 수 있어요. 오늘은 시작 메뉴에서 퇴근해도 돼요.',
+        text: '첫 PR 축하해요! 민원도 잠잠해졌어요. 끝낸 업무는 `업무 기록실`에서 언제든 다시 해볼 수 있어요. 오늘은 시작 메뉴에서 퇴근해도 돼요.',
         prompt: 'a-done',
       },
     ],
     prompts: {
-      // 😈 "오늘 안에 고쳐서 올려."
+      // "오늘 안에 고쳐서 올려."
       'd1-start': [
         {
           text: '네, 바로 확인하겠습니다!',
@@ -191,7 +191,7 @@ export const commuteDust: MissionDef = {
             { from: 'devil', text: '…읽는 건 퇴근하고 해. 민원은 지금 들어오고 있어.' },
             {
               from: 'angel',
-              text: '(실장님께 들었어요) 공부부터 하려는 자세 좋아요. 위키 Git 문서 5번만 봐도 충분해요 😊',
+              text: '(실장님께 들었어요) 공부부터 하려는 자세 좋아요. 위키 Git 문서 5번만 봐도 충분해요',
             },
           ],
         },
@@ -201,7 +201,7 @@ export const commuteDust: MissionDef = {
           reactions: [{ from: 'devil', text: '오늘 18시. 그 전에 PR 올라와 있어야 해.' }],
         },
       ],
-      // 😇 "터미널을 열고 ls로 둘러본 다음…"
+      // "터미널을 열고 ls로 둘러본 다음…"
       'a1-start': [
         {
           text: '감사합니다! 막히면 여쭤볼게요.',
@@ -214,7 +214,7 @@ export const commuteDust: MissionDef = {
           reactions: [{ from: 'angel', text: '지금 회의 들어가야 해서요… 대신 위키 Git 문서 5번 순서대로 하면 돼요!' }],
         },
       ],
-      // 😈 "PR 봤어. 신입치곤 나쁘지 않네."
+      // "PR 봤어. 신입치곤 나쁘지 않네."
       'd-done': [
         {
           text: '감사합니다! 내일도 잘 부탁드립니다.',
@@ -226,11 +226,11 @@ export const commuteDust: MissionDef = {
           effects: { devil: -3, angel: 5 },
           reactions: [
             { from: 'devil', text: '흠. 혼자서도 할 줄 알아야 해.' },
-            { from: 'angel', text: '에이, 인턴님이 다 한 거예요 😊 (실장님께 제 얘기 하셨다면서요?)' },
+            { from: 'angel', text: '에이, 인턴님이 다 한 거예요. (실장님께 제 얘기 하셨다면서요?)' },
           ],
         },
       ],
-      // 😇 "첫 PR 축하해요!"
+      // "첫 PR 축하해요!"
       'a-done': [
         {
           text: '감사합니다! 덕분에 Git 흐름을 이해했어요.',
@@ -238,7 +238,7 @@ export const commuteDust: MissionDef = {
           reactions: [{ from: 'angel', text: '그게 제일 중요해요. 내일은 SQL도 조금 봐둘까요?' }],
         },
         {
-          text: '실장님이 무서워서 빨리 했어요 😅',
+          text: '실장님이 무서워서 빨리 했어요',
           effects: { angel: 2, devil: -2 },
           reactions: [{ from: 'angel', text: '하하, 실장님도 속은 따뜻한 분이에요. 아마도요…?' }],
         },

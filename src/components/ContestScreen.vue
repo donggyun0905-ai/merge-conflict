@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { balance } from '../config/balance'
 import { contestProblemById, levelName } from '../data/contest'
@@ -71,7 +72,6 @@ const blocks = computed(() =>
 const codeParts = (text: string) =>
   text.split(/(`[^`]+`)/).map((t) => ({ code: t.startsWith('`'), t: t.replace(/`/g, '') }))
 const show = (v: unknown) => JSON.stringify(v)
-const medal = ['🥇', '🥈', '🥉']
 </script>
 
 <template>
@@ -85,7 +85,7 @@ const medal = ['🥇', '🥈', '🥉']
           </div>
           <div v-if="contest.phase === 'coding'" class="meta">
             <span class="pill">{{ myScore }} / {{ maxScore }}점</span>
-            <span class="pill timer" :class="{ low: left <= 60 }">⏱ {{ leftText }}</span>
+            <span class="pill timer" :class="{ low: left <= 60 }"><GameIcon name="timer" /> {{ leftText }}</span>
             <button class="primary" @click="handIn">대회 끝내기</button>
           </div>
         </header>
@@ -160,7 +160,9 @@ const medal = ['🥇', '🥈', '🥉']
               </div>
               <div class="out">
                 <p v-if="!state.sample" class="muted">예제를 실행하면 결과가 여기에 나와요.</p>
-                <p v-else-if="state.sample.compileError" class="err">⚠ {{ state.sample.compileError }}</p>
+                <p v-else-if="state.sample.compileError" class="err">
+                  <GameIcon name="warn" /> {{ state.sample.compileError }}
+                </p>
                 <ul v-else>
                   <li v-for="(r, i) in state.sample.cases" :key="i" :class="r.ok ? 'ok' : 'bad'">
                     <b>{{ r.ok ? '✓' : '✗' }} 예제 {{ i + 1 }}</b>
@@ -180,7 +182,9 @@ const medal = ['🥇', '🥈', '🥉']
 
         <div v-else class="result">
           <div class="rank">
-            <span class="big">{{ medal[contest.rank - 1] ?? '🎖' }}</span>
+            <span :class="['big', `r${contest.rank}`]"
+              ><GameIcon :name="contest.rank === 1 ? 'trophy' : 'medal'" :size="44"
+            /></span>
             <div>
               <strong>{{ contest.rank }}위</strong>
               <span>{{ contest.standings.length }}명 중 · {{ myScore }}점</span>

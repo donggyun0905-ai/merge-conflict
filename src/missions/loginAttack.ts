@@ -178,7 +178,7 @@ const COUNT_IPS = `python3 -c "import re, collections; c = collections.Counter(r
 
 export const loginAttack: MissionDef = {
   id: 'login-brute-force',
-  title: '🚨 로그인 공격 — 비밀번호 대입 · SQL 인젝션',
+  title: '로그인 공격 — 비밀번호 대입 · SQL 인젝션',
   summary: '밤새 로그인 API에 비밀번호 대입 공격이 들어왔고, 한 번은 뚫렸다. 공격 IP를 찾아 막고, 뚫린 구멍을 막는다.',
   rank: '미들',
   skill: 'Python · Linux · 보안',
@@ -264,7 +264,7 @@ export const loginAttack: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '🚨 보안팀 연락이다. 밤새 로그인 API 에 비밀번호 대입이 쏟아졌고, 한 번은 관리자 계정으로 들어왔대. /var/log/commute-api/auth.log 봐. 공격 IP 막고, 어떻게 뚫렸는지 찾아서 막아.',
+        text: '보안팀 연락이다. 밤새 로그인 API 에 비밀번호 대입이 쏟아졌고, 한 번은 관리자 계정으로 들어왔대. /var/log/commute-api/auth.log 봐. 공격 IP 막고, 어떻게 뚫렸는지 찾아서 막아.',
       },
       {
         from: 'angel',
@@ -282,7 +282,7 @@ export const loginAttack: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '막았네. 사용자 입력은 절대 SQL 에 이어 붙이지 마. 이건 미들이 아니라 개발자 기본이야.' },
-      { from: 'angel', text: '첫 보안 사고 대응 완료! 관리자 비밀번호는 보안팀이 바꿨어요. 수고했어요 🛡️' },
+      { from: 'angel', text: '첫 보안 사고 대응 완료! 관리자 비밀번호는 보안팀이 바꿨어요. 수고했어요' },
     ],
   },
 }

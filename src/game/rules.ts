@@ -37,7 +37,7 @@ export function installRules() {
 
   // Leaving with unfinished work is handled in person (visits.ts: devil-leave-unfinished).
   on('day.ended', ({ unfinished }) => {
-    if (!unfinished) say('angel', '오늘 수고 많았어요! 내일 봐요 👋')
+    if (!unfinished) say('angel', '오늘 수고 많았어요! 내일 봐요')
   })
 
   // ── Story: bosses talk around each mission ──

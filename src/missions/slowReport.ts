@@ -227,7 +227,7 @@ export const slowReport: MissionDef = {
       },
       {
         from: 'angel',
-        text: '테스트 파일(test_slow_report.py)이 같이 있어요. 먼저 돌려 보면 뭘 만들어야 하는지 알려 줄 거예요. 테스트를 통과시키는 게 목표예요 ✅',
+        text: '테스트 파일(test_slow_report.py)이 같이 있어요. 먼저 돌려 보면 뭘 만들어야 하는지 알려 줄 거예요. 테스트를 통과시키는 게 목표예요',
       },
     ],
     steps: {
@@ -235,7 +235,7 @@ export const slowReport: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '버스 도착 API가 1등이네. 외부 API는 캐시 걸자. 다음 회의 안건이다.' },
-      { from: 'angel', text: '반복되는 일을 코드로 바꾸는 것, 그게 미들의 힘이에요 🐍' },
+      { from: 'angel', text: '반복되는 일을 코드로 바꾸는 것, 그게 미들의 힘이에요' },
     ],
   },
 }

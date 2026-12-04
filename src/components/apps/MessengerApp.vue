@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BossAvatar from '../BossAvatar.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { bosses } from '../../data/messages'
 import type { BossId } from '../../data/messages'
@@ -60,7 +61,7 @@ watch(
         :class="['room', { selected: room === id }]"
         @click="desktop.messengerRoom = id"
       >
-        <span :class="['avatar', id]">{{ bosses[id].emoji }}</span>
+        <span :class="['avatar', id]"><BossAvatar :boss="id" size="100%" /></span>
         <span class="room-text">
           <span class="room-name">{{ bosses[id].name }} {{ bosses[id].title }}</span>
           <span class="preview">{{ store.typing === id ? '입력 중…' : preview(id) }}</span>
@@ -72,7 +73,7 @@ watch(
 
     <section class="chat">
       <header class="chat-head">
-        <span :class="['avatar', 'sm', room]">{{ bosses[room].emoji }}</span>
+        <span :class="['avatar', 'sm', room]"><BossAvatar :boss="room" size="100%" /></span>
         <strong>{{ bosses[room].name }} {{ bosses[room].title }}</strong>
         <span class="affinity" :title="`호감도 ${store.affinity[room]} / 100`">
           <span class="affinity-bar"><span :style="{ width: `${store.affinity[room]}%` }" :class="room" /></span>

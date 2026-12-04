@@ -7,7 +7,7 @@ FROM commute_reports GROUP BY 1, 2`
 
 export const juniorDailyReport: MissionDef = {
   id: 'junior-daily-report',
-  title: '📈 진급 과제: 맑은 출근길 일 단위 미세먼지 리포트',
+  title: '진급 과제: 맑은 출근길 일 단위 미세먼지 리포트',
   summary: '제보 데이터를 날짜 · 역별로 묶어 리포트 테이블을 만들고, 공기가 가장 나빴던 날을 찾는다.',
   rank: '인턴 → 주니어',
   skill: 'SQL',
@@ -89,7 +89,7 @@ GROUP BY 1, 2;`,
     },
     complete: [
       { from: 'devil', text: '…리포트 봤어. 면접 보자. 포털에서 일정 잡아.' },
-      { from: 'angel', text: '과제 통과예요! 면접은 편하게 생각해요. 아는 만큼만 말하면 돼요 😊' },
+      { from: 'angel', text: '과제 통과예요! 면접은 편하게 생각해요. 아는 만큼만 말하면 돼요' },
     ],
   },
 }

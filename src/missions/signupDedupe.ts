@@ -120,7 +120,7 @@ export const signupDedupe: MissionDef = {
     complete: [
       {
         from: 'angel',
-        text: '데이터 정리 + 재발 방지까지 완벽해요 👏 프론트 쪽 더블클릭 버그는 박 대리님이 고친대요.',
+        text: '데이터 정리 + 재발 방지까지 완벽해요! 프론트 쪽 더블클릭 버그는 박 대리님이 고친대요.',
       },
       { from: 'devil', text: '원인까지 막은 거 좋다. 그게 주니어랑 인턴 차이야.' },
     ],

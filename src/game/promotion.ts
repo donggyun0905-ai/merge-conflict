@@ -51,7 +51,7 @@ export function beginPromotion() {
   if (!def || store.promotion.stage) return
   store.promotion.to = def.to
   store.flags.dbAccess = true
-  note('angel', `📨 인사팀: ${rankById[def.to].name} 진급 심사 대상자로 선정되었습니다`)
+  note('angel', `인사팀: ${rankById[def.to].name} 진급 심사 대상자로 선정되었습니다`)
   emit('promotion.started', { to: def.to })
   if (store.records[def.missionId]) {
     // The task was passed in an earlier attempt: straight to the interview.
@@ -64,7 +64,7 @@ export function beginPromotion() {
     store.promotion.stage = 'task'
     post({
       from: 'angel',
-      text: `축하해요, ${rankById[def.to].name} 진급 심사 대상이에요! 먼저 진급 과제부터 할게요 🎉`,
+      text: `축하해요, ${rankById[def.to].name} 진급 심사 대상이에요! 먼저 진급 과제부터 할게요`,
     })
     assign(def.missionId)
   }
@@ -178,9 +178,9 @@ export function promote(def: PromotionDef) {
   const raised = Math.round((store.wallet.salary * (1 + P.minRaise / 100)) / 10_000) * 10_000
   store.wallet.salary = Math.max(floor, raised)
   const name = rankById[def.to].name
-  store.banner = { kicker: '🎉 승진', title: `${name} 개발자` }
-  note('angel', `🎉 ${name} 승진 · 연봉 ${won(store.wallet.salary)}`)
-  say('angel', `${name} 승진 축하해요!! 오늘 저녁은 제가 쏠게요 🎉`)
+  store.banner = { kicker: '승진', title: `${name} 개발자` }
+  note('angel', `${name} 승진 · 연봉 ${won(store.wallet.salary)}`)
+  say('angel', `${name} 승진 축하해요!! 오늘 저녁은 제가 쏠게요`)
   say('devil', `${name}부터는 핑계 안 통해. 기대한다.`)
   emit('career.promoted', { from, to: def.to })
 }

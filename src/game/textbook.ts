@@ -60,7 +60,7 @@ export function installTextbookRules() {
     if (!c || isLearned(c.id)) return
     note(
       'angel',
-      `📘 추천 교과서: 사내 위키 「${c.book.title} › ${c.title}」 — 확인 문제를 풀면 포털에서 단계별 힌트가 열려요.`,
+      `추천 교과서: 사내 위키 「${c.book.title} › ${c.title}」 — 확인 문제를 풀면 포털에서 단계별 힌트가 열려요.`,
     )
   })
 }

@@ -86,7 +86,7 @@ export const reportIndex: MissionDef = {
       { from: 'devil', text: '로딩 0.2초. 이런 건 숫자로 보여 줘야 설득돼. 잘했어.' },
       {
         from: 'angel',
-        text: '인덱스 첫 생성 축하해요! 다만 아무 컬럼에나 만들면 오히려 느려지니 꼭 EXPLAIN으로 확인하고요 😉',
+        text: '인덱스 첫 생성 축하해요! 다만 아무 컬럼에나 만들면 오히려 느려지니 꼭 EXPLAIN으로 확인하고요',
       },
     ],
     prompts: {

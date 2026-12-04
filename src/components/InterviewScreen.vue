@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
+import BossAvatar from './BossAvatar.vue'
 import { computed } from 'vue'
 import { balance } from '../config/balance'
 import { bosses } from '../data/messages'
@@ -40,7 +42,7 @@ const rankName = computed(() => rankById[store.career.rank].name)
 
         <div v-if="interview.phase !== 'result' && currentQuestion && interviewer" class="body">
           <div class="asker" :class="currentQuestion.from">
-            <span class="avatar">{{ interviewer.emoji }}</span>
+            <span class="avatar"><BossAvatar :boss="interviewer.id" size="100%" /></span>
             <div>
               <strong>{{ interviewer.name }} {{ interviewer.title }}</strong>
               <p class="say">"{{ currentQuestion.text }}"</p>
@@ -49,13 +51,15 @@ const rankName = computed(() => rankById[store.career.rank].name)
 
           <div v-if="interview.phase === 'question'" class="options">
             <p v-if="eased" class="eased">
-              💡 {{ interviewer.name }} {{ interviewer.title }}이 힌트를 줬어요 (선택지 하나 제외)
+              <GameIcon name="bulb" /> {{ interviewer.name }} {{ interviewer.title }}이 힌트를 줬어요 (선택지 하나 제외)
             </p>
             <button v-for="o in options" :key="o.i" @click="answerInterview(o.i)">{{ o.text }}</button>
           </div>
 
           <div v-else class="reply">
-            <p :class="interview.good.at(-1) ? 'good' : 'bad'">{{ interviewer.emoji }} {{ interview.reply }}</p>
+            <p :class="interview.good.at(-1) ? 'good' : 'bad'">
+              <BossAvatar :boss="interviewer.id" /> {{ interview.reply }}
+            </p>
             <footer>
               <button class="primary" @click="nextQuestion">
                 {{ interview.index + 1 < total ? '다음 질문' : '결과 보기' }}
@@ -94,7 +98,7 @@ const rankName = computed(() => rankById[store.career.rank].name)
             </dl>
           </div>
           <p v-if="interview.result.passed" class="news">
-            🎉 오늘부로 <b>{{ rankName }} 개발자</b>! 연봉 {{ won(store.wallet.salary) }}
+            <GameIcon name="party" /> 오늘부로 <b>{{ rankName }} 개발자</b>! 연봉 {{ won(store.wallet.salary) }}
           </p>
           <p v-else class="news">다음 심사는 Day {{ store.promotion.nextTryDay }}부터. 과제 점수는 그대로 인정돼요.</p>
           <footer>

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
+import BossAvatar from '../BossAvatar.vue'
+import LogoMark from '../LogoMark.vue'
+import type { IconName } from '../../data/icons'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import AppWindow from './AppWindow.vue'
@@ -161,27 +165,34 @@ const upcoming = computed(() => {
   const day = store.career.day
   const pay = nextPayday()
   const review = Math.ceil(day / balance.review.everyDays) * balance.review.everyDays
-  const items = [
-    { day: pay, label: '💰 주급날', note: pay === day ? '오늘 퇴근 때' : '' },
-    { day: review, label: '📝 분기 연봉 평가', note: store.review.due ? '오늘!' : '' },
+  const items: { day: number; icon: IconName; label: string; note: string }[] = [
+    { day: pay, icon: 'wallet', label: '주급날', note: pay === day ? '오늘 퇴근 때' : '' },
+    { day: review, icon: 'note', label: '분기 연봉 평가', note: store.review.due ? '오늘!' : '' },
   ]
   const contestDay = nextContestDay(day)
   const contestDone = contestDay === day && enteredToday()
   items.push({
     day: contestDone ? nextContestDay(day + 1) : contestDay,
-    label: '🏆 사내 코딩 대회',
+    icon: 'trophy',
+    label: '사내 코딩 대회',
     note: contestDay === day && !contestDone ? '오늘!' : '',
   })
   if (capstoneEligible()) {
     const open = roundOn(day)
     if (open !== null && !recordFor(open))
-      items.push({ day: open + balance.capstone.days - 1, label: '🏗 캡스톤 대회 제출 마감', note: '진행 중' })
-    else items.push({ day: nextRound(open !== null ? day + 1 : day), label: '🏗 캡스톤 대회', note: '' })
+      items.push({
+        day: open + balance.capstone.days - 1,
+        icon: 'crane',
+        label: '캡스톤 대회 제출 마감',
+        note: '진행 중',
+      })
+    else items.push({ day: nextRound(open !== null ? day + 1 : day), icon: 'crane', label: '캡스톤 대회', note: '' })
   }
   const promo = nextPromotion.value
-  if (store.promotion.stage) items.push({ day, label: `🎓 ${rankById[promo!.to].name} 진급 심사`, note: '진행 중' })
+  if (store.promotion.stage)
+    items.push({ day, icon: 'cap', label: `${rankById[promo!.to].name} 진급 심사`, note: '진행 중' })
   else if (promo && store.promotion.nextTryDay > day)
-    items.push({ day: store.promotion.nextTryDay, label: '🎓 진급 재도전 가능', note: '' })
+    items.push({ day: store.promotion.nextTryDay, icon: 'cap', label: '진급 재도전 가능', note: '' })
   return items.sort((a, b) => a.day - b.day)
 })
 const appDesc: Record<string, string> = {
@@ -237,7 +248,7 @@ const appDesc: Record<string, string> = {
 
       <TransitionGroup name="toast" tag="div" class="toasts">
         <button v-for="t in desktop.toasts" :key="t.id" class="toast" @click="openToast(t.id, t.from)">
-          <span :class="['avatar', t.from]">{{ bosses[t.from].emoji }}</span>
+          <span :class="['avatar', t.from]"><BossAvatar :boss="t.from" size="100%" /></span>
           <span class="toast-text">
             <strong>{{ bosses[t.from].name }} {{ bosses[t.from].title }}</strong>
             <span>{{ t.text }}</span>
@@ -248,7 +259,7 @@ const appDesc: Record<string, string> = {
       <div v-if="menu" class="ctx" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" role="menu">
         <button role="menuitem" @click="menuAction('refresh')">↻ 새로 고침</button>
         <button role="menuitem" @click="menuAction('arrange')">▦ 아이콘 정렬</button>
-        <button role="menuitem" @click="menuAction('wallpaper')">🖼 배경화면 바꾸기</button>
+        <button role="menuitem" @click="menuAction('wallpaper')"><GameIcon name="image" /> 배경화면 바꾸기</button>
         <hr />
         <button role="menuitem" @click="menuAction('about')">ⓘ 이 PC 정보</button>
       </div>
@@ -261,7 +272,7 @@ const appDesc: Record<string, string> = {
           <ul>
             <li v-for="u in upcoming" :key="u.label">
               <span class="cal-day">{{ u.day === store.career.day ? '오늘' : `D-${u.day - store.career.day}` }}</span>
-              <span>{{ u.label }}</span>
+              <span><GameIcon :name="u.icon" /> {{ u.label }}</span>
               <small v-if="u.note">{{ u.note }}</small>
             </li>
           </ul>
@@ -274,7 +285,7 @@ const appDesc: Record<string, string> = {
       <Transition name="start">
         <div v-if="desktop.startOpen" class="start-menu">
           <div class="profile">
-            <span class="me">👤</span>
+            <span class="me"><GameIcon name="user" :size="22" /></span>
             <div>
               <strong>{{ rankName }}</strong>
               <span>{{ store.career.rank }}@dativus.example · Day {{ store.career.day }}</span>
@@ -307,7 +318,7 @@ const appDesc: Record<string, string> = {
         title="시작"
         @click="desktop.startOpen = !desktop.startOpen"
       >
-        M
+        <LogoMark :size="38" />
       </button>
       <div class="pinned">
         <button
@@ -323,7 +334,7 @@ const appDesc: Record<string, string> = {
       </div>
       <span class="spacer" />
       <button class="tray bell" title="알림" @click="openFromBell">
-        🔔<span v-if="unread > 0" class="bell-count">{{ unread }}</span>
+        <GameIcon name="bell" :size="20" /><span v-if="unread > 0" class="bell-count">{{ unread }}</span>
       </button>
       <StatusChips class="tray-status" />
       <button
@@ -335,8 +346,12 @@ const appDesc: Record<string, string> = {
         <span>{{ clockText }}</span>
         <small>Day {{ store.career.day }}</small>
       </button>
-      <button v-if="store.home.at" class="tray leave" title="노트북 덮기" @click="leaveDesk">💻 덮기</button>
-      <button v-else class="tray leave" title="자리에서 일어나기" @click="leaveDesk">🪑 자리로</button>
+      <button v-if="store.home.at" class="tray leave" title="노트북 덮기" @click="leaveDesk">
+        <GameIcon name="laptop" /> 덮기
+      </button>
+      <button v-else class="tray leave" title="자리에서 일어나기" @click="leaveDesk">
+        <GameIcon name="chair" /> 자리로
+      </button>
     </footer>
   </div>
 </template>

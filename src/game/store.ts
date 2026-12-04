@@ -216,7 +216,7 @@ export function adjustAffinity(boss: BossId, delta: number, room: BossId = boss)
   if (!delta) return
   store.affinity[boss] = Math.min(100, Math.max(0, store.affinity[boss] + delta))
   const b = bosses[boss]
-  note(room, `${b.emoji} ${b.name} ${b.title} 호감도 ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`)
+  note(room, `${b.name} ${b.title} 호감도 ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`)
 }
 
 export function openInEditor(path: string) {

@@ -82,7 +82,7 @@ export const vipUpgrade: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '마케팅에 넘겼다. 주니어 첫 업무 통과.' },
-      { from: 'angel', text: '운영 DB 첫 UPDATE 무사 통과 🎉 SELECT로 먼저 확인하는 습관, 계속 가져가요!' },
+      { from: 'angel', text: '운영 DB 첫 UPDATE 무사 통과! SELECT로 먼저 확인하는 습관, 계속 가져가요!' },
     ],
     prompts: {
       'd-vip': [

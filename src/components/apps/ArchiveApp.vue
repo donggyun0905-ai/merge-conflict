@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
+import BossAvatar from '../BossAvatar.vue'
 import { openChapter } from '../../game/textbook'
 import { chapterById } from '../../data/textbook'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -99,8 +101,8 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
           <strong>{{ def.title }}</strong>
         </div>
         <div class="run-stats">
-          <span title="걸린 시간">⏱ {{ clock(elapsed) }}</span>
-          <span title="입력한 명령 수">⌨ {{ practice.commands }}</span>
+          <span title="걸린 시간"><GameIcon name="timer" /> {{ clock(elapsed) }}</span>
+          <span title="입력한 명령 수"><GameIcon name="keyboard" /> {{ practice.commands }}</span>
         </div>
         <button class="ghost" @click="start(def.id)">처음부터</button>
       </header>
@@ -129,9 +131,9 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
                 class="soft"
                 @click="showHint(practice.steps[currentStep].id)"
               >
-                💡 힌트 보기
+                <GameIcon name="bulb" /> 힌트 보기
               </button>
-              <button class="soft" @click="togglePeek">📖 풀이 보기</button>
+              <button class="soft" @click="togglePeek"><GameIcon name="book" /> 풀이 보기</button>
             </div>
             <p class="side-note">
               힌트나 풀이 없이 끝내면 ★★, 목표({{ clock(def.parSeconds) }} · 명령 {{ def.parCommands }}개 이내)까지
@@ -200,7 +202,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
                   <dd>{{ practice.hints.length || practice.peeked ? '사용함' : '안 씀' }}</dd>
                 </div>
               </dl>
-              <p v-if="practice.result.newBest" class="best">🏅 최고 기록!</p>
+              <p v-if="practice.result.newBest" class="best"><GameIcon name="medal" /> 최고 기록!</p>
               <div class="result-actions">
                 <button class="soft" @click="exitPractice">목록으로</button>
                 <button class="primary" @click="start(def.id)">한 번 더</button>
@@ -238,7 +240,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
       </ol>
       <footer class="review-foot">
         <button class="soft" @click="openChapter(review.chapter)">
-          📘 사내 위키: {{ chapterById[review.chapter]?.title }}
+          <GameIcon name="book" /> 사내 위키: {{ chapterById[review.chapter]?.title }}
         </button>
         <button class="primary" @click="start(review.id)">직접 다시 해보기</button>
       </footer>
@@ -266,7 +268,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
           <div class="card-top">
             <span class="chip">{{ m.skill }}</span>
             <span class="meta">{{ m.rank }} · {{ m.service }}</span>
-            <span :class="['from', m.from]">{{ bosses[m.from].emoji }} {{ bosses[m.from].name }}</span>
+            <span :class="['from', m.from]"><BossAvatar :boss="m.from" /> {{ bosses[m.from].name }}</span>
           </div>
           <h2>{{ m.title }}</h2>
           <p class="summary">{{ m.summary }}</p>
@@ -286,10 +288,11 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             </div>
           </template>
           <p v-else class="lock-note">
+            <GameIcon name="lock" />
             {{
               isCurrentWork(m)
-                ? '🔒 지금 진행 중인 업무예요. 끝내면 여기서 다시 할 수 있어요.'
-                : '🔒 아직 받지 않은 업무예요.'
+                ? '지금 진행 중인 업무예요. 끝내면 여기서 다시 할 수 있어요.'
+                : '아직 받지 않은 업무예요.'
             }}
           </p>
         </li>

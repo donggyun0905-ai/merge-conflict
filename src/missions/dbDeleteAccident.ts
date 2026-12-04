@@ -37,7 +37,7 @@ const allRestored = async (ws: Workspace) =>
 
 export const dbDeleteAccident: MissionDef = {
   id: 'db-delete-accident',
-  title: '🚨 운영 DB 회원 테이블 삭제 사고',
+  title: '운영 DB 회원 테이블 삭제 사고',
   summary: '동료가 WHERE 없이 DELETE를 실행해 회원이 전부 사라졌다. 백업과 가입 기록으로 복구한다.',
   rank: '인턴',
   skill: 'SQL',
@@ -117,7 +117,7 @@ WHERE member_id NOT IN (SELECT id FROM members);`,
     assign: [
       {
         from: 'devil',
-        text: '🚨 비상이야. 박 대리가 운영 DB에서 테스트 계정 하나 지운다는 게 WHERE 없이 DELETE를 날렸어. members 테이블이 통째로 비었어. 4시간 안에 살려 놔.',
+        text: '비상이야. 박 대리가 운영 DB에서 테스트 계정 하나 지운다는 게 WHERE 없이 DELETE를 날렸어. members 테이블이 통째로 비었어. 4시간 안에 살려 놔.',
       },
       {
         from: 'angel',
@@ -142,7 +142,7 @@ WHERE member_id NOT IN (SELECT id FROM members);`,
       { from: 'devil', text: '…123명, 확인했어. 박 대리는 내가 따로 얘기할게. 이번엔 잘했어.' },
       {
         from: 'angel',
-        text: '대응 정말 빨랐어요! 이번 일로 DB 권한은 계속 열어 둘게요. 긴급 대응 수당도 들어갈 거예요 💸',
+        text: '대응 정말 빨랐어요! 이번 일로 DB 권한은 계속 열어 둘게요. 긴급 대응 수당도 들어갈 거예요',
       },
     ],
   },

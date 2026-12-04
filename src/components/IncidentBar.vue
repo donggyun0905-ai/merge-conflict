@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
 import { computed } from 'vue'
 import { activeIncident, minutesLeft } from '../game/incidents'
 import { store } from '../game/store'
@@ -14,8 +15,8 @@ const urgent = computed(() => minutesLeft.value <= 60)
 <template>
   <Transition name="incident">
     <div v-if="activeIncident" class="incident" :class="{ urgent }" role="status">
-      <span class="siren">🚨</span>
-      <strong>{{ activeIncident.mission.title.replace(/^🚨\s*/, '') }}</strong>
+      <span class="siren"><GameIcon name="alert" /></span>
+      <strong>{{ activeIncident.mission.title }}</strong>
       <span class="steps">{{ doneCount }}/{{ activeIncident.mission.steps.length }} 단계</span>
       <span class="left">남은 시간 {{ left }}</span>
     </div>

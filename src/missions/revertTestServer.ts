@@ -157,7 +157,7 @@ export const revertTestServer: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '날씨 다시 나온다. 버스 알림도 살아 있고. 잘했어.' },
-      { from: 'angel', text: 'revert까지 마스터! 이제 실수해도 되돌릴 수 있으니 무서울 게 없죠? 😎' },
+      { from: 'angel', text: 'revert까지 마스터! 이제 실수해도 되돌릴 수 있으니 무서울 게 없죠?' },
     ],
     prompts: {
       'd-revert': [

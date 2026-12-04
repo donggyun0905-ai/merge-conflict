@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { store } from '../../game/store'
 import { mainWorkspace } from '../../game/workspaces'
@@ -86,7 +87,7 @@ onMounted(() => {
 
 <template>
   <div v-if="!unlocked" class="locked">
-    <div class="lock">🔒</div>
+    <div class="lock"><GameIcon name="lock" :size="40" /></div>
     <p class="title">DB 접근 권한이 없습니다</p>
     <p>운영 DB 접근은 <b>주니어 승진</b> 후 권한이 부여돼요.</p>
     <p class="sub">권한 요청: 인프라팀 · 승인자 마도진 실장</p>
@@ -114,12 +115,14 @@ onMounted(() => {
         <textarea v-model="sql" spellcheck="false" placeholder="SQL을 입력하세요" @keydown="onKey" />
         <div class="bar">
           <small>Ctrl+Enter 실행 · Alt+↑↓ 이전 쿼리</small>
-          <button class="run" :disabled="busy" @click="run">{{ busy ? '실행 중…' : '▶ 실행' }}</button>
+          <button class="run" :disabled="busy" @click="run">
+            <GameIcon v-if="!busy" name="play" /> {{ busy ? '실행 중…' : '실행' }}
+          </button>
         </div>
       </div>
 
       <div class="output">
-        <p v-if="error" class="error">⚠ {{ error }}</p>
+        <p v-if="error" class="error"><GameIcon name="warn" /> {{ error }}</p>
         <template v-else-if="result">
           <template v-if="result.columns.length">
             <p class="meta">

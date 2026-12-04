@@ -1,4 +1,5 @@
 import { computed, reactive } from 'vue'
+import type { IconName } from '../data/icons'
 import type { BossId } from '../data/messages'
 
 export type AppId = 'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'archive' | 'sql'
@@ -7,6 +8,8 @@ export interface AppMeta {
   id: AppId
   name: string
   glyph: string
+  /** A drawn icon in place of the glyph. */
+  icon?: IconName
   tile: string
   ink: string
   w: number
@@ -16,11 +19,11 @@ export interface AppMeta {
 /** Apps installed on the company PC, in taskbar order. */
 export const apps: AppMeta[] = [
   { id: 'portal', name: '다티부스 포털', glyph: 'D', tile: '#121417', ink: '#8fcdf0', w: 760, h: 540 },
-  { id: 'messenger', name: '메신저', glyph: '💬', tile: '#8fcdf0', ink: '#121417', w: 720, h: 520 },
+  { id: 'messenger', name: '메신저', glyph: '', icon: 'chat', tile: '#8fcdf0', ink: '#121417', w: 720, h: 520 },
   { id: 'terminal', name: '터미널', glyph: '>_', tile: '#0e1217', ink: '#8fcdf0', w: 780, h: 470 },
   { id: 'editor', name: '코드', glyph: '</>', tile: '#2f8fd0', ink: '#ffffff', w: 780, h: 540 },
-  { id: 'wiki', name: '사내 위키', glyph: '📘', tile: '#ffffff', ink: '#121417', w: 900, h: 620 },
-  { id: 'archive', name: '업무 기록실', glyph: '🗂️', tile: '#fbf1d6', ink: '#121417', w: 940, h: 600 },
+  { id: 'wiki', name: '사내 위키', glyph: '', icon: 'book', tile: '#ffffff', ink: '#121417', w: 900, h: 620 },
+  { id: 'archive', name: '업무 기록실', glyph: '', icon: 'folder', tile: '#fbf1d6', ink: '#121417', w: 940, h: 600 },
   { id: 'sql', name: 'DB 클라이언트', glyph: 'DB', tile: '#e4f2fb', ink: '#1d6fa5', w: 860, h: 560 },
 ]
 export const appMeta = Object.fromEntries(apps.map((a) => [a.id, a])) as Record<AppId, AppMeta>

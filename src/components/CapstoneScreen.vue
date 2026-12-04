@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
 import { computed } from 'vue'
 import { balance } from '../config/balance'
 import { capstoneThemeById } from '../data/capstone'
@@ -9,7 +10,6 @@ const theme = computed(() => capstoneThemeById[capstone.themeId])
 const W = balance.capstone.weights
 const ready = computed(() => capstone.answers.every((a) => a !== null))
 const awards = ['대상', '우수상', '장려상']
-const medal = ['🏆', '🥈', '🥉']
 </script>
 
 <template>
@@ -55,7 +55,9 @@ const medal = ['🏆', '🥈', '🥉']
 
         <div v-else-if="capstone.record" class="body result">
           <div class="rank">
-            <span class="big">{{ medal[capstone.record.rank - 1] ?? '🎖' }}</span>
+            <span :class="['big', `r${capstone.record.rank}`]"
+              ><GameIcon :name="capstone.record.rank === 1 ? 'trophy' : 'medal'" :size="44"
+            /></span>
             <div>
               <strong>{{ awards[capstone.record.rank - 1] ?? `${capstone.record.rank}위` }}</strong>
               <span>{{ capstone.record.field }}명 중 {{ capstone.record.rank }}위 · {{ capstone.record.score }}점</span>
@@ -78,7 +80,7 @@ const medal = ['🏆', '🥈', '🥉']
               </p>
               <ul class="checks">
                 <li v-for="c in capstone.quality" :key="c.label" :class="{ ok: c.ok }">
-                  {{ c.ok ? '✔' : '✘' }} {{ c.label }}
+                  <GameIcon :name="c.ok ? 'check' : 'cross'" /> {{ c.label }}
                 </li>
               </ul>
               <p class="line">
@@ -86,7 +88,7 @@ const medal = ['🏆', '🥈', '🥉']
               </p>
               <ul class="checks">
                 <li v-for="(q, i) in theme.presentation" :key="i" :class="{ ok: capstone.answers[i] === q.answer }">
-                  {{ capstone.answers[i] === q.answer ? '✔' : '✘' }} {{ q.explain }}
+                  <GameIcon :name="capstone.answers[i] === q.answer ? 'check' : 'cross'" /> {{ q.explain }}
                 </li>
               </ul>
             </div>

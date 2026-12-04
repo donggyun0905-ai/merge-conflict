@@ -228,7 +228,7 @@ export const batchCrash: MissionDef = {
     assign: [
       {
         from: 'angel',
-        text: '미들 첫 업무예요! 박지훈 대리가 만든 새벽 집계 배치(브랜치 batch/daily-stats)가 오늘 새벽에 죽었대요. 박 대리는 휴가라… 대신 봐 줄래요? 터미널에서 `python3` 로 돌려 볼 수 있어요 🐍',
+        text: '미들 첫 업무예요! 박지훈 대리가 만든 새벽 집계 배치(브랜치 batch/daily-stats)가 오늘 새벽에 죽었대요. 박 대리는 휴가라… 대신 봐 줄래요? 터미널에서 `python3` 로 돌려 볼 수 있어요',
       },
       {
         from: 'devil',
@@ -240,7 +240,7 @@ export const batchCrash: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '빈 값 하나에 배치 전체가 죽는다. 입력은 항상 더럽다고 생각해. 그게 미들이야.' },
-      { from: 'angel', text: '첫 파이썬 업무 완료! 박 대리가 돌아오면 고마워할 거예요 😊' },
+      { from: 'angel', text: '첫 파이썬 업무 완료! 박 대리가 돌아오면 고마워할 거예요' },
     ],
   },
 }

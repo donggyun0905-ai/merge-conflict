@@ -52,7 +52,7 @@ export async function startIncident(id: string): Promise<boolean> {
   }
   store.lastIncidentDay = store.career.day
   if (mission.tool === 'sql') store.flags.dbAccess = true
-  store.banner = { kicker: '🚨 긴급 상황', title: mission.title.replace(/^🚨\s*/, '') }
+  store.banner = { kicker: '긴급 상황', title: mission.title.replace(/^\s*/, '') }
   emit('incident.started', { incidentId: id })
   emit('mission.assigned', { missionId: mission.id })
   return true
@@ -70,7 +70,7 @@ function resolve() {
   store.incidentLog[def.id] = 'resolved'
   emit('mission.completed', { missionId: mission.id })
   earn(def.reward, '긴급 대응 수당')
-  note('angel', `💸 긴급 대응 수당 +${won(def.reward)}`)
+  note('angel', `긴급 대응 수당 +${won(def.reward)}`)
   applyEffects(def.success)
   emit('incident.resolved', { incidentId: def.id })
 }

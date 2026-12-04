@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
+import LogoMark from './LogoMark.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { store } from '../game/store'
 import { buyCoffee } from '../game/condition'
@@ -29,7 +31,7 @@ const minuteAngle = computed(() => (store.clock % 60) * 6)
 const coffeeNote = ref('')
 let coffeeTimer: ReturnType<typeof setTimeout> | undefined
 function coffeeRun() {
-  coffeeNote.value = buyCoffee() ?? `☕ 컨디션 +${balance.coffee.condition}`
+  coffeeNote.value = buyCoffee() ?? `컨디션 +${balance.coffee.condition}`
   clearTimeout(coffeeTimer)
   coffeeTimer = setTimeout(() => (coffeeNote.value = ''), 2200)
 }
@@ -134,7 +136,13 @@ const buildings = [
 <template>
   <div ref="scene" class="office">
     <div class="camera" :class="{ zoomed, animate }" :style="{ transformOrigin: origin }">
-      <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="다티부스 사무실">
+      <svg
+        class="scene"
+        viewBox="0 0 1200 720"
+        preserveAspectRatio="xMidYMid slice"
+        role="img"
+        aria-label="다티부스 사무실"
+      >
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" :stop-color="sky[0]" />
@@ -368,7 +376,7 @@ const buildings = [
           <rect class="cursor" x="632" y="331" width="6" height="9" fill="#8fcdf0" />
           <g v-if="store.incident" class="alert">
             <rect x="512" y="274" width="256" height="148" rx="4" fill="#c8443a" opacity="0.35" />
-            <text x="640" y="372" text-anchor="middle">🚨 장애 발생</text>
+            <text x="640" y="372" text-anchor="middle">장애 발생</text>
           </g>
           <rect x="628" y="438" width="24" height="24" fill="#121417" />
           <rect x="594" y="460" width="92" height="8" rx="4" fill="#121417" />
@@ -433,7 +441,7 @@ const buildings = [
     <!-- HUD -->
     <header class="hud" :class="{ hidden: zoomed }">
       <div class="hud-brand">
-        <span class="mark">M</span>
+        <LogoMark :size="32" />
         <div>
           <strong>Merge Conflict</strong>
           <span>(주)다티부스 · 개발팀</span>
@@ -449,7 +457,8 @@ const buildings = [
     <div class="status" :class="{ hidden: zoomed }">
       <StatusChips />
       <button class="coffee" @click="coffeeRun">
-        ☕ 1층 카페 다녀오기 <small>{{ won(balance.coffee.price) }} · {{ balance.coffee.minutes }}분</small>
+        <GameIcon name="coffee" /> 1층 카페 다녀오기
+        <small>{{ won(balance.coffee.price) }} · {{ balance.coffee.minutes }}분</small>
       </button>
       <span v-if="coffeeNote" class="coffee-note">{{ coffeeNote }}</span>
     </div>
@@ -481,7 +490,7 @@ const buildings = [
 .camera.zoomed {
   transform: scale(3.6);
 }
-svg {
+svg.scene {
   width: 100%;
   height: 100%;
   display: block;

@@ -136,7 +136,7 @@ export const apiTimeoutLogs: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '오후 내내 타임아웃 0건. 로그 보는 눈이 생겼네.' },
-      { from: 'angel', text: 'grep, 리다이렉트, 재시작까지! 이제 서버 담당 다 됐네요 🖥️' },
+      { from: 'angel', text: 'grep, 리다이렉트, 재시작까지! 이제 서버 담당 다 됐네요' },
     ],
   },
 }

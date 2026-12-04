@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { balance } from '../../config/balance'
 import {
@@ -43,7 +44,7 @@ async function go() {
 <template>
   <section v-if="theme && round !== null" class="card capstone">
     <div>
-      <h3>🏗 캡스톤 대회 · 「{{ theme.title }}」</h3>
+      <h3><GameIcon name="crane" /> 캡스톤 대회 · 「{{ theme.title }}」</h3>
       <p v-if="record">
         제출 완료 · {{ record.score }}점, {{ record.field }}명 중 {{ awards[record.rank - 1] ?? `${record.rank}위`
         }}<span v-if="record.prize"> · 상금 {{ won(record.prize) }}</span
@@ -62,7 +63,8 @@ async function go() {
     <button v-if="!record" class="primary-btn" :disabled="busy || store.examOpen" @click="go">발표하고 제출</button>
   </section>
   <p v-else-if="eligible() && nextIn <= K.announceDaysBefore" class="soon">
-    📢 캡스톤 대회 D-{{ nextIn }} · Day {{ nextRound(store.career.day) }}부터 {{ K.days }}일간
+    <GameIcon name="megaphone" /> 캡스톤 대회 D-{{ nextIn }} · Day {{ nextRound(store.career.day) }}부터
+    {{ K.days }}일간
   </p>
 </template>
 

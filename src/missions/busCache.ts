@@ -113,14 +113,14 @@ export const busCache: MissionDef = {
       },
     ],
     steps: {
-      branch: [{ from: 'angel', text: '새 업무 = 새 브랜치, 잘했어요 👍' }],
+      branch: [{ from: 'angel', text: '새 업무 = 새 브랜치, 잘했어요' }],
       commit: [{ from: 'devil', text: '커밋 메시지 봤어. 규칙 지켰네. 이제 올려.' }],
     },
     complete: [
       { from: 'devil', text: 'PR 머지했어. 버스 민원 줄었다. 커밋 메시지는 계속 그렇게 써.' },
       {
         from: 'angel',
-        text: '두 번째 PR까지 완료! 이제 브랜치 → 수정 → 커밋 → push 흐름은 익숙해졌죠? 😊',
+        text: '두 번째 PR까지 완료! 이제 브랜치 → 수정 → 커밋 → push 흐름은 익숙해졌죠?',
         prompt: 'a-bus-done',
       },
     ],
@@ -144,7 +144,7 @@ export const busCache: MissionDef = {
         {
           text: '네! 이제 혼자서도 할 수 있을 것 같아요.',
           effects: { angel: 4 },
-          reactions: [{ from: 'angel', text: '그럼 다음엔 조금 어려운 걸 줘 볼게요 😎' }],
+          reactions: [{ from: 'angel', text: '그럼 다음엔 조금 어려운 걸 줘 볼게요' }],
         },
         {
           text: '아직 커밋 메시지가 헷갈려요.',

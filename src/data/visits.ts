@@ -52,7 +52,7 @@ const atWork = (m: number) => m >= balance.workStart && m < balance.workEnd
 
 /** Every in-person visit. Each one happens at most once a day. */
 export const visits: VisitDef[] = [
-  // ── 😈 마도진 실장 ───────────────────────────────
+  // ── 마도진 실장 ───────────────────────────────
   {
     id: 'devil-leave-unfinished',
     boss: 'devil',
@@ -96,21 +96,21 @@ export const visits: VisitDef[] = [
     ],
   },
 
-  // ── 😇 한결 팀장 ───────────────────────────────
+  // ── 한결 팀장 ───────────────────────────────
   {
     id: 'angel-lunch',
     boss: 'angel',
     trigger: 'tick',
     when: (c) => c.minute === 12 * 60,
     chance: 0.7,
-    lines: ['벌써 점심시간이네요!', '근처에 국밥 잘하는 데 생겼는데, 같이 가실래요? 🍚'],
+    lines: ['벌써 점심시간이네요!', '근처에 국밥 잘하는 데 생겼는데, 같이 가실래요?'],
     choices: [
       {
         text: '좋아요! 같이 가요.',
         effects: { angel: 5 },
         condition: 15,
         minutes: 60,
-        reply: '오늘은 제가 살게요. 입사 기념이에요 😊',
+        reply: '오늘은 제가 살게요. 입사 기념이에요',
       },
       {
         text: '죄송해요, 일 마저 하고 대충 먹을게요.',
@@ -127,7 +127,7 @@ export const visits: VisitDef[] = [
     when: (c) =>
       (c.workMinutes >= balance.workMinutesBeforeBreak || c.condition < balance.tiredBelow) && atWork(c.minute),
     chance: 0.5,
-    lines: ['계속 모니터만 보고 있네요.', '잠깐 커피 한잔하고 와요. 그래야 버그도 보여요 ☕'],
+    lines: ['계속 모니터만 보고 있네요.', '잠깐 커피 한잔하고 와요. 그래야 버그도 보여요'],
     choices: [
       {
         text: '감사합니다, 잠깐 쉬고 올게요.',
@@ -146,6 +146,6 @@ export const visits: VisitDef[] = [
 ]
 
 /** The angel's line when she steps in during a devil visit. */
-export const shieldLine = '실장님, 제가 잠깐 다른 걸 부탁했었어요. 제 탓이에요 😅'
+export const shieldLine = '실장님, 제가 잠깐 다른 걸 부탁했었어요. 제 탓이에요'
 
 export const visitById = Object.fromEntries(visits.map((v) => [v.id, v])) as Record<string, VisitDef>

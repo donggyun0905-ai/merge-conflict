@@ -116,7 +116,7 @@ export const strayChanges: MissionDef = {
       restore: [{ from: 'angel', text: '코드 원상복구 완료! 남은 debug.log 파일은 `rm` 으로 지워요.' }],
     },
     complete: [
-      { from: 'angel', text: '깔끔해졌어요 ✨ 커밋 전에 `git status` 보는 습관, 오늘 같은 날 빛나요.' },
+      { from: 'angel', text: '깔끔해졌어요. 커밋 전에 `git status` 보는 습관, 오늘 같은 날 빛나요.' },
       { from: 'devil', text: '…정리 고맙다. 다음부턴 내 노트북으로 할게.' },
     ],
     prompts: {
@@ -131,7 +131,7 @@ export const strayChanges: MissionDef = {
           effects: { devil: -2, angel: 3 },
           reactions: [
             { from: 'devil', text: '…급했어. 알았다.' },
-            { from: 'angel', text: '(속닥) 실장님한테 그렇게 말하는 인턴 처음 봐요 😮' },
+            { from: 'angel', text: '(속닥) 실장님한테 그렇게 말하는 인턴 처음 봐요' },
           ],
         },
       ],
