@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { bosses } from '../../data/messages'
 import { ticket } from '../../game/work'
 import { activeIncident, minutesLeft } from '../../game/incidents'
+import { performance, startExam } from '../../game/review'
+import { balance } from '../../config/balance'
 import { store } from '../../game/store'
 import { moodOf } from '../../game/replies'
 import type { BossId } from '../../data/messages'
@@ -49,6 +51,20 @@ const services = computed(() => [
           <span class="check">{{ store.incident.done[i] ? '✓' : '' }}</span>{{ step.label }}
         </li>
       </ol>
+    </section>
+
+    <section v-if="store.review.due" class="card review-due">
+      <div>
+        <h3>📝 오늘은 분기 연봉 평가 날</h3>
+        <p>
+          시험 {{ balance.review.choiceQuestions }}문항<span v-if="store.flags.dbAccess">
+            + SQL 실습 {{ balance.review.sqlQuestions }}문항</span
+          >, 제한 시간 {{ balance.review.examSeconds / 60 }}분. 시험 {{ Math.round(balance.review.examWeight * 100) }}%
+          + 분기 실적 {{ Math.round((1 - balance.review.examWeight) * 100) }}% (지금 실적 {{ performance().total }}점).
+          안 보고 퇴근하면 0점이에요.
+        </p>
+      </div>
+      <button class="primary-btn" @click="startExam">시험 시작</button>
     </section>
 
     <div class="grid">
@@ -104,6 +120,18 @@ const services = computed(() => [
             </dd>
             <dt>잔액</dt>
             <dd>{{ won(store.wallet.cash) }}</dd>
+            <dt>최근 평가</dt>
+            <dd v-if="store.review.history.length">
+              {{ store.review.history.at(-1)!.grade }}등급
+              <small
+                >{{ store.review.history.at(-1)!.raise > 0 ? '+' : '' }}{{ store.review.history.at(-1)!.raise }}% · Day
+                {{ store.review.history.at(-1)!.day }}</small
+              >
+            </dd>
+            <dd v-else>
+              아직 없음
+              <small>Day {{ Math.ceil(store.career.day / balance.review.everyDays) * balance.review.everyDays }}</small>
+            </dd>
             <dt>컨디션</dt>
             <dd>
               {{ store.condition.value }} <small>{{ levelName[conditionLevel] }}</small>
@@ -144,6 +172,33 @@ const services = computed(() => [
 </template>
 
 <style scoped>
+.card.review-due {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--sky-strong);
+  background: var(--sky-soft);
+}
+.review-due h3 {
+  margin: 0 0 4px;
+}
+.review-due p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.primary-btn {
+  flex: none;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
 .card.incident {
   margin-bottom: 14px;
   border: 1px solid var(--devil);

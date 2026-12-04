@@ -8,6 +8,7 @@ import ComputerScreen from './components/os/ComputerScreen.vue'
 import DevPanel from './components/DevPanel.vue'
 import VisitOverlay from './components/VisitOverlay.vue'
 import IncidentBar from './components/IncidentBar.vue'
+import ExamScreen from './components/ExamScreen.vue'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
 import { conditionLevel } from './game/condition'
@@ -51,6 +52,7 @@ watch(
     <HomeScene v-if="store.view === 'home'" class="layer" />
     <div class="fatigue" :class="conditionLevel" aria-hidden="true" />
     <IncidentBar />
+    <ExamScreen />
     <VisitOverlay />
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">

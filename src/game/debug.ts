@@ -77,3 +77,8 @@ export async function forceIncident(id: string) {
 }
 
 export { failIncident }
+
+/** Make today a review day (the exam can be started from the portal). */
+export function makeReviewDue() {
+  store.review.due = true
+}

@@ -75,3 +75,38 @@ export function createDb(name: string, persist: boolean): Db {
 export const mainDb = createDb('merge-conflict-db', true)
 /** A throwaway in-memory database for practice runs in the archive. */
 export const practiceDb = createDb('merge-conflict-practice-db', false)
+
+/** The database exam answers are run against (in memory, changes are always rolled back). */
+export const examDb = createDb('merge-conflict-exam-db', false)
+
+/** Rows as comparable strings (column names ignored). */
+const rowKeys = (rows: Record<string, unknown>[]) =>
+  rows.map((r) =>
+    JSON.stringify(
+      Object.values(r).map((v) => (v instanceof Date ? v.toISOString() : typeof v === 'number' ? Number(v) : v)),
+    ),
+  )
+
+/** Run SQL inside a transaction that is always rolled back; returns the last result with columns. */
+export async function tryQuery(db: Db, sql: string): Promise<{ result: SqlResult | null; error: string | null }> {
+  try {
+    const results = await db.exec(`BEGIN; ${sql.trim().replace(/;+\s*$/, '')}; ROLLBACK;`)
+    return { result: [...results].reverse().find((r) => r.columns.length) ?? null, error: null }
+  } catch (e) {
+    await db.exec('ROLLBACK').catch(() => {})
+    return { result: null, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+/** The player's query returns the same rows as the expected one. */
+export async function sameRows(db: Db, sql: string, expected: string, ordered = false): Promise<boolean> {
+  const [mine, want] = [await tryQuery(db, sql), await tryQuery(db, expected)]
+  if (!mine.result || !want.result) return false
+  const a = rowKeys(mine.result.rows)
+  const b = rowKeys(want.result.rows)
+  if (!ordered) {
+    a.sort()
+    b.sort()
+  }
+  return a.length === b.length && a.every((k, i) => k === b[i])
+}

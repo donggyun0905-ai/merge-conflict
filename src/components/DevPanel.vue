@@ -18,7 +18,9 @@ import {
   setCondition,
   forceIncident,
   failIncident,
+  makeReviewDue,
 } from '../game/debug'
+import { startExam } from '../game/review'
 import { incidents } from '../data/incidents'
 import { won } from '../game/wallet'
 import { allPrompts } from '../game/replies'
@@ -155,6 +157,20 @@ function doNewGame() {
           </select>
           <button :disabled="!!store.incident" @click="forceIncident(incidentPick)">발생</button>
           <button :disabled="!store.incident" @click="failIncident()">시간 초과</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">
+          연봉 평가
+          <span class="muted"
+            >{{ store.review.due ? '오늘 평가일' : '평가일 아님' }} · 지난 평가
+            {{ store.review.history.length }}회</span
+          >
+        </p>
+        <div class="row">
+          <button :disabled="store.review.due" @click="makeReviewDue">오늘을 평가일로</button>
+          <button :disabled="!store.review.due || store.examOpen" @click="startExam">시험 바로 시작</button>
         </div>
       </div>
 

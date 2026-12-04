@@ -12,7 +12,7 @@ export function tickMinute() {
 /** Let time pass in real time while the game is on screen (paused during visits and banners). */
 export function startClock() {
   setInterval(() => {
-    if (document.hidden || store.visit || store.banner) return
+    if (document.hidden || store.visit || store.banner || store.examOpen) return
     tickMinute()
   }, balance.msPerGameMinute)
 }
