@@ -10,6 +10,7 @@ import { installConditionRules } from './condition'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
 import { installReviewRules } from './review'
+import { installPromotionRules } from './promotion'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -24,6 +25,7 @@ export function installRules() {
   installHomeRules()
   installIncidentRules()
   installReviewRules()
+  installPromotionRules()
 
   // ── Campaign: a new day brings its messages and missions ──
   on('day.started', ({ day }) => {

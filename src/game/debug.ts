@@ -3,6 +3,7 @@ import { startDay } from './career'
 import { store } from './store'
 import { earn } from './wallet'
 import { failIncident, startIncident } from './incidents'
+import { beginPromotion } from './promotion'
 import { assign, finishIfDone, markStep } from './work'
 
 /**
@@ -77,6 +78,12 @@ export async function forceIncident(id: string) {
 }
 
 export { failIncident }
+
+/** Open the promotion review now, skipping the requirements and the waiting period. */
+export function startPromotionNow() {
+  store.promotion.nextTryDay = 1
+  beginPromotion()
+}
 
 /** Make today a review day (the exam can be started from the portal). */
 export function makeReviewDue() {

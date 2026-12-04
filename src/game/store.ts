@@ -114,6 +114,14 @@ export function initialProgress() {
       quarter: { startDay: 1, missions: 0, incidentsResolved: 0, incidentsFailed: 0, studyAtStart: 0 },
       history: [] as ReviewRecord[],
     },
+    /** Promotion review: the task, then the interview. */
+    promotion: {
+      stage: null as 'task' | 'interview' | null,
+      to: null as RankId | null,
+      /** No new review before this day (after a failed one). */
+      nextTryDay: 1,
+      history: [] as { day: number; to: RankId; score: number; passed: boolean }[],
+    },
     /** Evening at home, between clocking out and going to bed. */
     home: { at: false, did: [] as string[] },
     stats: { study: 0, portfolio: 0 } as Record<StatId, number>,
@@ -143,7 +151,7 @@ const toMinutes = (hhmm: string) => {
 
 /** A boss sends a message; `prompt` offers the player reply choices. */
 export function say(from: BossId, text: string, prompt?: string) {
-  store.clock += 4 + Math.floor(Math.random() * 6)
+  store.clock = Math.min(balance.lastMinute, store.clock + 4 + Math.floor(Math.random() * 6))
   store.messages.push({ from, time: stamp(), text })
   if (prompt) store.pending[from] = prompt
 }
@@ -161,7 +169,7 @@ export function post(line: Line) {
 
 /** The player sends a message in a boss's room. */
 export function sayMine(room: BossId, text: string) {
-  store.clock += 1
+  store.clock = Math.min(balance.lastMinute, store.clock + 1)
   store.messages.push({ from: room, time: stamp(), text, mine: true })
 }
 

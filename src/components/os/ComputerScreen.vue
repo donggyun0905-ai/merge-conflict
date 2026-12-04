@@ -3,6 +3,7 @@ import { watch } from 'vue'
 import DesktopScreen from './DesktopScreen.vue'
 import { desktop, openApp } from '../../os/windows'
 import { store } from '../../game/store'
+import { rankById } from '../../data/ranks'
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ standUp: [] }>()
@@ -36,7 +37,7 @@ function logIn() {
       <div v-else-if="!desktop.loggedIn" key="login" class="login">
         <div class="login-card">
           <span class="login-avatar">👤</span>
-          <strong>신입 인턴</strong>
+          <strong>{{ rankById[store.career.rank].name }} 개발자</strong>
           <span class="login-mail">intern@dativus.example</span>
           <button @click="logIn">로그인</button>
           <span class="login-hint">(주)다티부스 사내 PC</span>

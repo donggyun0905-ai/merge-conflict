@@ -12,7 +12,8 @@ src/
 │  ├─ visits.ts     상사가 자리로 찾아오는 방문 (계기 · 조건 · 확률 · 선택지)
 │  ├─ home.ts       집에서 할 수 있는 저녁 활동
 │  ├─ incidents.ts  긴급 이벤트 (어떤 미션, 언제, 제한 시간, 보상 · 벌점)
-│  └─ exam.ts       연봉 평가 시험 문제 (객관식 · SQL 실습)
+│  ├─ exam.ts       연봉 평가 시험 문제 (객관식 · SQL 실습)
+│  └─ promotions.ts 직급별 진급 요건 · 과제 미션 · 면접 질문
 ├─ config/
 │  └─ balance.ts    밸런스 숫자 한곳 모음 (시간 속도, 근무 시간, 벌점 …)
 ├─ missions/        콘텐츠: 업무 1개 = 파일 1개
@@ -29,6 +30,7 @@ src/
 │  ├─ home.ts       퇴근 후 집: 저녁 활동, 재택 야근, 잠 회복량
 │  ├─ incidents.ts  긴급 이벤트: 발생 · 제한 시간 · 단계 판정 · 해결/실패
 │  ├─ review.ts     분기 연봉 평가: 실적 집계, 시험 출제 · 채점, 등급, 협상
+│  ├─ promotion.ts  진급 심사: 요건 확인 → 과제 → 면접 → 승진/재도전
 │  ├─ work.ts       지금 맡은 업무, 단계 판정(checkWork), 대기열
 │  ├─ practice.ts   업무 기록실 연습 실행
 │  ├─ replies.ts    답장 고르기 → 호감도
@@ -72,6 +74,14 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - SQL 실습은 `examDb`(메모리) 에서 트랜잭션 안에 실행하고 항상 ROLLBACK, 정답 쿼리와 결과 행을 비교해 채점합니다 (`sameRows`).
 - 종합 = 시험 × `examWeight` + 분기 실적(호감도 · 업무 · 장애 대응 · 공부) × 나머지. 등급표와 협상 조건도 `balance.review` 에 있습니다.
 - 분기 실적은 `mission.completed`, `incident.resolved/failed` 이벤트로 쌓이고, 평가가 끝나면 초기화됩니다.
+
+## 진급 심사
+
+- 직급마다 `data/promotions.ts` 에 `PromotionDef` 하나: 요건(`met(ctx)`), 과제 미션 id, 면접 질문.
+- 아침(`day.started`)에 요건을 다 채웠으면 인사팀 공지 → 과제 배정(`promotion.stage = 'task'`). 과제를 끝내면 `'interview'`, 포털에서 면접을 봅니다.
+- 점수 = 과제 + 면접(좋은 답 비율) + 추천서(호감도 `letterAffinity` 이상인 상사) + 포트폴리오. 합격선과 배점은 `balance.promotion`.
+- 질문한 상사의 호감도가 `hintAffinity` 이상이면 오답 하나를 빼 줍니다.
+- 합격하면 `career.promoted` 이벤트, 새 직급 · 연봉(직급 시작값과 +5% 중 큰 값), 축하 배너. 떨어지면 `retryAfterDays` 뒤 재도전 (과제는 다시 안 함).
 
 ## 돈 · 컨디션
 

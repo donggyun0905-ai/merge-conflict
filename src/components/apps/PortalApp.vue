@@ -4,6 +4,8 @@ import { bosses } from '../../data/messages'
 import { ticket } from '../../game/work'
 import { activeIncident, minutesLeft } from '../../game/incidents'
 import { performance, startExam } from '../../game/review'
+import { nextPromotion, requirementStatus, startInterview } from '../../game/promotion'
+import { rankById } from '../../data/ranks'
 import { balance } from '../../config/balance'
 import { store } from '../../game/store'
 import { moodOf } from '../../game/replies'
@@ -14,6 +16,9 @@ import { conditionLevel, levelName } from '../../game/condition'
 import { nextPayday, weeklyPay, won } from '../../game/wallet'
 
 const bossIds: BossId[] = ['angel', 'devil']
+const rankName = computed(() => rankById[store.career.rank].name)
+const reqs = computed(() => requirementStatus())
+const nextName = computed(() => (nextPromotion.value ? rankById[nextPromotion.value.to].name : ''))
 const doneCount = computed(() => ticket.value?.steps.filter((s) => s.done).length ?? 0)
 const services = computed(() => [
   { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
@@ -27,7 +32,7 @@ const services = computed(() => [
     <header class="hero">
       <div>
         <p class="eyebrow">(주)다티부스 업무 포털</p>
-        <h1>좋은 아침이에요, 인턴님 👋</h1>
+        <h1>좋은 아침이에요, {{ rankName }}님 👋</h1>
       </div>
       <div class="quick">
         <button @click="openApp('messenger')"><AppIcon app="messenger" :size="28" />메신저</button>
@@ -65,6 +70,25 @@ const services = computed(() => [
         </p>
       </div>
       <button class="primary-btn" @click="startExam">시험 시작</button>
+    </section>
+
+    <section v-if="store.promotion.stage" class="card review-due">
+      <div>
+        <h3>🎓 {{ nextName }} 진급 심사 진행 중</h3>
+        <p v-if="store.promotion.stage === 'task'">
+          1단계 · 진급 과제를 끝내면 상사 면접이 열려요. 과제 {{ balance.promotion.taskPoints }}점 + 면접
+          {{ balance.promotion.interviewPoints }}점 + 추천서(호감도 {{ balance.promotion.letterAffinity }}↑, 1장에
+          {{ balance.promotion.letterPoints }}점) + 포트폴리오, {{ balance.promotion.passScore }}점 이상이면 합격.
+        </p>
+        <p v-else>
+          2단계 · 과제 통과! 이제 {{ bosses.angel.name }} {{ bosses.angel.title }}, {{ bosses.devil.name }}
+          {{ bosses.devil.title }}과 면접이에요. 호감도 {{ balance.promotion.hintAffinity }} 이상인 상사는 질문을 쉽게
+          내줘요.
+        </p>
+      </div>
+      <button v-if="store.promotion.stage === 'interview'" class="primary-btn" @click="startInterview">
+        면접 시작
+      </button>
     </section>
 
     <div class="grid">
@@ -148,6 +172,18 @@ const services = computed(() => [
             </li>
           </ul>
         </section>
+        <section v-if="nextPromotion && !store.promotion.stage" class="card">
+          <h2>{{ nextName }} 진급 요건</h2>
+          <ul class="reqs">
+            <li v-for="r in reqs" :key="r.label" :class="{ met: r.met }">
+              <span class="check">{{ r.met ? '✓' : '' }}</span>{{ r.label }}
+            </li>
+          </ul>
+          <p v-if="store.career.day < store.promotion.nextTryDay" class="retry">
+            재도전은 Day {{ store.promotion.nextTryDay }}부터
+          </p>
+          <p v-else-if="reqs.every((r) => r.met)" class="retry">요건 충족! 내일 아침 인사팀 공지가 와요.</p>
+        </section>
         <section class="card">
           <h2>서비스 상태</h2>
           <ul class="services">
@@ -172,6 +208,45 @@ const services = computed(() => [
 </template>
 
 <style scoped>
+.reqs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.reqs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reqs li.met {
+  color: var(--text);
+}
+.reqs .check {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+  color: #fff;
+}
+.reqs li.met .check {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+.retry {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--sky-strong);
+  font-weight: 600;
+}
 .card.review-due {
   display: flex;
   align-items: center;
