@@ -13,6 +13,7 @@ import { secretLeak } from './secretLeak'
 import { gradeAccident } from './gradeAccident'
 import { apiTimeoutLogs } from './apiTimeoutLogs'
 import { serverDiskFull } from './serverDiskFull'
+import { slowPostmortem } from './slowPostmortem'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -32,6 +33,7 @@ export const missions: MissionDef[] = [
   reportIndex,
   apiTimeoutLogs,
   serverDiskFull,
+  slowPostmortem,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>

@@ -23,6 +23,8 @@ export function promotionContext(): PromotionContext {
     stars,
     affinity: store.affinity,
     lastGrade: store.review.history.at(-1)?.grade ?? null,
+    incidentsResolved: Object.values(store.incidentLog).filter((s) => s === 'resolved').length,
+    learned: Object.keys(store.textbook.learned).length,
   }
 }
 

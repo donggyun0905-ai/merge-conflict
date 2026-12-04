@@ -2,6 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
 import { promotionFrom } from '../data/promotions'
 import { rankById } from '../data/ranks'
+import { rankTrack } from '../data/campaign'
+import { chapters } from '../data/textbook'
 import { startDay } from '../game/career'
 import { completeWork } from '../game/debug'
 import {
@@ -114,5 +116,59 @@ describe('진급 심사', { timeout: 30_000 }, () => {
     })
     const score = scorePromotion(def, 0)
     expect(score.letters).toEqual(['angel'])
+  })
+})
+
+describe('진급 심사: 주니어 → 미들', { timeout: 30_000 }, () => {
+  const mid = promotionFrom.junior!
+
+  /** A junior who meets every requirement. */
+  function readyJunior() {
+    store.career.rank = 'junior'
+    store.career.day = 41
+    for (const id of rankTrack.junior ?? []) store.records[id] = record(2)
+    store.incidentLog = { 'db-delete': 'resolved', 'server-down': 'resolved' }
+    for (const c of chapters.slice(0, 10)) store.textbook.learned[c.id] = 20
+    store.affinity = { angel: 60, devil: 65 }
+    store.review.history = [{ day: 20, exam: 80, performance: 70, total: 76, grade: 'B', raise: 3, salaryAfter: 0 }]
+  }
+
+  it('요건을 하나라도 못 채우면 심사 대상이 아니다', () => {
+    readyJunior()
+    expect(eligible()).toBe(true)
+    const breakers: (() => void)[] = [
+      () => delete store.records['api-timeout-logs'],
+      () => (store.incidentLog = { 'db-delete': 'resolved', 'server-down': 'failed' }),
+      () => delete store.textbook.learned[chapters[0]!.id],
+      () => (store.affinity.devil = 59),
+      () => (store.review.history = []),
+      () => (store.review.history[0]!.grade = 'C'),
+      () => (store.career.day = 39),
+    ]
+    for (const [i, breakIt] of breakers.entries()) {
+      Object.assign(store, initialProgress())
+      readyJunior()
+      breakIt()
+      expect(eligible(), `요건 ${i}`).toBe(false)
+    }
+  })
+
+  it('요건을 채운 날 아침에 회고 과제가 배정되고, 면접에 붙으면 미들이 된다', () => {
+    readyJunior()
+    startDay(42)
+    expect(store.promotion.stage).toBe('task')
+    expect([store.work.current, ...store.work.queue]).toContain(mid.missionId)
+    store.records[mid.missionId] = record(3)
+    store.promotion.stage = 'interview'
+    startInterview()
+    while (interview.phase !== 'result') {
+      const options = currentQuestion.value!.options
+      answerInterview(options.findIndex((o) => o.good))
+      nextQuestion()
+    }
+    expect(interview.result?.passed).toBe(true)
+    expect(store.career.rank).toBe('mid')
+    expect(store.wallet.salary).toBeGreaterThanOrEqual(rankById.mid.salary)
+    closeInterview()
   })
 })

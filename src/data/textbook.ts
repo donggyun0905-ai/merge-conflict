@@ -531,6 +531,39 @@ export const books: Book[] = [
           explain: '피해 확인 → 복구 → 검증 → 회고 순서예요.',
         },
       },
+      {
+        id: 'incident-postmortem',
+        title: '장애 회고 쓰기',
+        blocks: [
+          { p: '장애가 끝나면 **회고(postmortem)** 를 써요. 목적은 벌이 아니라 **같은 장애를 다시 안 겪는 것**.' },
+          {
+            list: [
+              '**요약**: 언제, 무엇이, 얼마나 (시각 · 영향 받은 화면 · 수치)',
+              '**원인**: 왜 일어났나 — 로그 · EXPLAIN 같은 증거와 함께',
+              '**조치**: 무엇을 해서 복구했나',
+              '**재발 방지**: 구조를 어떻게 바꿀까 (체크리스트, 알림, 자동화)',
+            ],
+          },
+          {
+            warn: '"박 대리가 실수해서" 는 원인이 아니에요. "WHERE 없는 UPDATE 를 막는 장치가 없어서" 가 원인이에요 (blameless).',
+          },
+          {
+            code: 'git switch -c docs/postmortem-1204\nmkdir -p docs\ncp ~/templates/postmortem.md docs/postmortem-1204.md\ncode docs/postmortem-1204.md\ngit add docs/postmortem-1204.md\ngit commit -m "docs: 출근길 지연 장애 회고"\ngit push origin docs/postmortem-1204',
+          },
+          { tip: '회고도 코드처럼 브랜치 · 커밋 · 리뷰를 거쳐요. 커밋 종류는 `docs:`.' },
+        ],
+        check: {
+          question: '좋은 장애 회고의 "원인" 칸은?',
+          choices: [
+            '실수한 사람의 이름',
+            '무엇이 빠져 있어서 일어났는지, 증거(로그 · EXPLAIN)와 함께',
+            '"앞으로 조심하겠습니다"',
+            '비워 둔다',
+          ],
+          answer: 1,
+          explain: '사람이 아니라 구조를 봐요. 그래야 재발 방지 대책이 나와요.',
+        },
+      },
     ],
   },
 ]

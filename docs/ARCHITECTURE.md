@@ -92,6 +92,7 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - 직급마다 `data/promotions.ts` 에 `PromotionDef` 하나: 요건(`met(ctx)`), 과제 미션 id, 면접 질문.
 - 아침(`day.started`)에 요건을 다 채웠으면 인사팀 공지 → 과제 배정(`promotion.stage = 'task'`). 과제를 끝내면 `'interview'`, 포털에서 면접을 봅니다.
 - 점수 = 과제 + 면접(좋은 답 비율) + 추천서(호감도 `letterAffinity` 이상인 상사) + 포트폴리오. 합격선과 배점은 `balance.promotion`.
+- 지금 있는 진급: 인턴 → 주니어(과제: 일 단위 리포트 SQL), 주니어 → 미들(요건: 주니어 업무 전부 · 장애 2건 해결 · 교과서 10장 · 실장 60 · 평가 B · 40일 / 과제: 느린 쿼리 찾기 → 인덱스 → 회고 문서를 docs 브랜치로 push). 요건이 볼 수 있는 값은 `PromotionContext`.
 - 질문한 상사의 호감도가 `hintAffinity` 이상이면 오답 하나를 빼 줍니다.
 - 합격하면 `career.promoted` 이벤트, 새 직급 · 연봉(직급 시작값과 +5% 중 큰 값), 축하 배너. 떨어지면 `retryAfterDays` 뒤 재도전 (과제는 다시 안 함).
 
