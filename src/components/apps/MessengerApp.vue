@@ -68,7 +68,7 @@ async function choose(index: number) {
   }
 }
 
-/** Colleague rooms: type your own words (answered by Grok, or a scripted line). */
+/** Colleague rooms: type your own words (answered by Groq, or a scripted line). */
 const draft = ref('')
 const chatOpen = computed(() => canChat(room.value))
 async function send() {
