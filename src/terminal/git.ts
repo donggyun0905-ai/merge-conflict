@@ -288,8 +288,6 @@ async function switchTo(io: TermIO, dir: string, args: string[], createFlag: str
   println(io, `Switched to branch '${name}'`)
 }
 
-let warnedAboutMain = false
-
 async function push(io: TermIO, dir: string, args: string[]) {
   const words = args.filter((a) => !a.startsWith('-'))
   const remote = words[0] ?? 'origin'
@@ -301,8 +299,8 @@ async function push(io: TermIO, dir: string, args: string[]) {
     println(io, color.red('remote: main 브랜치에는 직접 push할 수 없습니다. 브랜치를 만들어 PR로 올려주세요.'))
     println(io, `To ${REMOTE_URL}`)
     println(io, color.red(' ! [remote rejected] main -> main (protected branch hook declined)'))
-    if (!warnedAboutMain) {
-      warnedAboutMain = true
+    if (!store.flags.warnedMain) {
+      store.flags.warnedMain = true
       say('devil', 'main에 직접 push? 여기 회사야. 브랜치 따서 올려.')
     }
     return

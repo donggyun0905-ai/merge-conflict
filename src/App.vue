@@ -4,6 +4,7 @@ import { bosses } from './data/messages'
 import { store } from './game/store'
 import type { AppTab } from './game/store'
 import { mission } from './game/mission'
+import { saveInfo, startNewGame } from './game/save'
 import TerminalPane from './components/TerminalPane.vue'
 import EditorPane from './components/EditorPane.vue'
 import WikiPane from './components/WikiPane.vue'
@@ -26,6 +27,18 @@ const services = computed(() => [
   { name: '맑은 출근길', uptime: mission.completed ? 99.9 : 96.4 },
 ])
 
+const savedLabel = computed(() => {
+  if (!saveInfo.savedAt) return ''
+  const t = new Date(saveInfo.savedAt)
+  return `자동 저장됨 ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`
+})
+
+function confirmNewGame() {
+  if (confirm('지금까지의 진행 상황이 모두 사라지고 첫 출근부터 다시 시작해요. 계속할까요?')) {
+    startNewGame()
+  }
+}
+
 /** Split a message into plain text and `code` parts. */
 function segments(text: string) {
   return text.split('`').map((part, i) => ({ code: i % 2 === 1, part }))
@@ -47,8 +60,10 @@ watch(
       <strong class="logo">🔀 Merge Conflict</strong>
       <span class="company">(주)다티부스</span>
       <span class="spacer" />
+      <span class="saved">{{ savedLabel }}</span>
       <span>{{ player.rank }}</span>
       <span>Day {{ player.day }}</span>
+      <button class="new-game" @click="confirmNewGame">새로 시작</button>
     </header>
 
     <main class="workspace">
@@ -134,6 +149,18 @@ watch(
 .logo { font-size: 16px; }
 .company { color: var(--muted); }
 .spacer { flex: 1; }
+.saved { color: var(--muted); font-size: 12px; }
+.new-game {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.new-game:hover { color: var(--text); border-color: var(--muted); }
 
 .workspace {
   flex: 1;

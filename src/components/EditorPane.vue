@@ -14,7 +14,13 @@ watch(
   () => store.openFilePath,
   async (path) => {
     if (!path) return
-    const content = await readText(path)
+    let content: string
+    try {
+      content = await readText(path)
+    } catch {
+      store.openFilePath = null // file no longer exists (e.g. after a reset)
+      return
+    }
     text.value = content
     saved.value = content
     notice.value = ''

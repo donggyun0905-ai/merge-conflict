@@ -1,5 +1,5 @@
 import git from 'isomorphic-git'
-import { HOME, REPO_DIR, fs, mkdirp, writeText } from './fs'
+import { HOME, REPO_DIR, exists, fs, mkdirp, readText, wipeDiskNow, writeText } from './fs'
 
 const HANGYEOL = { name: '한결', email: 'hangyeol@dativus.example' }
 const PREDECESSOR = { name: '전임자', email: 'former@dativus.example' }
@@ -103,7 +103,16 @@ async function commitFiles(
   })
 }
 
-async function seedWorkspace() {
+// Written last, so its presence means the disk was fully set up.
+// Its content ties a save game to this exact disk.
+const DISK_ID_FILE = '/etc/dativus/disk-id'
+
+async function seedWorkspace(): Promise<{ diskId: string; fresh: boolean }> {
+  if (await exists(DISK_ID_FILE)) {
+    return { diskId: (await readText(DISK_ID_FILE)).trim(), fresh: false }
+  }
+  if (await exists('/home')) wipeDiskNow() // a previous setup was interrupted
+
   await mkdirp(REPO_DIR)
   await writeText(`${HOME}/welcome.txt`, WELCOME_NOTE)
 
@@ -126,6 +135,11 @@ async function seedWorkspace() {
     PREDECESSOR,
     '2025-06-20T18:55:00+09:00',
   )
+
+  const diskId = crypto.randomUUID()
+  await mkdirp('/etc/dativus')
+  await writeText(DISK_ID_FILE, diskId)
+  return { diskId, fresh: true }
 }
 
-export const workspaceReady: Promise<void> = seedWorkspace()
+export const diskReady = seedWorkspace()
