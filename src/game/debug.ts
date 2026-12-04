@@ -34,6 +34,8 @@ export function forceAssign(missionId: string) {
 
 /** Start the morning of any day, without the end-of-day reactions. */
 export function jumpToDay(day: number) {
+  store.home.at = false
+  store.view = 'office'
   startDay(Math.max(1, Math.floor(day)))
 }
 

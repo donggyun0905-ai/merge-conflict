@@ -6,7 +6,11 @@ import type { BossId } from '../data/messages'
  */
 export interface GameEvents {
   'day.started': { day: number }
+  /** The player left the office (the evening at home begins). */
   'day.ended': { day: number; unfinished: string | null }
+  /** The player went to bed at `bedtime` (in-game minutes; the next day starts right after). */
+  'night.slept': { day: number; bedtime: number }
+  'home.activity': { activityId: string }
   'mission.assigned': { missionId: string }
   'mission.step': { missionId: string; stepId: string }
   'mission.completed': { missionId: string }

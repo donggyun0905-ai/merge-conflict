@@ -3,12 +3,19 @@ import { bosses } from '../data/messages'
 import type { BossId, Line, Message } from '../data/messages'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
+import type { StatId } from '../data/home'
 import { balance } from '../config/balance'
 import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
 import type { PushRecord } from '../terminal/workspace'
 
-export type View = 'office' | 'computer'
+export type View = 'office' | 'computer' | 'home'
+
+/** A full-screen notice for a moment, e.g. a new day. */
+export interface Banner {
+  kicker: string
+  title: string
+}
 
 export type { PushRecord } from '../terminal/workspace'
 
@@ -73,6 +80,9 @@ export function initialProgress() {
       ledger: [] as LedgerEntry[], // newest first
     },
     condition: { value: balance.conditionStart, coffeeToday: 0 }, // value 0 ~ 100
+    /** Evening at home, between clocking out and going to bed. */
+    home: { at: false, did: [] as string[] },
+    stats: { study: 0, portfolio: 0 } as Record<StatId, number>,
   }
 }
 export type Progress = ReturnType<typeof initialProgress>
@@ -80,7 +90,7 @@ export type Progress = ReturnType<typeof initialProgress>
 export const store = reactive({
   view: 'office' as View, // every visit starts at the desk
   typing: null as BossId | null, // boss currently typing a reply
-  banner: null as string | null, // full-screen notice, e.g. a new day
+  banner: null as Banner | null, // full-screen notice, e.g. a new day
   visit: null as ActiveVisit | null, // a boss standing at the desk right now
   ...initialProgress(),
 })

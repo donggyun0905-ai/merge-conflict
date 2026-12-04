@@ -1,0 +1,371 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { statNames } from '../data/home'
+import type { StatId } from '../data/home'
+import { sleep } from '../game/career'
+import { activityEffects, availableActivities, blockedReason, doActivity, sleepRecovery } from '../game/home'
+import { stamp, store } from '../game/store'
+import { hasOpenWork, ticket } from '../game/work'
+import StatusChips from './StatusChips.vue'
+
+const activities = computed(() => availableActivities())
+const recovery = computed(() => sleepRecovery())
+const statIds = Object.keys(statNames) as StatId[]
+
+const toast = ref('')
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+function show(text: string) {
+  toast.value = text
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = ''), 2400)
+}
+
+function run(id: string) {
+  const error = doActivity(id)
+  if (error) show(error)
+}
+
+// The sky gets darker as the night goes on.
+const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (5 * 60))))
+</script>
+
+<template>
+  <div class="home">
+    <svg class="room" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <!-- Wall & floor -->
+      <rect width="1280" height="800" fill="#e7eef5" />
+      <rect y="560" width="1280" height="240" fill="#d5dfe8" />
+      <rect y="556" width="1280" height="8" fill="#c4d1dd" />
+
+      <!-- Window: night sky -->
+      <rect x="120" y="110" width="300" height="230" rx="6" fill="#121417" />
+      <rect x="132" y="122" width="276" height="206" :fill="night > 0.5 ? '#0e1a2b' : '#24456b'" />
+      <circle cx="350" cy="170" r="22" fill="#f3e7b4" :opacity="0.5 + night / 2" />
+      <circle cx="342" cy="164" r="22" :fill="night > 0.5 ? '#0e1a2b' : '#24456b'" />
+      <g fill="#fff" :opacity="night">
+        <circle cx="180" cy="160" r="2" />
+        <circle cx="240" cy="140" r="1.5" />
+        <circle cx="280" cy="200" r="2" />
+        <circle cx="200" cy="240" r="1.5" />
+        <circle cx="380" cy="250" r="1.5" />
+      </g>
+      <g fill="#2a3a4e">
+        <rect x="132" y="250" width="50" height="78" />
+        <rect x="190" y="222" width="44" height="106" />
+        <rect x="242" y="262" width="60" height="66" />
+        <rect x="310" y="236" width="40" height="92" />
+        <rect x="358" y="270" width="50" height="58" />
+      </g>
+      <g fill="#f3d98b" opacity="0.8">
+        <rect x="200" y="236" width="6" height="8" />
+        <rect x="216" y="262" width="6" height="8" />
+        <rect x="320" y="250" width="6" height="8" />
+        <rect x="150" y="270" width="6" height="8" />
+      </g>
+      <line x1="270" y1="122" x2="270" y2="328" stroke="#121417" stroke-width="8" />
+
+      <!-- Bookshelf -->
+      <rect x="500" y="170" width="200" height="12" fill="#121417" />
+      <rect x="500" y="250" width="200" height="12" fill="#121417" />
+      <g>
+        <rect x="512" y="122" width="16" height="48" fill="#2f8fd0" />
+        <rect x="532" y="130" width="14" height="40" fill="#121417" />
+        <rect x="550" y="118" width="18" height="52" fill="#8fcdf0" />
+        <rect x="574" y="128" width="14" height="42" fill="#5a6672" />
+        <rect x="512" y="206" width="18" height="44" fill="#121417" />
+        <rect x="534" y="200" width="16" height="50" fill="#8fcdf0" />
+        <rect x="554" y="210" width="14" height="40" fill="#2f8fd0" />
+      </g>
+      <g :opacity="0.25 + Math.min(store.stats.study, 6) * 0.12">
+        <rect x="600" y="120" width="16" height="50" fill="#a77a12" />
+        <rect x="620" y="126" width="14" height="44" fill="#c8443a" />
+        <rect x="640" y="116" width="18" height="54" fill="#23885a" />
+      </g>
+
+      <!-- Desk with laptop -->
+      <rect x="690" y="430" width="250" height="14" rx="4" fill="#121417" />
+      <rect x="704" y="444" width="12" height="130" fill="#121417" />
+      <rect x="914" y="444" width="12" height="130" fill="#121417" />
+      <path d="M760 430 L775 350 L885 350 L900 430 Z" fill="#2a3038" />
+      <path d="M772 420 L785 362 L875 362 L888 420 Z" :fill="hasOpenWork() ? '#1d6fa5' : '#3a4450'" />
+      <rect x="745" y="426" width="170" height="8" rx="3" fill="#5a6672" />
+      <rect x="706" y="396" width="26" height="34" rx="4" fill="#fff" />
+      <path d="M732 404 Q744 410 732 420" fill="none" stroke="#fff" stroke-width="4" />
+
+      <!-- Bed -->
+      <rect x="60" y="500" width="460" height="120" rx="18" fill="#f7f9fb" />
+      <rect x="60" y="560" width="460" height="70" rx="12" fill="#8fcdf0" />
+      <rect x="80" y="476" width="130" height="60" rx="22" fill="#fff" />
+      <rect x="40" y="440" width="24" height="200" rx="8" fill="#121417" />
+      <rect x="60" y="626" width="460" height="16" rx="6" fill="#121417" />
+
+      <!-- Lamp -->
+      <rect x="580" y="500" width="70" height="60" rx="8" fill="#121417" />
+      <rect x="606" y="440" width="8" height="60" fill="#5a6672" />
+      <path d="M584 446 L636 446 L624 410 L596 410 Z" fill="#f3e7b4" />
+      <ellipse cx="610" cy="470" rx="70" ry="40" fill="#f3e7b4" opacity="0.18" />
+
+      <!-- Dim with the night -->
+      <rect width="1280" height="800" fill="#0e1a2b" :opacity="night * 0.28" />
+    </svg>
+
+    <header class="hud">
+      <div class="hud-box">
+        <span class="mark">🏠</span>
+        <div>
+          <strong>우리 집</strong>
+          <span>퇴근 후 저녁 시간</span>
+        </div>
+      </div>
+      <div class="hud-box right">
+        <span class="pill">Day {{ store.career.day }}</span>
+        <span class="pill time">{{ stamp() }}</span>
+      </div>
+    </header>
+
+    <aside class="panel">
+      <StatusChips />
+      <p class="stats">
+        <span v-for="id in statIds" :key="id">{{ statNames[id] }} {{ store.stats[id] }}</span>
+      </p>
+
+      <p v-if="hasOpenWork()" class="left-over">
+        ⚠️ 못 끝낸 업무: <b>{{ ticket?.title }}</b>
+      </p>
+
+      <ul class="acts">
+        <li v-for="a in activities" :key="a.id">
+          <button
+            :class="{ urgent: a.remoteWork, done: !a.remoteWork && store.home.did.includes(a.id) }"
+            :disabled="!!blockedReason(a)"
+            :title="blockedReason(a) ?? a.desc"
+            @click="run(a.id)"
+          >
+            <span class="emoji">{{ a.emoji }}</span>
+            <span class="body">
+              <strong>{{ a.label }}</strong>
+              <small>{{ a.desc }}</small>
+              <small v-if="activityEffects(a)" class="fx">{{ activityEffects(a) }}</small>
+            </span>
+            <span v-if="!a.remoteWork && store.home.did.includes(a.id)" class="check">✓</span>
+          </button>
+        </li>
+      </ul>
+
+      <button class="sleep" @click="sleep()">
+        🛏 잠자기
+        <small>내일 컨디션 +{{ recovery }}{{ recovery < 45 ? ' (늦게 자서 덜 회복)' : '' }}</small>
+      </button>
+    </aside>
+
+    <Transition name="toast">
+      <p v-if="toast" class="toast">{{ toast }}</p>
+    </Transition>
+  </div>
+</template>
+
+<style scoped>
+.home {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #e7eef5;
+}
+.room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hud {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.hud-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+}
+.hud-box.right {
+  padding: 8px;
+  gap: 6px;
+}
+.hud-box div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.hud-box strong {
+  font-size: 14px;
+}
+.hud-box span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--sky-soft);
+  font-size: 16px;
+}
+.pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--sky-soft);
+  color: var(--text) !important;
+  font-size: 13px !important;
+  font-weight: 600;
+}
+.pill.time {
+  background: var(--accent);
+  color: #fff !important;
+  font-variant-numeric: tabular-nums;
+}
+.panel {
+  position: absolute;
+  top: 84px;
+  right: 24px;
+  bottom: 24px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    var(--shadow),
+    0 16px 40px rgba(14, 18, 23, 0.12);
+  overflow-y: auto;
+}
+.stats {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.left-over {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  font-size: 13px;
+}
+.acts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.acts button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.acts button:hover:not(:disabled) {
+  border-color: var(--sky-strong);
+  background: var(--sky-soft);
+}
+.acts button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.acts button.urgent {
+  border-color: var(--warn);
+}
+.emoji {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.body strong {
+  font-size: 14px;
+}
+.body small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.body .fx {
+  color: var(--sky-strong);
+  font-weight: 600;
+}
+.check {
+  color: var(--ok);
+  font-weight: 700;
+}
+.sleep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: auto;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sleep:hover {
+  background: #24282e;
+}
+.sleep small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--sky);
+}
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+}
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.2s;
+}
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+}
+</style>

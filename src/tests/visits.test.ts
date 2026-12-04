@@ -32,13 +32,14 @@ describe('퇴근길 방문', () => {
     expect(store.career.day).toBe(1)
   })
 
-  it('그래도 퇴근하면 호감도가 깎이고 다음 날이 된다', () => {
+  it('그래도 퇴근하면 호감도가 깎이고 집으로 간다', () => {
     startDay(1)
     requestClockOut()
     chooseVisit(1)
     closeVisit()
     expect(store.affinity.devil).toBe(50 - balance.leaveUnfinishedPenalty)
-    expect(store.career.day).toBe(2)
+    expect(store.view).toBe('home')
+    expect(store.home.at).toBe(true)
   })
 
   it('업무를 끝냈으면 아무도 막지 않고 바로 퇴근한다', () => {
@@ -46,7 +47,7 @@ describe('퇴근길 방문', () => {
     store.work.completed = true
     requestClockOut()
     expect(store.visit).toBeNull()
-    expect(store.career.day).toBe(2)
+    expect(store.view).toBe('home')
   })
 
   it('팀장 호감도가 높으면 팀장이 감싸 주고, 손해는 절반이 된다', () => {

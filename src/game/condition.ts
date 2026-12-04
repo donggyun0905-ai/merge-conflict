@@ -53,9 +53,9 @@ export function installConditionRules() {
     }
   })
 
-  // A night's sleep: the later you leave, the less you recover.
-  on('day.ended', () => {
-    const lateHours = Math.max(0, store.clock - balance.workEnd) / 60
+  // A night's sleep: the later you go to bed, the less you recover.
+  on('night.slept', ({ bedtime }) => {
+    const lateHours = Math.max(0, bedtime - balance.bedtime) / 60
     adjustCondition(balance.overnightRecovery - lateHours * balance.lateNightPenaltyPerHour)
     store.condition.coffeeToday = 0
     strain = 0

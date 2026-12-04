@@ -2,6 +2,7 @@
 import { watch } from 'vue'
 import DesktopScreen from './DesktopScreen.vue'
 import { desktop, openApp } from '../../os/windows'
+import { store } from '../../game/store'
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ standUp: [] }>()
@@ -40,7 +41,7 @@ function logIn() {
           <button @click="logIn">로그인</button>
           <span class="login-hint">(주)다티부스 사내 PC</span>
         </div>
-        <button class="login-leave" @click="emit('standUp')">← 자리로</button>
+        <button class="login-leave" @click="emit('standUp')">{{ store.home.at ? '← 노트북 덮기' : '← 자리로' }}</button>
       </div>
 
       <DesktopScreen v-else key="desktop" :active="visible" @stand-up="emit('standUp')" />
