@@ -12,6 +12,10 @@ export interface GameEvents {
   'mission.completed': { missionId: string }
   'push.rejected': { branch: string }
   'reply.sent': { room: BossId; promptId: string; index: number }
+  /** One in-game minute passed (the clock runs while the game is open). */
+  'clock.tick': { minute: number }
+  'visit.started': { visitId: string }
+  'visit.ended': { visitId: string; choice: number }
 }
 
 export type GameEvent = keyof GameEvents

@@ -2,8 +2,9 @@ import { carryOverMorning, planFor } from '../data/campaign'
 import type { BossId } from '../data/messages'
 import { missionById } from '../missions'
 import { on } from './events'
-import { adjustAffinity, note, post, say, stamp, store } from './store'
+import { note, post, say, stamp, store } from './store'
 import { assign, hasOpenWork } from './work'
+import { installVisitRules } from './visits'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -12,6 +13,8 @@ const rooms: BossId[] = ['devil', 'angel']
  * so new systems (salary, incidents, contests) are added here without touching the others.
  */
 export function installRules() {
+  installVisitRules()
+
   // ── Campaign: a new day brings its messages and missions ──
   on('day.started', ({ day }) => {
     for (const room of rooms) {
@@ -29,13 +32,9 @@ export function installRules() {
     plan.missions.forEach(assign)
   })
 
+  // Leaving with unfinished work is handled in person (visits.ts: devil-leave-unfinished).
   on('day.ended', ({ unfinished }) => {
-    if (unfinished) {
-      say('devil', '벌써 퇴근이야? 내일 아침까지 끝내 놔.')
-      adjustAffinity('devil', -5)
-    } else {
-      say('angel', '오늘 수고 많았어요! 내일 봐요 👋')
-    }
+    if (!unfinished) say('angel', '오늘 수고 많았어요! 내일 봐요 👋')
   })
 
   // ── Story: bosses talk around each mission ──

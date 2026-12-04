@@ -13,8 +13,8 @@ import { bosses } from '../../data/messages'
 import type { BossId } from '../../data/messages'
 import { store, totalUnread } from '../../game/store'
 import { saveInfo, startNewGame } from '../../game/save'
-import { clockOut, rankName } from '../../game/career'
-import { hasOpenWork } from '../../game/work'
+import { rankName } from '../../game/career'
+import { requestClockOut } from '../../game/visits'
 import { apps, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
 import type { AppId } from '../../os/windows'
 
@@ -76,10 +76,10 @@ function confirmNewGame() {
   }
 }
 
-/** Clock out: confirm if work is left, then sign out and start the next day. */
+/** Clock out — unless someone stops you on the way out. */
 function goHome() {
-  if (hasOpenWork() && !confirm('아직 끝내지 않은 업무가 있어요. 내일로 미루고 퇴근할까요?')) return
-  clockOut()
+  desktop.startOpen = false
+  requestClockOut()
 }
 
 function leaveDesk() {

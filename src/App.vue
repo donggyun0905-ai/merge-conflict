@@ -5,9 +5,15 @@ import { rankName } from './game/career'
 import OfficeScene from './components/OfficeScene.vue'
 import ComputerScreen from './components/os/ComputerScreen.vue'
 import DevPanel from './components/DevPanel.vue'
+import VisitOverlay from './components/VisitOverlay.vue'
+import { gameReady } from './game/save'
+import { startClock } from './game/clock'
 import { debugEnabled } from './game/debug'
 
 const unread = computed(() => totalUnread())
+
+// Time starts once the day is restored or started.
+void gameReady.then(startClock)
 
 // A banner shows for a moment, then fades.
 let bannerTimer: ReturnType<typeof setTimeout> | undefined
@@ -39,6 +45,7 @@ watch(
         @stand-up="store.view = 'office'"
       />
     </Transition>
+    <VisitOverlay />
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">
       <div v-if="store.banner" class="banner" @click="store.banner = null">

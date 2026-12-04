@@ -22,6 +22,16 @@ export interface MissionRecord {
   bestCommands: number | null
 }
 
+/** A boss visit in progress. */
+export interface ActiveVisit {
+  id: string
+  /** The angel stepped in to soften a devil visit. */
+  shielded: boolean
+  /** The boss's answer, once the player has chosen. */
+  reply: string | null
+  choice: number | null
+}
+
 export const DAY_START = 9 * 60
 
 /** Everything about the player's progress that goes into a save game. */
@@ -45,6 +55,7 @@ export function initialProgress() {
     affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
     pending: { devil: null, angel: null } as Record<BossId, string | null>, // reply prompt id per room
     records: {} as Record<string, MissionRecord>, // finished missions, by mission id
+    visitsToday: [] as string[], // in-person visits that already happened today
   }
 }
 export type Progress = ReturnType<typeof initialProgress>
@@ -53,6 +64,7 @@ export const store = reactive({
   view: 'office' as View, // every visit starts at the desk
   typing: null as BossId | null, // boss currently typing a reply
   banner: null as string | null, // full-screen notice, e.g. a new day
+  visit: null as ActiveVisit | null, // a boss standing at the desk right now
   ...initialProgress(),
 })
 
