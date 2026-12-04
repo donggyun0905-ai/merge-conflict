@@ -11,6 +11,7 @@ import { desktop } from '../../os/windows'
 import { balance } from '../../config/balance'
 import { askAngelForHint, failedTries, revealed, stuckOn } from '../../game/help'
 import GameIcon from '../GameIcon.vue'
+import { canChat, chatsLeft, talk } from '../../game/aiChat'
 
 const props = defineProps<{ active: boolean }>()
 
@@ -62,6 +63,20 @@ async function choose(index: number) {
   sending.value = true
   try {
     await reply(boss.value, index)
+  } finally {
+    sending.value = false
+  }
+}
+
+/** Colleague rooms: type your own words (answered by Grok, or a scripted line). */
+const draft = ref('')
+const chatOpen = computed(() => canChat(room.value))
+async function send() {
+  if (sending.value || !draft.value.trim()) return
+  sending.value = true
+  const words = draft.value
+  try {
+    if (await talk(room.value, words)) draft.value = ''
   } finally {
     sending.value = false
   }
@@ -155,7 +170,7 @@ watch(
             </button>
           </div>
         </template>
-        <p v-else-if="!canAskHint" class="composer-empty">
+        <p v-else-if="!canAskHint && !chatOpen" class="composer-empty">
           {{ store.typing ? '답장을 기다리는 중이에요' : '지금은 보낼 답장이 없어요' }}
         </p>
         <div v-if="canAskHint && stuckOn" class="hint-ask">
@@ -167,6 +182,16 @@ watch(
             호감도가 크게 떨어져요
           </small>
         </div>
+        <form v-if="chatOpen" class="talk" @submit.prevent="send">
+          <input
+            v-model="draft"
+            :maxlength="balance.aiChat.maxChars"
+            :disabled="sending || chatsLeft() <= 0"
+            :placeholder="chatsLeft() > 0 ? '직접 말 걸기' : '오늘은 충분히 얘기했어요. 내일 또 얘기해요'"
+          />
+          <button type="submit" :disabled="sending || !draft.trim() || chatsLeft() <= 0">보내기</button>
+          <small>오늘 {{ chatsLeft() }} / {{ balance.aiChat.perDay }}</small>
+        </form>
       </footer>
     </section>
   </div>
@@ -458,6 +483,46 @@ watch(
   cursor: default;
 }
 .hint-ask small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.talk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.talk input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.talk input:focus {
+  outline: none;
+  border-color: var(--sky);
+}
+.talk button {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.talk button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.talk small {
+  flex: none;
   font-size: 11px;
   color: var(--muted);
 }

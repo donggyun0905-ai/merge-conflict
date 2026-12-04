@@ -50,6 +50,17 @@ export const balance = {
   exhaustedBelow: 15,
   coffee: { price: 4_500, condition: 12, minutes: 10, maxPerDay: 3 },
 
+  /** Free chat with colleagues (answered by Grok when the server has a key). */
+  aiChat: {
+    /** Messages the player can send in one game day, across all colleagues. */
+    perDay: 10,
+    /** Give up waiting and use a scripted reply after this long. */
+    timeoutMs: 9000,
+    /** Show "typing…" at least this long, so instant replies still feel human. */
+    minWaitMs: 800,
+    maxChars: 120,
+  },
+
   // ── Quarterly salary review ──
   /** Emergencies: at least this many days apart, so they don't pile up on old saves. */
   incidents: {

@@ -98,6 +98,7 @@
 - **Vue 3 + TypeScript + Vite**
 - **Cloudflare Pages** 무료 호스팅 (GitHub push → 자동 배포)
 - 모든 실행 환경은 브라우저 안에서 동작 → 서버 비용 0원
+- 동료 메신저 자유 대화만 Cloudflare Pages Function → xAI Grok (키는 서버 비밀 설정에만, 하루 횟수 제한, 실패하면 정해진 답장)
 - 추후: Cloudflare Workers + D1로 세이브 / 랭킹
 
 ## 8. 업무 기록실 (미션 다시 하기)
@@ -289,3 +290,4 @@
 25. ~~CTO 엔딩 · 회고 화면~~ ✅
 26. ~~미들 업무 추가 (cherry-pick · JOIN) · 빈 날 진급 안내 · 놓친 긴급 장애 재발~~ ✅
 27. ~~시니어 업무 추가 (토큰 버킷 · 마스킹 뷰) · 리드 업무 추가 (DORA 지표 · 기술 부채)~~ ✅
+28. ~~동료에게 직접 말 걸기 (Grok · Cloudflare Function · 정해진 답장으로 폴백)~~ ✅
