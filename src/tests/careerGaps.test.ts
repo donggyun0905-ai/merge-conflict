@@ -148,7 +148,8 @@ describe('git cherry-pick', { timeout: 60_000 }, () => {
   it('커밋 안 한 변경이 있거나, 같은 파일이 다르게 바뀌어 있으면 옮기지 않는다', async () => {
     const { run, disk } = await setup()
     await run('git switch release/2.1')
-    await disk.writeText('/home/intern/commute-app/VERSION', '2.1.1\n')
+    // A different length: git judges "changed" by size and time first, and the switch may share this millisecond.
+    await disk.writeText('/home/intern/commute-app/VERSION', '2.1.1-hotfix\n')
     expect(await run('git cherry-pick feat/weather-retry')).toContain('커밋하지 않은 변경')
     await run('git restore VERSION')
     await disk.writeText('/home/intern/commute-app/src/WeatherService.java', 'changed\n')
