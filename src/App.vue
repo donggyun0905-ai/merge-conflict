@@ -12,6 +12,7 @@ import ExamScreen from './components/ExamScreen.vue'
 import InterviewScreen from './components/InterviewScreen.vue'
 import ContestScreen from './components/ContestScreen.vue'
 import CapstoneScreen from './components/CapstoneScreen.vue'
+import EndingScreen from './components/EndingScreen.vue'
 import PauseOverlay from './components/PauseOverlay.vue'
 import IntroOverlay from './components/IntroOverlay.vue'
 import { gameReady } from './game/save'
@@ -61,6 +62,7 @@ watch(
     <InterviewScreen />
     <ContestScreen />
     <CapstoneScreen />
+    <EndingScreen />
     <VisitOverlay />
     <PauseOverlay />
     <IntroOverlay />

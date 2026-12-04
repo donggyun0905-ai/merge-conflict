@@ -310,7 +310,7 @@ export function installCapstoneRules() {
     if (next - day === K.announceDaysBefore) {
       note(
         'angel',
-        `기술위원회(위원장 백도윤 CTO): Day ${next} 부터 ${K.days}일간 캡스톤 대회 · 대상 ${won(K.prizes[0]!)}`,
+        `기술위원회(위원장 ${store.career.rank === 'cto' ? '당신' : '백도윤 CTO'}): Day ${next} 부터 ${K.days}일간 캡스톤 대회 · 대상 ${won(K.prizes[0]!)}`,
       )
       say(
         'angel',

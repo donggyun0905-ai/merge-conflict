@@ -10,6 +10,7 @@ import { note, post, say, store } from './store'
 import { won } from './wallet'
 import { staffLabel } from '../data/staff'
 import { assign } from './work'
+import { maybeShowEnding } from './ending'
 
 const P = balance.promotion
 
@@ -181,7 +182,7 @@ export function promote(def: PromotionDef) {
   const raised = Math.round((store.wallet.salary * (1 + P.minRaise / 100)) / 10_000) * 10_000
   store.wallet.salary = Math.max(floor, raised)
   const name = rankById[def.to].name
-  store.banner = { kicker: '승진', title: `${name} 개발자` }
+  store.banner = { kicker: '승진', title: def.to === 'cto' ? name : `${name} 개발자` }
   note('angel', `${name} 승진 · 연봉 ${won(store.wallet.salary)}`)
   say('angel', `${name} 승진 축하해요!! 오늘 저녁은 제가 쏠게요`)
   say('devil', `${name}부터는 핑계 안 통해. 기대한다.`)
@@ -194,6 +195,7 @@ export function closeInterview() {
   interview.phase = 'idle'
   store.examOpen = false
   store.clock = Math.min(balance.lastMinute, store.clock + 60)
+  maybeShowEnding()
 }
 
 export const interviewer = computed(() => (currentQuestion.value ? bosses[currentQuestion.value.from] : null))
