@@ -38,7 +38,7 @@ export const busCache: MissionDef = {
     {
       id: 'branch',
       label: '새 작업 브랜치 만들기',
-      hint: '어제 브랜치 말고, main으로 돌아가서(`git switch main`) 새 브랜치를 따요. `git switch -c fix/bus-cache`',
+      hint: '어제 브랜치 말고, main으로 돌아가서(`git switch main`) 새 브랜치를 따요. `git switch -c fix/bus-cache`. 어제 브랜치 위에서 이미 만들었다면 `git branch -D <이름>` 으로 지우고 다시 따거나, 다른 이름을 써요.',
       check: async (ws) => !!(await freshBranch(ws)),
     },
     {
@@ -50,7 +50,7 @@ export const busCache: MissionDef = {
     {
       id: 'commit',
       label: '규칙대로 커밋하기 (fix: …)',
-      hint: '커밋 메시지는 `fix: 설명` 형식이에요. 예) `git commit -am "fix: 버스 도착 캐시 10초로 단축"`. 메시지를 틀렸으면 파일을 조금 더 고쳐서(주석 등) 다시 커밋해요.',
+      hint: '커밋 메시지는 `fix: 설명` 형식이에요. 예) `git commit -am "fix: 버스 도착 캐시 10초로 단축"`. 메시지를 틀렸으면 `git commit --amend -m "fix: …"` 로 마지막 커밋 메시지를 고쳐요.',
       check: async (ws) => {
         const b = await freshBranch(ws)
         if (!b || !fixed(await fileAt(ws, b, BUS))) return false
@@ -109,7 +109,7 @@ export const busCache: MissionDef = {
       {
         from: 'angel',
         at: '09:05',
-        text: '아, 그리고 우리 팀 커밋 메시지 규칙! `fix: 무엇을 고쳤는지` 처럼 앞에 종류를 붙여요. 기능 추가는 `feat:`, 문서는 `docs:`.',
+        text: '아, 터미널은 어제 있던 브랜치에 그대로 있어요. 새 업무는 `git switch main` 으로 돌아가서 새 브랜치를 따요. 그리고 커밋 메시지 규칙! `fix: 무엇을 고쳤는지` 처럼 앞에 종류를 붙여요. 기능 추가는 `feat:`, 문서는 `docs:`.',
       },
     ],
     steps: {

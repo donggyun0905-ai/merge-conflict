@@ -75,7 +75,7 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - 모든 DB는 열릴 때 회사 데이터(members, signup_log, commute_reports)로 시작합니다 (`sql/seed.ts`).
 - SQL 미션은 `tool: 'sql'`, 시작 상태는 `setupDb(db)`, 판정은 `ws.db` 를 직접 조회합니다. 풀이는 `sql` 필드에 적으면 테스트가 그대로 실행해 봅니다.
 - 긴급 이벤트는 `data/incidents.ts` 에 미션 id · 발생 날짜/시각 · 제한 시간 · 보상을 적습니다. 엔진은 `mission.assigned/step/completed` 를 그대로 내보내므로 대사 · 기록실은 일반 업무와 같은 길을 씁니다.
-- 사고 4종: DB 삭제(Day 2, SQL) · 배포 브랜치 충돌 표시(Day 6, Git) · API 키 유출(Day 9, Git) · 회원 등급 일괄 변경(Day 12, SQL). 각각 한 번만 일어나고, 사고 사이엔 `balance.incidents.gapDays` 일 간격을 둡니다 (`store.lastIncidentDay`) — 오래된 저장에 한꺼번에 몰리지 않게.
+- 사고 4종: DB 삭제(Day 4, SQL) · 배포 브랜치 충돌 표시(Day 6, Git) · API 키 유출(Day 9, Git) · 회원 등급 일괄 변경(Day 12, SQL). 각각 한 번만 일어나고, 사고 사이엔 `balance.incidents.gapDays` 일 간격을 둡니다 (`store.lastIncidentDay`) — 오래된 저장에 한꺼번에 몰리지 않게.
 - 작업 PC에선 `prepareWork` 가 있으면 그걸로 사고를 만들어 플레이어의 작업 브랜치 · 커밋을 건드리지 않습니다 (`commitToBranch`). 기록실 연습은 `setup` 으로 새 디스크에.
 - 실패하면 `failLines` 와 호감도 벌점, SQL 사고는 풀이 SQL을 대신 실행해 회사 데이터를 되살립니다.
 - 회사 DB는 IndexedDB(`/pglite/merge-conflict-db`)에 저장되고, 새 게임이면 지웁니다.

@@ -32,7 +32,8 @@ export const incidents: IncidentDef[] = [
   {
     id: 'db-delete',
     missionId: 'db-delete-accident',
-    minDay: 2,
+    // Day 4 has no planned work: the first emergency fills it, after three days of Git on their own.
+    minDay: 4,
     startAt: 10 * 60 + 30,
     limitMinutes: 240,
     reward: 300_000,
