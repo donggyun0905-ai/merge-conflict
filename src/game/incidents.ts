@@ -53,6 +53,12 @@ export async function startIncident(id: string): Promise<boolean> {
     done: mission.steps.map(() => false),
   }
   store.lastIncidentDay = store.career.day
+  if (store.incidentLog[id] === 'failed') {
+    post({
+      from: 'angel',
+      text: '지난번에 놓쳤던 그 장애가 또 터졌어요! 그때 받은 풀이 기억나죠? 이번엔 직접 막아 봐요.',
+    })
+  }
   if (mission.tool === 'sql') store.flags.dbAccess = true
   store.banner = { kicker: '긴급 상황', title: mission.title.replace(/^\s*/, '') }
   emit('incident.started', { incidentId: id })
@@ -84,6 +90,7 @@ export async function failIncident() {
   const { def, mission } = active
   store.incident = null
   store.incidentLog[def.id] = 'failed'
+  store.incidentFailedDay[def.id] = store.career.day
   def.failLines.forEach(post)
   applyEffects(def.failure)
   // Once it is over, the person who cleaned it up walks the player through what they did.
@@ -124,6 +131,14 @@ export function checkIncident(): Promise<void> {
   return running
 }
 
+/** Not resolved yet: never happened, or failed long enough ago to come back. */
+function canHappen(id: string): boolean {
+  const log = store.incidentLog[id]
+  if (!log) return true
+  if (log === 'resolved') return false
+  return store.career.day >= (store.incidentFailedDay[id] ?? 0) + balance.incidents.retryAfterDays
+}
+
 const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
 const atWork = (m: number) => m >= balance.workStart && m < balance.workEnd
 
@@ -137,7 +152,7 @@ export function installIncidentRules() {
     if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < balance.incidents.gapDays) return
     const due = incidents.find(
       (i) =>
-        !store.incidentLog[i.id] &&
+        canHappen(i.id) &&
         store.career.day >= i.minDay &&
         minute >= i.startAt &&
         (!i.minRank || rankIndex(store.career.rank) >= rankIndex(i.minRank)),

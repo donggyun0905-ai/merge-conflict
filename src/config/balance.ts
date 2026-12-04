@@ -52,7 +52,11 @@ export const balance = {
 
   // ── Quarterly salary review ──
   /** Emergencies: at least this many days apart, so they don't pile up on old saves. */
-  incidents: { gapDays: 2 },
+  incidents: {
+    gapDays: 2,
+    /** A failed emergency happens again this many days later (promotions count resolved ones). */
+    retryAfterDays: 10,
+  },
   review: {
     /** A review falls on every N-th day. */
     everyDays: 20,

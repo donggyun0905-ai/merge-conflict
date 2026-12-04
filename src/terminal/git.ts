@@ -93,6 +93,8 @@ const HELP = `사용 가능한 git 명령:
   git log [--oneline] [브랜치]  커밋 기록
   git merge <브랜치>           다른 브랜치 합치기 (--abort: 합치기 취소)
   git revert <커밋>            커밋을 되돌리는 새 커밋 만들기
+  git cherry-pick <커밋>       다른 브랜치의 커밋 하나를 지금 브랜치로 옮기기
+  git reset --hard <커밋>      push 전의 커밋 · 변경을 버리고 그 커밋으로 (조심!)
   git branch [이름]            브랜치 목록 / 생성 (-d 이름: 지우기)
   git switch [-c] <브랜치>     브랜치 이동 (-c: 생성 후 이동)
   git checkout [-b] <브랜치>   브랜치 이동 (-b: 생성 후 이동)
@@ -147,6 +149,10 @@ export function createGit(ws: Workspace) {
           return await merge(io, dir, rest)
         case 'revert':
           return await revert(io, dir, rest)
+        case 'cherry-pick':
+          return await cherryPick(io, dir, rest)
+        case 'reset':
+          return await reset(io, dir, rest)
         case 'branch':
           return await branch(io, dir, rest)
         case 'switch':
@@ -371,7 +377,7 @@ export function createGit(ws: Workspace) {
     for (const c of commits) {
       const msg = c.commit.message.trim()
       if (oneline) {
-        println(io, `${color.yellow(c.oid.slice(0, 7))} ${msg}`)
+        println(io, `${color.yellow(c.oid.slice(0, 7))} ${msg.split('\n')[0]}`)
         continue
       }
       const date = new Date(c.commit.author.timestamp * 1000).toLocaleString('ko-KR')
@@ -379,7 +385,7 @@ export function createGit(ws: Workspace) {
       println(io, `Author: ${c.commit.author.name} <${c.commit.author.email}>`)
       println(io, `Date:   ${date}`)
       println(io)
-      println(io, `    ${msg}`)
+      for (const line of msg.split('\n')) println(io, line ? `    ${line}` : '')
       println(io)
     }
   }
@@ -557,6 +563,95 @@ export function createGit(ws: Workspace) {
     })
     println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] Revert "${title}"`)
     println(io, ` ${changed.length} file${changed.length > 1 ? 's' : ''} changed`)
+  }
+
+  /** Move the current branch back to a commit and make the files match it (only --hard). */
+  async function reset(io: TermIO, dir: string, args: string[]) {
+    if (!args.includes('--hard')) {
+      println(io, 'hint: 이 PC에선 `git reset --hard <커밋>` 만 돼요.')
+      return println(
+        io,
+        'hint: 스테이징만 취소하려면 git restore --staged <파일>, 파일 변경을 버리려면 git restore <파일>.',
+      )
+    }
+    const ref = args.find((a) => !a.startsWith('-')) ?? 'HEAD'
+    const oid = await resolveCommit(dir, ref)
+    if (!oid) return println(io, `fatal: ambiguous argument '${ref}': unknown revision`)
+    const branch = await branchOf(dir)
+    if (branch === 'HEAD') return println(io, 'error: 브랜치 위에서만 reset 할 수 있어요.')
+    const before = await git.resolveRef({ fs, dir, ref: 'HEAD' })
+    await git.writeRef({ fs, dir, ref: `refs/heads/${branch}`, value: oid, force: true })
+    await git.checkout({ fs, dir, ref: branch, force: true })
+    if (await mergeHead(fs, dir)) await fs.promises.unlink(mergeHeadPath(dir))
+    const { commit } = await git.readCommit({ fs, dir, oid })
+    println(io, `HEAD is now at ${oid.slice(0, 7)} ${commit.message.trim().split('\n')[0]}`)
+    if (before !== oid && ws.pushes.some((p) => p.branch === branch && p.oid === before)) {
+      println(io, color.yellow('주의: 버린 커밋은 이미 push 됐어요. 공유된 기록은 reset 대신 git revert 로 되돌려요.'))
+    }
+  }
+
+  /** Copy one commit's changes onto the current branch as a new commit (no conflict resolution). */
+  async function cherryPick(io: TermIO, dir: string, args: string[]) {
+    const ref = args.find((a) => !a.startsWith('-'))
+    if (!ref) return println(io, 'fatal: 옮겨 올 커밋을 입력하세요. 예) git cherry-pick 1a2b3c4')
+    const oid = await resolveCommit(dir, ref)
+    if (!oid) return println(io, `fatal: bad revision '${ref}'`)
+    if (await workingTreeDirty(dir))
+      return println(io, 'error: 커밋하지 않은 변경이 있어요. 먼저 커밋하거나 되돌리세요.')
+    const { commit: picked } = await git.readCommit({ fs, dir, oid })
+    const parent = picked.parent[0]
+    if (!parent) return println(io, 'error: 첫 커밋은 옮겨 올 수 없어요.')
+    if (picked.parent.length > 1) return println(io, 'error: merge 커밋은 이 PC에서 옮겨 올 수 없어요.')
+    const head = await git.resolveRef({ fs, dir, ref: 'HEAD' })
+    if ((await git.log({ fs, dir, ref: 'HEAD', depth: 200 })).some((c) => c.oid === oid))
+      return println(io, `error: ${oid.slice(0, 7)} 는 이미 지금 브랜치에 있어요.`)
+
+    const changed: string[] = []
+    await git.walk({
+      fs,
+      dir,
+      trees: [git.TREE({ ref: parent }), git.TREE({ ref: oid })],
+      map: async (path, [a, b]) => {
+        if (path === '.') return
+        if ((await a?.type()) === 'tree' || (await b?.type()) === 'tree') return
+        if ((await a?.oid()) !== (await b?.oid())) changed.push(path)
+      },
+    })
+    const picks: { path: string; text: string | null }[] = []
+    for (const f of changed) {
+      const now = await readAt(dir, head, f)
+      const after = await readAt(dir, oid, f)
+      if (now === after) continue // already the same here
+      if (now !== (await readAt(dir, parent, f))) {
+        println(io, color.red(`error: ${f} 가 이 브랜치에서 다르게 바뀌어 있어서 자동으로 옮길 수 없어요.`))
+        return println(io, 'hint: 이 PC의 git cherry-pick 은 충돌 해결을 지원하지 않아요.')
+      }
+      picks.push({ path: f, text: after })
+    }
+    if (!picks.length) return println(io, '변경할 내용이 없어요. 이 브랜치에 이미 같은 수정이 들어 있어요.')
+    for (const { path, text } of picks) {
+      if (text === null) {
+        await fs.promises.unlink(`${dir}/${path}`)
+        await git.remove({ fs, dir, filepath: path })
+      } else {
+        const full = `${dir}/${path}`
+        await ws.disk.mkdirp(full.slice(0, full.lastIndexOf('/')))
+        await ws.disk.writeText(full, text)
+        await git.add({ fs, dir, filepath: path })
+      }
+    }
+    const message = `${picked.message.trimEnd()}\n\n(cherry picked from commit ${oid})\n`
+    const newOid = await git.commit({
+      fs,
+      dir,
+      message,
+      // The change is still theirs; the player only moved it.
+      author: picked.author,
+      committer: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+    })
+    const title = picked.message.trim().split('\n')[0]
+    println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] ${title}`)
+    println(io, ` ${picks.length} file${picks.length > 1 ? 's' : ''} changed`)
   }
 
   async function push(io: TermIO, dir: string, args: string[]) {

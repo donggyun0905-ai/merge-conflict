@@ -164,7 +164,7 @@ SQL 업무는 `setupDb` 가 배정될 때 회사 DB에도 실행됩니다.
 
 ## 터미널 git
 
-isomorphic-git 위에 필요한 만큼만 구현했습니다 (`terminal/git.ts`): status · diff · add · restore · commit · log · branch · switch/checkout · merge(--abort) · revert(해시, `HEAD~N`) · push(가짜 원격).
+isomorphic-git 위에 필요한 만큼만 구현했습니다 (`terminal/git.ts`): status · diff · add · restore · commit(--amend) · log · branch(-d) · switch/checkout · merge(--abort) · revert(해시, `HEAD~N`) · cherry-pick · push(가짜 원격).
 merge 충돌이 나면 `.git/MERGE_HEAD` 를 직접 남기고, 충돌 표시가 없어진 뒤의 커밋을 부모 둘짜리 merge 커밋으로 만듭니다.
 
 ## 새 시스템 추가하기 (월급, 긴급 이벤트 …)
