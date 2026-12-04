@@ -39,11 +39,15 @@ function apply(data: SaveData) {
   Object.assign(store, { ...initialProgress(), ...data.progress })
 }
 
+let currentDiskId = ''
+let autosaveOn = true
+
 function startAutosave(diskId: string) {
   let timer: ReturnType<typeof setTimeout> | undefined
   const write = () => {
     clearTimeout(timer)
     timer = undefined
+    if (!autosaveOn) return
     const data = snapshot(diskId)
     localStorage.setItem(SAVE_KEY, JSON.stringify(data))
     saveInfo.savedAt = data.savedAt
@@ -59,10 +63,17 @@ function startAutosave(diskId: string) {
   write()
 }
 
+/** Reload without the current state being written over what was just put in storage. */
+function reloadWithoutSaving() {
+  autosaveOn = false
+  location.reload()
+}
+
 /** Resolves once the disk is ready and the game is restored or freshly started. */
 export const gameReady: Promise<void> = (async () => {
   installRules()
   const { diskId } = await prepareMainDisk()
+  currentDiskId = diskId
   const data = load(diskId)
   if (data) {
     apply(data)
@@ -77,5 +88,29 @@ export const gameReady: Promise<void> = (async () => {
 export function startNewGame() {
   localStorage.removeItem(SAVE_KEY)
   wipeDiskOnNextLoad()
-  location.reload()
+  reloadWithoutSaving()
+}
+
+/** The save game as JSON text (for the dev panel). */
+export function exportSave(): string {
+  return JSON.stringify(snapshot(currentDiskId), null, 2)
+}
+
+/**
+ * Load a save game from JSON text and reload. Returns an error message instead if it cannot be used.
+ * The save is attached to this PC's disk; the files on the disk stay as they are.
+ */
+export function importSave(text: string): string | null {
+  let raw: OldSave
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return 'JSON 형식이 아니에요.'
+  }
+  if (typeof raw?.version !== 'number' || !raw.progress) return '세이브 파일이 아니에요.'
+  const data = migrate({ ...raw, diskId: currentDiskId })
+  if (!data) return `읽을 수 없는 세이브 버전이에요 (v${raw.version}).`
+  localStorage.setItem(SAVE_KEY, JSON.stringify(data))
+  reloadWithoutSaving()
+  return null
 }

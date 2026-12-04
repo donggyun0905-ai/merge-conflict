@@ -39,6 +39,24 @@ export function assign(missionId: string) {
   emit('mission.assigned', { missionId })
 }
 
+/** Mark step `i` of the current mission done (and tell everyone). */
+export function markStep(i: number) {
+  const def = currentMission.value
+  if (!def || store.work.done[i]) return
+  store.work.done[i] = true
+  emit('mission.step', { missionId: def.id, stepId: def.steps[i].id })
+}
+
+/** If every step is done, close the mission and move on to the next queued one. */
+export function finishIfDone() {
+  const def = currentMission.value
+  if (!def || store.work.completed || !store.work.done.every(Boolean)) return
+  store.work.completed = true
+  emit('mission.completed', { missionId: def.id })
+  const next = store.work.queue.shift()
+  if (next) assign(next)
+}
+
 let running: Promise<void> = Promise.resolve()
 
 /** Re-evaluate the current mission against the real state of the work PC; steps complete in order. */
@@ -49,15 +67,9 @@ export function checkWork(): Promise<void> {
     for (const [i, step] of def.steps.entries()) {
       if (store.work.done[i]) continue
       if (!(await step.check(mainWorkspace))) break
-      store.work.done[i] = true
-      emit('mission.step', { missionId: def.id, stepId: step.id })
+      markStep(i)
     }
-    if (store.work.done.every(Boolean)) {
-      store.work.completed = true
-      emit('mission.completed', { missionId: def.id })
-      const next = store.work.queue.shift()
-      if (next) assign(next)
-    }
+    finishIfDone()
   })
   return running
 }

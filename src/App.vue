@@ -4,6 +4,8 @@ import { store, totalUnread } from './game/store'
 import { rankName } from './game/career'
 import OfficeScene from './components/OfficeScene.vue'
 import ComputerScreen from './components/os/ComputerScreen.vue'
+import DevPanel from './components/DevPanel.vue'
+import { debugEnabled } from './game/debug'
 
 const unread = computed(() => totalUnread())
 
@@ -37,6 +39,7 @@ watch(
         @stand-up="store.view = 'office'"
       />
     </Transition>
+    <DevPanel v-if="debugEnabled" />
     <Transition name="banner">
       <div v-if="store.banner" class="banner" @click="store.banner = null">
         <p class="banner-kicker">퇴근 → 다음 날 출근</p>

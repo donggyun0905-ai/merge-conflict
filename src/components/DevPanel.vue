@@ -1,0 +1,275 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { bosses } from '../data/messages'
+import type { BossId } from '../data/messages'
+import { missions } from '../missions'
+import { clockOut, rankName } from '../game/career'
+import {
+  addMinutes,
+  completeNextStep,
+  completeWork,
+  forceAssign,
+  jumpToDay,
+  markAllRead,
+  offerPrompt,
+  setAffinity,
+} from '../game/debug'
+import { allPrompts } from '../game/replies'
+import { exportSave, importSave, startNewGame } from '../game/save'
+import { stamp, store } from '../game/store'
+import { ticket } from '../game/work'
+
+const open = ref(false)
+const bossIds: BossId[] = ['angel', 'devil']
+const promptIds = Object.keys(allPrompts)
+
+const dayInput = ref(2)
+const missionPick = ref(missions[0]?.id ?? '')
+const promptPick = ref<Record<BossId, string>>({ angel: promptIds[0] ?? '', devil: promptIds[0] ?? '' })
+const saveText = ref('')
+const saveNote = ref('')
+
+const stepText = computed(() => {
+  const t = ticket.value
+  if (!t) return '없음'
+  return `${t.steps.filter((s) => s.done).length}/${t.steps.length}${t.completed ? ' 완료' : ''}`
+})
+
+async function doExport() {
+  saveText.value = exportSave()
+  try {
+    await navigator.clipboard.writeText(saveText.value)
+    saveNote.value = '클립보드에 복사했어요.'
+  } catch {
+    saveNote.value = '아래 칸의 내용을 복사하세요.'
+  }
+}
+
+function doImport() {
+  saveNote.value = importSave(saveText.value) ?? '불러오는 중…'
+}
+
+function doNewGame() {
+  if (confirm('세이브와 디스크를 지우고 처음부터 시작할까요?')) startNewGame()
+}
+</script>
+
+<template>
+  <div class="dev">
+    <button class="fab" :class="{ on: open }" title="개발자 패널" @click="open = !open">🛠</button>
+
+    <section v-if="open" class="panel">
+      <header>
+        <strong>개발자 패널</strong>
+        <span class="state">Day {{ store.career.day }} · {{ stamp() }} · {{ rankName }}</span>
+      </header>
+
+      <div class="group">
+        <p class="label">날짜 · 시간</p>
+        <div class="row">
+          <button @click="clockOut()">퇴근 → 다음 날</button>
+          <button @click="addMinutes(10)">+10분</button>
+          <button @click="addMinutes(60)">+1시간</button>
+        </div>
+        <div class="row">
+          <input v-model.number="dayInput" type="number" min="1" class="num" />
+          <button @click="jumpToDay(dayInput)">이 날 아침으로</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">
+          업무 <span class="muted">{{ ticket?.title ?? '없음' }} · {{ stepText }}</span>
+          <span v-if="store.work.queue.length" class="muted"> · 대기 {{ store.work.queue.length }}</span>
+        </p>
+        <div class="row">
+          <button :disabled="!ticket || ticket.completed" @click="completeNextStep">다음 단계 완료</button>
+          <button :disabled="!ticket || ticket.completed" @click="completeWork">업무 완료</button>
+        </div>
+        <div class="row">
+          <select v-model="missionPick">
+            <option v-for="m in missions" :key="m.id" :value="m.id">{{ m.title }}</option>
+          </select>
+          <button @click="forceAssign(missionPick)">배정</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">상사</p>
+        <div v-for="id in bossIds" :key="id" class="boss">
+          <div class="row">
+            <span class="who">{{ bosses[id].emoji }} {{ bosses[id].name }}</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              :value="store.affinity[id]"
+              @input="setAffinity(id, Number(($event.target as HTMLInputElement).value))"
+            />
+            <span class="val">{{ store.affinity[id] }}</span>
+          </div>
+          <div class="row">
+            <select v-model="promptPick[id]">
+              <option v-for="p in promptIds" :key="p" :value="p">{{ p }}</option>
+            </select>
+            <button @click="offerPrompt(id, promptPick[id])">선택지 띄우기</button>
+          </div>
+        </div>
+        <div class="row">
+          <button @click="markAllRead">메시지 모두 읽음</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">세이브</p>
+        <div class="row">
+          <button @click="doExport">내보내기</button>
+          <button :disabled="!saveText.trim()" @click="doImport">가져오기</button>
+          <button class="danger" @click="doNewGame">새 게임</button>
+        </div>
+        <textarea v-model="saveText" placeholder="세이브 JSON을 붙여넣고 가져오기" spellcheck="false" />
+        <p v-if="saveNote" class="note">{{ saveNote }}</p>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.dev {
+  position: fixed;
+  left: 12px;
+  bottom: 64px;
+  z-index: 100;
+  font-size: 12px;
+}
+.fab {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--shadow);
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.fab:hover,
+.fab.on {
+  opacity: 1;
+}
+.panel {
+  position: absolute;
+  left: 0;
+  bottom: 44px;
+  width: 340px;
+  max-height: min(640px, calc(100vh - 140px));
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: rgba(14, 18, 23, 0.94);
+  color: #e8eef4;
+  box-shadow: var(--shadow);
+}
+header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+header strong {
+  font-size: 13px;
+}
+.state,
+.muted {
+  color: #93a1af;
+  font-weight: 400;
+}
+.group {
+  padding: 10px 0;
+  border-top: 1px solid #252d37;
+}
+.label {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--sky);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.boss {
+  margin-bottom: 4px;
+}
+.who {
+  width: 64px;
+  flex: none;
+}
+.val {
+  width: 26px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+input[type='range'] {
+  flex: 1;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  padding: 5px 9px;
+  border: 1px solid #2d3743;
+  border-radius: 7px;
+  background: #1a212a;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  border-color: var(--sky-strong);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button.danger {
+  margin-left: auto;
+  color: #e5776b;
+}
+select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid #2d3743;
+  border-radius: 7px;
+  background: #1a212a;
+}
+.num {
+  width: 64px;
+  padding: 4px 6px;
+  border: 1px solid #2d3743;
+  border-radius: 7px;
+  background: #1a212a;
+}
+textarea {
+  width: 100%;
+  height: 80px;
+  padding: 6px;
+  border: 1px solid #2d3743;
+  border-radius: 7px;
+  background: #0b0f13;
+  font-family: var(--mono);
+  font-size: 11px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.note {
+  margin: 4px 0 0;
+  color: #93a1af;
+}
+</style>

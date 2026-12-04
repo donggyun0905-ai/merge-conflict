@@ -89,3 +89,31 @@ describe('세이브 마이그레이션', () => {
     expect(migrate({ version: 99, diskId: 'x', progress: {} })).toBeNull()
   })
 })
+
+describe('개발자 패널 동작', () => {
+  it('다음 단계 완료 · 업무 완료는 실제 플레이와 같은 이벤트를 낸다', async () => {
+    const { completeNextStep, completeWork } = await import('../game/debug')
+    startDay(1)
+    completeNextStep()
+    expect(store.work.done[0]).toBe(true)
+    expect(texts().some((t) => t.startsWith('좋아요! main에서 바로 고치면'))).toBe(true) // 단계 대사
+    completeWork()
+    expect(store.work.completed).toBe(true)
+    expect(store.records[DAY1]).toBeTruthy() // 기록실 등록
+  })
+
+  it('다른 날로 이동하면 그날 아침이 시작된다 (퇴근 벌점 없음)', async () => {
+    const { jumpToDay } = await import('../game/debug')
+    startDay(1)
+    jumpToDay(5)
+    expect(store.career.day).toBe(5)
+    expect(store.affinity.devil).toBe(50)
+  })
+
+  it('호감도는 0 ~ 100 으로 맞춰진다', async () => {
+    const { setAffinity } = await import('../game/debug')
+    setAffinity('devil', 140)
+    setAffinity('angel', -3)
+    expect(store.affinity).toEqual({ angel: 0, devil: 100 })
+  })
+})
