@@ -15,6 +15,8 @@ import {
   setAffinity,
 } from '../game/debug'
 import { allPrompts } from '../game/replies'
+import { visits } from '../data/visits'
+import { startVisit } from '../game/visits'
 import { exportSave, importSave, startNewGame } from '../game/save'
 import { stamp, store } from '../game/store'
 import { ticket } from '../game/work'
@@ -26,6 +28,7 @@ const promptIds = Object.keys(allPrompts)
 const dayInput = ref(2)
 const missionPick = ref(missions[0]?.id ?? '')
 const promptPick = ref<Record<BossId, string>>({ angel: promptIds[0] ?? '', devil: promptIds[0] ?? '' })
+const visitPick = ref(visits[0]?.id ?? '')
 const saveText = ref('')
 const saveNote = ref('')
 
@@ -114,6 +117,12 @@ function doNewGame() {
             </select>
             <button @click="offerPrompt(id, promptPick[id])">선택지 띄우기</button>
           </div>
+        </div>
+        <div class="row">
+          <select v-model="visitPick">
+            <option v-for="v in visits" :key="v.id" :value="v.id">{{ bosses[v.boss].emoji }} {{ v.id }}</option>
+          </select>
+          <button :disabled="!!store.visit" @click="startVisit(visitPick, true)">방문 발생</button>
         </div>
         <div class="row">
           <button @click="markAllRead">메시지 모두 읽음</button>

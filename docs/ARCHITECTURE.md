@@ -8,7 +8,10 @@ src/
 │  ├─ campaign.ts   며칠째에 어떤 메시지 · 업무가 오는지
 │  ├─ messages.ts   상사 정보, 메시지 · 대사(Line) 타입
 │  ├─ replies.ts    미션과 상관없는 답장 선택지
-│  └─ ranks.ts      직급 목록
+│  ├─ ranks.ts      직급 목록
+│  └─ visits.ts     상사가 자리로 찾아오는 방문 (계기 · 조건 · 확률 · 선택지)
+├─ config/
+│  └─ balance.ts    밸런스 숫자 한곳 모음 (시간 속도, 근무 시간, 벌점 …)
 ├─ missions/        콘텐츠: 업무 1개 = 파일 1개
 │  ├─ types.ts      MissionDef (판정 · 힌트 · 풀이 · 상사 대사 · 답장)
 │  └─ commuteDust.ts
@@ -16,6 +19,8 @@ src/
 │  ├─ events.ts     게임 이벤트 버스 (타입 있는 on / emit)
 │  ├─ rules.ts      이벤트 → 반응 규칙 (캠페인, 대사, 기록실 …)
 │  ├─ career.ts     날짜 · 직급, 출근(startDay) / 퇴근(endDay)
+│  ├─ clock.ts      게임 시계 (1분마다 clock.tick, 방문 · 배너 중엔 멈춤)
+│  ├─ visits.ts     방문 엔진: 자리 비움/근무 시간 집계, 방문 시작 · 선택 · 퇴근 요청
 │  ├─ work.ts       지금 맡은 업무, 단계 판정(checkWork), 대기열
 │  ├─ practice.ts   업무 기록실 연습 실행
 │  ├─ replies.ts    답장 고르기 → 호감도
@@ -35,8 +40,16 @@ src/
 assign ─▶ mission.assigned ─▶ rules: 업무 지시 대사
 터미널/에디터 ─▶ checkWork ─▶ mission.step ─▶ rules: 단계별 대사
                           └─▶ mission.completed ─▶ rules: 완료 대사, 기록실 등록
-퇴근(endDay) ─▶ day.ended ─▶ rules: 퇴근 인사 / 미완료면 실장 호감도 −5 ─▶ 다음 날 출근
+퇴근하기 ─▶ requestClockOut ─▶ 'leave' 방문(미완료면 실장이 붙잡음) ─▶ 선택에 따라 clockOut
+clockOut ─▶ endDay ─▶ day.ended ─▶ rules: 퇴근 인사 ─▶ 다음 날 출근
+시계 ─▶ clock.tick ─▶ visits: 자리 비움 15분 → 'away' 방문, 매분 'tick' 방문(점심 · 휴식)
 ```
+
+## 새 방문 추가하기
+
+`src/data/visits.ts` 의 `visits` 에 `VisitDef` 하나를 추가합니다.
+계기(`leave` / `away` / `tick`), 조건(`when`), 확률(`chance`), 선택지(호감도 · 흐르는 시간 · 답 · 퇴근 여부)만 쓰면 되고, 같은 방문은 하루 한 번만 일어납니다.
+개발자 패널의 "방문 발생"으로 바로 확인할 수 있습니다.
 
 ## 새 업무 추가하기
 

@@ -22,11 +22,11 @@ describe('출근 · 퇴근', () => {
     expect(totalUnread()).toBe(3) // Day 구분선은 안 읽은 메시지로 세지 않는다
   })
 
-  it('업무를 남기고 퇴근하면 실장 호감도 −5, 업무는 다음 날로 이월된다', () => {
+  it('업무를 남기고 하루가 끝나면 업무는 다음 날로 이월된다 (벌점은 퇴근길 방문에서)', () => {
     startDay(1)
     endDay()
     expect(store.career.day).toBe(2)
-    expect(store.affinity.devil).toBe(45)
+    expect(store.affinity.devil).toBe(50)
     expect(store.work.current).toBe(DAY1)
     expect(store.work.completed).toBe(false)
     expect(lastFrom('angel')?.text).toContain('어제 업무가 아직 남아')
