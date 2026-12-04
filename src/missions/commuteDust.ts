@@ -141,7 +141,7 @@ export const commuteDust: MissionDef = {
       {
         from: 'angel',
         at: '09:06',
-        text: '…실장님 말씀도 맞긴 해요. 바탕화면에서 터미널을 열고 `ls`로 둘러본 다음 `cd commute-app`으로 저장소에 들어가 봐요. 명령어가 궁금하면 `help`!',
+        text: '첫날부터 급한 일이 왔네요. 괜찮아요, 같이 해 봐요. 바탕화면에서 터미널을 열고 `ls`로 둘러본 다음 `cd commute-app`으로 저장소에 들어가 봐요. 명령어가 궁금하면 `help`!',
         prompt: 'a1-start',
       },
     ],
@@ -161,7 +161,7 @@ export const commuteDust: MissionDef = {
       fix: [
         {
           from: 'angel',
-          text: '고쳤네요! `git status`와 `git diff`로 확인한 다음 `git add`, `git commit -m "fix: ..."` 해봐요.',
+          text: '고쳤네요! `git status`와 `git diff`로 확인하고, `git add src/DustGrade.java`로 커밋할 파일을 담은 다음 `git commit -m "fix: ..."` 해봐요.',
         },
       ],
       commit: [

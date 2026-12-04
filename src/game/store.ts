@@ -94,6 +94,8 @@ export const DAY_START = 9 * 60
 export function initialProgress() {
   return {
     career: { day: 1, rank: 'intern' as RankId },
+    /** The first-visit introduction was read (the clock waits until then). */
+    introSeen: false,
     /** The mission at work right now, and what is queued after it. */
     work: {
       current: null as string | null,

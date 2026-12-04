@@ -17,10 +17,11 @@ export function startDay(day: number) {
 
 /** Clock out from the PC: sign out and head home for the evening. */
 export function clockOut() {
+  const early = store.clock < balance.workEnd
   logOut()
   leaveOffice()
   store.view = 'home'
-  store.banner = { kicker: '퇴근', title: '집으로' }
+  store.banner = { kicker: early ? '남은 오후는 회의와 코드 리뷰로 지나갔어요 · 퇴근' : '퇴근', title: '집으로' }
 }
 
 /** The working day is over: commute home. */
@@ -29,7 +30,9 @@ export function leaveOffice() {
   emit('day.ended', { day, unfinished: hasOpenWork() ? store.work.current : null })
   store.home.at = true
   store.home.did = []
-  store.clock = Math.min(balance.lastMinute, store.clock + balance.commuteMinutes)
+  // Finishing early still means staying until the end of the working day (meetings, reviews).
+  const leaveAt = Math.max(store.clock, balance.workEnd)
+  store.clock = Math.min(balance.lastMinute, leaveAt + balance.commuteMinutes)
 }
 
 /** Go to bed: the next working day starts. */

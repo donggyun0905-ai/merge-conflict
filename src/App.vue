@@ -13,6 +13,7 @@ import InterviewScreen from './components/InterviewScreen.vue'
 import ContestScreen from './components/ContestScreen.vue'
 import CapstoneScreen from './components/CapstoneScreen.vue'
 import PauseOverlay from './components/PauseOverlay.vue'
+import IntroOverlay from './components/IntroOverlay.vue'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
 import { conditionLevel } from './game/condition'
@@ -62,6 +63,7 @@ watch(
     <CapstoneScreen />
     <VisitOverlay />
     <PauseOverlay />
+    <IntroOverlay />
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">
       <div v-if="store.banner" class="banner" @click="store.banner = null">
