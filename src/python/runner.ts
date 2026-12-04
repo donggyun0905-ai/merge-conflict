@@ -1,0 +1,112 @@
+import type { PyodideAPI } from 'pyodide'
+import { HOME } from '../terminal/fs'
+import type { Disk } from '../terminal/fs'
+import { execute } from './execute'
+import type { PyFile, PyResult } from './execute'
+
+/** What Python can see of the disk: the home folder and the server's folders, without Git internals. */
+const MOUNTS = [HOME, '/srv', '/var/log']
+const MAX_FILE = 1_000_000
+
+async function collect(disk: Disk, dir: string, out: PyFile[]) {
+  if (!(await disk.isDir(dir))) return
+  for (const name of await disk.pfs.readdir(dir)) {
+    if (name === '.git' || name === 'node_modules') continue
+    const path = `${dir}/${name}`
+    if (await disk.isDir(path)) await collect(disk, path, out)
+    else if ((await disk.pfs.stat(path)).size <= MAX_FILE) {
+      // A file whose contents can't be read (the browser disk can lose them) is left out rather than failing the run.
+      const text: unknown = await disk.readText(path).catch(() => null)
+      if (typeof text === 'string') out.push({ path, text })
+    }
+  }
+}
+
+const mounted = (path: string) => MOUNTS.some((m) => path === m || path.startsWith(m + '/'))
+
+export interface RunOptions {
+  argv: string[]
+  cwd: string
+  stdin?: string
+  /** Called once if the interpreter still has to be downloaded. */
+  onLoading?: () => void
+  timeoutMs?: number
+}
+
+// ── Browser: a Web Worker, so an endless loop can be stopped. ──
+let worker: Worker | null = null
+let workerReady = false
+
+function startWorker(): Worker {
+  const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  workerReady = false
+  w.addEventListener('message', (e: MessageEvent<{ type: string }>) => {
+    if (e.data.type === 'ready') workerReady = true
+  })
+  return w
+}
+
+function inWorker(req: Parameters<typeof execute>[1], opts: RunOptions): Promise<PyResult> {
+  if (!worker) worker = startWorker()
+  if (!workerReady) opts.onLoading?.()
+  const w = worker
+  const timeoutMs = opts.timeoutMs ?? 10_000
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = (r: PyResult) => {
+      if (timer) clearTimeout(timer)
+      w.removeEventListener('message', onMessage)
+      resolve(r)
+    }
+    const onMessage = (
+      e: MessageEvent<
+        { type: 'ready' } | { type: 'load-error'; message: string } | { type: 'result'; result: PyResult }
+      >,
+    ) => {
+      const d = e.data
+      if (d.type === 'ready') {
+        // The clock for an endless loop starts once Python is loaded, not while it downloads.
+        timer = setTimeout(() => {
+          w.terminate()
+          worker = null
+          finish({
+            stdout: '',
+            stderr: `시간 초과 (${timeoutMs / 1000}초) — 끝나지 않는 반복문은 아닐까요?`,
+            exitCode: 124,
+            changed: [],
+            timedOut: true,
+          })
+        }, timeoutMs)
+      } else if (d.type === 'load-error') {
+        w.terminate()
+        worker = null
+        finish({ stdout: '', stderr: `Python을 불러오지 못했어요: ${d.message}`, exitCode: 1, changed: [] })
+      } else finish(d.result)
+    }
+    w.addEventListener('message', onMessage)
+    // Already loaded: no 'ready' message will come, so start the clock now.
+    if (workerReady) onMessage(new MessageEvent('message', { data: { type: 'ready' } }))
+    w.postMessage(req)
+  })
+}
+
+// ── Tests (Node): the interpreter from node_modules, in place. ──
+let local: Promise<PyodideAPI> | null = null
+async function inPlace(req: Parameters<typeof execute>[1]): Promise<PyResult> {
+  local ??= import('pyodide').then((m) => m.loadPyodide())
+  return execute(await local, req)
+}
+
+/** Run a Python program against a disk: files go in, what it wrote comes back onto the disk. */
+export async function runPython(disk: Disk, opts: RunOptions): Promise<PyResult> {
+  const files: PyFile[] = []
+  for (const m of MOUNTS) await collect(disk, m, files)
+  const req = { argv: opts.argv, cwd: opts.cwd, files, stdin: opts.stdin ?? '' }
+  const result = typeof Worker === 'undefined' ? await inPlace(req) : await inWorker(req, opts)
+  for (const f of result.changed) {
+    if (!mounted(f.path)) continue
+    await disk.mkdirp(f.path.slice(0, f.path.lastIndexOf('/')))
+    await disk.writeText(f.path, f.text)
+  }
+  return result
+}

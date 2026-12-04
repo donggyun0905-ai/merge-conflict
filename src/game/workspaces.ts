@@ -13,6 +13,9 @@ export const mainWorkspace: Workspace = {
   get sqlHistory() {
     return store.sqlHistory
   },
+  get pythonRuns() {
+    return store.pythonRuns
+  },
   practice: false,
   get cwd() {
     return store.cwd
