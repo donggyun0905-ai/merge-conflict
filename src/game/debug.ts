@@ -1,0 +1,56 @@
+import type { BossId } from '../data/messages'
+import { startDay } from './career'
+import { store } from './store'
+import { assign, finishIfDone, markStep } from './work'
+
+/**
+ * Shortcuts for testing the game without playing through it.
+ * The dev panel shows in `npm run dev`, or anywhere with `?debug=1` in the address.
+ */
+export const debugEnabled =
+  import.meta.env.DEV || (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug'))
+
+/** Finish the next open step of the current mission, as if the player did it. */
+export function completeNextStep() {
+  const i = store.work.done.indexOf(false)
+  if (i >= 0) markStep(i)
+  finishIfDone()
+}
+
+/** Finish every remaining step of the current mission. */
+export function completeWork() {
+  store.work.done.forEach((done, i) => !done && markStep(i))
+  finishIfDone()
+}
+
+/** Replace the current mission with another one, from its first step (the queue is kept). */
+export function forceAssign(missionId: string) {
+  store.work.current = null
+  store.work.completed = false
+  store.work.done = []
+  assign(missionId)
+}
+
+/** Start the morning of any day, without the end-of-day reactions. */
+export function jumpToDay(day: number) {
+  startDay(Math.max(1, Math.floor(day)))
+}
+
+export function addMinutes(minutes: number) {
+  store.clock = Math.min(23 * 60 + 59, store.clock + minutes)
+}
+
+export function setAffinity(boss: BossId, value: number) {
+  store.affinity[boss] = Math.min(100, Math.max(0, Math.round(value)))
+}
+
+/** Make a boss wait for the player's answer to a prompt. */
+export function offerPrompt(boss: BossId, promptId: string) {
+  store.pending[boss] = promptId
+}
+
+export function markAllRead() {
+  for (const room of ['angel', 'devil'] as BossId[]) {
+    store.seenByRoom[room] = store.messages.filter((m) => m.from === room).length
+  }
+}
