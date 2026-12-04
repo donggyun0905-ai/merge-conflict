@@ -23,6 +23,8 @@ import { engramOutbox } from './engramOutbox'
 import { consumerLag } from './consumerLag'
 import { supportAgent } from './supportAgent'
 import { leadReview } from './leadReview'
+import { sprintPlan } from './sprintPlan'
+import { incidentCommand } from './incidentCommand'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -52,6 +54,8 @@ export const missions: MissionDef[] = [
   consumerLag,
   supportAgent,
   leadReview,
+  sprintPlan,
+  incidentCommand,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>

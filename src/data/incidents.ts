@@ -151,6 +151,24 @@ export const incidents: IncidentDef[] = [
     ],
     recover: recoverConsumerLag,
   },
+  {
+    id: 'lead-command',
+    missionId: 'lead-incident-command',
+    minDay: 14,
+    minRank: 'lead',
+    startAt: 10 * 60 + 7,
+    limitMinutes: 60,
+    reward: 1_000_000,
+    success: { devil: 10, angel: 5 },
+    failure: { devil: -15, angel: -5 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 결국 내가 들어가서 정리했다. 재시작만 열한 번 눌렸고 원인은 DB 락이었어. 리드가 지휘를 안 하면 팀은 다 같이 헤맨다.',
+      },
+      { from: 'angel', text: '지휘는 처음엔 누구나 어려워요. 역할 · 지시 · 다음 업데이트, 세 가지만 기억해요.' },
+    ],
+  },
 ]
 
 export const incidentById = Object.fromEntries(incidents.map((i) => [i.id, i])) as Record<string, IncidentDef>

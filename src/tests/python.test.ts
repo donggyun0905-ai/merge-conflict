@@ -15,7 +15,9 @@ import {
   recoverConsumerLag,
 } from '../missions/consumerLag'
 import { LOST, TODAY, YESTERDAY, engramOutbox, publishedIds, readDb } from '../missions/engramOutbox'
+import { statusOk } from '../missions/incidentCommand'
 import { caught, reviewOk } from '../missions/leadReview'
+import { CAPACITY, pushedOut, replyOk, sprintPlan } from '../missions/sprintPlan'
 import { STAGING_REFUNDS, expectedRefunds, supportAgent } from '../missions/supportAgent'
 import { PYODIDE_VERSION } from '../python/execute'
 import { HOME } from '../terminal/fs'
@@ -236,6 +238,37 @@ describe('챗봇 업무', { timeout: 60_000 }, () => {
     expect(reviewOk(doc(all, '승인'))).toBe(false)
     expect(reviewOk(doc(all, '변경 요청', '(작성자가 잘한 것)'))).toBe(false)
     expect(reviewOk(doc('- 6행: 키\n- 11번째 줄: SQL\n- L20: 재시도\n- L29: 경계\n'))).toBe(true)
+  })
+
+  it('스프린트 계획: 기획팀 요청을 넣으면 2단계 인증과 배치 알림이 빠진다', () => {
+    expect(CAPACITY).toBe(22)
+    expect(pushedOut()).toEqual(['B-105', 'B-107'])
+    const doc = (impact: string) =>
+      `## 요청\nR-201 · R-202\n\n## 영향\n${impact}\n\n## 제안\nR-202 는 다음 스프린트로\n`
+    expect(replyOk(doc('용량 22점. B-105 · B-107 이 빠져요'))).toBe(true)
+    expect(replyOk(doc('용량 22점. B-105 가 빠져요'))).toBe(false)
+    expect(replyOk(doc('B-105 · B-107 이 빠져요'))).toBe(false)
+  })
+
+  it('스프린트 계획: 고치기 전 plan.py 는 계획을 세우지 못한다', async () => {
+    const disk = freshDisk()
+    await sprintPlan.setup(disk)
+    const { ws, shell, output } = testWorkspace(disk)
+    await shell.run('cd ~/sprint-48')
+    await shell.run('python3 plan.py backlog.csv')
+    expect(plainText(output.join(''))).toContain('NotImplementedError')
+    expect(await passedSteps(sprintPlan, ws)).toBe(0)
+  })
+
+  it('장애 지휘: 역할의 담당자 · 재시작 중지 · 다음 업데이트 시각이 모두 있어야 한다', () => {
+    const doc = (roles: string, orders = '각자 재시작 중지', next = '10:30') =>
+      `## 상황\n배치 락(pid 4182) 으로 조회 실패\n\n## 역할\n${roles}\n\n## 지시\n${orders}\n\n## 다음 업데이트\n${next}\n`
+    const roles = '- 지휘: 나\n- 원인 조사: 윤성호\n- 복구: 오태식\n- 소통: 이서준'
+    expect(statusOk(doc(roles))).toBe(true)
+    expect(statusOk(doc(roles.replace('윤성호', '박지훈')))).toBe(false)
+    expect(statusOk(doc(roles.replace('- 지휘: 나\n', '')))).toBe(false)
+    expect(statusOk(doc(roles, '빨리 고쳐 주세요'))).toBe(false)
+    expect(statusOk(doc(roles, '각자 재시작 중지', '곧'))).toBe(false)
   })
 
   it('헬스체크 기대값은 지금 상태 파일을 따른다', async () => {
