@@ -1,7 +1,7 @@
 import { computed, reactive } from 'vue'
 import type { BossId } from '../data/messages'
 
-export type AppId = 'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'sql'
+export type AppId = 'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'archive' | 'sql'
 
 export interface AppMeta {
   id: AppId
@@ -20,6 +20,7 @@ export const apps: AppMeta[] = [
   { id: 'terminal', name: '터미널', glyph: '>_', tile: '#0e1217', ink: '#8fcdf0', w: 780, h: 470 },
   { id: 'editor', name: '코드', glyph: '</>', tile: '#2f8fd0', ink: '#ffffff', w: 780, h: 540 },
   { id: 'wiki', name: '사내 위키', glyph: '📘', tile: '#ffffff', ink: '#121417', w: 780, h: 580 },
+  { id: 'archive', name: '업무 기록실', glyph: '🗂️', tile: '#fbf1d6', ink: '#121417', w: 940, h: 600 },
   { id: 'sql', name: 'DB 클라이언트', glyph: 'DB', tile: '#e4f2fb', ink: '#1d6fa5', w: 520, h: 360 },
 ]
 export const appMeta = Object.fromEntries(apps.map((a) => [a.id, a])) as Record<AppId, AppMeta>

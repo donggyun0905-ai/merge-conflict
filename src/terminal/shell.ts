@@ -1,10 +1,8 @@
 import git from 'isomorphic-git'
-import { openInEditor, store } from '../game/store'
-import { checkMission } from '../game/mission'
-import { exists, fs, isDir, pfs, readText } from './fs'
-import { runGit } from './git'
+import { createGit } from './git'
 import { color, displayPath, println, resolvePath, tokenize } from './io'
 import type { TermIO } from './io'
+import type { Workspace } from './workspace'
 
 const HELP = `사내 PC 명령어
   ls [-a] [경로]     파일 목록
@@ -18,74 +16,79 @@ const HELP = `사내 PC 명령어
 
 Tip: Tab 키로 파일 이름 자동완성, ↑/↓ 키로 이전 명령 불러오기`
 
-type Command = (args: string[], io: TermIO) => Promise<void> | void
+/** A shell bound to one workspace: its disk, current folder and editor. */
+export function createShell(io: TermIO, ws: Workspace) {
+  const { fs, pfs, exists, isDir, readText } = ws.disk
+  const runGit = createGit(ws)
 
-const commands: Record<string, Command> = {
-  help: (_, io) => println(io, HELP),
-  pwd: (_, io) => println(io, store.cwd),
-  whoami: (_, io) => println(io, 'intern'),
-  clear: (_, io) => io.clear(),
-  echo: (args, io) => println(io, args.join(' ')),
+  type Command = (args: string[], io: TermIO) => Promise<void> | void
 
-  async ls(args, io) {
-    const showAll = args.includes('-a') || args.includes('-la') || args.includes('-al')
-    const target = resolvePath(args.find((a) => !a.startsWith('-')) ?? '.')
-    if (!(await exists(target))) return println(io, `ls: '${target}'에 접근할 수 없습니다: 그런 파일이나 디렉터리가 없습니다`)
-    if (!(await isDir(target))) return println(io, target.split('/').pop())
-    const names = (await pfs.readdir(target)).filter((n) => showAll || !n.startsWith('.')).sort()
-    const shown: string[] = []
-    for (const name of names) {
-      shown.push((await isDir(`${target}/${name}`.replace('//', '/'))) ? color.blue(`${name}/`) : name)
-    }
-    if (shown.length) println(io, shown.join('  '))
-  },
+  const commands: Record<string, Command> = {
+    help: (_, io) => println(io, HELP),
+    pwd: (_, io) => println(io, ws.cwd),
+    whoami: (_, io) => println(io, 'intern'),
+    clear: (_, io) => io.clear(),
+    echo: (args, io) => println(io, args.join(' ')),
 
-  async cd(args, io) {
-    const target = resolvePath(args[0])
-    if (!(await isDir(target))) return println(io, `cd: ${args[0]}: 그런 디렉터리가 없습니다`)
-    store.cwd = target
-  },
+    async ls(args, io) {
+      const showAll = args.includes('-a') || args.includes('-la') || args.includes('-al')
+      const target = resolvePath(args.find((a) => !a.startsWith('-')) ?? '.', ws.cwd)
+      if (!(await exists(target))) return println(io, `ls: '${target}'에 접근할 수 없습니다: 그런 파일이나 디렉터리가 없습니다`)
+      if (!(await isDir(target))) return println(io, target.split('/').pop())
+      const names = (await pfs.readdir(target)).filter((n) => showAll || !n.startsWith('.')).sort()
+      const shown: string[] = []
+      for (const name of names) {
+        shown.push((await isDir(`${target}/${name}`.replace('//', '/'))) ? color.blue(`${name}/`) : name)
+      }
+      if (shown.length) println(io, shown.join('  '))
+    },
 
-  async cat(args, io) {
-    if (!args.length) return println(io, 'cat: 파일 이름을 입력하세요')
-    for (const arg of args) {
-      const path = resolvePath(arg)
-      if (await isDir(path)) println(io, `cat: ${arg}: 디렉터리입니다`)
-      else if (!(await exists(path))) println(io, `cat: ${arg}: 그런 파일이나 디렉터리가 없습니다`)
-      else println(io, (await readText(path)).replace(/\n$/, ''))
-    }
-  },
+    async cd(args, io) {
+      const target = resolvePath(args[0], ws.cwd)
+      if (!(await isDir(target))) return println(io, `cd: ${args[0]}: 그런 디렉터리가 없습니다`)
+      ws.cwd = target
+    },
 
-  async code(args, io) {
-    if (!args[0]) return println(io, 'code: 열 파일을 입력하세요. 예) code src/DustGrade.java')
-    const path = resolvePath(args[0])
-    if (!(await exists(path)) || (await isDir(path))) return println(io, `code: ${args[0]}: 파일을 찾을 수 없습니다`)
-    openInEditor(path)
-    println(io, color.dim(`에디터에서 ${displayPath(path)} 을(를) 열었습니다.`))
-  },
+    async cat(args, io) {
+      if (!args.length) return println(io, 'cat: 파일 이름을 입력하세요')
+      for (const arg of args) {
+        const path = resolvePath(arg, ws.cwd)
+        if (await isDir(path)) println(io, `cat: ${arg}: 디렉터리입니다`)
+        else if (!(await exists(path))) println(io, `cat: ${arg}: 그런 파일이나 디렉터리가 없습니다`)
+        else println(io, (await readText(path)).replace(/\n$/, ''))
+      }
+    },
 
-  git: (args, io) => runGit(args, io),
-}
+    async code(args, io) {
+      if (!args[0]) return println(io, 'code: 열 파일을 입력하세요. 예) code src/DustGrade.java')
+      const path = resolvePath(args[0], ws.cwd)
+      if (!(await exists(path)) || (await isDir(path))) return println(io, `code: ${args[0]}: 파일을 찾을 수 없습니다`)
+      ws.openFile(path)
+      println(io, color.dim(`에디터에서 ${displayPath(path)} 을(를) 열었습니다.`))
+    },
 
-export function createShell(io: TermIO) {
+    git: (args, io) => runGit(args, io),
+  }
+
   async function run(line: string) {
     const [name, ...args] = tokenize(line.trim())
     if (!name) return
     const cmd = commands[name]
     if (cmd) await cmd(args, io)
     else println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
-    await checkMission()
+    ws.onCommand?.()
+    await ws.afterChange()
   }
 
   async function prompt(): Promise<string> {
     let branch = ''
     try {
-      const dir = await git.findRoot({ fs, filepath: store.cwd })
+      const dir = await git.findRoot({ fs, filepath: ws.cwd })
       branch = color.yellow(` (${(await git.currentBranch({ fs, dir })) ?? 'HEAD'})`)
     } catch {
       /* not inside a repository */
     }
-    return `${color.green('intern@dativus')}:${color.blue(displayPath(store.cwd))}${branch}$ `
+    return `${color.green('intern@dativus')}:${color.blue(displayPath(ws.cwd))}${branch}$ `
   }
 
   /** Complete the last word of the line against file names. */
@@ -94,7 +97,7 @@ export function createShell(io: TermIO) {
     const slash = word.lastIndexOf('/')
     const dirPart = slash >= 0 ? word.slice(0, slash + 1) : ''
     const base = word.slice(slash + 1)
-    const dir = resolvePath(dirPart || '.')
+    const dir = resolvePath(dirPart || '.', ws.cwd)
     if (!(await isDir(dir))) return { insert: '', options: [] }
     const matches = (await pfs.readdir(dir)).filter((n) => n.startsWith(base) && (base.startsWith('.') || !n.startsWith('.')))
     if (matches.length === 1) {

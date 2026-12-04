@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { store } from '../game/store'
-import { checkMission } from '../game/mission'
-import { readText, writeText } from '../terminal/fs'
+import { mainWorkspace } from '../game/workspaces'
 import { displayPath } from '../terminal/io'
+import type { Workspace } from '../terminal/workspace'
+
+const props = defineProps<{ workspace?: Workspace }>()
+const ws = props.workspace ?? mainWorkspace
 
 const text = ref('')
 const saved = ref('')
@@ -11,14 +13,14 @@ const notice = ref('')
 const dirty = computed(() => text.value !== saved.value)
 
 watch(
-  () => store.openFilePath,
+  () => ws.openFilePath,
   async (path) => {
     if (!path) return
     let content: string
     try {
-      content = await readText(path)
+      content = await ws.disk.readText(path)
     } catch {
-      store.openFilePath = null // file no longer exists (e.g. after a reset)
+      ws.openFilePath = null // file no longer exists (e.g. after a reset)
       return
     }
     text.value = content
@@ -29,12 +31,12 @@ watch(
 )
 
 async function save() {
-  if (!store.openFilePath) return
-  await writeText(store.openFilePath, text.value)
+  if (!ws.openFilePath) return
+  await ws.disk.writeText(ws.openFilePath, text.value)
   saved.value = text.value
   notice.value = '저장했습니다'
   setTimeout(() => (notice.value = ''), 1500)
-  await checkMission()
+  await ws.afterChange()
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -52,9 +54,9 @@ function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div v-if="store.openFilePath" class="editor">
+  <div v-if="ws.openFilePath" class="editor">
     <div class="bar">
-      <span class="file">{{ displayPath(store.openFilePath) }}<span v-if="dirty" class="dot"> ●</span></span>
+      <span class="file">{{ displayPath(ws.openFilePath) }}<span v-if="dirty" class="dot"> ●</span></span>
       <span class="notice">{{ notice }}</span>
       <button :disabled="!dirty" @click="save">저장 (Ctrl+S)</button>
     </div>

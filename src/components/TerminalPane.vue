@@ -7,8 +7,11 @@ import { gameReady, saveInfo } from '../game/save'
 import { createShell } from '../terminal/shell'
 import { charWidth, color, println } from '../terminal/io'
 import type { TermIO } from '../terminal/io'
+import type { Workspace } from '../terminal/workspace'
+import { mainWorkspace } from '../game/workspaces'
 
-const props = defineProps<{ active: boolean }>()
+const props = defineProps<{ active: boolean; workspace?: Workspace }>()
+const ws = props.workspace ?? mainWorkspace
 const host = ref<HTMLDivElement>()
 
 let term: Terminal | null = null
@@ -48,15 +51,20 @@ onMounted(async () => {
   observer.observe(host.value!)
 
   const io: TermIO = { write: (s) => t.write(s), clear: () => t.clear() }
-  const shell = createShell(io)
+  const shell = createShell(io, ws)
 
-  println(io, color.dim('Dativus OS 1.0 — 사내 개발 PC'))
-  println(io, color.dim('디스크 준비 중...'))
-  await gameReady
-  if (saveInfo.resumed) {
-    println(io, `다시 오셨군요! 지난번 작업을 ${color.bold('이어서')} 진행합니다.`)
+  if (ws.practice) {
+    println(io, color.dim('연습용 PC — 여기서 한 일은 본 업무에 영향을 주지 않아요.'))
+    println(io, `${color.bold('help')} 로 명령어를 볼 수 있어요.`)
   } else {
-    println(io, `환영합니다! ${color.bold('help')} 를 입력하면 명령어를 볼 수 있어요.`)
+    println(io, color.dim('Dativus OS 1.0 — 사내 개발 PC'))
+    println(io, color.dim('디스크 준비 중...'))
+    await gameReady
+    if (saveInfo.resumed) {
+      println(io, `다시 오셨군요! 지난번 작업을 ${color.bold('이어서')} 진행합니다.`)
+    } else {
+      println(io, `환영합니다! ${color.bold('help')} 를 입력하면 명령어를 볼 수 있어요.`)
+    }
   }
   println(io)
 

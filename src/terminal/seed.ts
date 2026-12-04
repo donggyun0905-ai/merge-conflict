@@ -1,5 +1,6 @@
 import git from 'isomorphic-git'
-import { HOME, REPO_DIR, exists, fs, mkdirp, readText, wipeDiskNow, writeText } from './fs'
+import { HOME, REPO_DIR, exists, mainDisk, mkdirp, readText, wipeDiskNow, writeText } from './fs'
+import type { Disk } from './fs'
 
 const HANGYEOL = { name: '한결', email: 'hangyeol@dativus.example' }
 const PREDECESSOR = { name: '전임자', email: 'former@dativus.example' }
@@ -84,15 +85,17 @@ public class DustGrade {
 `
 
 async function commitFiles(
+  disk: Disk,
   files: Record<string, string>,
   message: string,
   author: { name: string; email: string },
   isoDate: string,
 ) {
+  const { fs } = disk
   for (const [path, text] of Object.entries(files)) {
     const full = `${REPO_DIR}/${path}`
-    await mkdirp(full.slice(0, full.lastIndexOf('/')))
-    await writeText(full, text)
+    await disk.mkdirp(full.slice(0, full.lastIndexOf('/')))
+    await disk.writeText(full, text)
     await git.add({ fs, dir: REPO_DIR, filepath: path })
   }
   await git.commit({
@@ -101,6 +104,33 @@ async function commitFiles(
     message,
     author: { ...author, timestamp: Math.floor(Date.parse(isoDate) / 1000), timezoneOffset: -540 },
   })
+}
+
+/** Create the legacy "맑은 출근길" repo (with its dust grade bug) on a disk. */
+export async function seedCommuteApp(disk: Disk) {
+  await disk.mkdirp(REPO_DIR)
+  await git.init({ fs: disk.fs, dir: REPO_DIR, defaultBranch: 'main' })
+  await commitFiles(
+    disk,
+    { 'README.md': README, 'src/WeatherService.java': WEATHER, 'src/BusService.java': BUS },
+    'feat: 출근길 앱 초기 구조',
+    HANGYEOL,
+    '2025-04-02T10:00:00+09:00',
+  )
+  await commitFiles(
+    disk,
+    { 'src/DustService.java': DUST_SERVICE },
+    'feat: 에어코리아 미세먼지 수집 추가',
+    HANGYEOL,
+    '2025-05-10T15:30:00+09:00',
+  )
+  await commitFiles(
+    disk,
+    { [DUST_GRADE_PATH]: DUST_GRADE_BUGGY },
+    'feat: 미세먼지 등급 표시',
+    PREDECESSOR,
+    '2025-06-20T18:55:00+09:00',
+  )
 }
 
 // Written last, so its presence means the disk was fully set up.
@@ -113,28 +143,9 @@ async function seedWorkspace(): Promise<{ diskId: string; fresh: boolean }> {
   }
   if (await exists('/home')) wipeDiskNow() // a previous setup was interrupted
 
-  await mkdirp(REPO_DIR)
+  await mkdirp(HOME)
   await writeText(`${HOME}/welcome.txt`, WELCOME_NOTE)
-
-  await git.init({ fs, dir: REPO_DIR, defaultBranch: 'main' })
-  await commitFiles(
-    { 'README.md': README, 'src/WeatherService.java': WEATHER, 'src/BusService.java': BUS },
-    'feat: 출근길 앱 초기 구조',
-    HANGYEOL,
-    '2025-04-02T10:00:00+09:00',
-  )
-  await commitFiles(
-    { 'src/DustService.java': DUST_SERVICE },
-    'feat: 에어코리아 미세먼지 수집 추가',
-    HANGYEOL,
-    '2025-05-10T15:30:00+09:00',
-  )
-  await commitFiles(
-    { [DUST_GRADE_PATH]: DUST_GRADE_BUGGY },
-    'feat: 미세먼지 등급 표시',
-    PREDECESSOR,
-    '2025-06-20T18:55:00+09:00',
-  )
+  await seedCommuteApp(mainDisk)
 
   const diskId = crypto.randomUUID()
   await mkdirp('/etc/dativus')
