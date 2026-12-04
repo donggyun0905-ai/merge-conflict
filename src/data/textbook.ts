@@ -661,6 +661,56 @@ ms = int(m.group(3))`,
       },
     ],
   },
+  {
+    id: 'security',
+    title: '보안 기초',
+    subtitle: '공격은 매일 온다',
+    skill: 'work',
+    chapters: [
+      {
+        id: 'security-login',
+        title: '로그인 공격: 비밀번호 대입 · SQL 인젝션',
+        blocks: [
+          {
+            p: '**비밀번호 대입(브루트 포스)**: 흔한 아이디 · 비밀번호를 자동으로 수없이 넣어 보는 공격. 로그에는 **한 IP 에서 짧은 시간에 쏟아지는 로그인 실패**로 보여요.',
+          },
+          {
+            code: "python3 -c \"import re, collections; c = collections.Counter(re.search(r'ip=(\\S+)', l).group(1) for l in open('auth.log') if 'login failed' in l); print(c.most_common(5))\"",
+          },
+          {
+            tip: '`collections.Counter` 는 "몇 번 나왔나" 를 세 줘요. `most_common(5)` 는 많은 순서로 5개.',
+          },
+          {
+            p: '급한 불은 **차단**: 공격 IP 를 설정(`security.blocked-ips=…`)에 넣고 서버를 재시작해요. 정상 회원 IP 까지 막지 않게 기준(예: 실패 20번 이상)을 정해요.',
+          },
+          {
+            p: "**SQL 인젝션**: 사용자 입력을 SQL 글자에 이어 붙이면, 입력이 SQL 의 일부가 돼요. 아이디에 `admin'--` 를 넣으면 `'` 가 문자열을 닫고 `--` 뒤(비밀번호 조건)는 주석이 돼요.",
+          },
+          {
+            code: `// ❌ 위험: 입력이 SQL 이 된다
+String sql = "SELECT * FROM members WHERE username = '" + username + "' AND ...";
+// ✅ 안전: ? 자리에 값으로만 넘긴다
+String sql = "SELECT * FROM members WHERE username = ? AND password_hash = ?";
+jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
+          },
+          {
+            warn: 'IP 차단은 땜질이에요. 공격자는 IP 를 바꿔요. 근본 조치는 구멍 난 코드를 고치는 것, 그리고 로그인 실패 횟수 제한(rate limit).',
+          },
+        ],
+        check: {
+          question: '사용자 입력을 SQL 에 안전하게 넣는 방법은?',
+          choices: [
+            '문자열 + 로 이어 붙인다',
+            '? 자리표시자를 쓰고 값은 따로 넘긴다',
+            '작은따옴표만 지운다',
+            '입력을 대문자로 바꾼다',
+          ],
+          answer: 1,
+          explain: '자리표시자(PreparedStatement)를 쓰면 DB 가 입력을 끝까지 "값"으로만 다뤄요.',
+        },
+      },
+    ],
+  },
 ]
 
 export const chapters: (Chapter & { book: Book })[] = books.flatMap((b) => b.chapters.map((c) => ({ ...c, book: b })))

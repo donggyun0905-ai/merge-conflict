@@ -1,5 +1,6 @@
 import type { Disk } from '../terminal/fs'
 import { recoverDiskFull } from '../missions/serverDiskFull'
+import { recoverLoginAttack } from '../missions/loginAttack'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 
@@ -110,6 +111,25 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'df, du, rm 순서만 기억하면 돼요. 기록실에서 다시 해 봐요!' },
     ],
     recover: recoverDiskFull,
+  },
+  {
+    id: 'login-attack',
+    missionId: 'login-brute-force',
+    minDay: 1,
+    minRank: 'mid',
+    startAt: 9 * 60 + 40,
+    limitMinutes: 150,
+    reward: 500_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 보안팀이 IP 막고 관리자 비번 바꿨어. 코드 구멍은 아직 그대로고. 보안 사고에 미들이 구경만 하면 안 되지.',
+      },
+      { from: 'angel', text: 'SQL 인젝션은 한 번 이해하면 평생 가요. 기록실에서 꼭 다시 풀어 봐요.' },
+    ],
+    recover: recoverLoginAttack,
   },
 ]
 

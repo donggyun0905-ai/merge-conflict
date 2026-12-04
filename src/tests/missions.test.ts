@@ -5,7 +5,8 @@ import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
 // Every mission must be solvable by following its own walkthrough,
 // and must not count as done before the player does anything.
-describe.each(missions.map((m) => [m.id, m] as const))('미션 %s', (_, def) => {
+// Generous timeout: the first database (PGlite) and Python (Pyodide) start-ups are slow while other files run alongside.
+describe.each(missions.map((m) => [m.id, m] as const))('미션 %s', { timeout: 30_000 }, (_, def) => {
   it('시작 상태에서는 아무 단계도 통과하지 않는다', async () => {
     const disk = freshDisk()
     await def.setup(disk)
