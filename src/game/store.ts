@@ -1,7 +1,9 @@
 import { reactive } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId, Line, Message } from '../data/messages'
+import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
+import { balance } from '../config/balance'
 import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
 import type { PushRecord } from '../terminal/workspace'
@@ -20,6 +22,15 @@ export interface MissionRecord {
   stars: number
   bestSeconds: number | null
   bestCommands: number | null
+}
+
+/** One line in the bank statement. */
+export interface LedgerEntry {
+  /** e.g. "Day 5 18:02" */
+  at: string
+  label: string
+  /** Won; negative when spent. */
+  amount: number
 }
 
 /** A boss visit in progress. */
@@ -56,6 +67,12 @@ export function initialProgress() {
     pending: { devil: null, angel: null } as Record<BossId, string | null>, // reply prompt id per room
     records: {} as Record<string, MissionRecord>, // finished missions, by mission id
     visitsToday: [] as string[], // in-person visits that already happened today
+    wallet: {
+      cash: balance.startingCash, // won
+      salary: rankById.intern.salary, // annual, won
+      ledger: [] as LedgerEntry[], // newest first
+    },
+    condition: { value: balance.conditionStart, coffeeToday: 0 }, // value 0 ~ 100
   }
 }
 export type Progress = ReturnType<typeof initialProgress>

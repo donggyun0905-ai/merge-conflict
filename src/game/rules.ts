@@ -5,6 +5,8 @@ import { on } from './events'
 import { note, post, say, stamp, store } from './store'
 import { assign, hasOpenWork } from './work'
 import { installVisitRules } from './visits'
+import { installWalletRules } from './wallet'
+import { installConditionRules } from './condition'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -14,6 +16,8 @@ const rooms: BossId[] = ['devil', 'angel']
  */
 export function installRules() {
   installVisitRules()
+  installWalletRules()
+  installConditionRules()
 
   // ── Campaign: a new day brings its messages and missions ──
   on('day.started', ({ day }) => {

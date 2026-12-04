@@ -14,4 +14,26 @@ export const balance = {
   shieldAffinity: 80,
   /** Affinity penalty for leaving work unfinished (the devil visit at clock-out). */
   leaveUnfinishedPenalty: 10,
+
+  // ── Money (won) ──
+  /** Cash on the first day. */
+  startingCash: 50_000,
+  /** Pay arrives at the end of every N-th day (a work week). */
+  payEveryDays: 5,
+  /** Annual salary ÷ this = one week's pay (4 weeks a month). */
+  payPeriodsPerYear: 48,
+
+  // ── Condition (0 ~ 100) ──
+  conditionStart: 80,
+  /** Minutes at the PC per point of condition lost (twice as fast after work hours). */
+  fatigueMinutesPerPoint: 20,
+  /** Condition regained over a night's sleep … */
+  overnightRecovery: 45,
+  /** … minus this for every hour stayed past the end of work. */
+  lateNightPenaltyPerHour: 8,
+  /** Below this the player is tired (the angel notices, the screen dims). */
+  tiredBelow: 30,
+  /** Below this the player is exhausted. */
+  exhaustedBelow: 15,
+  coffee: { price: 4_500, condition: 12, minutes: 10, maxPerDay: 3 },
 }

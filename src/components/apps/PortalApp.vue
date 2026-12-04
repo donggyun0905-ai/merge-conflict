@@ -7,6 +7,8 @@ import { moodOf } from '../../game/replies'
 import type { BossId } from '../../data/messages'
 import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
+import { conditionLevel, levelName } from '../../game/condition'
+import { nextPayday, weeklyPay, won } from '../../game/wallet'
 
 const bossIds: BossId[] = ['angel', 'devil']
 const doneCount = computed(() => ticket.value?.steps.filter((s) => s.done).length ?? 0)
@@ -75,6 +77,33 @@ const services = computed(() => [
           </ul>
         </section>
         <section class="card">
+          <h2>내 급여 · 컨디션</h2>
+          <dl class="pay">
+            <dt>연봉</dt>
+            <dd>{{ won(store.wallet.salary) }}</dd>
+            <dt>주급</dt>
+            <dd>
+              {{ won(weeklyPay()) }} <small>Day {{ nextPayday() }} 퇴근 때 입금</small>
+            </dd>
+            <dt>잔액</dt>
+            <dd>{{ won(store.wallet.cash) }}</dd>
+            <dt>컨디션</dt>
+            <dd>
+              {{ store.condition.value }} <small>{{ levelName[conditionLevel] }}</small>
+            </dd>
+          </dl>
+          <ul v-if="store.wallet.ledger.length" class="ledger">
+            <li v-for="(e, i) in store.wallet.ledger.slice(0, 3)" :key="i">
+              <span
+                >{{ e.label }} <small>{{ e.at }}</small></span
+              >
+              <span :class="e.amount > 0 ? 'in' : 'out'"
+                >{{ e.amount > 0 ? '+' : '−' }}{{ won(Math.abs(e.amount)) }}</span
+              >
+            </li>
+          </ul>
+        </section>
+        <section class="card">
           <h2>서비스 상태</h2>
           <ul class="services">
             <li v-for="svc in services" :key="svc.name">
@@ -98,6 +127,46 @@ const services = computed(() => [
 </template>
 
 <style scoped>
+.pay {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+.pay dt {
+  color: var(--muted);
+}
+.pay dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pay small,
+.ledger small {
+  margin-left: 4px;
+  color: var(--faint);
+  font-weight: 400;
+}
+.ledger {
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  font-size: 12px;
+}
+.ledger li {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+.ledger .in {
+  color: var(--ok);
+  font-weight: 600;
+}
+.ledger .out {
+  color: var(--muted);
+}
 .portal {
   padding: 20px;
   background: var(--bg);

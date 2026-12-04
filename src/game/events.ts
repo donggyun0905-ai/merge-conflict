@@ -16,6 +16,8 @@ export interface GameEvents {
   'clock.tick': { minute: number }
   'visit.started': { visitId: string }
   'visit.ended': { visitId: string; choice: number }
+  /** Money came in (positive) or went out (negative). */
+  'money.changed': { amount: number; label: string }
 }
 
 export type GameEvent = keyof GameEvents

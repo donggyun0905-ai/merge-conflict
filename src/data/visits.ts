@@ -15,12 +15,16 @@ export interface VisitContext {
   /** In-game minutes of non-stop PC work. */
   workMinutes: number
   affinity: Record<BossId, number>
+  /** The player's condition, 0 ~ 100. */
+  condition: number
 }
 
 export interface VisitChoice {
   text: string
   /** Affinity change per boss. */
   effects?: Partial<Record<BossId, number>>
+  /** Condition change (rest +, overtime −). */
+  condition?: number
   /** In-game minutes that pass (lunch, a coffee break …). */
   minutes?: number
   /** What the boss says back. */
@@ -60,6 +64,7 @@ export const visits: VisitDef[] = [
       {
         text: '…남아서 마저 하겠습니다.',
         effects: { devil: 3 },
+        condition: -8,
         reply: '그래야지. 끝나면 보고해.',
       },
       {
@@ -103,12 +108,14 @@ export const visits: VisitDef[] = [
       {
         text: '좋아요! 같이 가요.',
         effects: { angel: 5 },
+        condition: 15,
         minutes: 60,
         reply: '오늘은 제가 살게요. 입사 기념이에요 😊',
       },
       {
         text: '죄송해요, 일 마저 하고 대충 먹을게요.',
         effects: { angel: -1, devil: 2 },
+        condition: -3,
         reply: '아쉽네요… 그래도 끼니는 꼭 챙겨요!',
       },
     ],
@@ -117,13 +124,15 @@ export const visits: VisitDef[] = [
     id: 'angel-break',
     boss: 'angel',
     trigger: 'tick',
-    when: (c) => c.workMinutes >= balance.workMinutesBeforeBreak && atWork(c.minute),
+    when: (c) =>
+      (c.workMinutes >= balance.workMinutesBeforeBreak || c.condition < balance.tiredBelow) && atWork(c.minute),
     chance: 0.5,
     lines: ['계속 모니터만 보고 있네요.', '잠깐 커피 한잔하고 와요. 그래야 버그도 보여요 ☕'],
     choices: [
       {
         text: '감사합니다, 잠깐 쉬고 올게요.',
         effects: { angel: 3 },
+        condition: 10,
         minutes: 15,
         reply: '천천히 다녀와요. 실장님껜 제가 말해 둘게요.',
       },

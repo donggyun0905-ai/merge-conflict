@@ -14,6 +14,7 @@ import type { BossId } from '../../data/messages'
 import { store, totalUnread } from '../../game/store'
 import { saveInfo, startNewGame } from '../../game/save'
 import { rankName } from '../../game/career'
+import StatusChips from '../StatusChips.vue'
 import { requestClockOut } from '../../game/visits'
 import { apps, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
 import type { AppId } from '../../os/windows'
@@ -184,6 +185,7 @@ function clickDesktop() {
       <button class="tray bell" title="알림" @click="openFromBell">
         🔔<span v-if="unread > 0" class="bell-count">{{ unread }}</span>
       </button>
+      <StatusChips class="tray-status" />
       <div class="tray clock" :title="savedTitle">
         <span>{{ clockText }}</span>
         <small>Day {{ store.career.day }}</small>
@@ -509,6 +511,9 @@ function clickDesktop() {
 }
 .spacer {
   flex: 1;
+}
+.tray-status {
+  margin-right: 4px;
 }
 .tray {
   display: flex;

@@ -8,6 +8,7 @@ import DevPanel from './components/DevPanel.vue'
 import VisitOverlay from './components/VisitOverlay.vue'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
+import { conditionLevel } from './game/condition'
 import { debugEnabled } from './game/debug'
 
 const unread = computed(() => totalUnread())
@@ -45,6 +46,7 @@ watch(
         @stand-up="store.view = 'office'"
       />
     </Transition>
+    <div class="fatigue" :class="conditionLevel" aria-hidden="true" />
     <VisitOverlay />
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">
@@ -65,6 +67,32 @@ watch(
 .layer {
   position: absolute;
   inset: 0;
+}
+.fatigue {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.5s;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(14, 18, 23, 0.45) 100%);
+}
+.fatigue.tired {
+  opacity: 0.7;
+}
+.fatigue.exhausted {
+  opacity: 1;
+  animation: drowsy 6s ease-in-out infinite;
+}
+@keyframes drowsy {
+  0%,
+  80%,
+  100% {
+    background-color: transparent;
+  }
+  88% {
+    background-color: rgba(14, 18, 23, 0.35);
+  }
 }
 .banner {
   position: absolute;
