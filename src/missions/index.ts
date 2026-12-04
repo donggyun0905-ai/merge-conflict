@@ -8,6 +8,9 @@ import { revertTestServer } from './revertTestServer'
 import { vipUpgrade } from './vipUpgrade'
 import { signupDedupe } from './signupDedupe'
 import { reportIndex } from './reportIndex'
+import { brokenRelease } from './brokenRelease'
+import { secretLeak } from './secretLeak'
+import { gradeAccident } from './gradeAccident'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -18,6 +21,9 @@ export const missions: MissionDef[] = [
   releaseMerge,
   revertTestServer,
   dbDeleteAccident,
+  brokenRelease,
+  secretLeak,
+  gradeAccident,
   juniorDailyReport,
   vipUpgrade,
   signupDedupe,

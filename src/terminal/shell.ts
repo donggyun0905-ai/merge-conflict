@@ -9,6 +9,7 @@ const HELP = `사내 PC 명령어
   cd <경로>          디렉터리 이동 (cd .. 은 상위로)
   pwd                현재 위치
   cat <파일>         파일 내용 보기
+  echo <글> > <파일>  파일에 쓰기 (>> 는 끝에 덧붙이기)
   rm <파일>          파일 지우기
   code <파일>        코드 에디터로 열기
   git ...            Git 명령 (git help 로 목록 보기)
@@ -29,7 +30,18 @@ export function createShell(io: TermIO, ws: Workspace) {
     pwd: (_, io) => println(io, ws.cwd),
     whoami: (_, io) => println(io, 'intern'),
     clear: (_, io) => io.clear(),
-    echo: (args, io) => println(io, args.join(' ')),
+    async echo(args, io) {
+      // echo text > file (overwrite) · echo text >> file (append)
+      const at = args.findIndex((a) => a === '>' || a === '>>')
+      if (at < 0) return println(io, args.join(' '))
+      const target = args[at + 1]
+      if (!target) return println(io, 'bash: 구문 오류: 파일 이름이 없습니다')
+      const path = resolvePath(target, ws.cwd)
+      if (await isDir(path)) return println(io, `bash: ${target}: 디렉터리입니다`)
+      const line = args.slice(0, at).join(' ') + '\n'
+      const before = args[at] === '>>' && (await exists(path)) ? await readText(path) : ''
+      await ws.disk.writeText(path, before && !before.endsWith('\n') ? `${before}\n${line}` : before + line)
+    },
 
     async ls(args, io) {
       const showAll = args.includes('-a') || args.includes('-la') || args.includes('-al')

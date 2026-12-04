@@ -36,7 +36,8 @@ export async function startIncident(id: string): Promise<boolean> {
   if (!def || !mission || store.incident || starting) return false
   starting = true
   try {
-    await mission.setup(ws().disk)
+    // At work, damage is added to the player's own disk (not a fresh copy).
+    await (mission.prepareWork ?? mission.setup)(ws().disk)
     await mission.setupDb?.(ws().db)
   } finally {
     starting = false
@@ -47,7 +48,8 @@ export async function startIncident(id: string): Promise<boolean> {
     deadline: Math.min(balance.lastMinute, store.clock + def.limitMinutes),
     done: mission.steps.map(() => false),
   }
-  store.flags.dbAccess = true
+  store.lastIncidentDay = store.career.day
+  if (mission.tool === 'sql') store.flags.dbAccess = true
   store.banner = { kicker: '🚨 긴급 상황', title: mission.title.replace(/^🚨\s*/, '') }
   emit('incident.started', { incidentId: id })
   emit('mission.assigned', { missionId: mission.id })
@@ -117,6 +119,7 @@ export function installIncidentRules() {
       return
     }
     if (store.home.at || store.visit || !atWork(minute)) return
+    if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < balance.incidents.gapDays) return
     const due = incidents.find((i) => !store.incidentLog[i.id] && store.career.day >= i.minDay && minute >= i.startAt)
     if (due) void startIncident(due.id)
   })

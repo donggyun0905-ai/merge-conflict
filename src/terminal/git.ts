@@ -88,6 +88,7 @@ const HELP = `사용 가능한 git 명령:
   git diff [--staged]          변경 내용 보기
   git add <파일|.>             스테이징
   git restore <파일>           변경 되돌리기
+  git rm [--cached] <파일>     파일 지우고 스테이징 (--cached: 내 PC엔 남기고 저장소에서만 빼기)
   git commit -m "메시지"       커밋
   git log [--oneline] [브랜치]  커밋 기록
   git merge <브랜치>           다른 브랜치 합치기 (--abort: 합치기 취소)
@@ -130,6 +131,8 @@ export function createGit(ws: Workspace) {
           return await add(io, dir, rest)
         case 'restore':
           return await restore(io, dir, rest)
+        case 'rm':
+          return await rm(io, dir, rest)
         case 'commit':
           return await commit(io, dir, rest)
         case 'log':
@@ -241,6 +244,26 @@ export function createGit(ws: Workspace) {
       for (const [f, , w] of matches) {
         if (w === 0) await git.remove({ fs, dir, filepath: f })
         else await git.add({ fs, dir, filepath: f })
+      }
+    }
+  }
+
+  async function rm(io: TermIO, dir: string, args: string[]) {
+    const cached = args.includes('--cached')
+    const paths = args.filter((a) => !a.startsWith('-'))
+    if (!paths.length) return println(io, 'usage: git rm [--cached] <파일>')
+    const tracked = new Set(await git.listFiles({ fs, dir }))
+    for (const arg of paths) {
+      const rel = toRepoPath(dir, arg)
+      const files = [...tracked].filter((f) => f === rel || f.startsWith(rel + '/'))
+      if (!files.length) return println(io, `fatal: pathspec '${arg}' did not match any files`)
+      if (files.length > 1 && !args.includes('-r')) {
+        return println(io, `fatal: not removing '${arg}' recursively without -r`)
+      }
+      for (const f of files) {
+        await git.remove({ fs, dir, filepath: f })
+        if (!cached) await fs.promises.unlink(`${dir}/${f}`).catch(() => {})
+        println(io, `rm '${f}'`)
       }
     }
   }

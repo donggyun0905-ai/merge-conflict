@@ -288,6 +288,53 @@ export const examQuestions: ExamQuestion[] = [
     answer: 1,
     explain: '피해 확인 → 복구 → 검증 → 원인 분석 순서. 탓하기는 마지막에도 하지 않아요.',
   },
+  {
+    kind: 'choice',
+    id: 'git-conflict-committed',
+    skill: 'git',
+    missionId: 'broken-release',
+    question: '충돌 표시(<<<<<<<)가 든 채로 커밋이 push 됐다. 올바른 대처는?',
+    choices: [
+      '그 브랜치로 가서 표시를 정리하고, 고친 커밋을 새로 올린다',
+      '원격 저장소를 지우고 다시 만든다',
+      '컴파일러 설정에서 <<<<<<< 를 무시하게 한다',
+      '다음 배포 때 누군가 고치길 기다린다',
+    ],
+    answer: 0,
+    explain:
+      '올라간 기록은 그대로 두고 고친 커밋을 위에 쌓아요. 커밋 전에 `git diff --staged` 로 표시가 남았는지 확인하는 습관이 예방책.',
+  },
+  {
+    kind: 'choice',
+    id: 'git-rm-cached',
+    skill: 'git',
+    missionId: 'secret-leak',
+    question: '`git rm --cached config/push.env` 는 무엇을 하나요?',
+    choices: [
+      '내 PC의 파일까지 지운다',
+      '저장소(인덱스)에서만 빼고 내 PC의 파일은 남긴다',
+      '예전 커밋들에서도 파일을 지운다',
+      '.gitignore 에 자동으로 등록한다',
+    ],
+    answer: 1,
+    explain: '--cached 는 추적만 끊어요. 예전 커밋엔 여전히 남아 있으니, 유출된 키는 반드시 폐기 · 재발급해야 합니다.',
+  },
+  {
+    kind: 'choice',
+    id: 'sql-update-from',
+    skill: 'sql',
+    missionId: 'grade-update-accident',
+    question: '변경 이력 테이블로 등급을 되돌릴 때 `WHERE a.changed_by = ...` 같은 조건이 꼭 필요한 이유는?',
+    choices: [
+      '조건이 없으면 문법 오류라서',
+      '한 회원에 이력이 여러 줄이면 엉뚱한 이력의 old_grade 가 들어갈 수 있어서',
+      'UPDATE 가 더 빨라져서',
+      '이력 테이블이 지워지지 않게 하려고',
+    ],
+    answer: 1,
+    explain:
+      'UPDATE … FROM 은 조인된 줄 중 아무거나 쓸 수 있어요. 이번 사고에 해당하는 줄만 골라야 예전 승급 기록을 건드리지 않습니다.',
+  },
 ]
 
 export const examQuestionById = Object.fromEntries(examQuestions.map((q) => [q.id, q])) as Record<string, ExamQuestion>
