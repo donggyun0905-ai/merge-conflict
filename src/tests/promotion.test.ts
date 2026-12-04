@@ -318,3 +318,77 @@ describe('진급 심사: 시니어 → 리드', { timeout: 30_000 }, () => {
     closeInterview()
   })
 })
+
+describe('진급 심사: 리드 → CTO', { timeout: 30_000 }, () => {
+  const cto = promotionFrom.lead!
+  const review = (day: number, grade: string) => ({
+    day,
+    exam: 95,
+    performance: 85,
+    total: 92,
+    grade,
+    raise: 6,
+    salaryAfter: 0,
+  })
+
+  /** A lead who meets every requirement. */
+  function readyLead() {
+    store.career.rank = 'lead'
+    store.career.day = 241
+    for (const id of rankTrack.lead ?? []) store.records[id] = record(2)
+    store.incidentLog = Object.fromEntries('abcdefgh'.split('').map((k) => [k, 'resolved' as const]))
+    for (const c of chapters.slice(0, 28)) store.textbook.learned[c.id] = 20
+    store.affinity = { angel: 82, devil: 81 }
+    store.review.history = [review(20, 'B'), review(80, 'A'), review(140, 'A'), review(200, 'S')]
+    store.capstone.history = [{ round: 1 }, { round: 2 }, { round: 3 }] as typeof store.capstone.history
+  }
+
+  it('리드 업무에 1:1 이 들어 있고, 과제는 ADR 이다', () => {
+    expect(rankTrack.lead).toEqual(['lead-sprint-plan', 'lead-one-on-one'])
+    expect(cto.to).toBe('cto')
+    expect(cto.missionId).toBe('cto-build-vs-buy')
+    expect(chapters.length).toBeGreaterThanOrEqual(28)
+    expect(cto.interview.every((q) => q.options.filter((o) => o.good).length === 1)).toBe(true)
+  })
+
+  it('요건을 하나라도 못 채우면 심사 대상이 아니다', () => {
+    readyLead()
+    expect(eligible()).toBe(true)
+    const breakers: (() => void)[] = [
+      () => delete store.records['lead-one-on-one'],
+      () => (store.incidentLog.h = 'failed'),
+      () => delete store.textbook.learned[chapters[0]!.id],
+      () => (store.affinity.angel = 79),
+      () => (store.affinity.devil = 79),
+      () => (store.review.history = store.review.history.slice(1)),
+      () => (store.review.history[3]!.grade = 'B'),
+      () => (store.capstone.history = store.capstone.history.slice(1)),
+      () => (store.career.day = 239),
+    ]
+    for (const [i, breakIt] of breakers.entries()) {
+      Object.assign(store, initialProgress())
+      readyLead()
+      breakIt()
+      expect(eligible(), `요건 ${i}`).toBe(false)
+    }
+  })
+
+  it('과제가 배정되고, 면접에 붙으면 CTO 가 된다', () => {
+    readyLead()
+    startDay(242)
+    expect(store.promotion.stage).toBe('task')
+    expect([store.work.current, ...store.work.queue]).toContain(cto.missionId)
+    store.records[cto.missionId] = record(3)
+    store.promotion.stage = 'interview'
+    startInterview()
+    while (interview.phase !== 'result') {
+      const options = currentQuestion.value!.options
+      answerInterview(options.findIndex((o) => o.good))
+      nextQuestion()
+    }
+    expect(interview.result?.passed).toBe(true)
+    expect(store.career.rank).toBe('cto')
+    expect(store.wallet.salary).toBeGreaterThanOrEqual(rankById.cto.salary)
+    closeInterview()
+  })
+})

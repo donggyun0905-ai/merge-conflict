@@ -361,6 +361,93 @@ promotions.push({
   ],
 })
 
+promotions.push({
+  from: 'lead',
+  to: 'cto',
+  requirements: [
+    {
+      label: '리드 업무 모두 완료',
+      met: (c) => (rankTrack.lead ?? []).every((id) => c.done(id)),
+    },
+    { label: '긴급 장애 8건 이상 해결', met: (c) => c.incidentsResolved >= 8 },
+    { label: '교과서 28장 이상 익힘', met: (c) => c.learned >= 28 },
+    {
+      label: '두 상사 모두 호감도 80 이상',
+      met: (c) => c.affinity.angel >= 80 && c.affinity.devil >= 80,
+    },
+    { label: '연봉 평가 4회 이상 · 최근 A 이상', met: (c) => c.reviews >= 4 && atLeast(c.lastGrade, 'A') },
+    { label: '캡스톤 대회 3회 이상 참가', met: (c) => c.capstones >= 3 },
+    { label: '근무 240일 이상', met: (c) => c.day >= 240 },
+  ],
+  missionId: 'cto-build-vs-buy',
+  interview: [
+    {
+      from: 'devil',
+      text: '새 기술이 유행이다. 팀원들이 전부 갈아타자고 해. CTO 로서 어떻게 판단할 거야?',
+      options: [
+        {
+          text: '우리 문제를 실제로 줄이는지 작은 범위로 시험해 보고, 비용 · 운영 부담 · 채용까지 따져서 결정하겠습니다.',
+          good: true,
+          reply: '유행이 아니라 문제에서 시작한다. 그게 기술 전략이야.',
+        },
+        { text: '최신 기술을 써야 인재가 오니 바로 갈아타겠습니다.', good: false, reply: '그 전환 비용은 누가 내지?' },
+        { text: '검증 안 된 건 절대 안 씁니다.', good: false, reply: '그러다 5년 뒤엔 아무도 안 오는 회사가 된다.' },
+      ],
+    },
+    {
+      from: 'angel',
+      text: '고객 개인정보가 유출됐을 수도 있어요. 아직 확실하지 않아요. 어떻게 할래요?',
+      options: [
+        {
+          text: '확인과 차단을 동시에 진행하고, 규정에 맞춰 경영진 · 고객에게 아는 만큼 빠르게 알리고 계속 갱신할게요.',
+          good: true,
+          reply: '숨기지 않고, 아는 만큼 빨리. 신뢰는 그렇게 지켜요.',
+        },
+        {
+          text: '확실해질 때까지 아무에게도 말하지 않을게요.',
+          good: false,
+          reply: '나중에 알게 되면 유출보다 은폐가 더 큰 문제가 돼요.',
+        },
+        {
+          text: '보안팀 일이니 보안팀에 맡길게요.',
+          good: false,
+          reply: '회사 전체의 일이에요. 최종 책임은 CTO 에게 있어요.',
+        },
+      ],
+    },
+    {
+      from: 'devil',
+      text: '채용이 급하다. 실력은 좋은데 팀과 자주 부딪혔다는 평판의 지원자가 있어. 뽑을 거야?',
+      options: [
+        {
+          text: '급해도 기준은 낮추지 않겠습니다. 평판을 구체적으로 확인하고, 협업이 맞지 않으면 뽑지 않겠습니다.',
+          good: true,
+          reply: '한 명 잘못 뽑으면 다섯 명이 나간다. 기준을 지키는 게 CTO 다.',
+        },
+        { text: '실력이 제일 중요하니 바로 뽑겠습니다.', good: false, reply: '그 실력, 팀이 무너지면 쓸 데가 없어.' },
+        { text: '급하니 일단 뽑고 안 맞으면 내보내겠습니다.', good: false, reply: '그동안 팀이 치르는 값이 너무 커.' },
+      ],
+    },
+    {
+      from: 'angel',
+      text: '마지막 질문이에요. 3년 뒤 다티부스 개발 조직이 어떤 모습이면 좋겠어요?',
+      options: [
+        {
+          text: '장애가 나도 누구 하나에게 기대지 않고, 신입이 와도 런북과 리뷰로 빠르게 자라는 조직이요. 결정은 기록으로 남고요.',
+          good: true,
+          reply: '인턴 때부터 해 온 일들이 다 거기 들어 있네요. 축하해요.',
+        },
+        { text: '제가 모든 결정을 직접 내리는 조직이요.', good: false, reply: '그럼 당신이 휴가 가면 회사가 멈춰요.' },
+        {
+          text: '최신 기술을 가장 많이 쓰는 조직이요.',
+          good: false,
+          reply: '기술은 수단이에요. 사람과 문제를 먼저 봐요.',
+        },
+      ],
+    },
+  ],
+})
+
 export const promotionFrom = Object.fromEntries(promotions.map((p) => [p.from, p])) as Partial<
   Record<RankId, PromotionDef>
 >

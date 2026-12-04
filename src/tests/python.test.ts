@@ -15,7 +15,9 @@ import {
   recoverConsumerLag,
 } from '../missions/consumerLag'
 import { LOST, TODAY, YESTERDAY, engramOutbox, publishedIds, readDb } from '../missions/engramOutbox'
+import { adrOk, breakEven, monthlyCost, numbersIn } from '../missions/ctoAdr'
 import { statusOk } from '../missions/incidentCommand'
+import { agendaOk, atRisk } from '../missions/oneOnOne'
 import { caught, reviewOk } from '../missions/leadReview'
 import { CAPACITY, pushedOut, replyOk, sprintPlan } from '../missions/sprintPlan'
 import { STAGING_REFUNDS, expectedRefunds, supportAgent } from '../missions/supportAgent'
@@ -269,6 +271,28 @@ describe('챗봇 업무', { timeout: 60_000 }, () => {
     expect(statusOk(doc(roles.replace('- 지휘: 나\n', '')))).toBe(false)
     expect(statusOk(doc(roles, '빨리 고쳐 주세요'))).toBe(false)
     expect(statusOk(doc(roles, '각자 재시작 중지', '곧'))).toBe(false)
+  })
+
+  it('1:1: 신호가 있는 사람만, 열린 질문과 함께', () => {
+    expect(atRisk()).toEqual(['박지훈', '김하늘'])
+    const doc = (who: string, questions = '요즘 어때요?') =>
+      `## 대상\n${who}\n\n## 확인한 것\n온콜 9회 · 야근 2주 연속\n\n## 질문\n${questions}\n\n## 조정\n온콜 순번 조정\n`
+    expect(agendaOk(doc('박지훈, 김하늘'))).toBe(true)
+    expect(agendaOk(doc('박지훈'))).toBe(false)
+    expect(agendaOk(doc('박지훈, 김하늘, 최유나'))).toBe(false)
+    expect(agendaOk(doc('박지훈, 김하늘', '야근 줄이세요.'))).toBe(false)
+  })
+
+  it('ADR: 지금은 Groq 가 싸고 내년엔 Ollama 가 싸며, 손익분기는 월 약 145만 건', () => {
+    expect(monthlyCost('groq', 1_200_000)).toBeLessThan(monthlyCost('ollama', 1_200_000))
+    expect(monthlyCost('groq', 3_000_000)).toBeGreaterThan(monthlyCost('ollama', 3_000_000))
+    expect(breakEven()).toBe(1_454_545)
+    expect(numbersIn('216만 원 · 2,580,000원 · 145.5만 건')).toEqual([2_160_000, 2_580_000, 1_455_000])
+    const doc = (revisit: string, decision = '지금은 Groq 유지') =>
+      `## 상황\n트래픽 증가\n\n## 결정\n${decision}\n\n## 근거\n지금 Groq 216만 · Ollama 258만, 내년 Groq 540만 · Ollama 285만\n\n## 대가\n외부 의존\n\n## 재검토 조건\n${revisit}\n`
+    expect(adrOk(doc('월 145만 건을 넘으면'))).toBe(true)
+    expect(adrOk(doc('필요하면 다시 본다'))).toBe(false)
+    expect(adrOk(doc('월 145만 건을 넘으면', '사내 Ollama 로 바로 전환'))).toBe(false)
   })
 
   it('헬스체크 기대값은 지금 상태 파일을 따른다', async () => {
