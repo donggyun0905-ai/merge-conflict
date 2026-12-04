@@ -50,7 +50,7 @@
 ## 🛠️ Tech Stack
 
 - **Vue 3 + TypeScript + Vite**
-- 브라우저 실행 환경 (예정): xterm.js, Monaco Editor, PGlite, Pyodide, isomorphic-git
+- 브라우저 실행 환경: xterm.js · PGlite(SQL) · Pyodide(Python, CDN 에서 받음) · isomorphic-git + LightningFS
 - 배포: **Cloudflare Pages** (무료)
 
 ## 🚀 실행 방법
@@ -70,6 +70,10 @@ npm run check    # lint · 포맷 · 테스트 · 빌드 한 번에
 | Build command          | `npm run build`                |
 | Build output directory | `dist`                         |
 | Node 버전              | `.node-version` 파일로 22 지정 |
+
+- GitHub 저장소를 연결하면 `main` 에 머지될 때마다 자동으로 배포되고, PR 마다 미리보기 주소가 생깁니다.
+- `public/_headers` 가 `/assets/*` (해시가 붙은 파일) 를 1년 캐시합니다.
+- Python 은 실행할 때 jsDelivr CDN 에서 Pyodide 를 받아 오니, 처음 한 번은 인터넷 연결이 필요합니다.
 
 ## 📜 License
 
