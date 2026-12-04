@@ -1,0 +1,131 @@
+import git from 'isomorphic-git'
+import { HOME, REPO_DIR, fs, mkdirp, writeText } from './fs'
+
+const HANGYEOL = { name: '한결', email: 'hangyeol@dativus.example' }
+const PREDECESSOR = { name: '전임자', email: 'former@dativus.example' }
+
+const WELCOME_NOTE = `(주)다티부스 사내 PC에 오신 것을 환영합니다.
+
+- 명령어 목록: help
+- 오늘의 업무는 왼쪽 메신저를 확인하세요.
+- 공부가 필요하면 상단의 [사내 위키] 탭을 열어보세요.
+`
+
+const README = `# 맑은 출근길 (commute-app)
+
+출근길 날씨 · 미세먼지 · 버스 도착 정보를 한 화면에 보여주는 사내 데스크톱 앱.
+
+## 구조
+- src/WeatherService.java : 기상청 단기예보 API 수집
+- src/DustService.java    : 에어코리아 미세먼지 API 수집
+- src/DustGrade.java      : 미세먼지 등급 계산
+- src/BusService.java     : 버스 도착 정보 API 수집
+
+## 브랜치 규칙
+- main 브랜치에 직접 push 금지
+- 버그 수정: fix/<내용>, 기능 추가: feat/<내용>
+`
+
+const WEATHER = `package commute;
+
+public class WeatherService {
+
+    private static final String ENDPOINT =
+        "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst";
+
+    public Weather fetch(int nx, int ny) {
+        String xml = HttpClient.get(ENDPOINT, nx, ny);
+        return WeatherParser.parse(xml);
+    }
+}
+`
+
+const BUS = `package commute;
+
+public class BusService {
+
+    private final Cache<String, BusArrival> cache = new Cache<>(30); // seconds
+
+    public BusArrival arrival(String stationId) {
+        return cache.getOrLoad(stationId, () -> BusApi.fetch(stationId));
+    }
+}
+`
+
+const DUST_SERVICE = `package commute;
+
+public class DustService {
+
+    public int pm10(String station) {
+        String xml = HttpClient.get(AirKoreaApi.URL, station);
+        return AirKoreaParser.pm10(xml);
+    }
+}
+`
+
+export const DUST_GRADE_PATH = 'src/DustGrade.java'
+
+const DUST_GRADE_BUGGY = `package commute;
+
+/**
+ * 미세먼지(PM10) 농도로 등급을 계산한다.
+ * 환경부 기준 (단위: ㎍/㎥)
+ *   좋음 0~30 / 보통 31~80 / 나쁨 81~150 / 매우 나쁨 151 이상
+ */
+public class DustGrade {
+
+    public static String of(int pm10) {
+        if (pm10 <= 80) return "좋음";
+        if (pm10 <= 80) return "보통";
+        if (pm10 <= 150) return "나쁨";
+        return "매우 나쁨";
+    }
+}
+`
+
+async function commitFiles(
+  files: Record<string, string>,
+  message: string,
+  author: { name: string; email: string },
+  isoDate: string,
+) {
+  for (const [path, text] of Object.entries(files)) {
+    const full = `${REPO_DIR}/${path}`
+    await mkdirp(full.slice(0, full.lastIndexOf('/')))
+    await writeText(full, text)
+    await git.add({ fs, dir: REPO_DIR, filepath: path })
+  }
+  await git.commit({
+    fs,
+    dir: REPO_DIR,
+    message,
+    author: { ...author, timestamp: Math.floor(Date.parse(isoDate) / 1000), timezoneOffset: -540 },
+  })
+}
+
+async function seedWorkspace() {
+  await mkdirp(REPO_DIR)
+  await writeText(`${HOME}/welcome.txt`, WELCOME_NOTE)
+
+  await git.init({ fs, dir: REPO_DIR, defaultBranch: 'main' })
+  await commitFiles(
+    { 'README.md': README, 'src/WeatherService.java': WEATHER, 'src/BusService.java': BUS },
+    'feat: 출근길 앱 초기 구조',
+    HANGYEOL,
+    '2025-04-02T10:00:00+09:00',
+  )
+  await commitFiles(
+    { 'src/DustService.java': DUST_SERVICE },
+    'feat: 에어코리아 미세먼지 수집 추가',
+    HANGYEOL,
+    '2025-05-10T15:30:00+09:00',
+  )
+  await commitFiles(
+    { [DUST_GRADE_PATH]: DUST_GRADE_BUGGY },
+    'feat: 미세먼지 등급 표시',
+    PREDECESSOR,
+    '2025-06-20T18:55:00+09:00',
+  )
+}
+
+export const workspaceReady: Promise<void> = seedWorkspace()
