@@ -301,7 +301,7 @@ async function push(io: TermIO, dir: string, args: string[]) {
     println(io, color.red(' ! [remote rejected] main -> main (protected branch hook declined)'))
     if (!store.flags.warnedMain) {
       store.flags.warnedMain = true
-      say('devil', 'main에 직접 push? 여기 회사야. 브랜치 따서 올려.')
+      say('devil', 'main에 직접 push? 여기 회사야. 브랜치 따서 올려.', 'd-mainpush')
     }
     return
   }

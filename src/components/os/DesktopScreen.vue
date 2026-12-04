@@ -55,6 +55,7 @@ watch(
   (count, before) => {
     if (!props.active) return
     for (const msg of store.messages.slice(before, count)) {
+      if (msg.mine || msg.system) continue
       const reading = focusedApp.value === 'messenger' && desktop.messengerRoom === msg.from
       if (!reading) pushToast(msg.from, msg.text.replace(/`/g, ''))
     }

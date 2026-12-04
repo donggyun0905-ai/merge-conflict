@@ -2,9 +2,13 @@
 import { computed } from 'vue'
 import { bosses } from '../../data/messages'
 import { mission } from '../../game/mission'
+import { store } from '../../game/store'
+import { moodOf } from '../../game/replies'
+import type { BossId } from '../../data/messages'
 import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
 
+const bossIds: BossId[] = ['angel', 'devil']
 const doneCount = computed(() => mission.steps.filter((s) => s.done).length)
 const services = computed(() => [
   { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
@@ -46,6 +50,21 @@ const services = computed(() => [
       </section>
 
       <div class="col">
+        <section class="card">
+          <h2>상사 관계</h2>
+          <ul class="relations">
+            <li v-for="id in bossIds" :key="id">
+              <span :class="['avatar', id]">{{ bosses[id].emoji }}</span>
+              <span class="rel-body">
+                <span class="rel-top">
+                  <strong>{{ bosses[id].name }} {{ bosses[id].title }}</strong>
+                  <span class="mood">{{ moodOf(store.affinity[id]) }} · {{ store.affinity[id] }}</span>
+                </span>
+                <span class="bar"><span :class="id" :style="{ width: `${store.affinity[id]}%` }" /></span>
+              </span>
+            </li>
+          </ul>
+        </section>
         <section class="card">
           <h2>서비스 상태</h2>
           <ul class="services">
@@ -142,5 +161,25 @@ h3 { margin: 12px 0 10px; font-size: 16px; line-height: 1.45; }
 .dot.warn { background: var(--warn); }
 .value.ok { color: var(--ok); }
 .value.warn { color: var(--warn); }
+.relations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.relations li { display: flex; align-items: center; gap: 10px; }
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 17px;
+}
+.avatar.angel { background: var(--angel-soft); }
+.avatar.devil { background: var(--devil-soft); }
+.rel-body { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.rel-top { display: flex; justify-content: space-between; font-size: 13px; }
+.mood { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: inherit; transition: width 0.4s ease; }
+.bar .angel { background: var(--angel); }
+.bar .devil { background: var(--devil); }
 .notice p { margin: 6px 0; font-size: 13px; line-height: 1.6; }
 </style>

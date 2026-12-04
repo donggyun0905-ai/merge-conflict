@@ -8,9 +8,14 @@ export interface Boss {
 }
 
 export interface Message {
+  /** The chat room (boss) this message belongs to. */
   from: BossId
   time: string
   text: string
+  /** Sent by the player. */
+  mine?: boolean
+  /** A small system note, e.g. an affinity change. */
+  system?: boolean
 }
 
 export const bosses: Record<BossId, Boss> = {

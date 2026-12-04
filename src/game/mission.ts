@@ -79,8 +79,8 @@ const steps: Step[] = [
       return false
     },
     onDone: () => {
-      say('devil', '…PR 봤어. 신입치곤 나쁘지 않네. 내일은 이렇게 안 쉬울 거야.')
-      say('angel', '첫 PR 축하해요! 🎉 민원도 잠잠해졌어요. 오늘 업무는 여기까지예요.')
+      say('devil', '…PR 봤어. 신입치곤 나쁘지 않네. 내일은 이렇게 안 쉬울 거야.', 'd-done')
+      say('angel', '첫 PR 축하해요! 🎉 민원도 잠잠해졌어요. 오늘 업무는 여기까지예요.', 'a-done')
       mission.completed = true
     },
   },
