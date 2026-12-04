@@ -61,13 +61,14 @@
 - [x] <kbd>Esc</kbd> 일시정지 (시험 · 대회 중 제외)
 - [x] 막혔을 때: 한결 팀장 메신저 힌트 · 10번 헛손질하면 마도진 실장이 답 공개 (호감도 −15)
 - [x] 동료와 메신저 대화 (분야 전문가에게 업무 질문 · 수다) · 긴급 상황 실패 후 담당자가 풀이 전달
+- [x] 동료에게 직접 말 걸기: 메신저 동료 방에서 자유롭게 입력하면 Grok 이 그 사람 말투로 답장 (하루 10번). 키가 없거나 실패하면 정해진 답장으로
 - [x] 사내 주소록: 부서 8개 · 분야별 전문가 (Git · SQL · Linux · Python · 보안 · 인사)
 
 ## 🛠️ Tech Stack
 
 - **Vue 3 + TypeScript + Vite**
 - 브라우저 실행 환경: xterm.js · PGlite(SQL) · Pyodide(Python, CDN 에서 받음) · isomorphic-git + LightningFS
-- 배포: **Cloudflare Pages** (무료)
+- 배포: **Cloudflare Pages** (무료) · 동료 대화만 Pages Function(`functions/api/chat.ts`) 으로 xAI Grok 호출
 
 ## 🚀 실행 방법
 
@@ -90,6 +91,18 @@ npm run check    # lint · 포맷 · 테스트 · 빌드 한 번에
 - GitHub 저장소를 연결하면 `main` 에 머지될 때마다 자동으로 배포되고, PR 마다 미리보기 주소가 생깁니다.
 - `public/_headers` 가 `/assets/*` (해시가 붙은 파일) 를 1년 캐시합니다.
 - Python 은 실행할 때 jsDelivr CDN 에서 Pyodide 를 받아 오니, 처음 한 번은 인터넷 연결이 필요합니다.
+
+### 동료 대화 (Grok) 켜기
+
+키 없이도 게임은 그대로 돌아가요. 동료는 정해진 답장으로 대답합니다.
+
+1. [xAI 콘솔](https://console.x.ai) 에서 API 키를 만들고, 쓸 만큼만 크레딧을 넣거나 사용 한도를 걸어 둡니다.
+2. Cloudflare 대시보드 → Pages → merge-conflict → Settings → Variables and Secrets 에서 Production 에 추가합니다.
+   - `XAI_API_KEY`: 타입 **Secret** (암호화). 브라우저로는 절대 나가지 않고 함수 안에서만 쓰여요.
+   - `XAI_MODEL` (선택): 기본값 `grok-4.20-0309-non-reasoning`. 다른 모델을 쓰려면 지정.
+3. 다시 배포하면 켜집니다 (Deployments → 최신 배포 → Retry deployment).
+
+요금을 막는 장치: 플레이어당 하루 10번 · 서버 인스턴스당 같은 IP 10분에 12번 · 답장 최대 220토큰 · 대화는 최근 8줄 · 한 줄 200자. 인물 설정(시스템 프롬프트)은 서버가 정하고 브라우저는 바꿀 수 없어요.
 
 ## 📜 License
 

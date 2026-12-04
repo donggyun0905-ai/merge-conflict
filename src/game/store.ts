@@ -134,6 +134,8 @@ export function initialProgress() {
     lastIncidentDay: 0,
     /** Day each failed emergency was missed (it comes back later). */
     incidentFailedDay: {} as Record<string, number>,
+    /** Free chat messages sent on `day` (limited per day). */
+    aiChat: { day: 0, used: 0 },
     /** Quarterly salary review. */
     review: {
       /** Today is review day and the exam has not been taken yet. */
