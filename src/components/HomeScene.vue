@@ -7,6 +7,9 @@ import { activityEffects, availableActivities, blockedReason, doActivity, sleepR
 import { stamp, store } from '../game/store'
 import { hasOpenWork, ticket } from '../game/work'
 import StatusChips from './StatusChips.vue'
+import ThoughtBubble from './ThoughtBubble.vue'
+import { homeReactions } from '../data/reactions'
+import { react, sceneState } from '../game/reactions'
 
 const activities = computed(() => availableActivities())
 const recovery = computed(() => sleepRecovery())
@@ -25,12 +28,30 @@ function run(id: string) {
   if (error) show(error)
 }
 
+// Poking things around the room.
+const room = ref<HTMLDivElement>()
+const roomWidth = ref(1280)
+const poked = ref('')
+let pokeTimer: ReturnType<typeof setTimeout> | undefined
+function poke(id: string, e: MouseEvent) {
+  roomWidth.value = room.value?.clientWidth ?? 1280
+  if (id === 'lamp') {
+    sceneState.homeLamp = !sceneState.homeLamp
+    const on = sceneState.homeLamp
+    react('home', 'lamp', { lamp: () => [on ? '딸깍. 방이 따뜻해졌다.' : '딸깍. 달빛만 남았다.'] }, e, room.value)
+  } else react('home', id, homeReactions, e, room.value)
+  poked.value = ''
+  requestAnimationFrame(() => (poked.value = id))
+  clearTimeout(pokeTimer)
+  pokeTimer = setTimeout(() => (poked.value = ''), 700)
+}
+
 // The sky gets darker as the night goes on.
 const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (5 * 60))))
 </script>
 
 <template>
-  <div class="home">
+  <div ref="room" class="home">
     <svg class="room" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <!-- Wall & floor -->
       <rect width="1280" height="800" fill="#e7eef5" />
@@ -38,76 +59,95 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
       <rect y="556" width="1280" height="8" fill="#c4d1dd" />
 
       <!-- Window: night sky -->
-      <rect x="120" y="110" width="300" height="230" rx="6" fill="#121417" />
-      <rect x="132" y="122" width="276" height="206" :fill="night > 0.5 ? '#0e1a2b' : '#24456b'" />
-      <circle cx="350" cy="170" r="22" fill="#f3e7b4" :opacity="0.5 + night / 2" />
-      <circle cx="342" cy="164" r="22" :fill="night > 0.5 ? '#0e1a2b' : '#24456b'" />
-      <g fill="#fff" :opacity="night">
-        <circle cx="180" cy="160" r="2" />
-        <circle cx="240" cy="140" r="1.5" />
-        <circle cx="280" cy="200" r="2" />
-        <circle cx="200" cy="240" r="1.5" />
-        <circle cx="380" cy="250" r="1.5" />
+      <g class="obj" :class="{ poked: poked === 'window' }" @click="poke('window', $event)">
+        <rect x="120" y="110" width="300" height="230" rx="6" fill="#121417" />
+        <rect x="132" y="122" width="276" height="206" :fill="night > 0.5 ? '#0e1a2b' : '#24456b'" />
+        <circle cx="350" cy="170" r="22" fill="#f3e7b4" :opacity="0.5 + night / 2" />
+        <circle cx="342" cy="164" r="22" :fill="night > 0.5 ? '#0e1a2b' : '#24456b'" />
+        <g fill="#fff" :opacity="night">
+          <circle cx="180" cy="160" r="2" />
+          <circle cx="240" cy="140" r="1.5" />
+          <circle cx="280" cy="200" r="2" />
+          <circle cx="200" cy="240" r="1.5" />
+          <circle cx="380" cy="250" r="1.5" />
+        </g>
+        <g fill="#2a3a4e">
+          <rect x="132" y="250" width="50" height="78" />
+          <rect x="190" y="222" width="44" height="106" />
+          <rect x="242" y="262" width="60" height="66" />
+          <rect x="310" y="236" width="40" height="92" />
+          <rect x="358" y="270" width="50" height="58" />
+        </g>
+        <g fill="#f3d98b" opacity="0.8">
+          <rect x="200" y="236" width="6" height="8" />
+          <rect x="216" y="262" width="6" height="8" />
+          <rect x="320" y="250" width="6" height="8" />
+          <rect x="150" y="270" width="6" height="8" />
+        </g>
+        <line x1="270" y1="122" x2="270" y2="328" stroke="#121417" stroke-width="8" />
       </g>
-      <g fill="#2a3a4e">
-        <rect x="132" y="250" width="50" height="78" />
-        <rect x="190" y="222" width="44" height="106" />
-        <rect x="242" y="262" width="60" height="66" />
-        <rect x="310" y="236" width="40" height="92" />
-        <rect x="358" y="270" width="50" height="58" />
-      </g>
-      <g fill="#f3d98b" opacity="0.8">
-        <rect x="200" y="236" width="6" height="8" />
-        <rect x="216" y="262" width="6" height="8" />
-        <rect x="320" y="250" width="6" height="8" />
-        <rect x="150" y="270" width="6" height="8" />
-      </g>
-      <line x1="270" y1="122" x2="270" y2="328" stroke="#121417" stroke-width="8" />
 
       <!-- Bookshelf -->
-      <rect x="500" y="170" width="200" height="12" fill="#121417" />
-      <rect x="500" y="250" width="200" height="12" fill="#121417" />
-      <g>
-        <rect x="512" y="122" width="16" height="48" fill="#2f8fd0" />
-        <rect x="532" y="130" width="14" height="40" fill="#121417" />
-        <rect x="550" y="118" width="18" height="52" fill="#8fcdf0" />
-        <rect x="574" y="128" width="14" height="42" fill="#5a6672" />
-        <rect x="512" y="206" width="18" height="44" fill="#121417" />
-        <rect x="534" y="200" width="16" height="50" fill="#8fcdf0" />
-        <rect x="554" y="210" width="14" height="40" fill="#2f8fd0" />
-      </g>
-      <g :opacity="0.25 + Math.min(store.stats.study, 6) * 0.12">
-        <rect x="600" y="120" width="16" height="50" fill="#a77a12" />
-        <rect x="620" y="126" width="14" height="44" fill="#c8443a" />
-        <rect x="640" y="116" width="18" height="54" fill="#23885a" />
+      <g class="obj" :class="{ poked: poked === 'shelf' }" @click="poke('shelf', $event)">
+        <rect x="500" y="170" width="200" height="12" fill="#121417" />
+        <rect x="500" y="250" width="200" height="12" fill="#121417" />
+        <g>
+          <rect x="512" y="122" width="16" height="48" fill="#2f8fd0" />
+          <rect x="532" y="130" width="14" height="40" fill="#121417" />
+          <rect x="550" y="118" width="18" height="52" fill="#8fcdf0" />
+          <rect x="574" y="128" width="14" height="42" fill="#5a6672" />
+          <rect x="512" y="206" width="18" height="44" fill="#121417" />
+          <rect x="534" y="200" width="16" height="50" fill="#8fcdf0" />
+          <rect x="554" y="210" width="14" height="40" fill="#2f8fd0" />
+        </g>
+        <g :opacity="0.25 + Math.min(store.stats.study, 6) * 0.12">
+          <rect x="600" y="120" width="16" height="50" fill="#a77a12" />
+          <rect x="620" y="126" width="14" height="44" fill="#c8443a" />
+          <rect x="640" y="116" width="18" height="54" fill="#23885a" />
+        </g>
       </g>
 
       <!-- Desk with laptop -->
       <rect x="690" y="430" width="250" height="14" rx="4" fill="#121417" />
       <rect x="704" y="444" width="12" height="130" fill="#121417" />
       <rect x="914" y="444" width="12" height="130" fill="#121417" />
-      <path d="M760 430 L775 350 L885 350 L900 430 Z" fill="#2a3038" />
-      <path d="M772 420 L785 362 L875 362 L888 420 Z" :fill="hasOpenWork() ? '#1d6fa5' : '#3a4450'" />
-      <rect x="745" y="426" width="170" height="8" rx="3" fill="#5a6672" />
-      <rect x="706" y="396" width="26" height="34" rx="4" fill="#fff" />
-      <path d="M732 404 Q744 410 732 420" fill="none" stroke="#fff" stroke-width="4" />
+      <g class="obj" :class="{ poked: poked === 'laptop' }" @click="poke('laptop', $event)">
+        <path d="M760 430 L775 350 L885 350 L900 430 Z" fill="#2a3038" />
+        <path d="M772 420 L785 362 L875 362 L888 420 Z" :fill="hasOpenWork() ? '#1d6fa5' : '#3a4450'" />
+        <rect x="745" y="426" width="170" height="8" rx="3" fill="#5a6672" />
+      </g>
+      <g class="obj" :class="{ poked: poked === 'mug' }" @click="poke('mug', $event)">
+        <rect x="706" y="396" width="26" height="34" rx="4" fill="#fff" />
+        <path d="M732 404 Q744 410 732 420" fill="none" stroke="#fff" stroke-width="4" />
+      </g>
 
       <!-- Bed -->
-      <rect x="60" y="500" width="460" height="120" rx="18" fill="#f7f9fb" />
-      <rect x="60" y="560" width="460" height="70" rx="12" fill="#8fcdf0" />
-      <rect x="80" y="476" width="130" height="60" rx="22" fill="#fff" />
-      <rect x="40" y="440" width="24" height="200" rx="8" fill="#121417" />
-      <rect x="60" y="626" width="460" height="16" rx="6" fill="#121417" />
+      <g class="obj" :class="{ poked: poked === 'bed' }" @click="poke('bed', $event)">
+        <rect x="60" y="500" width="460" height="120" rx="18" fill="#f7f9fb" />
+        <rect x="60" y="560" width="460" height="70" rx="12" fill="#8fcdf0" />
+        <rect x="80" y="476" width="130" height="60" rx="22" fill="#fff" />
+        <rect x="40" y="440" width="24" height="200" rx="8" fill="#121417" />
+        <rect x="60" y="626" width="460" height="16" rx="6" fill="#121417" />
+      </g>
 
       <!-- Lamp -->
-      <rect x="580" y="500" width="70" height="60" rx="8" fill="#121417" />
-      <rect x="606" y="440" width="8" height="60" fill="#5a6672" />
-      <path d="M584 446 L636 446 L624 410 L596 410 Z" fill="#f3e7b4" />
-      <ellipse cx="610" cy="470" rx="70" ry="40" fill="#f3e7b4" opacity="0.18" />
+      <g class="obj" @click="poke('lamp', $event)">
+        <rect x="580" y="500" width="70" height="60" rx="8" fill="#121417" />
+        <rect x="606" y="440" width="8" height="60" fill="#5a6672" />
+        <path d="M584 446 L636 446 L624 410 L596 410 Z" :fill="sceneState.homeLamp ? '#f3e7b4' : '#8a8f96'" />
+        <ellipse v-if="sceneState.homeLamp" cx="610" cy="470" rx="70" ry="40" fill="#f3e7b4" opacity="0.18" />
+      </g>
 
       <!-- Dim with the night -->
-      <rect width="1280" height="800" fill="#0e1a2b" :opacity="night * 0.28" />
+      <rect
+        width="1280"
+        height="800"
+        fill="#0e1a2b"
+        :opacity="night * 0.28 + (sceneState.homeLamp ? 0 : 0.18)"
+        pointer-events="none"
+      />
     </svg>
+    <ThoughtBubble :width="roomWidth" />
 
     <header class="hud">
       <div class="hud-box">
@@ -176,6 +216,26 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.obj {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: filter 0.2s ease;
+}
+.obj:hover {
+  filter: drop-shadow(0 0 8px rgba(143, 205, 240, 0.95));
+}
+.obj.poked {
+  animation: wiggle 0.6s ease;
+}
+@keyframes wiggle {
+  25% {
+    transform: rotate(-2deg);
+  }
+  60% {
+    transform: rotate(1.5deg);
+  }
 }
 .hud {
   position: absolute;

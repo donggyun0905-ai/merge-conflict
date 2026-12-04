@@ -91,6 +91,8 @@ export function initialProgress() {
     sqlHistory: [] as string[], // SQL run in the console at work, oldest first
     clock: DAY_START, // in-game minutes since midnight
     flags: { warnedMain: false, dbAccess: false },
+    /** Small personal settings: desktop wallpaper … */
+    prefs: { wallpaper: 0 },
     seenByRoom: { angel: 0, devil: 0 } as Record<BossId, number>, // messages read per chat room
     affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
     pending: { devil: null, angel: null } as Record<BossId, string | null>, // reply prompt id per room

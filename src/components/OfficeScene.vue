@@ -5,6 +5,9 @@ import { buyCoffee } from '../game/condition'
 import { balance } from '../config/balance'
 import { won } from '../game/wallet'
 import StatusChips from './StatusChips.vue'
+import ThoughtBubble from './ThoughtBubble.vue'
+import { officeReactions, timeOfDay } from '../data/reactions'
+import { react, sceneState } from '../game/reactions'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
 const emit = defineEmits<{ enter: [] }>()
@@ -64,6 +67,48 @@ watch(
   },
 )
 
+// ── Things to poke ──
+const poked = ref('')
+const sceneWidth = ref(1200)
+let pokeTimer: ReturnType<typeof setTimeout> | undefined
+function poke(id: string, e: MouseEvent, anim = id) {
+  if (zoomed.value) return
+  if (id === 'lamp') sceneState.officeLamp = !sceneState.officeLamp
+  if (id === 'poster') sceneState.posterTilt = sceneState.posterTilt ? 0 : 4
+  if (id === 'drawer') sceneState.drawerOpen = !sceneState.drawerOpen
+  sceneWidth.value = scene.value?.clientWidth ?? 1200
+  poked.value = ''
+  requestAnimationFrame(() => (poked.value = anim))
+  clearTimeout(pokeTimer)
+  pokeTimer = setTimeout(() => (poked.value = ''), 700)
+  if (id === 'lamp') {
+    react(
+      'office',
+      'lamp',
+      {
+        lamp: () => [sceneState.officeLamp ? '딸깍. 스탠드를 켰다.' : '딸깍. 스탠드를 껐다. 모니터가 더 밝아 보인다.'],
+      },
+      e,
+      scene.value,
+    )
+  } else react('office', id, officeReactions, e, scene.value)
+}
+
+// ── The sky follows the game clock ──
+const skies = {
+  dawn: ['#1d2b45', '#55688a'],
+  morning: ['#a9dbf7', '#e9f6fe'],
+  day: ['#8fcdf0', '#dff1fd'],
+  evening: ['#f3a86b', '#fbe3c2'],
+  night: ['#0e1a2b', '#24365a'],
+} as const
+const tod = computed(() => timeOfDay(store.clock))
+const sky = computed(() => skies[tod.value])
+const dark = computed(() => tod.value === 'night' || tod.value === 'dawn')
+const lit = computed(() => tod.value !== 'morning' && tod.value !== 'day')
+/** Sun (day) or moon (night) moves across the window over the day. */
+const sunX = computed(() => 180 + Math.min(1, Math.max(0, (store.clock - 7 * 60) / (13 * 60))) * 380)
+
 const books = [
   { x: 800, h: 70, c: '#121417' },
   { x: 822, h: 60, c: '#8fcdf0' },
@@ -92,8 +137,8 @@ const buildings = [
       <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="다티부스 사무실">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#a9dbf7" />
-            <stop offset="1" stop-color="#e9f6fe" />
+            <stop offset="0" :stop-color="sky[0]" />
+            <stop offset="1" :stop-color="sky[1]" />
           </linearGradient>
           <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#d6efff" />
@@ -113,69 +158,104 @@ const buildings = [
         <ellipse cx="640" cy="676" rx="300" ry="38" fill="#c2d9ea" />
 
         <!-- Window -->
-        <rect x="150" y="70" width="440" height="300" rx="8" fill="#121417" />
-        <rect x="162" y="82" width="416" height="276" fill="url(#sky)" />
-        <g fill="#ffffff" opacity="0.9">
-          <ellipse cx="250" cy="140" rx="46" ry="16" />
-          <ellipse cx="282" cy="128" rx="30" ry="16" />
-          <ellipse cx="470" cy="180" rx="52" ry="15" />
-          <ellipse cx="500" cy="168" rx="28" ry="14" />
+        <g class="obj" :class="{ poked: poked === 'window' }" @click="poke('window', $event)">
+          <rect x="150" y="70" width="440" height="300" rx="8" fill="#121417" />
+          <rect x="162" y="82" width="416" height="276" fill="url(#sky)" />
+          <circle v-if="!dark" :cx="sunX" cy="118" r="18" fill="#fff4c2" opacity="0.9" />
+          <g v-else>
+            <circle cx="500" cy="120" r="16" fill="#f3e7b4" />
+            <circle cx="492" cy="114" r="16" :fill="sky[0]" />
+            <g fill="#fff">
+              <circle cx="220" cy="110" r="1.6" />
+              <circle cx="300" cy="150" r="1.2" />
+              <circle cx="420" cy="104" r="1.6" />
+              <circle cx="550" cy="170" r="1.2" />
+            </g>
+          </g>
+          <g class="clouds" fill="#ffffff" :opacity="dark ? 0.15 : 0.9">
+            <ellipse cx="250" cy="140" rx="46" ry="16" />
+            <ellipse cx="282" cy="128" rx="30" ry="16" />
+            <ellipse cx="470" cy="180" rx="52" ry="15" />
+            <ellipse cx="500" cy="168" rx="28" ry="14" />
+          </g>
+          <g :fill="dark ? '#2a3a4e' : tod === 'evening' ? '#c9a891' : '#b6d6ec'">
+            <rect v-for="(b, i) in buildings" :key="i" :x="b[0]" :y="b[1]" :width="b[2]" :height="358 - b[1]" />
+          </g>
+          <g :fill="lit ? '#f3d98b' : '#e6f3fc'" opacity="0.85">
+            <template v-for="(b, i) in buildings" :key="'w' + i">
+              <rect :x="b[0] + 8" :y="b[1] + 12" width="6" height="6" />
+              <rect v-if="lit && i % 2 === 0" :x="b[0] + 20" :y="b[1] + 30" width="6" height="6" />
+            </template>
+          </g>
+          <rect x="366" y="82" width="8" height="276" fill="#121417" />
+          <rect x="162" y="214" width="416" height="6" fill="#121417" />
+          <rect x="136" y="366" width="468" height="12" rx="3" fill="#121417" />
         </g>
-        <g fill="#b6d6ec">
-          <rect v-for="(b, i) in buildings" :key="i" :x="b[0]" :y="b[1]" :width="b[2]" :height="358 - b[1]" />
-        </g>
-        <g fill="#e6f3fc" opacity="0.8">
-          <rect v-for="(b, i) in buildings" :key="'w' + i" :x="b[0] + 8" :y="b[1] + 12" width="6" height="6" />
-        </g>
-        <rect x="366" y="82" width="8" height="276" fill="#121417" />
-        <rect x="162" y="214" width="416" height="6" fill="#121417" />
-        <rect x="136" y="366" width="468" height="12" rx="3" fill="#121417" />
 
         <!-- Company poster -->
-        <rect x="660" y="92" width="170" height="118" rx="6" fill="#121417" />
-        <rect x="670" y="102" width="150" height="98" rx="3" fill="#e4f2fb" />
-        <text x="745" y="140" text-anchor="middle" class="poster-title">DATIVUS</text>
-        <text x="745" y="160" text-anchor="middle" class="poster-sub">AI · DATA · TRUST</text>
-        <polyline
-          points="690,188 715,178 738,182 760,168 790,172 802,160"
-          fill="none"
-          stroke="#2f8fd0"
-          stroke-width="3"
-          stroke-linecap="round"
-        />
+        <g
+          class="obj poster"
+          :class="{ poked: poked === 'poster' }"
+          :style="{ transform: `rotate(${sceneState.posterTilt}deg)` }"
+          @click="poke('poster', $event)"
+        >
+          <rect x="660" y="92" width="170" height="118" rx="6" fill="#121417" />
+          <rect x="670" y="102" width="150" height="98" rx="3" fill="#e4f2fb" />
+          <text x="745" y="140" text-anchor="middle" class="poster-title">DATIVUS</text>
+          <text x="745" y="160" text-anchor="middle" class="poster-sub">AI · DATA · TRUST</text>
+          <polyline
+            points="690,188 715,178 738,182 760,168 790,172 802,160"
+            fill="none"
+            stroke="#2f8fd0"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+        </g>
 
         <!-- Wall clock -->
-        <circle cx="990" cy="140" r="46" fill="#ffffff" stroke="#121417" stroke-width="7" />
-        <g stroke="#121417" stroke-width="3" stroke-linecap="round">
-          <line v-for="i in 12" :key="i" x1="990" y1="102" x2="990" y2="108" :transform="`rotate(${i * 30} 990 140)`" />
+        <g class="obj" :class="{ poked: poked === 'clock' }" @click="poke('clock', $event)">
+          <circle cx="990" cy="140" r="46" fill="#ffffff" stroke="#121417" stroke-width="7" />
+          <g stroke="#121417" stroke-width="3" stroke-linecap="round">
+            <line
+              v-for="i in 12"
+              :key="i"
+              x1="990"
+              y1="102"
+              x2="990"
+              y2="108"
+              :transform="`rotate(${i * 30} 990 140)`"
+            />
+          </g>
+          <line
+            x1="990"
+            y1="140"
+            x2="990"
+            y2="116"
+            stroke="#121417"
+            stroke-width="5"
+            stroke-linecap="round"
+            :transform="`rotate(${hourAngle} 990 140)`"
+          />
+          <line
+            x1="990"
+            y1="140"
+            x2="990"
+            y2="106"
+            stroke="#2f8fd0"
+            stroke-width="3"
+            stroke-linecap="round"
+            :transform="`rotate(${minuteAngle} 990 140)`"
+          />
+          <circle cx="990" cy="140" r="4" fill="#121417" />
         </g>
-        <line
-          x1="990"
-          y1="140"
-          x2="990"
-          y2="116"
-          stroke="#121417"
-          stroke-width="5"
-          stroke-linecap="round"
-          :transform="`rotate(${hourAngle} 990 140)`"
-        />
-        <line
-          x1="990"
-          y1="140"
-          x2="990"
-          y2="106"
-          stroke="#2f8fd0"
-          stroke-width="3"
-          stroke-linecap="round"
-          :transform="`rotate(${minuteAngle} 990 140)`"
-        />
-        <circle cx="990" cy="140" r="4" fill="#121417" />
 
         <!-- Shelf -->
         <rect x="780" y="300" width="300" height="10" rx="2" fill="#121417" />
         <rect
           v-for="(b, i) in books"
           :key="'b' + i"
+          class="obj book"
+          :class="{ poked: poked === `book${i}` }"
           :x="b.x"
           :y="300 - b.h"
           width="18"
@@ -184,13 +264,16 @@ const buildings = [
           :fill="b.c"
           stroke="#121417"
           stroke-width="2"
+          @click="poke('books', $event, `book${i}`)"
         />
-        <rect x="1010" y="272" width="30" height="28" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
-        <path d="M1025 272 C1012 250 1016 236 1025 230 C1034 236 1038 250 1025 272 Z" fill="#5fae7e" />
-        <path d="M1025 272 C1040 258 1050 256 1056 262 C1050 272 1040 274 1025 272 Z" fill="#4c9a6c" />
+        <g class="obj leaves" :class="{ poked: poked === 'shelfPlant' }" @click="poke('shelfPlant', $event)">
+          <rect x="1010" y="272" width="30" height="28" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
+          <path d="M1025 272 C1012 250 1016 236 1025 230 C1034 236 1038 250 1025 272 Z" fill="#5fae7e" />
+          <path d="M1025 272 C1040 258 1050 256 1056 262 C1050 272 1040 274 1025 272 Z" fill="#4c9a6c" />
+        </g>
 
         <!-- Floor plant -->
-        <g class="plant">
+        <g class="obj plant" :class="{ poked: poked === 'floorPlant' }" @click="poke('floorPlant', $event)">
           <path d="M70 600 L150 600 L140 690 L80 690 Z" fill="#121417" />
           <g fill="#5fae7e">
             <ellipse cx="96" cy="540" rx="16" ry="52" transform="rotate(-24 96 540)" />
@@ -206,32 +289,53 @@ const buildings = [
         <!-- Desk -->
         <rect x="290" y="468" width="700" height="18" rx="4" fill="#121417" />
         <rect x="312" y="486" width="12" height="196" fill="#121417" />
-        <rect x="830" y="486" width="140" height="150" rx="4" fill="#1d2228" />
-        <rect x="866" y="520" width="68" height="5" rx="2" fill="#8fcdf0" />
-        <rect x="866" y="580" width="68" height="5" rx="2" fill="#8fcdf0" />
+        <g class="obj" @click="poke('drawer', $event)">
+          <rect x="830" y="486" width="140" height="150" rx="4" fill="#1d2228" />
+          <g class="drawer" :class="{ open: sceneState.drawerOpen }">
+            <rect x="836" y="494" width="128" height="56" rx="3" fill="#252b33" />
+            <rect x="866" y="520" width="68" height="5" rx="2" fill="#8fcdf0" />
+            <rect v-if="sceneState.drawerOpen" x="848" y="496" width="40" height="8" rx="2" fill="#f3d98b" />
+            <rect v-if="sceneState.drawerOpen" x="896" y="497" width="30" height="6" rx="2" fill="#c8443a" />
+          </g>
+          <rect x="866" y="580" width="68" height="5" rx="2" fill="#8fcdf0" />
+        </g>
         <rect x="956" y="636" width="12" height="46" fill="#121417" />
 
         <!-- Desk lamp -->
-        <polygon points="404,352 452,352 500,468 356,468" fill="url(#lampLight)" />
-        <ellipse cx="372" cy="466" rx="30" ry="6" fill="#121417" />
-        <line x1="372" y1="464" x2="398" y2="392" stroke="#121417" stroke-width="7" stroke-linecap="round" />
-        <line x1="398" y1="392" x2="430" y2="354" stroke="#121417" stroke-width="7" stroke-linecap="round" />
-        <path d="M410 336 L456 344 L446 364 L404 356 Z" fill="#121417" />
+        <g class="obj" @click="poke('lamp', $event)">
+          <polygon v-if="sceneState.officeLamp" points="404,352 452,352 500,468 356,468" fill="url(#lampLight)" />
+          <ellipse cx="372" cy="466" rx="30" ry="6" fill="#121417" />
+          <line x1="372" y1="464" x2="398" y2="392" stroke="#121417" stroke-width="7" stroke-linecap="round" />
+          <line x1="398" y1="392" x2="430" y2="354" stroke="#121417" stroke-width="7" stroke-linecap="round" />
+          <path d="M410 336 L456 344 L446 364 L404 356 Z" fill="#121417" />
+          <ellipse v-if="sceneState.officeLamp" cx="426" cy="358" rx="10" ry="3" fill="#fff7d6" />
+        </g>
 
         <!-- Mug -->
-        <rect x="770" y="430" width="30" height="38" rx="5" fill="#8fcdf0" stroke="#121417" stroke-width="2" />
-        <path d="M800 440 Q814 442 812 452 Q810 460 800 458" fill="none" stroke="#121417" stroke-width="3" />
-        <g class="steam" stroke="#b8cfe0" stroke-width="3" fill="none" stroke-linecap="round">
+        <g class="obj mug" :class="{ poked: poked === 'mug' }" @click="poke('mug', $event)">
+          <rect x="770" y="430" width="30" height="38" rx="5" fill="#8fcdf0" stroke="#121417" stroke-width="2" />
+          <path d="M800 440 Q814 442 812 452 Q810 460 800 458" fill="none" stroke="#121417" stroke-width="3" />
+        </g>
+        <g
+          v-if="store.condition.coffeeToday > 0"
+          class="steam"
+          stroke="#b8cfe0"
+          stroke-width="3"
+          fill="none"
+          stroke-linecap="round"
+        >
           <path d="M780 420 Q774 410 780 400 Q786 390 780 380" />
           <path d="M792 422 Q786 412 792 402 Q798 392 792 384" />
         </g>
 
         <!-- Desk plant -->
-        <rect x="880" y="436" width="36" height="32" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
-        <g fill="#5fae7e">
-          <ellipse cx="890" cy="418" rx="8" ry="20" transform="rotate(-20 890 418)" />
-          <ellipse cx="906" cy="414" rx="8" ry="22" transform="rotate(18 906 414)" />
-          <ellipse cx="898" cy="408" rx="7" ry="24" />
+        <g class="obj leaves" :class="{ poked: poked === 'deskPlant' }" @click="poke('deskPlant', $event)">
+          <rect x="880" y="436" width="36" height="32" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
+          <g fill="#5fae7e">
+            <ellipse cx="890" cy="418" rx="8" ry="20" transform="rotate(-20 890 418)" />
+            <ellipse cx="906" cy="414" rx="8" ry="22" transform="rotate(18 906 414)" />
+            <ellipse cx="898" cy="408" rx="7" ry="24" />
+          </g>
         </g>
 
         <!-- Computer (clickable) -->
@@ -262,6 +366,10 @@ const buildings = [
             <line x1="598" y1="336" x2="628" y2="336" />
           </g>
           <rect class="cursor" x="632" y="331" width="6" height="9" fill="#8fcdf0" />
+          <g v-if="store.incident" class="alert">
+            <rect x="512" y="274" width="256" height="148" rx="4" fill="#c8443a" opacity="0.35" />
+            <text x="640" y="372" text-anchor="middle">🚨 장애 발생</text>
+          </g>
           <rect x="628" y="438" width="24" height="24" fill="#121417" />
           <rect x="594" y="460" width="92" height="8" rx="4" fill="#121417" />
           <g v-if="unread > 0" class="badge">
@@ -271,11 +379,13 @@ const buildings = [
         </g>
 
         <!-- Keyboard & mouse -->
-        <rect x="560" y="458" width="160" height="10" rx="3" fill="#2a3038" />
-        <ellipse cx="748" cy="463" rx="10" ry="5" fill="#2a3038" />
+        <g class="obj keys" :class="{ poked: poked === 'keyboard' }" @click="poke('keyboard', $event)">
+          <rect x="560" y="458" width="160" height="10" rx="3" fill="#2a3038" />
+          <ellipse cx="748" cy="463" rx="10" ry="5" fill="#2a3038" />
+        </g>
 
         <!-- Player, seen from behind -->
-        <g class="player">
+        <g class="obj player" :class="{ poked: poked === 'player' }" @click="poke('player', $event)">
           <path d="M560 530 Q560 476 602 466 L678 466 Q720 476 720 530 Z" fill="#7fbde6" />
           <line x1="572" y1="492" x2="598" y2="464" stroke="#7fbde6" stroke-width="18" stroke-linecap="round" />
           <line x1="708" y1="492" x2="682" y2="464" stroke="#7fbde6" stroke-width="18" stroke-linecap="round" />
@@ -291,21 +401,34 @@ const buildings = [
         </g>
 
         <!-- Chair -->
-        <rect x="566" y="498" width="148" height="124" rx="24" fill="#121417" />
-        <rect x="580" y="512" width="120" height="96" rx="16" fill="none" stroke="#2a3038" stroke-width="3" />
-        <rect x="634" y="622" width="12" height="40" fill="#2a3038" />
-        <g stroke="#121417" stroke-width="8" stroke-linecap="round">
-          <line x1="640" y1="660" x2="572" y2="684" />
-          <line x1="640" y1="660" x2="708" y2="684" />
-          <line x1="640" y1="660" x2="640" y2="690" />
+        <g class="obj chair" :class="{ poked: poked === 'chair' }" @click="poke('chair', $event)">
+          <rect x="566" y="498" width="148" height="124" rx="24" fill="#121417" />
+          <rect x="580" y="512" width="120" height="96" rx="16" fill="none" stroke="#2a3038" stroke-width="3" />
+          <rect x="634" y="622" width="12" height="40" fill="#2a3038" />
+          <g stroke="#121417" stroke-width="8" stroke-linecap="round">
+            <line x1="640" y1="660" x2="572" y2="684" />
+            <line x1="640" y1="660" x2="708" y2="684" />
+            <line x1="640" y1="660" x2="640" y2="690" />
+          </g>
+          <g fill="#2a3038">
+            <circle cx="572" cy="688" r="7" />
+            <circle cx="708" cy="688" r="7" />
+            <circle cx="640" cy="694" r="7" />
+          </g>
         </g>
-        <g fill="#2a3038">
-          <circle cx="572" cy="688" r="7" />
-          <circle cx="708" cy="688" r="7" />
-          <circle cx="640" cy="694" r="7" />
-        </g>
+        <!-- Night: the room gets a bit darker, the lamp matters -->
+        <rect
+          v-if="dark"
+          width="1200"
+          height="720"
+          fill="#0e1a2b"
+          :opacity="sceneState.officeLamp ? 0.12 : 0.26"
+          pointer-events="none"
+        />
       </svg>
     </div>
+
+    <ThoughtBubble :width="sceneWidth" />
 
     <!-- HUD -->
     <header class="hud" :class="{ hidden: zoomed }">
@@ -377,6 +500,116 @@ svg {
 .monitor:focus-visible {
   transform: scale(1.03);
   filter: drop-shadow(0 0 16px rgba(143, 205, 240, 0.95));
+}
+.obj {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: filter 0.2s ease;
+}
+.obj:hover {
+  filter: drop-shadow(0 0 8px rgba(143, 205, 240, 0.95));
+}
+.obj.poked {
+  animation: wiggle 0.6s ease;
+}
+.poster {
+  transform-origin: center top;
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1),
+    filter 0.2s ease;
+}
+.book.poked {
+  animation: pull 0.7s ease;
+}
+.leaves.poked,
+.plant.poked {
+  animation: rustle 0.6s ease;
+}
+.mug.poked {
+  animation: sip 0.7s ease;
+}
+.keys.poked {
+  animation: press 0.25s ease 2;
+}
+.player.poked {
+  animation: stretch 0.7s ease;
+}
+.chair.poked {
+  transform-origin: center;
+  animation: spin 0.7s ease;
+}
+.drawer {
+  transition: transform 0.3s ease;
+}
+.drawer.open {
+  transform: translateY(10px) scale(1.04);
+}
+.clouds {
+  animation: drift 40s linear infinite alternate;
+}
+.alert {
+  animation: alert 1.2s ease-in-out infinite;
+}
+.alert text {
+  fill: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  font-family: inherit;
+}
+@keyframes wiggle {
+  20% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+  80% {
+    transform: rotate(-1deg);
+  }
+}
+@keyframes pull {
+  40% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes rustle {
+  25% {
+    transform: rotate(-5deg);
+  }
+  60% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes sip {
+  40% {
+    transform: translate(-10px, -12px) rotate(-18deg);
+  }
+}
+@keyframes press {
+  50% {
+    transform: translateY(2px);
+  }
+}
+@keyframes stretch {
+  40% {
+    transform: translateY(-8px) scaleY(1.04);
+  }
+}
+@keyframes spin {
+  50% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(40px);
+  }
+}
+@keyframes alert {
+  50% {
+    opacity: 0.4;
+  }
 }
 .cursor {
   animation: blink 1s steps(1) infinite;
