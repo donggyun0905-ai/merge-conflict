@@ -28,6 +28,7 @@ const services = computed(() => [
         <button @click="openApp('messenger')"><AppIcon app="messenger" :size="28" />메신저</button>
         <button @click="openApp('terminal')"><AppIcon app="terminal" :size="28" />터미널</button>
         <button @click="openApp('wiki')"><AppIcon app="wiki" :size="28" />위키</button>
+        <button @click="openApp('archive')"><AppIcon app="archive" :size="28" />기록실</button>
       </div>
     </header>
 

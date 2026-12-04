@@ -1,0 +1,138 @@
+import { reactive } from 'vue'
+import { missionById } from '../missions'
+import type { MissionDef } from '../missions'
+import { HOME, practiceDisk } from '../terminal/fs'
+import type { PushRecord, Workspace } from '../terminal/workspace'
+import { store } from './store'
+
+export interface PracticeResult {
+  seconds: number
+  commands: number
+  stars: number
+  newBest: boolean
+}
+
+/** One replay of a finished mission on the throwaway practice disk. */
+export const practice = reactive({
+  missionId: null as string | null,
+  /** Changes on every start, so the terminal is recreated for a clean run. */
+  runId: 0,
+  status: 'idle' as 'idle' | 'loading' | 'running' | 'done',
+  cwd: HOME,
+  openFilePath: null as string | null,
+  pushes: [] as PushRecord[],
+  steps: [] as { id: string; label: string; done: boolean }[],
+  startedAt: 0,
+  commands: 0,
+  /** Steps whose hint was shown. */
+  hints: [] as string[],
+  /** Opened the walkthrough during this run. */
+  peeked: false,
+  tab: 'terminal' as 'terminal' | 'editor',
+  result: null as PracticeResult | null,
+})
+
+export const practiceMission = (): MissionDef | null =>
+  practice.missionId ? missionById[practice.missionId] ?? null : null
+
+/** ★ finished · ★★ no hints and no walkthrough · ★★★ also within par time and commands. */
+export function starsFor(def: MissionDef, seconds: number, commands: number, clean: boolean): number {
+  if (!clean) return 1
+  return seconds <= def.parSeconds && commands <= def.parCommands ? 3 : 2
+}
+
+let running: Promise<void> = Promise.resolve()
+
+function checkPractice(): Promise<void> {
+  running = running.then(async () => {
+    const def = practiceMission()
+    if (!def || practice.status !== 'running') return
+    for (const [i, step] of def.steps.entries()) {
+      if (practice.steps[i].done) continue
+      if (!(await step.check(practiceWorkspace))) break
+      practice.steps[i].done = true
+    }
+    if (practice.steps.every((s) => s.done)) finish(def)
+  })
+  return running
+}
+
+function finish(def: MissionDef) {
+  const seconds = Math.round((Date.now() - practice.startedAt) / 1000)
+  const clean = practice.hints.length === 0 && !practice.peeked
+  const stars = starsFor(def, seconds, practice.commands, clean)
+  const rec = store.records[def.id]
+  let newBest = false
+  if (rec) {
+    newBest = rec.bestSeconds === null || seconds < rec.bestSeconds
+    rec.runs += 1
+    rec.stars = Math.max(rec.stars, stars)
+    if (newBest) {
+      rec.bestSeconds = seconds
+      rec.bestCommands = practice.commands
+    }
+  }
+  practice.result = { seconds, commands: practice.commands, stars, newBest }
+  practice.status = 'done'
+}
+
+export const practiceWorkspace: Workspace = {
+  disk: practiceDisk,
+  practice: true,
+  get cwd() {
+    return practice.cwd
+  },
+  set cwd(value) {
+    practice.cwd = value
+  },
+  get openFilePath() {
+    return practice.openFilePath
+  },
+  set openFilePath(value) {
+    practice.openFilePath = value
+  },
+  get pushes() {
+    return practice.pushes
+  },
+  openFile(path) {
+    practice.openFilePath = path
+    practice.tab = 'editor'
+  },
+  afterChange: () => checkPractice(),
+  onCommand() {
+    if (practice.status === 'running') practice.commands += 1
+  },
+}
+
+/** Wipe the practice disk, lay out the mission's starting files and start the clock. */
+export async function startPractice(missionId: string) {
+  const def = missionById[missionId]
+  if (!def) return
+  Object.assign(practice, {
+    missionId,
+    runId: practice.runId + 1,
+    status: 'loading',
+    cwd: HOME,
+    openFilePath: null,
+    pushes: [],
+    steps: def.steps.map(({ id, label }) => ({ id, label, done: false })),
+    commands: 0,
+    hints: [],
+    peeked: false,
+    tab: 'terminal',
+    result: null,
+  })
+  practiceDisk.wipe()
+  await def.setup(practiceDisk)
+  practice.startedAt = Date.now()
+  practice.status = 'running'
+}
+
+export function showHint(stepId: string) {
+  if (!practice.hints.includes(stepId)) practice.hints.push(stepId)
+}
+
+export function leavePractice() {
+  practice.status = 'idle'
+  practice.missionId = null
+}

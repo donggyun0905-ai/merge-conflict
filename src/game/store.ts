@@ -3,12 +3,22 @@ import { firstDayMessages } from '../data/messages'
 import type { BossId, Message } from '../data/messages'
 import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
+import type { PushRecord } from '../terminal/workspace'
 
 export type View = 'office' | 'computer'
 
-export interface PushRecord {
-  branch: string
-  oid: string
+export type { PushRecord } from '../terminal/workspace'
+
+/** What the mission archive remembers about one mission. */
+export interface MissionRecord {
+  /** When it was first finished at work, e.g. "Day 1 10:42". */
+  doneAt: string
+  /** Finished practice runs. */
+  runs: number
+  /** Best practice result, 0 ~ 3. */
+  stars: number
+  bestSeconds: number | null
+  bestCommands: number | null
 }
 
 /** Everything about the player's progress that goes into a save game. */
@@ -23,6 +33,7 @@ export function initialProgress() {
     seenByRoom: { angel: 0, devil: 0 } as Record<BossId, number>, // messages read per chat room
     affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
     pending: { devil: 'd1-start', angel: 'a1-start' } as Record<BossId, string | null>, // reply prompt id per room
+    records: {} as Record<string, MissionRecord>, // finished missions, by mission id
   }
 }
 export type Progress = ReturnType<typeof initialProgress>
@@ -33,7 +44,7 @@ export const store = reactive({
   ...initialProgress(),
 })
 
-function stamp(): string {
+export function stamp(): string {
   const hh = String(Math.floor(store.clock / 60)).padStart(2, '0')
   const mm = String(store.clock % 60).padStart(2, '0')
   return `${hh}:${mm}`

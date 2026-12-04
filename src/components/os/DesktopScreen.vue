@@ -8,6 +8,7 @@ import WikiPane from '../WikiPane.vue'
 import MessengerApp from '../apps/MessengerApp.vue'
 import PortalApp from '../apps/PortalApp.vue'
 import SqlApp from '../apps/SqlApp.vue'
+import ArchiveApp from '../apps/ArchiveApp.vue'
 import { bosses } from '../../data/messages'
 import type { BossId } from '../../data/messages'
 import { store, totalUnread } from '../../game/store'
@@ -124,6 +125,7 @@ function clickDesktop() {
         />
         <EditorPane v-else-if="win.app === 'editor'" />
         <WikiPane v-else-if="win.app === 'wiki'" />
+        <ArchiveApp v-else-if="win.app === 'archive'" :active="active && focusedApp === 'archive'" />
         <SqlApp v-else-if="win.app === 'sql'" />
       </AppWindow>
 

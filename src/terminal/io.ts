@@ -1,4 +1,3 @@
-import { store } from '../game/store'
 import { HOME } from './fs'
 
 export interface TermIO {
@@ -21,7 +20,7 @@ export const color = {
   bold: wrap(1),
 }
 
-export function resolvePath(input: string | undefined, cwd = store.cwd): string {
+export function resolvePath(input: string | undefined, cwd: string): string {
   if (!input || input === '~') return HOME
   let path = input
   if (path.startsWith('~/')) path = HOME + path.slice(1)
