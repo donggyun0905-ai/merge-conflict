@@ -41,4 +41,33 @@ export const balance = {
   /** Below this the player is exhausted. */
   exhaustedBelow: 15,
   coffee: { price: 4_500, condition: 12, minutes: 10, maxPerDay: 3 },
+
+  // ── Quarterly salary review ──
+  review: {
+    /** A review falls on every N-th day. */
+    everyDays: 20,
+    choiceQuestions: 6,
+    /** SQL practice questions (only once the player has DB access). */
+    sqlQuestions: 2,
+    /** Real seconds to finish the exam. */
+    examSeconds: 600,
+    /** In-game minutes the review takes. */
+    minutes: 90,
+    /** Final score = exam × examWeight + performance × (1 − examWeight). */
+    examWeight: 0.7,
+    /** Grades, best first: minimum score and salary change in %. */
+    grades: [
+      { grade: 'S', min: 90, raise: 12 },
+      { grade: 'A', min: 75, raise: 7 },
+      { grade: 'B', min: 60, raise: 3 },
+      { grade: 'C', min: 40, raise: 0 },
+      { grade: 'D', min: 0, raise: -5 },
+    ],
+    /** Asking for more: needs this average boss affinity; adds this many %p, else devil affinity drops. */
+    pushNeedsAffinity: 65,
+    pushBonus: 2,
+    pushFailPenalty: 5,
+    /** Pleading after a cut: needs this angel affinity to turn the cut into a freeze. */
+    pleaNeedsAngel: 70,
+  },
 }

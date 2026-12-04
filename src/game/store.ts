@@ -40,6 +40,18 @@ export interface LedgerEntry {
   amount: number
 }
 
+/** One finished salary review. */
+export interface ReviewRecord {
+  day: number
+  exam: number
+  performance: number
+  total: number
+  grade: string
+  /** Final salary change in %, after negotiating. */
+  raise: number
+  salaryAfter: number
+}
+
 /** An emergency in progress. */
 export interface ActiveIncident {
   id: string
@@ -94,6 +106,14 @@ export function initialProgress() {
     incident: null as ActiveIncident | null,
     /** How each emergency ended, by incident id. */
     incidentLog: {} as Record<string, 'resolved' | 'failed'>,
+    /** Quarterly salary review. */
+    review: {
+      /** Today is review day and the exam has not been taken yet. */
+      due: false,
+      /** What the player did since the last review. */
+      quarter: { startDay: 1, missions: 0, incidentsResolved: 0, incidentsFailed: 0, studyAtStart: 0 },
+      history: [] as ReviewRecord[],
+    },
     /** Evening at home, between clocking out and going to bed. */
     home: { at: false, did: [] as string[] },
     stats: { study: 0, portfolio: 0 } as Record<StatId, number>,
@@ -106,6 +126,7 @@ export const store = reactive({
   typing: null as BossId | null, // boss currently typing a reply
   banner: null as Banner | null, // full-screen notice, e.g. a new day
   visit: null as ActiveVisit | null, // a boss standing at the desk right now
+  examOpen: false, // the review exam is on screen (the clock stops)
   ...initialProgress(),
 })
 

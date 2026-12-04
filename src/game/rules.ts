@@ -9,6 +9,7 @@ import { installWalletRules } from './wallet'
 import { installConditionRules } from './condition'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
+import { installReviewRules } from './review'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -22,6 +23,7 @@ export function installRules() {
   installConditionRules()
   installHomeRules()
   installIncidentRules()
+  installReviewRules()
 
   // ── Campaign: a new day brings its messages and missions ──
   on('day.started', ({ day }) => {
