@@ -5,7 +5,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { gameReady, saveInfo } from '../game/save'
 import { createShell } from '../terminal/shell'
-import { charWidth, color, println } from '../terminal/io'
+import { charWidth, color, plainText, println } from '../terminal/io'
 import type { TermIO } from '../terminal/io'
 import type { Workspace } from '../terminal/workspace'
 import { mainWorkspace } from '../game/workspaces'
@@ -79,8 +79,25 @@ onMounted(async () => {
     t.write(currentPrompt)
   }
 
+  /** The row (counted from the prompt's first row) the cursor sits on after prompt + text, as xterm wraps it. */
+  function cursorRow(text: string) {
+    let row = 0
+    let col = 0
+    for (const ch of text) {
+      const w = charWidth(ch)
+      if (col + w > t.cols) {
+        row++
+        col = 0
+      }
+      col += w
+    }
+    return row
+  }
+
+  /** Redraw the input line, also when it has wrapped onto more than one row. */
   function replaceLine(next: string) {
-    t.write('\r\x1b[K' + currentPrompt + next)
+    const up = cursorRow(plainText(currentPrompt) + line)
+    t.write((up > 0 ? `\x1b[${up}A` : '') + '\r\x1b[J' + currentPrompt + next)
     line = next
   }
 
@@ -147,11 +164,7 @@ onMounted(async () => {
         await submit()
       } else if (ch === '\x7f' || ch === '\b') {
         const chars = [...line]
-        const last = chars.pop()
-        if (last) {
-          line = chars.join('')
-          t.write(charWidth(last) === 2 ? '\b\b  \b\b' : '\b \b')
-        }
+        if (chars.pop()) replaceLine(chars.join(''))
       } else if (ch >= ' ') {
         line += ch
         t.write(ch)

@@ -26,15 +26,16 @@ beforeEach(() => {
   useIncidentWorkspace(ws)
 })
 
-/** Day 2, just before the incident breaks out. */
+/** The incident's day, just before it breaks out. */
 function morningOfDay2() {
-  startDay(2)
+  startDay(DB_DELETE.minDay)
   store.work.completed = true
   store.clock = DB_DELETE.startAt - 1
 }
 
 describe('긴급 이벤트: DB 삭제 사고', { timeout: 30_000 }, () => {
-  it('Day 2 10:30에 터지고, 회원 테이블이 비며, DB 권한이 열린다', async () => {
+  it('Day 4 10:30에 터지고, 회원 테이블이 비며, DB 권한이 열린다', async () => {
+    expect(DB_DELETE.minDay).toBe(4)
     morningOfDay2()
     tickMinute()
     await vi.waitFor(() => expect(store.incident?.id).toBe('db-delete'), { timeout: 20_000 })
@@ -44,11 +45,14 @@ describe('긴급 이벤트: DB 삭제 사고', { timeout: 30_000 }, () => {
     expect(store.banner?.kicker).toContain('긴급')
   })
 
-  it('Day 1에는 일어나지 않는다', () => {
-    startDay(1)
-    store.clock = DB_DELETE.startAt - 1
-    tickMinute()
-    expect(store.incident).toBeNull()
+  it('처음 사흘(혼자 Git 업무를 익히는 동안)에는 일어나지 않는다', () => {
+    for (const day of [1, 2, 3]) {
+      Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null })
+      startDay(day)
+      store.clock = DB_DELETE.startAt - 1
+      tickMinute()
+      expect(store.incident, `Day ${day}`).toBeNull()
+    }
   })
 
   it('풀이대로 복구하면 해결: 수당, 호감도, 기록실 등록', async () => {

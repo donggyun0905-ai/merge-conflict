@@ -89,11 +89,11 @@ const HELP = `사용 가능한 git 명령:
   git add <파일|.>             스테이징
   git restore <파일>           변경 되돌리기
   git rm [--cached] <파일>     파일 지우고 스테이징 (--cached: 내 PC엔 남기고 저장소에서만 빼기)
-  git commit -m "메시지"       커밋
+  git commit -m "메시지"       커밋 (--amend: 마지막 커밋 메시지 · 내용 고치기)
   git log [--oneline] [브랜치]  커밋 기록
   git merge <브랜치>           다른 브랜치 합치기 (--abort: 합치기 취소)
   git revert <커밋>            커밋을 되돌리는 새 커밋 만들기
-  git branch [이름]            브랜치 목록 / 생성
+  git branch [이름]            브랜치 목록 / 생성 (-d 이름: 지우기)
   git switch [-c] <브랜치>     브랜치 이동 (-c: 생성 후 이동)
   git checkout [-b] <브랜치>   브랜치 이동 (-b: 생성 후 이동)
   git push [origin <브랜치>]   원격 저장소로 올리기
@@ -289,16 +289,18 @@ export function createGit(ws: Workspace) {
   async function commit(io: TermIO, dir: string, args: string[]) {
     let message = ''
     let stageAll = false
+    let amend = false
     for (let i = 0; i < args.length; i++) {
       const a = args[i]
-      if (a === '-m' || a === '--message') message = args[++i] ?? ''
+      if (a === '--amend') amend = true
+      else if (a === '-m' || a === '--message') message = args[++i] ?? ''
       else if (a === '-a' || a === '--all') stageAll = true
       else if (a === '-am') {
         stageAll = true
         message = args[++i] ?? ''
       }
     }
-    if (!message.trim()) {
+    if (!message.trim() && !amend) {
       return println(io, 'error: 커밋 메시지가 필요합니다. 예) git commit -m "fix: 미세먼지 등급 기준 수정"')
     }
     let rows = (await git.statusMatrix({ fs, dir })) as Row[]
@@ -310,6 +312,23 @@ export function createGit(ws: Workspace) {
       rows = (await git.statusMatrix({ fs, dir })) as Row[]
     }
     const merging = await mergeHead(fs, dir)
+    if (amend) {
+      if (merging) return println(io, 'fatal: 합치는 중에는 --amend 를 쓸 수 없어요. 먼저 커밋을 마치세요.')
+      const [last] = await git.log({ fs, dir, depth: 1 }).catch(() => [])
+      if (!last) return println(io, 'fatal: 고칠 커밋이 아직 없어요.')
+      const oid = await git.commit({
+        fs,
+        dir,
+        amend: true,
+        message: message.trim() ? message : last.commit.message,
+        author: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      })
+      println(
+        io,
+        `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${(message.trim() ? message : last.commit.message).trim()}`,
+      )
+      return println(io, color.dim(' 마지막 커밋을 고쳤어요 (이미 push 했다면 다시 push 하세요)'))
+    }
     if (merging) {
       for (const [f, , w] of rows) {
         if (w !== 0 && hasConflictMarkers(await readText(`${dir}/${f}`))) {
@@ -367,7 +386,26 @@ export function createGit(ws: Workspace) {
 
   async function branch(io: TermIO, dir: string, args: string[]) {
     const name = args.find((a) => !a.startsWith('-'))
+    if (args.some((a) => a === '-d' || a === '-D' || a === '--delete')) {
+      if (!name) return println(io, 'fatal: branch name required')
+      if (!(await git.listBranches({ fs, dir })).includes(name)) {
+        return println(io, color.red(`error: branch '${name}' not found.`))
+      }
+      if (name === (await branchOf(dir))) {
+        return println(
+          io,
+          color.red(`error: 지금 있는 브랜치 '${name}' 는 지울 수 없어요. 다른 브랜치로 옮긴 뒤 지우세요.`),
+        )
+      }
+      if (name === 'main') return println(io, color.red('error: main 브랜치는 지울 수 없어요.'))
+      const oid = await git.resolveRef({ fs, dir, ref: name })
+      await git.deleteBranch({ fs, dir, ref: name })
+      return println(io, `Deleted branch ${name} (was ${oid.slice(0, 7)}).`)
+    }
     if (name) {
+      if ((await git.listBranches({ fs, dir })).includes(name)) {
+        return println(io, `fatal: a branch named '${name}' already exists`)
+      }
       await git.branch({ fs, dir, ref: name })
       return
     }

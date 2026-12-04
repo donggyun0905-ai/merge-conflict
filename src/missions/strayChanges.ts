@@ -106,7 +106,7 @@ export const strayChanges: MissionDef = {
       {
         from: 'angel',
         at: '09:06',
-        text: '앗… 실장님이 남긴 변경이 커밋에 섞이면 큰일이에요. `cd commute-app` 하고 `git status` 부터 봐요. 되돌리는 건 `git restore` 예요.',
+        text: '앗… 실장님이 남긴 변경이 커밋에 섞이면 큰일이에요. commute-app 폴더에서 `git status` 부터 봐요 (프롬프트에 `~/commute-app` 이 보이면 이미 그 안이에요). 되돌리는 건 `git restore` 예요.',
       },
     ],
     steps: {

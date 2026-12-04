@@ -109,7 +109,14 @@ export function createShell(io: TermIO, ws: Workspace) {
 
     async cd(args, io) {
       const target = resolvePath(args[0], ws.cwd)
-      if (!(await isDir(target))) return println(io, `cd: ${args[0]}: 그런 디렉터리가 없습니다`)
+      if (!(await isDir(target))) {
+        println(io, `cd: ${args[0]}: 그런 디렉터리가 없습니다`)
+        // A common slip: the terminal remembers where you were, and you are already inside it.
+        const here = ws.cwd.split('/').pop()
+        if (args[0] && args[0].replace(/\/+$/, '') === here)
+          println(io, `(이미 ${here} 안에 있어요. 지금 위치는 pwd 로 볼 수 있어요)`)
+        return
+      }
       ws.cwd = target
     },
 
