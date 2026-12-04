@@ -1,0 +1,4 @@
+# Cloudflare Pages: Vite 가 해시를 붙인 파일은 내용이 바뀌면 이름도 바뀌니 오래 캐시합니다.
+# (PGlite wasm · data 가 16MB 라 새로고침마다 다시 받지 않게)
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
