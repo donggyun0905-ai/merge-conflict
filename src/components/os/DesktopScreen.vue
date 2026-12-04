@@ -14,6 +14,7 @@ import PortalApp from '../apps/PortalApp.vue'
 import DirectoryApp from '../apps/DirectoryApp.vue'
 import SqlApp from '../apps/SqlApp.vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
+import KafkaApp from '../apps/KafkaApp.vue'
 import type { RoomId } from '../../data/messages'
 import { roomName, roomOrder } from '../../data/staff'
 import { store, totalUnread } from '../../game/store'
@@ -30,7 +31,7 @@ import { enteredToday, nextContestDay } from '../../game/contest'
 import { eligible as capstoneEligible, nextRound, recordFor, roundOn } from '../../game/capstone'
 import { rankById } from '../../data/ranks'
 import { requestClockOut } from '../../game/visits'
-import { apps, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
+import { appsFor, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
 import type { AppId } from '../../os/windows'
 
 const props = defineProps<{ active: boolean }>()
@@ -57,6 +58,7 @@ const savedTitle = computed(() =>
   saveInfo.savedAt ? `자동 저장됨 ${new Date(saveInfo.savedAt).toLocaleTimeString('ko-KR')}` : '',
 )
 const unread = computed(() => totalUnread())
+const apps = computed(() => appsFor(store.career.rank))
 
 // New boss messages pop up as notifications unless that chat is already in front.
 watch(
@@ -203,6 +205,7 @@ const appDesc: Record<string, string> = {
   wiki: '사내 문서: Git · SQL 기초',
   archive: '지난 업무 다시 풀어 보기',
   sql: '회사 DB에 쿼리 날리기',
+  kafka: 'Kafka 토픽 · 파티션 · 컨슈머 Lag 보기',
 }
 </script>
 
@@ -245,6 +248,7 @@ const appDesc: Record<string, string> = {
         <ArchiveApp v-else-if="win.app === 'archive'" :active="active && focusedApp === 'archive'" />
         <SqlApp v-else-if="win.app === 'sql'" />
         <DirectoryApp v-else-if="win.app === 'directory'" />
+        <KafkaApp v-else-if="win.app === 'kafka'" :active="active && !win.minimized" />
       </AppWindow>
 
       <TransitionGroup name="toast" tag="div" class="toasts">
