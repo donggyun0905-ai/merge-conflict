@@ -15,6 +15,8 @@ import {
   recoverConsumerLag,
 } from '../missions/consumerLag'
 import { LOST, TODAY, YESTERDAY, engramOutbox, publishedIds, readDb } from '../missions/engramOutbox'
+import { caught, reviewOk } from '../missions/leadReview'
+import { STAGING_REFUNDS, expectedRefunds, supportAgent } from '../missions/supportAgent'
 import { PYODIDE_VERSION } from '../python/execute'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
@@ -202,6 +204,38 @@ describe('챗봇 업무', { timeout: 60_000 }, () => {
     expect(s.committed).toEqual(s.end)
     expect(await consumers(disk)).toBe(PARTITIONS)
     expect(await disk.readText(DLQ)).toContain(POISON.id)
+  })
+
+  it('상담 에이전트: 고치기 전엔 같은 주문을 12번 환불하고 멈춘다', async () => {
+    const disk = freshDisk()
+    await supportAgent.setup(disk)
+    const { ws, shell, output } = testWorkspace(disk)
+    await shell.run('cd ~/support-agent')
+    await shell.run('python3 replay.py')
+    expect(plainText(output.join(''))).toContain('GraphRecursionError')
+    const refunds = (await disk.readText(STAGING_REFUNDS)).trim().split('\n')
+    expect(refunds).toHaveLength(12)
+    expect(refunds.every((l) => l.includes('A-2041'))).toBe(true)
+    expect(await passedSteps(supportAgent, ws)).toBe(0)
+  })
+
+  it('상담 에이전트: 스테이징에서 나갈 환불은 한도 아래 두 건뿐', () => {
+    expect(expectedRefunds()).toEqual([
+      { order: 'A-2041', amount: 12000 },
+      { order: 'A-2043', amount: 8500 },
+    ])
+  })
+
+  it('코드 리뷰: 넷 중 하나라도 놓치거나 결론 · 좋은 점이 없으면 통과하지 못한다', () => {
+    const doc = (comments: string, verdict = '변경 요청', good = '함수가 작게 잘 나뉘어 있어요') =>
+      `# 리뷰\n\n## 결론\n${verdict}\n\n## 코멘트\n${comments}\n\n## 좋은 점\n${good}\n`
+    const all = '- L6: 키\n- L11: SQL\n- L18-23: 재시도 중복\n- L29: 경계값\n'
+    expect(caught(doc(all))).toEqual(['secret', 'sql', 'idempotency', 'limit'])
+    expect(reviewOk(doc(all))).toBe(true)
+    expect(reviewOk(doc('- L6: 키\n- L11: SQL\n- L29: 경계값\n'))).toBe(false)
+    expect(reviewOk(doc(all, '승인'))).toBe(false)
+    expect(reviewOk(doc(all, '변경 요청', '(작성자가 잘한 것)'))).toBe(false)
+    expect(reviewOk(doc('- 6행: 키\n- 11번째 줄: SQL\n- L20: 재시도\n- L29: 경계\n'))).toBe(true)
   })
 
   it('헬스체크 기대값은 지금 상태 파일을 따른다', async () => {
