@@ -2,6 +2,8 @@ import { version } from 'pyodide'
 import { describe, expect, it } from 'vitest'
 import { batchCrash, expectedStats } from '../missions/batchCrash'
 import { expectedReport } from '../missions/slowReport'
+import { chatbotFallback } from '../missions/chatbotFallback'
+import { chatbotRunbook, currentHealth, runbookOk } from '../missions/chatbotRunbook'
 import { PYODIDE_VERSION } from '../python/execute'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
@@ -100,5 +102,32 @@ describe('미들 업무', { timeout: 60_000 }, () => {
     const report = expectedReport()
     expect(report[0]!.path).toBe('/api/bus/arrivals')
     expect(report.every((r) => !r.path.includes('?'))).toBe(true)
+  })
+})
+
+describe('챗봇 업무', { timeout: 60_000 }, () => {
+  it('폴백 전: Groq 가 죽으면 챗봇도 죽고, 테스트도 실패한다', async () => {
+    const disk = freshDisk()
+    await chatbotFallback.setup(disk)
+    const { ws, shell, output } = testWorkspace(disk)
+    await shell.run('cd ~/dativus-chatbot')
+    await shell.run('python3 ask.py "안녕"')
+    expect(plainText(output.join(''))).toContain('503 Service Unavailable')
+    await shell.run('python3 test_llm.py')
+    expect(ws.pythonRuns.at(-1)?.exitCode).toBe(1)
+    expect(await passedSteps(chatbotFallback, ws)).toBe(0)
+  })
+
+  it('런북: 담당자 이름이 빠지면 통과하지 못한다', () => {
+    const doc = `## 증상\n느리다\n## 확인\npython3 healthcheck.py\n## 조치\n폴백 확인\n## 연락처\n인프라팀 오태식 책임\n`
+    expect(runbookOk(doc)).toBe(false)
+    expect(runbookOk(doc + '데이터팀 윤성호 책임\n')).toBe(true)
+    expect(runbookOk(doc.replace('python3 healthcheck.py', '서버 확인') + '윤성호\n')).toBe(false)
+  })
+
+  it('헬스체크 기대값은 지금 상태 파일을 따른다', async () => {
+    const disk = freshDisk()
+    await chatbotRunbook.setup(disk)
+    expect(await currentHealth(disk)).toEqual({ groq: 'down', ollama: 'up', vectordb: 'down' })
   })
 })

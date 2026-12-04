@@ -15,6 +15,10 @@ export interface PromotionContext {
   incidentsResolved: number
   /** Textbook chapters learned. */
   learned: number
+  /** Salary reviews taken. */
+  reviews: number
+  /** Capstone contests entered. */
+  capstones: number
 }
 
 export interface Requirement {
@@ -186,6 +190,89 @@ export const promotions: PromotionDef[] = [
     ],
   },
 ]
+
+promotions.push({
+  from: 'mid',
+  to: 'senior',
+  requirements: [
+    {
+      label: '미들 업무 모두 완료',
+      met: (c) => (rankTrack.mid ?? []).every((id) => c.done(id)),
+    },
+    { label: '긴급 장애 4건 이상 해결', met: (c) => c.incidentsResolved >= 4 },
+    { label: '교과서 18장 이상 익힘', met: (c) => c.learned >= 18 },
+    {
+      label: '두 상사 모두 호감도 60 이상',
+      met: (c) => c.affinity.angel >= 60 && c.affinity.devil >= 60,
+    },
+    { label: '연봉 평가 2회 이상 · 최근 B 이상', met: (c) => c.reviews >= 2 && atLeast(c.lastGrade, 'B') },
+    { label: '캡스톤 대회 1회 이상 참가', met: (c) => c.capstones >= 1 },
+    { label: '근무 90일 이상', met: (c) => c.day >= 90 },
+  ],
+  missionId: 'chatbot-oncall-runbook',
+  interview: [
+    {
+      from: 'devil',
+      text: '챗봇이 Groq 하나에만 기대고 있었어. 설계 리뷰에서 그런 코드를 보면 뭐라고 할 거야?',
+      options: [
+        {
+          text: '외부 의존은 언젠가 죽는다고 보고, 타임아웃 · 폴백 · 알림을 처음부터 넣자고 하겠습니다.',
+          good: true,
+          reply: '실패를 설계에 넣는다. 그게 시니어 눈이야.',
+        },
+        { text: 'Groq 는 큰 회사라 잘 안 죽습니다.', good: false, reply: '지난주에 죽었잖아.' },
+        { text: '죽으면 그때 고치면 됩니다.', good: false, reply: '그 "그때" 가 새벽 3시야.' },
+      ],
+    },
+    {
+      from: 'angel',
+      text: '후배가 같은 실수를 세 번째 했어요. 어떻게 할래요?',
+      options: [
+        {
+          text: '왜 반복되는지 같이 보고, 체크리스트나 자동 검사로 실수가 나기 어려운 구조를 만들게요.',
+          good: true,
+          reply: '사람을 탓하지 않고 구조를 고치는 것. 시니어답네요.',
+        },
+        { text: '세 번이면 이제 혼낼게요.', good: false, reply: '혼나면 다음엔 실수를 숨기게 돼요.' },
+        { text: '그냥 제가 대신 할게요.', good: false, reply: '그럼 후배는 영영 못 배워요.' },
+      ],
+    },
+    {
+      from: 'devil',
+      text: 'DB 에 저장하고 이벤트도 보내는데, 가끔 DB 엔 있고 이벤트는 없어. 왜 그럴까?',
+      options: [
+        {
+          text: '두 곳에 따로 쓰다 중간에 실패한 겁니다. 같은 트랜잭션에 outbox 테이블로 남기고, 따로 발행하면 됩니다.',
+          good: true,
+          reply: '이중 쓰기 문제를 아네. 시니어 첫 숙제가 그거야.',
+        },
+        {
+          text: '네트워크가 느려서입니다. 재시도를 많이 하면 됩니다.',
+          good: false,
+          reply: '재시도로는 "이미 커밋된 뒤 죽은" 경우를 못 막아.',
+        },
+        { text: '이벤트를 먼저 보내면 됩니다.', good: false, reply: '그럼 반대로 이벤트만 있고 DB 엔 없게 되지.' },
+      ],
+    },
+    {
+      from: 'angel',
+      text: '장애 대응 중에 다들 각자 고치느라 정신이 없어요. 지휘를 맡았다면?',
+      options: [
+        {
+          text: '역할을 나누고(원인 조사 · 복구 · 소통), 한 채널에서 상황을 공유하고, 결정은 한 사람이 내리게 할게요.',
+          good: true,
+          reply: '정확해요. 지휘자는 직접 고치는 사람이 아니라 흐름을 잡는 사람이에요.',
+        },
+        {
+          text: '제가 제일 빨리 고칠 수 있으니 직접 고칠게요.',
+          good: false,
+          reply: '그동안 나머지는 뭘 해야 할지 몰라요.',
+        },
+        { text: '다 같이 열심히 하면 돼요.', good: false, reply: '같은 서버를 세 명이 동시에 재시작할 수도 있어요.' },
+      ],
+    },
+  ],
+})
 
 export const promotionFrom = Object.fromEntries(promotions.map((p) => [p.from, p])) as Partial<
   Record<RankId, PromotionDef>

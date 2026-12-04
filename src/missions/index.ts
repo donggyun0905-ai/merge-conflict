@@ -17,6 +17,8 @@ import { slowPostmortem } from './slowPostmortem'
 import { batchCrash } from './batchCrash'
 import { slowReport } from './slowReport'
 import { loginAttack } from './loginAttack'
+import { chatbotFallback } from './chatbotFallback'
+import { chatbotRunbook } from './chatbotRunbook'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -40,6 +42,8 @@ export const missions: MissionDef[] = [
   batchCrash,
   slowReport,
   loginAttack,
+  chatbotFallback,
+  chatbotRunbook,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>
