@@ -21,20 +21,40 @@ export function initialProgress() {
     clock: 9 * 60 + 6, // in-game minutes since midnight
     flags: { warnedMain: false },
     seenByRoom: { angel: 0, devil: 0 } as Record<BossId, number>, // messages read per chat room
+    affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
+    pending: { devil: 'd1-start', angel: 'a1-start' } as Record<BossId, string | null>, // reply prompt id per room
   }
 }
 export type Progress = ReturnType<typeof initialProgress>
 
 export const store = reactive({
   view: 'office' as View, // every visit starts at the desk
+  typing: null as BossId | null, // boss currently typing a reply
   ...initialProgress(),
 })
 
-export function say(from: BossId, text: string) {
-  store.clock += 4 + Math.floor(Math.random() * 6)
+function stamp(): string {
   const hh = String(Math.floor(store.clock / 60)).padStart(2, '0')
   const mm = String(store.clock % 60).padStart(2, '0')
-  store.messages.push({ from, time: `${hh}:${mm}`, text })
+  return `${hh}:${mm}`
+}
+
+/** A boss sends a message; `prompt` offers the player reply choices. */
+export function say(from: BossId, text: string, prompt?: string) {
+  store.clock += 4 + Math.floor(Math.random() * 6)
+  store.messages.push({ from, time: stamp(), text })
+  if (prompt) store.pending[from] = prompt
+}
+
+/** The player sends a message in a boss's room. */
+export function sayMine(room: BossId, text: string) {
+  store.clock += 1
+  store.messages.push({ from: room, time: stamp(), text, mine: true })
+}
+
+/** A small centered note in a room. */
+export function note(room: BossId, text: string) {
+  store.messages.push({ from: room, time: stamp(), text, system: true })
 }
 
 export function openInEditor(path: string) {

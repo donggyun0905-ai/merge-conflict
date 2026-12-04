@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { bosses } from '../../data/messages'
 import type { BossId } from '../../data/messages'
 import { store, unreadIn } from '../../game/store'
+import { moodOf, optionsFor, reply } from '../../game/replies'
 import { desktop } from '../../os/windows'
 
 const props = defineProps<{ active: boolean }>()
@@ -10,10 +11,14 @@ const props = defineProps<{ active: boolean }>()
 const rooms: BossId[] = ['devil', 'angel']
 const room = computed(() => desktop.messengerRoom)
 const roomMessages = computed(() => store.messages.filter((m) => m.from === room.value))
+const options = computed(() => optionsFor(room.value))
+const sending = ref(false)
 
-function lastOf(id: BossId) {
-  const list = store.messages.filter((m) => m.from === id)
-  return list[list.length - 1]
+function preview(id: BossId) {
+  const list = store.messages.filter((m) => m.from === id && !m.system)
+  const last = list[list.length - 1]
+  if (!last) return ''
+  return (last.mine ? '나: ' : '') + last.text.replace(/`/g, '')
 }
 
 /** Split a message into plain text and `code` parts. */
@@ -21,11 +26,21 @@ function segments(text: string) {
   return text.split('`').map((part, i) => ({ code: i % 2 === 1, part }))
 }
 
+async function choose(index: number) {
+  if (sending.value) return
+  sending.value = true
+  try {
+    await reply(room.value, index)
+  } finally {
+    sending.value = false
+  }
+}
+
 const list = ref<HTMLDivElement>()
 
 // Reading a room while the window is open marks it as read.
 watch(
-  [() => props.active, room, () => roomMessages.value.length],
+  [() => props.active, room, () => roomMessages.value.length, () => store.typing],
   async () => {
     if (props.active) store.seenByRoom[room.value] = roomMessages.value.length
     await nextTick()
@@ -48,9 +63,10 @@ watch(
         <span :class="['avatar', id]">{{ bosses[id].emoji }}</span>
         <span class="room-text">
           <span class="room-name">{{ bosses[id].name }} {{ bosses[id].title }}</span>
-          <span class="preview">{{ lastOf(id)?.text.replace(/`/g, '') ?? '' }}</span>
+          <span class="preview">{{ store.typing === id ? '입력 중…' : preview(id) }}</span>
         </span>
         <span v-if="unreadIn(id) > 0 && room !== id" class="unread">{{ unreadIn(id) }}</span>
+        <span v-else-if="optionsFor(id).length && room !== id" class="waiting" title="답장 대기" />
       </button>
     </aside>
 
@@ -58,20 +74,41 @@ watch(
       <header class="chat-head">
         <span :class="['avatar', 'sm', room]">{{ bosses[room].emoji }}</span>
         <strong>{{ bosses[room].name }} {{ bosses[room].title }}</strong>
-        <span class="status">{{ room === 'angel' ? '온라인' : '회의 중' }}</span>
+        <span class="affinity" :title="`호감도 ${store.affinity[room]} / 100`">
+          <span class="affinity-bar"><span :style="{ width: `${store.affinity[room]}%` }" :class="room" /></span>
+          {{ moodOf(store.affinity[room]) }}
+        </span>
       </header>
+
       <div ref="list" class="messages">
-        <div v-for="(msg, i) in roomMessages" :key="i" class="message">
-          <p class="bubble">
-            <template v-for="(seg, j) in segments(msg.text)" :key="j">
-              <code v-if="seg.code">{{ seg.part }}</code>
-              <template v-else>{{ seg.part }}</template>
-            </template>
-          </p>
-          <time>{{ msg.time }}</time>
+        <template v-for="(msg, i) in roomMessages" :key="i">
+          <p v-if="msg.system" class="note">{{ msg.text }}</p>
+          <div v-else :class="['message', { mine: msg.mine }]">
+            <p class="bubble">
+              <template v-for="(seg, j) in segments(msg.text)" :key="j">
+                <code v-if="seg.code">{{ seg.part }}</code>
+                <template v-else>{{ seg.part }}</template>
+              </template>
+            </p>
+            <time>{{ msg.time }}</time>
+          </div>
+        </template>
+        <div v-if="store.typing === room" class="message">
+          <p class="bubble typing"><span /><span /><span /></p>
         </div>
       </div>
-      <footer class="composer">메시지 보내기는 다음 업데이트에서 열려요</footer>
+
+      <footer class="composer">
+        <template v-if="options.length">
+          <p class="composer-label">답장 선택</p>
+          <div class="choices">
+            <button v-for="(opt, i) in options" :key="i" :disabled="sending" @click="choose(i)">
+              {{ opt.text }}
+            </button>
+          </div>
+        </template>
+        <p v-else class="composer-empty">지금은 보낼 답장이 없어요</p>
+      </footer>
     </section>
   </div>
 </template>
@@ -115,6 +152,7 @@ watch(
   font-weight: 700;
   text-align: center;
 }
+.waiting { width: 8px; height: 8px; border-radius: 50%; background: var(--sky-strong); }
 
 .avatar {
   flex: none;
@@ -138,11 +176,24 @@ watch(
   border-bottom: 1px solid var(--line);
   font-size: 14px;
 }
-.status { margin-left: auto; font-size: 12px; color: var(--muted); }
+.affinity {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.affinity-bar { width: 72px; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.affinity-bar span { display: block; height: 100%; border-radius: inherit; transition: width 0.4s ease; }
+.affinity-bar .angel { background: var(--angel); }
+.affinity-bar .devil { background: var(--devil); }
+
 .messages { flex: 1; overflow-y: auto; padding: 16px; }
 .message { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 12px; }
+.message.mine { flex-direction: row-reverse; }
 .bubble {
-  max-width: 80%;
+  max-width: 78%;
   margin: 0;
   padding: 10px 13px;
   border-radius: 4px 14px 14px 14px;
@@ -152,6 +203,7 @@ watch(
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+.mine .bubble { border-radius: 14px 4px 14px 14px; background: var(--accent); color: #fff; }
 .bubble code {
   padding: 1px 6px;
   border-radius: 6px;
@@ -161,8 +213,45 @@ watch(
   font-size: 12.5px;
 }
 .message time { flex: none; font-size: 11px; color: var(--faint); }
-.composer {
-  margin: 0 16px 14px;
+.note {
+  width: fit-content;
+  margin: 4px auto 14px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--sky-soft);
+  color: var(--code);
+  font-size: 12px;
+  font-weight: 600;
+}
+.typing { display: flex; gap: 4px; padding: 14px 16px; }
+.typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+  animation: dot 1s ease-in-out infinite;
+}
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+
+.composer { padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.composer-label { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.choices { display: flex; flex-direction: column; gap: 6px; }
+.choices button {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.choices button:hover:not(:disabled) { background: var(--sky-soft); border-color: var(--sky); }
+.choices button:disabled { opacity: 0.5; cursor: default; }
+.composer-empty {
+  margin: 0;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
