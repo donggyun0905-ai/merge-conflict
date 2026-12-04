@@ -61,18 +61,22 @@ const books = [
   { x: 906, h: 72, c: '#8fcdf0' },
 ]
 const buildings = [
-  [162, 300, 40], [204, 270, 36], [242, 310, 44], [288, 255, 30], [320, 290, 46],
-  [376, 262, 38], [416, 300, 34], [452, 240, 42], [496, 286, 36], [534, 268, 44],
+  [162, 300, 40],
+  [204, 270, 36],
+  [242, 310, 44],
+  [288, 255, 30],
+  [320, 290, 46],
+  [376, 262, 38],
+  [416, 300, 34],
+  [452, 240, 42],
+  [496, 286, 36],
+  [534, 268, 44],
 ]
 </script>
 
 <template>
   <div ref="scene" class="office">
-    <div
-      class="camera"
-      :class="{ zoomed, animate }"
-      :style="{ transformOrigin: origin }"
-    >
+    <div class="camera" :class="{ zoomed, animate }" :style="{ transformOrigin: origin }">
       <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="다티부스 사무실">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
@@ -120,15 +124,39 @@ const buildings = [
         <rect x="670" y="102" width="150" height="98" rx="3" fill="#e4f2fb" />
         <text x="745" y="140" text-anchor="middle" class="poster-title">DATIVUS</text>
         <text x="745" y="160" text-anchor="middle" class="poster-sub">AI · DATA · TRUST</text>
-        <polyline points="690,188 715,178 738,182 760,168 790,172 802,160" fill="none" stroke="#2f8fd0" stroke-width="3" stroke-linecap="round" />
+        <polyline
+          points="690,188 715,178 738,182 760,168 790,172 802,160"
+          fill="none"
+          stroke="#2f8fd0"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
 
         <!-- Wall clock -->
         <circle cx="990" cy="140" r="46" fill="#ffffff" stroke="#121417" stroke-width="7" />
         <g stroke="#121417" stroke-width="3" stroke-linecap="round">
           <line v-for="i in 12" :key="i" x1="990" y1="102" x2="990" y2="108" :transform="`rotate(${i * 30} 990 140)`" />
         </g>
-        <line x1="990" y1="140" x2="990" y2="116" stroke="#121417" stroke-width="5" stroke-linecap="round" :transform="`rotate(${hourAngle} 990 140)`" />
-        <line x1="990" y1="140" x2="990" y2="106" stroke="#2f8fd0" stroke-width="3" stroke-linecap="round" :transform="`rotate(${minuteAngle} 990 140)`" />
+        <line
+          x1="990"
+          y1="140"
+          x2="990"
+          y2="116"
+          stroke="#121417"
+          stroke-width="5"
+          stroke-linecap="round"
+          :transform="`rotate(${hourAngle} 990 140)`"
+        />
+        <line
+          x1="990"
+          y1="140"
+          x2="990"
+          y2="106"
+          stroke="#2f8fd0"
+          stroke-width="3"
+          stroke-linecap="round"
+          :transform="`rotate(${minuteAngle} 990 140)`"
+        />
         <circle cx="990" cy="140" r="4" fill="#121417" />
 
         <!-- Shelf -->
@@ -321,28 +349,104 @@ svg {
   outline: none;
   transform-box: fill-box;
   transform-origin: center bottom;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
 }
 .monitor:hover,
 .monitor:focus-visible {
   transform: scale(1.03);
   filter: drop-shadow(0 0 16px rgba(143, 205, 240, 0.95));
 }
-.cursor { animation: blink 1s steps(1) infinite; }
-.badge text { fill: #fff; font-size: 15px; font-weight: 700; font-family: inherit; }
-.badge { animation: pop 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.steam path { animation: steam 2.4s ease-in-out infinite; }
-.steam path + path { animation-delay: 0.8s; }
-.plant { transform-box: fill-box; transform-origin: center bottom; animation: sway 6s ease-in-out infinite; }
-.player { transform-box: fill-box; transform-origin: center bottom; animation: breathe 4s ease-in-out infinite; }
-.poster-title { font-size: 22px; font-weight: 800; letter-spacing: 3px; fill: #121417; font-family: inherit; }
-.poster-sub { font-size: 10px; letter-spacing: 2px; fill: #5a6672; font-family: inherit; }
+.cursor {
+  animation: blink 1s steps(1) infinite;
+}
+.badge text {
+  fill: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+}
+.badge {
+  animation: pop 1.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.steam path {
+  animation: steam 2.4s ease-in-out infinite;
+}
+.steam path + path {
+  animation-delay: 0.8s;
+}
+.plant {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: sway 6s ease-in-out infinite;
+}
+.player {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: breathe 4s ease-in-out infinite;
+}
+.poster-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  fill: #121417;
+  font-family: inherit;
+}
+.poster-sub {
+  font-size: 10px;
+  letter-spacing: 2px;
+  fill: #5a6672;
+  font-family: inherit;
+}
 
-@keyframes blink { 50% { opacity: 0; } }
-@keyframes pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-@keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
-@keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
-@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
 
 /* HUD */
 .hud,
@@ -375,10 +479,22 @@ svg {
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow);
 }
-.hud-info { padding: 8px; gap: 6px; }
-.hud-brand div { display: flex; flex-direction: column; line-height: 1.25; }
-.hud-brand strong { font-size: 14px; }
-.hud-brand span { font-size: 12px; color: var(--muted); }
+.hud-info {
+  padding: 8px;
+  gap: 6px;
+}
+.hud-brand div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.hud-brand strong {
+  font-size: 14px;
+}
+.hud-brand span {
+  font-size: 12px;
+  color: var(--muted);
+}
 .mark {
   display: grid;
   place-items: center;
@@ -396,7 +512,11 @@ svg {
   font-size: 13px;
   font-weight: 600;
 }
-.pill.time { background: var(--accent); color: #fff; font-variant-numeric: tabular-nums; }
+.pill.time {
+  background: var(--accent);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
 
 .hint {
   position: absolute;
@@ -417,7 +537,9 @@ svg {
   cursor: pointer;
   white-space: nowrap;
 }
-.hint:hover { background: #24282e; }
+.hint:hover {
+  background: #24282e;
+}
 .hint-dot {
   width: 8px;
   height: 8px;
@@ -441,5 +563,7 @@ svg {
   pointer-events: none;
   transition: opacity 0.25s ease 0.45s;
 }
-.flash.on { opacity: 1; }
+.flash.on {
+  opacity: 1;
+}
 </style>

@@ -33,7 +33,8 @@ export function createShell(io: TermIO, ws: Workspace) {
     async ls(args, io) {
       const showAll = args.includes('-a') || args.includes('-la') || args.includes('-al')
       const target = resolvePath(args.find((a) => !a.startsWith('-')) ?? '.', ws.cwd)
-      if (!(await exists(target))) return println(io, `ls: '${target}'에 접근할 수 없습니다: 그런 파일이나 디렉터리가 없습니다`)
+      if (!(await exists(target)))
+        return println(io, `ls: '${target}'에 접근할 수 없습니다: 그런 파일이나 디렉터리가 없습니다`)
       if (!(await isDir(target))) return println(io, target.split('/').pop())
       const names = (await pfs.readdir(target)).filter((n) => showAll || !n.startsWith('.')).sort()
       const shown: string[] = []
@@ -99,7 +100,9 @@ export function createShell(io: TermIO, ws: Workspace) {
     const base = word.slice(slash + 1)
     const dir = resolvePath(dirPart || '.', ws.cwd)
     if (!(await isDir(dir))) return { insert: '', options: [] }
-    const matches = (await pfs.readdir(dir)).filter((n) => n.startsWith(base) && (base.startsWith('.') || !n.startsWith('.')))
+    const matches = (await pfs.readdir(dir)).filter(
+      (n) => n.startsWith(base) && (base.startsWith('.') || !n.startsWith('.')),
+    )
     if (matches.length === 1) {
       const full = `${dir}/${matches[0]}`.replace('//', '/')
       return { insert: matches[0].slice(base.length) + ((await isDir(full)) ? '/' : ' '), options: [] }

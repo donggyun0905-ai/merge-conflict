@@ -10,7 +10,8 @@ const AUTHOR = { name: '신입 인턴', email: 'intern@dativus.example' }
 type Row = [string, number, number, number] // [file, HEAD, WORKDIR, STAGE]
 
 const isStaged = ([, h, , s]: Row) => (h === 0 && s >= 2) || (h === 1 && (s === 0 || s >= 2))
-const isUnstaged = ([, h, w, s]: Row) => (w === 0 && s !== 0) || (w === 2 && (s === 1 || s === 3)) || (h === 0 && w === 2 && s === 0)
+const isUnstaged = ([, h, w, s]: Row) =>
+  (w === 0 && s !== 0) || (w === 2 && (s === 1 || s === 3)) || (h === 0 && w === 2 && s === 0)
 
 export async function headBranch(fs: LightningFS, dir: string): Promise<string> {
   return (await git.currentBranch({ fs, dir })) ?? 'HEAD'

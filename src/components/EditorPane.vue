@@ -84,9 +84,16 @@ function onKeydown(e: KeyboardEvent) {
   border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
-.file { font-family: var(--mono); }
-.dot { color: var(--warn); }
-.notice { margin-left: auto; color: var(--ok); }
+.file {
+  font-family: var(--mono);
+}
+.dot {
+  color: var(--warn);
+}
+.notice {
+  margin-left: auto;
+  color: var(--ok);
+}
 button {
   padding: 6px 14px;
   border: 0;
@@ -97,7 +104,11 @@ button {
   font-size: 13px;
   cursor: pointer;
 }
-button:disabled { background: var(--line); color: var(--faint); cursor: default; }
+button:disabled {
+  background: var(--line);
+  color: var(--faint);
+  cursor: default;
+}
 textarea {
   flex: 1;
   padding: 14px 16px;

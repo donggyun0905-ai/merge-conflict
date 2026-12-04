@@ -48,4 +48,3 @@ export function migrate(save: OldSave): SaveData | null {
   }
   return data.version === SAVE_VERSION ? (data as SaveData) : null
 }
-

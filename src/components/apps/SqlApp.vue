@@ -17,8 +17,21 @@
   color: var(--muted);
   font-size: 14px;
 }
-.locked p { margin: 0; }
-.lock { font-size: 36px; margin-bottom: 6px; }
-.title { color: var(--text); font-weight: 700; font-size: 16px; }
-.sub { margin-top: 8px !important; font-size: 12px; color: var(--faint); }
+.locked p {
+  margin: 0;
+}
+.lock {
+  font-size: 36px;
+  margin-bottom: 6px;
+}
+.title {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 16px;
+}
+.sub {
+  margin-top: 8px !important;
+  font-size: 12px;
+  color: var(--faint);
+}
 </style>

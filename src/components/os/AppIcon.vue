@@ -32,6 +32,8 @@ const meta = computed(() => appMeta[props.app])
   font-family: var(--mono);
   font-weight: 700;
   line-height: 1;
-  box-shadow: inset 0 0 0 1px rgba(17, 20, 24, 0.08), 0 2px 6px rgba(17, 20, 24, 0.12);
+  box-shadow:
+    inset 0 0 0 1px rgba(17, 20, 24, 0.08),
+    0 2px 6px rgba(17, 20, 24, 0.12);
 }
 </style>

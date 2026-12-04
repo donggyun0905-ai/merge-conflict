@@ -67,10 +67,32 @@ watch(
   color: #fff;
   cursor: pointer;
 }
-.banner-kicker { margin: 0 0 6px; font-size: 14px; color: var(--sky); letter-spacing: 0.04em; }
-.banner strong { font-size: 56px; font-weight: 800; letter-spacing: -0.02em; }
-.banner-enter-active, .banner-leave-active { transition: opacity 0.5s ease; }
-.banner-enter-from, .banner-leave-to { opacity: 0; }
-.screen-enter-active { transition: opacity 0.35s ease, transform 0.35s ease; }
-.screen-enter-from { opacity: 0; transform: scale(1.03); }
+.banner-kicker {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--sky);
+  letter-spacing: 0.04em;
+}
+.banner strong {
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.banner-enter-active,
+.banner-leave-active {
+  transition: opacity 0.5s ease;
+}
+.banner-enter-from,
+.banner-leave-to {
+  opacity: 0;
+}
+.screen-enter-active {
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.screen-enter-from {
+  opacity: 0;
+  transform: scale(1.03);
+}
 </style>

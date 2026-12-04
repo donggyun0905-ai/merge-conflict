@@ -77,7 +77,12 @@ export const commuteDust: MissionDef = {
       check: async (ws) => {
         for (const p of ws.pushes) {
           try {
-            const { blob } = await git.readBlob({ fs: ws.disk.fs, dir: REPO_DIR, oid: p.oid, filepath: DUST_GRADE_PATH })
+            const { blob } = await git.readBlob({
+              fs: ws.disk.fs,
+              dir: REPO_DIR,
+              oid: p.oid,
+              filepath: DUST_GRADE_PATH,
+            })
             if (isFixed(new TextDecoder().decode(blob))) return true
           } catch {
             /* file missing in that commit */
@@ -107,7 +112,11 @@ export const commuteDust: MissionDef = {
     {
       title: '고치고 저장',
       commands: ['code src/DustGrade.java'],
-      edit: { file: `${REPO_DIR}/${DUST_GRADE_PATH}`, find: 'pm10 <= 80) return "좋음"', replace: 'pm10 <= 30) return "좋음"' },
+      edit: {
+        file: `${REPO_DIR}/${DUST_GRADE_PATH}`,
+        find: 'pm10 <= 80) return "좋음"',
+        replace: 'pm10 <= 30) return "좋음"',
+      },
       text: '`if (pm10 <= 80) return "좋음";` 을 `if (pm10 <= 30) return "좋음";` 으로 바꾸고 Ctrl+S.',
     },
     {
@@ -138,7 +147,10 @@ export const commuteDust: MissionDef = {
     ],
     steps: {
       enter: [
-        { from: 'angel', text: '좋아요! main에서 바로 고치면 안 돼요. 작업용 브랜치부터 만들어요. `git switch -c fix/dust-grade`' },
+        {
+          from: 'angel',
+          text: '좋아요! main에서 바로 고치면 안 돼요. 작업용 브랜치부터 만들어요. `git switch -c fix/dust-grade`',
+        },
       ],
       branch: [
         {
@@ -147,7 +159,10 @@ export const commuteDust: MissionDef = {
         },
       ],
       fix: [
-        { from: 'angel', text: '고쳤네요! `git status`와 `git diff`로 확인한 다음 `git add`, `git commit -m "fix: ..."` 해봐요.' },
+        {
+          from: 'angel',
+          text: '고쳤네요! `git status`와 `git diff`로 확인한 다음 `git add`, `git commit -m "fix: ..."` 해봐요.',
+        },
       ],
       commit: [
         { from: 'devil', text: '커밋했으면 올려야지. `git push origin <브랜치>`. 내 PC에만 있는 코드는 없는 코드야.' },
@@ -174,7 +189,10 @@ export const commuteDust: MissionDef = {
           effects: { devil: -5, angel: 5 },
           reactions: [
             { from: 'devil', text: '…읽는 건 퇴근하고 해. 민원은 지금 들어오고 있어.' },
-            { from: 'angel', text: '(실장님께 들었어요) 공부부터 하려는 자세 좋아요. 위키 Git 문서 5번만 봐도 충분해요 😊' },
+            {
+              from: 'angel',
+              text: '(실장님께 들었어요) 공부부터 하려는 자세 좋아요. 위키 Git 문서 5번만 봐도 충분해요 😊',
+            },
           ],
         },
         {
@@ -193,9 +211,7 @@ export const commuteDust: MissionDef = {
         {
           text: '혹시 옆에서 같이 봐주실 수 있나요?',
           effects: { angel: 2 },
-          reactions: [
-            { from: 'angel', text: '지금 회의 들어가야 해서요… 대신 위키 Git 문서 5번 순서대로 하면 돼요!' },
-          ],
+          reactions: [{ from: 'angel', text: '지금 회의 들어가야 해서요… 대신 위키 Git 문서 5번 순서대로 하면 돼요!' }],
         },
       ],
       // 😈 "PR 봤어. 신입치곤 나쁘지 않네."

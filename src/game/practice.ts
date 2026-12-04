@@ -33,7 +33,7 @@ export const practice = reactive({
 })
 
 export const practiceMission = (): MissionDef | null =>
-  practice.missionId ? missionById[practice.missionId] ?? null : null
+  practice.missionId ? (missionById[practice.missionId] ?? null) : null
 
 /** ★ finished · ★★ no hints and no walkthrough · ★★★ also within par time and commands. */
 export function starsFor(def: MissionDef, seconds: number, commands: number, clean: boolean): number {

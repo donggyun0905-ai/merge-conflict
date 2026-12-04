@@ -153,4 +153,3 @@ export async function prepareMainDisk(): Promise<{ diskId: string; fresh: boolea
   await writeText(DISK_ID_FILE, diskId)
   return { diskId, fresh: true }
 }
-

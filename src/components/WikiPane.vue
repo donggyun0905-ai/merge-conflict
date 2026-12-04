@@ -5,8 +5,8 @@
 
     <h2>1. Git은 왜 쓰나요?</h2>
     <p>
-      코드의 변경 기록을 저장하고, 여러 사람이 같은 코드를 동시에 고칠 수 있게 해주는 도구예요.
-      "누가, 언제, 왜 바꿨는지"가 커밋 단위로 남아요.
+      코드의 변경 기록을 저장하고, 여러 사람이 같은 코드를 동시에 고칠 수 있게 해주는 도구예요. "누가, 언제, 왜
+      바꿨는지"가 커밋 단위로 남아요.
     </p>
 
     <h2>2. 변경이 올라가는 길</h2>
@@ -21,13 +21,34 @@
     <h2>3. 자주 쓰는 명령어</h2>
     <table>
       <tbody>
-        <tr><td><code>git status</code></td><td>지금 무엇이 바뀌었는지 확인</td></tr>
-        <tr><td><code>git diff</code></td><td>바뀐 내용을 줄 단위로 비교</td></tr>
-        <tr><td><code>git add &lt;파일&gt;</code></td><td>변경을 스테이징에 담기 (<code>.</code>은 전부)</td></tr>
-        <tr><td><code>git commit -m "메시지"</code></td><td>스테이징된 변경을 커밋</td></tr>
-        <tr><td><code>git log --oneline</code></td><td>커밋 기록을 한 줄씩 보기</td></tr>
-        <tr><td><code>git switch -c &lt;브랜치&gt;</code></td><td>새 브랜치를 만들고 이동</td></tr>
-        <tr><td><code>git push origin &lt;브랜치&gt;</code></td><td>브랜치를 원격 저장소에 올리기</td></tr>
+        <tr>
+          <td><code>git status</code></td>
+          <td>지금 무엇이 바뀌었는지 확인</td>
+        </tr>
+        <tr>
+          <td><code>git diff</code></td>
+          <td>바뀐 내용을 줄 단위로 비교</td>
+        </tr>
+        <tr>
+          <td><code>git add &lt;파일&gt;</code></td>
+          <td>변경을 스테이징에 담기 (<code>.</code>은 전부)</td>
+        </tr>
+        <tr>
+          <td><code>git commit -m "메시지"</code></td>
+          <td>스테이징된 변경을 커밋</td>
+        </tr>
+        <tr>
+          <td><code>git log --oneline</code></td>
+          <td>커밋 기록을 한 줄씩 보기</td>
+        </tr>
+        <tr>
+          <td><code>git switch -c &lt;브랜치&gt;</code></td>
+          <td>새 브랜치를 만들고 이동</td>
+        </tr>
+        <tr>
+          <td><code>git push origin &lt;브랜치&gt;</code></td>
+          <td>브랜치를 원격 저장소에 올리기</td>
+        </tr>
       </tbody>
     </table>
 
@@ -57,9 +78,22 @@
   line-height: 1.7;
   font-size: 15px;
 }
-.crumb { color: var(--muted); font-size: 13px; margin: 0; }
-h1 { font-size: 24px; margin: 6px 0 20px; }
-h2 { font-size: 17px; margin: 28px 0 8px; color: var(--text); text-transform: none; letter-spacing: 0; }
+.crumb {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+h1 {
+  font-size: 24px;
+  margin: 6px 0 20px;
+}
+h2 {
+  font-size: 17px;
+  margin: 28px 0 8px;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+}
 pre {
   padding: 12px 14px;
   background: var(--surface-2);
@@ -68,9 +102,25 @@ pre {
   font-size: 13px;
   overflow-x: auto;
 }
-code { font-family: var(--mono); color: var(--code); font-size: 0.92em; }
-table { border-collapse: collapse; width: 100%; }
-td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-td:first-child { white-space: nowrap; }
-ul, ol { padding-left: 22px; }
+code {
+  font-family: var(--mono);
+  color: var(--code);
+  font-size: 0.92em;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+td:first-child {
+  white-space: nowrap;
+}
+ul,
+ol {
+  padding-left: 22px;
+}
 </style>

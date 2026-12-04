@@ -16,7 +16,8 @@ function allLines(): [string, Line][] {
   for (const m of missions) {
     m.story.assign.forEach((l) => lines.push([`${m.id} assign`, l]))
     m.story.complete.forEach((l) => lines.push([`${m.id} complete`, l]))
-    for (const [step, ls] of Object.entries(m.story.steps ?? {})) ls.forEach((l) => lines.push([`${m.id} step ${step}`, l]))
+    for (const [step, ls] of Object.entries(m.story.steps ?? {}))
+      ls.forEach((l) => lines.push([`${m.id} step ${step}`, l]))
   }
   for (const [id, options] of Object.entries(allPrompts)) {
     options.forEach((o, i) => o.reactions.forEach((r) => lines.push([`prompt ${id}[${i}] reaction`, r])))
@@ -68,7 +69,8 @@ describe('콘텐츠 검사', () => {
   it('미션의 단계별 대사는 실제 단계에 붙어 있다', () => {
     for (const m of missions) {
       const stepIds = new Set(m.steps.map((s) => s.id))
-      for (const id of Object.keys(m.story.steps ?? {})) expect(stepIds.has(id), `${m.id}: 없는 단계 "${id}"`).toBe(true)
+      for (const id of Object.keys(m.story.steps ?? {}))
+        expect(stepIds.has(id), `${m.id}: 없는 단계 "${id}"`).toBe(true)
     }
   })
 
