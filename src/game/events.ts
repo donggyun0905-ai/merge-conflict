@@ -1,0 +1,32 @@
+import type { BossId } from '../data/messages'
+
+/**
+ * Everything that happens in the game, as typed events.
+ * Systems (story, archive, salary, incidents …) listen here instead of calling each other.
+ */
+export interface GameEvents {
+  'day.started': { day: number }
+  'day.ended': { day: number; unfinished: string | null }
+  'mission.assigned': { missionId: string }
+  'mission.step': { missionId: string; stepId: string }
+  'mission.completed': { missionId: string }
+  'push.rejected': { branch: string }
+  'reply.sent': { room: BossId; promptId: string; index: number }
+}
+
+export type GameEvent = keyof GameEvents
+type Handler<K extends GameEvent> = (payload: GameEvents[K]) => void
+
+const handlers: { [K in GameEvent]?: Handler<K>[] } = {}
+
+/** Listen for an event; returns a function that stops listening. */
+export function on<K extends GameEvent>(type: K, handler: Handler<K>): () => void {
+  const list = (handlers[type] ??= []) as Handler<K>[]
+  list.push(handler)
+  return () => list.splice(list.indexOf(handler), 1)
+}
+
+/** Tell every listener, in the order they subscribed. */
+export function emit<K extends GameEvent>(type: K, payload: GameEvents[K]) {
+  for (const handler of [...((handlers[type] ?? []) as Handler<K>[])]) handler(payload)
+}

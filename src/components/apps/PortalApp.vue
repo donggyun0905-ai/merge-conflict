@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { bosses } from '../../data/messages'
-import { mission } from '../../game/mission'
+import { ticket } from '../../game/work'
 import { store } from '../../game/store'
 import { moodOf } from '../../game/replies'
 import type { BossId } from '../../data/messages'
@@ -9,11 +9,11 @@ import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
 
 const bossIds: BossId[] = ['angel', 'devil']
-const doneCount = computed(() => mission.steps.filter((s) => s.done).length)
+const doneCount = computed(() => ticket.value?.steps.filter((s) => s.done).length ?? 0)
 const services = computed(() => [
   { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
   { name: 'Engram', desc: '데이터 파이프라인', uptime: 100 },
-  { name: '맑은 출근길', desc: '레거시 데스크톱 앱', uptime: mission.completed ? 99.9 : 96.4 },
+  { name: '맑은 출근길', desc: '레거시 데스크톱 앱', uptime: store.records['commute-dust-grade'] ? 99.9 : 96.4 },
 ])
 </script>
 
@@ -33,21 +33,27 @@ const services = computed(() => [
     </header>
 
     <div class="grid">
-      <section class="card ticket">
+      <section v-if="ticket" class="card ticket">
         <div class="ticket-head">
-          <span :class="['requester', mission.from]">
-            {{ bosses[mission.from].emoji }} {{ bosses[mission.from].name }} {{ bosses[mission.from].title }} 요청
+          <span :class="['requester', ticket.from]">
+            {{ bosses[ticket.from].emoji }} {{ bosses[ticket.from].name }} {{ bosses[ticket.from].title }} 요청
           </span>
-          <span class="count">{{ doneCount }}/{{ mission.steps.length }}</span>
+          <span class="count">{{ doneCount }}/{{ ticket.steps.length }}</span>
         </div>
-        <h3>{{ mission.title }}</h3>
-        <div class="progress"><div class="fill" :style="{ width: `${(doneCount / mission.steps.length) * 100}%` }" /></div>
+        <h3>{{ ticket.title }}</h3>
+        <div class="progress"><div class="fill" :style="{ width: `${(doneCount / ticket.steps.length) * 100}%` }" /></div>
         <ol class="steps">
-          <li v-for="step in mission.steps" :key="step.id" :class="{ done: step.done }">
+          <li v-for="step in ticket.steps" :key="step.id" :class="{ done: step.done }">
             <span class="check">{{ step.done ? '✓' : '' }}</span>{{ step.label }}
           </li>
         </ol>
-        <p v-if="mission.completed" class="complete">업무 완료 🎉</p>
+        <p v-if="ticket.completed" class="complete">업무 완료 🎉</p>
+        <p v-if="store.work.queue.length" class="queued">대기 중인 업무 {{ store.work.queue.length }}건</p>
+      </section>
+      <section v-else class="card ticket empty">
+        <h3>오늘 배정된 업무가 없어요</h3>
+        <p>업무 기록실에서 지난 업무를 복습하거나 사내 위키를 읽어 보세요.</p>
+        <button class="ghost-btn" @click="openApp('archive')">업무 기록실 열기</button>
       </section>
 
       <div class="col">
@@ -162,6 +168,18 @@ h3 { margin: 12px 0 10px; font-size: 16px; line-height: 1.45; }
 .dot.warn { background: var(--warn); }
 .value.ok { color: var(--ok); }
 .value.warn { color: var(--warn); }
+.queued { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.ticket.empty h3 { margin: 0 0 6px; }
+.ticket.empty p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.ghost-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ghost-btn:hover { background: var(--sky-soft); border-color: var(--sky); }
 .relations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .relations li { display: flex; align-items: center; gap: 10px; }
 .avatar {
