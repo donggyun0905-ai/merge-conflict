@@ -542,7 +542,10 @@ export const engramOutbox: MissionDef = {
     steps: {
       tests: [{ from: 'angel', text: '테스트 통과! 이제 고친 코드로 오늘 대화를 넣어 봐요.' }],
       ingest: [
-        { from: 'angel', text: '오늘 4건은 outbox 에 잘 대기 중이에요. 어제 빠진 2건도 다시 넣고 relay 로 보내요.' },
+        {
+          from: 'angel',
+          text: '오늘 4건은 outbox 에 잘 대기 중이에요. 어제 빠진 2건도 다시 넣고 relay 로 보내요. 바탕화면의 이벤트 콘솔에서 미발행 건수가 줄어드는 걸 볼 수 있어요.',
+        },
       ],
     },
     complete: [

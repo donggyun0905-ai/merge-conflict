@@ -21,6 +21,22 @@ export const POISON = { partition: 2, offset: 37, id: 'p2-00037' }
 /** Where the group stood this morning: partition 2 stuck on the broken message's batch since last night. */
 export const START = { end: [220, 210, 320, 230], committed: [120, 110, 20, 130] }
 
+/** Every 10 minutes, per partition. */
+export const INCOMING = 60
+/** Messages one consumer handles in 10 minutes. */
+export const PER_CONSUMER = 200
+export const CHANNELS = ['app', 'web', 'kakao']
+export const TEXTS = [
+  '2호선 지연 언제 풀려요?',
+  '정기권 환불하고 싶어요',
+  '앱에서 버스 도착 시간이 안 떠요',
+  '지갑을 두고 내렸어요 분실물 어디서 찾아요?',
+  '출근길 혼잡도 어디서 봐요?',
+  '결제가 두 번 됐어요 환불 부탁해요',
+  '신분당선 지연 안내 좀 해 주세요',
+  '앱이 자꾸 꺼져요',
+]
+
 export const KAFKA_PY = `"""사내 Kafka 흉내 (토픽 conversation.created, 컨슈머 그룹 engram-classifier). 고치지 마세요.
 
 파티션은 4개. consume.py 를 한 번 돌릴 때마다 10분이 흐르고, 그동안 파티션마다 새 대화가 들어온다.
@@ -32,18 +48,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, 'kafka', 'state.json')
 DLQ = os.path.join(HERE, 'kafka', 'dlq.log')
 PARTITIONS = 4
-INCOMING = 60  # 10분 동안 파티션마다 들어오는 대화 수
+INCOMING = ${INCOMING}  # 10분 동안 파티션마다 들어오는 대화 수
 
-CHANNELS = ['app', 'web', 'kakao']
+CHANNELS = [${CHANNELS.map((c) => `'${c}'`).join(', ')}]
 TEXTS = [
-    '2호선 지연 언제 풀려요?',
-    '정기권 환불하고 싶어요',
-    '앱에서 버스 도착 시간이 안 떠요',
-    '지갑을 두고 내렸어요 분실물 어디서 찾아요?',
-    '출근길 혼잡도 어디서 봐요?',
-    '결제가 두 번 됐어요 환불 부탁해요',
-    '신분당선 지연 안내 좀 해 주세요',
-    '앱이 자꾸 꺼져요',
+${TEXTS.map((t) => `    '${t}',`).join('\n')}
 ]
 
 
@@ -153,7 +162,7 @@ from classify import classify
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, 'config.json')
 RESULTS = os.path.join(HERE, 'out', 'results.jsonl')
-PER_CONSUMER = 200
+PER_CONSUMER = ${PER_CONSUMER}
 
 
 def write_result(mid, label):
@@ -483,7 +492,7 @@ export const consumerLag: MissionDef = {
       },
       {
         from: 'angel',
-        text: '`python3 lag.py` 로 어느 파티션이 밀렸는지부터 봐요. 컨슈머가 왜 죽는지, 몇 개가 돌고 있는지도요',
+        text: '`python3 lag.py` 로 어느 파티션이 밀렸는지부터 봐요. 컨슈머가 왜 죽는지, 몇 개가 돌고 있는지도요. 바탕화면의 이벤트 콘솔을 켜 두면 Lag 이 줄어드는 게 바로 보여요',
       },
     ],
     steps: {

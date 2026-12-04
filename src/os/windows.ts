@@ -1,8 +1,10 @@
 import { computed, reactive } from 'vue'
 import type { IconName } from '../data/icons'
 import type { RoomId } from '../data/messages'
+import { ranks } from '../data/ranks'
+import type { RankId } from '../data/ranks'
 
-export type AppId = 'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'archive' | 'sql' | 'directory'
+export type AppId = 'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'archive' | 'sql' | 'directory' | 'kafka'
 
 export interface AppMeta {
   id: AppId
@@ -14,6 +16,8 @@ export interface AppMeta {
   ink: string
   w: number
   h: number
+  /** Installed on the PC from this rank on. */
+  minRank?: RankId
 }
 
 /** Apps installed on the company PC, in taskbar order. */
@@ -35,7 +39,24 @@ export const apps: AppMeta[] = [
     h: 600,
   },
   { id: 'sql', name: 'DB 클라이언트', glyph: 'DB', tile: '#e4f2fb', ink: '#1d6fa5', w: 860, h: 560 },
+  {
+    id: 'kafka',
+    name: '이벤트 콘솔',
+    glyph: '',
+    icon: 'stream',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 940,
+    h: 600,
+    minRank: 'senior',
+  },
 ]
+
+/** The apps installed for a rank (some arrive with a promotion). */
+export function appsFor(rank: RankId): AppMeta[] {
+  const at = ranks.findIndex((r) => r.id === rank)
+  return apps.filter((a) => !a.minRank || at >= ranks.findIndex((r) => r.id === a.minRank))
+}
 export const appMeta = Object.fromEntries(apps.map((a) => [a.id, a])) as Record<AppId, AppMeta>
 
 export interface Win {
