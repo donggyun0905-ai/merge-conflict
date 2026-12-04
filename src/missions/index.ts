@@ -29,6 +29,10 @@ import { oneOnOne } from './oneOnOne'
 import { ctoAdr } from './ctoAdr'
 import { cherryPickHotfix } from './cherryPickHotfix'
 import { orphanReports } from './orphanReports'
+import { rateLimiter } from './rateLimiter'
+import { maskedView } from './maskedView'
+import { doraMetrics } from './doraMetrics'
+import { techDebt } from './techDebt'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -58,11 +62,15 @@ export const missions: MissionDef[] = [
   chatbotRunbook,
   engramOutbox,
   consumerLag,
+  rateLimiter,
   supportAgent,
+  maskedView,
   leadReview,
   sprintPlan,
   incidentCommand,
+  doraMetrics,
   oneOnOne,
+  techDebt,
   ctoAdr,
 ]
 

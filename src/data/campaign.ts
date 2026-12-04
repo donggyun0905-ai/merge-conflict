@@ -38,8 +38,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'orphan-reports-join',
     'chatbot-llm-fallback',
   ],
-  senior: ['engram-outbox', 'support-agent-graph'],
-  lead: ['lead-sprint-plan', 'lead-one-on-one'],
+  senior: ['engram-outbox', 'gateway-rate-limit', 'support-agent-graph', 'analytics-masked-view'],
+  lead: ['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt'],
 }
 
 /** A day with nothing new planned yet. */

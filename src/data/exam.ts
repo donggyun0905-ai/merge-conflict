@@ -294,6 +294,52 @@ export const examQuestions: ExamQuestion[] = [
     hint: 'GROUP BY member_id HAVING count(*) >= 3',
   },
 
+  // ── 시니어 · 리드 업무 ──
+  {
+    kind: 'choice',
+    id: 'work-rate-limit',
+    skill: 'work',
+    missionId: 'gateway-rate-limit',
+    question: '고객사 한 곳이 API 에 요청을 쏟아부어 모두가 느려졌다. 가장 알맞은 조치는?',
+    choices: [
+      'API 전체의 처리량을 낮춘다',
+      '고객사별로 요청 속도를 제한해 그 고객사만 잠깐 막히게 한다',
+      '그 고객사를 영구 차단한다',
+      '서버를 재시작한다',
+    ],
+    answer: 1,
+    explain: '고객사마다 따로 제한(토큰 버킷)하면 폭주한 곳만 429 를 받고, 나머지는 평소대로예요.',
+  },
+  {
+    kind: 'choice',
+    id: 'sql-masked-view',
+    skill: 'sql',
+    missionId: 'analytics-masked-view',
+    question: '분석팀에 회원 데이터를 줄 때 이름 · 이메일을 보이지 않게 하는 방법은?',
+    choices: [
+      '원본 테이블을 복사해서 준다',
+      '필요한 열만 고르고 개인정보는 가린 VIEW 를 만들어 그 뷰만 권한을 준다',
+      'members 테이블에서 이름 열을 지운다',
+      'SELECT * 결과를 엑셀로 보낸다',
+    ],
+    answer: 1,
+    explain: '뷰는 SELECT 를 저장한 것. 원본은 그대로 두고, 보여 줄 것만 정해서 권한을 줘요.',
+  },
+  {
+    kind: 'choice',
+    id: 'work-tech-debt',
+    skill: 'work',
+    missionId: 'lead-tech-debt',
+    question: '기술 부채를 무엇부터 갚을지 정하는 가장 좋은 기준은?',
+    choices: [
+      '가장 오래된 것부터',
+      '팀이 매달 잃는 시간 ÷ 고치는 데 드는 날이 큰 것부터',
+      '가장 크게 고치는 것(재작성)부터',
+      '리드가 싫어하는 코드부터',
+    ],
+    answer: 1,
+    explain: '들인 날 대비 돌려받는 시간이 큰 순서. 큰 재작성은 숫자로 따져 보면 대개 나중이에요.',
+  },
   // ── 회사 생활 ──
   {
     kind: 'choice',
