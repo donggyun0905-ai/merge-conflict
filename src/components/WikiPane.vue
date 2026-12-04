@@ -159,6 +159,17 @@ git revert HEAD~1              # 해시 대신: 지금보다 한 칸 전 커밋<
         이미 공유된 기록은 지우지 않고, "되돌리는 커밋"을 위에 쌓아요. 그래서 팀원이 받아 간 기록과 어긋나지 않고, 누가
         왜 되돌렸는지도 남아요.
       </p>
+
+      <h2>5. 비밀 정보는 저장소에 넣지 않기 (.gitignore)</h2>
+      <pre>
+git rm --cached config/push.env   # 저장소에서만 빼기 (내 PC 파일은 남음)
+echo "*.env" >> .gitignore        # 앞으로 .env 파일은 git 이 무시
+git add .gitignore
+git commit -m "fix: 설정 파일 저장소에서 제거"</pre>
+      <p>
+        API 키 · 비밀번호가 한 번이라도 push 됐다면 <b>예전 커밋에 그대로 남아 있어요</b>. 파일을 지우는 것만으로는
+        부족하고, 키를 <b>폐기하고 새로 발급</b>해야 합니다. 새 프로젝트는 .gitignore 부터 만들어요.
+      </p>
     </template>
 
     <template v-else>
@@ -193,6 +204,12 @@ WHERE member_id NOT IN (SELECT id FROM members);</code></pre>
 DELETE FROM members WHERE id = 42;
 SELECT count(*) FROM members;   -- 확인
 ROLLBACK;                       -- 취소 (괜찮으면 COMMIT)</code></pre>
+
+      <h3>다른 테이블 값으로 고치기: UPDATE … FROM</h3>
+      <pre><code>-- 변경 이력에서 이번 사고 줄만 골라 원래 값으로
+UPDATE members m SET grade = a.old_grade
+FROM grade_audit a
+WHERE a.member_id = m.id AND a.changed_by = 'jihoon';</code></pre>
 
       <h2>5. 장애 대응 순서</h2>
       <ol>

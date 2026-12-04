@@ -43,6 +43,8 @@ export const balance = {
   coffee: { price: 4_500, condition: 12, minutes: 10, maxPerDay: 3 },
 
   // ── Quarterly salary review ──
+  /** Emergencies: at least this many days apart, so they don't pile up on old saves. */
+  incidents: { gapDays: 2 },
   review: {
     /** A review falls on every N-th day. */
     everyDays: 20,

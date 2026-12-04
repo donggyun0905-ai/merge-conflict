@@ -108,6 +108,8 @@ export function initialProgress() {
     incident: null as ActiveIncident | null,
     /** How each emergency ended, by incident id. */
     incidentLog: {} as Record<string, 'resolved' | 'failed'>,
+    /** Day the last emergency broke out. */
+    lastIncidentDay: 0,
     /** Quarterly salary review. */
     review: {
       /** Today is review day and the exam has not been taken yet. */

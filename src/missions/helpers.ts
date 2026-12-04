@@ -83,3 +83,35 @@ export async function stagedPaths(ws: Workspace): Promise<string[]> {
     return []
   }
 }
+
+/** Whether a .gitignore text keeps `path` out of the repository (the common pattern forms). */
+export function gitignores(gitignore: string | null, path: string): boolean {
+  if (!gitignore) return false
+  const parts = path.split('/')
+  let ignored = false
+  for (const raw of gitignore.split('\n')) {
+    let p = raw.trim()
+    if (!p || p.startsWith('#')) continue
+    const negate = p.startsWith('!')
+    if (negate) p = p.slice(1)
+    const dirOnly = p.endsWith('/')
+    p = p.replace(/^\//, '').replace(/\/$/, '')
+    const re = new RegExp(
+      '^' +
+        p
+          .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+          .replace(/\*\*/g, '%%')
+          .replace(/\*/g, '[^/]*')
+          .replace(/\?/g, '[^/]')
+          .replace(/%%/g, '.*') +
+        '$',
+    )
+    // A pattern without a slash matches any file or folder name; with one, a path from the root.
+    const candidates = p.includes('/')
+      ? parts.map((_, i) => parts.slice(0, i + 1).join('/'))
+      : parts.map((_, i) => parts[i]!)
+    const hit = candidates.some((c, i) => re.test(c) && (!dirOnly || i < parts.length - 1))
+    if (hit) ignored = !negate
+  }
+  return ignored
+}
