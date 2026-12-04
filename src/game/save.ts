@@ -37,6 +37,7 @@ function load(diskId: string): SaveData | null {
 
 function apply(data: SaveData) {
   Object.assign(store, { ...initialProgress(), ...data.progress })
+  if (store.home.at) store.view = 'home' // the evening goes on where it was left
 }
 
 let currentDiskId = ''

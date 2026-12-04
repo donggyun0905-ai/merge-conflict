@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId } from '../data/messages'
 import { missions } from '../missions'
-import { clockOut, rankName } from '../game/career'
+import { clockOut, rankName, sleep } from '../game/career'
 import {
   addMinutes,
   completeNextStep,
@@ -74,7 +74,8 @@ function doNewGame() {
       <div class="group">
         <p class="label">날짜 · 시간</p>
         <div class="row">
-          <button @click="clockOut()">퇴근 → 다음 날</button>
+          <button v-if="!store.home.at" @click="clockOut()">퇴근 → 집</button>
+          <button v-else @click="sleep()">잠자기 → 다음 날</button>
           <button @click="addMinutes(10)">+10분</button>
           <button @click="addMinutes(60)">+1시간</button>
         </div>

@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
 import { rankById } from '../data/ranks'
-import { endDay, startDay } from '../game/career'
-import { buyCoffee, levelOf } from '../game/condition'
+import { endDay, leaveOffice, sleep, startDay } from '../game/career'
+import { buyCoffee } from '../game/condition'
 import { tickMinute } from '../game/clock'
 import { installRules } from '../game/rules'
 import { initialProgress, store } from '../game/store'
@@ -65,22 +65,23 @@ describe('컨디션', () => {
     expect(store.condition.value).toBe(balance.conditionStart)
   })
 
-  it('늦게 퇴근할수록 밤사이 덜 회복한다', () => {
+  it('늦게 잘수록 밤사이 덜 회복한다', () => {
     startDay(1)
     store.condition.value = 20
-    leaveAt(balance.workEnd)
+    leaveAt(balance.workEnd) // home at 19:00, straight to bed
     expect(store.condition.value).toBe(20 + balance.overnightRecovery)
 
     store.condition.value = 20
-    leaveAt(balance.workEnd + 3 * 60)
-    expect(store.condition.value).toBe(20 + balance.overnightRecovery - 3 * balance.lateNightPenaltyPerHour)
+    store.work.completed = true
+    leaveOffice()
+    store.clock = balance.bedtime + 60 // an hour past bedtime
+    sleep()
+    expect(store.condition.value).toBe(20 + balance.overnightRecovery - balance.lateNightPenaltyPerHour)
   })
 
   it('피곤한 채로 출근하면 팀장이 알아챈다', () => {
-    startDay(1)
-    store.condition.value = 0
-    leaveAt(21 * 60) // 3 hours late: little recovery
-    expect(levelOf(store.condition.value)).toBe('tired')
+    store.condition.value = balance.tiredBelow - 5
+    startDay(2)
     expect(store.messages.some((m) => m.text.includes('피곤해 보여요'))).toBe(true)
   })
 

@@ -111,6 +111,7 @@ export function installVisitRules() {
   })
 
   on('clock.tick', () => {
+    if (store.home.at) return // nobody from the office comes to your home
     if (store.view === 'computer') {
       counters.satDownToday = true
       counters.away = 0

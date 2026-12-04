@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { store, totalUnread } from './game/store'
 import { rankName } from './game/career'
 import OfficeScene from './components/OfficeScene.vue'
+import HomeScene from './components/HomeScene.vue'
 import ComputerScreen from './components/os/ComputerScreen.vue'
 import DevPanel from './components/DevPanel.vue'
 import VisitOverlay from './components/VisitOverlay.vue'
@@ -43,16 +44,17 @@ watch(
         v-show="store.view === 'computer'"
         class="layer"
         :visible="store.view === 'computer'"
-        @stand-up="store.view = 'office'"
+        @stand-up="store.view = store.home.at ? 'home' : 'office'"
       />
     </Transition>
+    <HomeScene v-if="store.view === 'home'" class="layer" />
     <div class="fatigue" :class="conditionLevel" aria-hidden="true" />
     <VisitOverlay />
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">
       <div v-if="store.banner" class="banner" @click="store.banner = null">
-        <p class="banner-kicker">퇴근 → 다음 날 출근</p>
-        <strong>{{ store.banner }}</strong>
+        <p class="banner-kicker">{{ store.banner.kicker }}</p>
+        <strong>{{ store.banner.title }}</strong>
       </div>
     </Transition>
   </div>

@@ -29,8 +29,13 @@ export const balance = {
   fatigueMinutesPerPoint: 20,
   /** Condition regained over a night's sleep … */
   overnightRecovery: 45,
-  /** … minus this for every hour stayed past the end of work. */
+  /** … minus this for every hour of going to bed after `bedtime`. */
   lateNightPenaltyPerHour: 8,
+  bedtime: 23 * 60,
+  /** In-game minutes from the office to home. */
+  commuteMinutes: 60,
+  /** Devil affinity for finishing left-over work from home. */
+  remoteWorkBonus: 5,
   /** Below this the player is tired (the angel notices, the screen dims). */
   tiredBelow: 30,
   /** Below this the player is exhausted. */

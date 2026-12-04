@@ -154,8 +154,13 @@ function clickDesktop() {
           </div>
           <div class="start-foot">
             <button class="danger" @click="confirmNewGame">새로 시작</button>
-            <button @click="leaveDesk">자리로</button>
-            <button class="primary" @click="goHome">퇴근하기</button>
+            <template v-if="store.home.at">
+              <button class="primary" @click="leaveDesk">노트북 덮기</button>
+            </template>
+            <template v-else>
+              <button @click="leaveDesk">자리로</button>
+              <button class="primary" @click="goHome">퇴근하기</button>
+            </template>
           </div>
         </div>
       </Transition>
@@ -190,7 +195,8 @@ function clickDesktop() {
         <span>{{ clockText }}</span>
         <small>Day {{ store.career.day }}</small>
       </div>
-      <button class="tray leave" title="자리에서 일어나기" @click="leaveDesk">🪑 자리로</button>
+      <button v-if="store.home.at" class="tray leave" title="노트북 덮기" @click="leaveDesk">💻 덮기</button>
+      <button v-else class="tray leave" title="자리에서 일어나기" @click="leaveDesk">🪑 자리로</button>
     </footer>
   </div>
 </template>

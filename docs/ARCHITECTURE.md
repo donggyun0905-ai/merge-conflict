@@ -9,7 +9,8 @@ src/
 │  ├─ messages.ts   상사 정보, 메시지 · 대사(Line) 타입
 │  ├─ replies.ts    미션과 상관없는 답장 선택지
 │  ├─ ranks.ts      직급 목록
-│  └─ visits.ts     상사가 자리로 찾아오는 방문 (계기 · 조건 · 확률 · 선택지)
+│  ├─ visits.ts     상사가 자리로 찾아오는 방문 (계기 · 조건 · 확률 · 선택지)
+│  └─ home.ts       집에서 할 수 있는 저녁 활동
 ├─ config/
 │  └─ balance.ts    밸런스 숫자 한곳 모음 (시간 속도, 근무 시간, 벌점 …)
 ├─ missions/        콘텐츠: 업무 1개 = 파일 1개
@@ -23,6 +24,7 @@ src/
 │  ├─ visits.ts     방문 엔진: 자리 비움/근무 시간 집계, 방문 시작 · 선택 · 퇴근 요청
 │  ├─ wallet.ts     돈: earn / spend, 통장 내역, 5일마다 주급
 │  ├─ condition.ts  컨디션 0~100: 일하면 −, 점심 · 휴식 · 커피 · 밤잠으로 +
+│  ├─ home.ts       퇴근 후 집: 저녁 활동, 재택 야근, 잠 회복량
 │  ├─ work.ts       지금 맡은 업무, 단계 판정(checkWork), 대기열
 │  ├─ practice.ts   업무 기록실 연습 실행
 │  ├─ replies.ts    답장 고르기 → 호감도
@@ -43,10 +45,12 @@ assign ─▶ mission.assigned ─▶ rules: 업무 지시 대사
 터미널/에디터 ─▶ checkWork ─▶ mission.step ─▶ rules: 단계별 대사
                           └─▶ mission.completed ─▶ rules: 완료 대사, 기록실 등록
 퇴근하기 ─▶ requestClockOut ─▶ 'leave' 방문(미완료면 실장이 붙잡음) ─▶ 선택에 따라 clockOut
-clockOut ─▶ endDay ─▶ day.ended ─▶ rules: 퇴근 인사 ─▶ 다음 날 출근
+clockOut ─▶ leaveOffice ─▶ day.ended ─▶ rules: 퇴근 인사, 주급 ─▶ 통근 후 집 (view 'home')
+집 ─▶ 저녁 활동 (공부 · 사이드 프로젝트 · 휴식 · 재택 야근) ─▶ 잠자기(sleep) 또는 자정
+sleep ─▶ night.slept ─▶ condition: 잠든 시각에 따라 회복 ─▶ startDay(다음 날) ─▶ 사무실
 시계 ─▶ clock.tick ─▶ visits: 자리 비움 15분 → 'away' 방문, 매분 'tick' 방문(점심 · 휴식)
                    └─▶ condition: PC 앞 20분마다 컨디션 −1 (18시 이후 2배)
-day.ended ─▶ wallet: 5의 배수 날이면 주급 / condition: 퇴근 시각에 따라 밤사이 회복
+day.ended ─▶ wallet: 5의 배수 날이면 주급
 ```
 
 ## 돈 · 컨디션
