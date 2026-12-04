@@ -10,7 +10,8 @@ src/
 │  ├─ replies.ts    미션과 상관없는 답장 선택지
 │  ├─ ranks.ts      직급 목록
 │  ├─ visits.ts     상사가 자리로 찾아오는 방문 (계기 · 조건 · 확률 · 선택지)
-│  └─ home.ts       집에서 할 수 있는 저녁 활동
+│  ├─ home.ts       집에서 할 수 있는 저녁 활동
+│  └─ incidents.ts  긴급 이벤트 (어떤 미션, 언제, 제한 시간, 보상 · 벌점)
 ├─ config/
 │  └─ balance.ts    밸런스 숫자 한곳 모음 (시간 속도, 근무 시간, 벌점 …)
 ├─ missions/        콘텐츠: 업무 1개 = 파일 1개
@@ -25,6 +26,7 @@ src/
 │  ├─ wallet.ts     돈: earn / spend, 통장 내역, 5일마다 주급
 │  ├─ condition.ts  컨디션 0~100: 일하면 −, 점심 · 휴식 · 커피 · 밤잠으로 +
 │  ├─ home.ts       퇴근 후 집: 저녁 활동, 재택 야근, 잠 회복량
+│  ├─ incidents.ts  긴급 이벤트: 발생 · 제한 시간 · 단계 판정 · 해결/실패
 │  ├─ work.ts       지금 맡은 업무, 단계 판정(checkWork), 대기열
 │  ├─ practice.ts   업무 기록실 연습 실행
 │  ├─ replies.ts    답장 고르기 → 호감도
@@ -32,6 +34,7 @@ src/
 │  ├─ save.ts       자동 저장, 버전별 마이그레이션
 │  └─ workspaces.ts 본 업무용 Workspace
 ├─ terminal/        사내 PC 도구: 디스크, 셸, git (Workspace 단위로 동작)
+├─ sql/             브라우저 안 PostgreSQL (PGlite): 회사 DB · 연습 DB, 콘솔 실행(runSql)
 ├─ os/              창 관리
 └─ components/      화면
 ```
@@ -52,6 +55,13 @@ sleep ─▶ night.slept ─▶ condition: 잠든 시각에 따라 회복 ─▶
                    └─▶ condition: PC 앞 20분마다 컨디션 −1 (18시 이후 2배)
 day.ended ─▶ wallet: 5의 배수 날이면 주급
 ```
+
+## SQL 미션 · 긴급 이벤트
+
+- 모든 DB는 열릴 때 회사 데이터(members, signup_log, commute_reports)로 시작합니다 (`sql/seed.ts`).
+- SQL 미션은 `tool: 'sql'`, 시작 상태는 `setupDb(db)`, 판정은 `ws.db` 를 직접 조회합니다. 풀이는 `sql` 필드에 적으면 테스트가 그대로 실행해 봅니다.
+- 긴급 이벤트는 `data/incidents.ts` 에 미션 id · 발생 날짜/시각 · 제한 시간 · 보상을 적습니다. 엔진은 `mission.assigned/step/completed` 를 그대로 내보내므로 대사 · 기록실은 일반 업무와 같은 길을 씁니다.
+- 회사 DB는 IndexedDB(`/pglite/merge-conflict-db`)에 저장되고, 새 게임이면 지웁니다.
 
 ## 돈 · 컨디션
 

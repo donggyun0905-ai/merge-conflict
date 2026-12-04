@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { missions } from '../missions'
+import { runSql } from '../sql/console'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
 // Every mission must be solvable by following its own walkthrough,
@@ -9,6 +10,7 @@ describe.each(missions.map((m) => [m.id, m] as const))('미션 %s', (_, def) => 
     const disk = freshDisk()
     await def.setup(disk)
     const { ws } = testWorkspace(disk)
+    await def.setupDb?.(ws.db)
     expect(await passedSteps(def, ws)).toBe(0)
   })
 
@@ -16,10 +18,15 @@ describe.each(missions.map((m) => [m.id, m] as const))('미션 %s', (_, def) => 
     const disk = freshDisk()
     await def.setup(disk)
     const { ws, shell, output } = testWorkspace(disk)
+    await def.setupDb?.(ws.db)
 
     let progress = 0
     for (const step of def.solution) {
       for (const cmd of step.commands ?? []) await shell.run(cmd)
+      for (const sql of step.sql ?? []) {
+        const { error } = await runSql(ws, sql)
+        expect(error, `"${step.title}" 단계의 SQL 오류`).toBeNull()
+      }
       if (step.edit) {
         const text = await disk.readText(step.edit.file)
         expect(text, `"${step.title}" 단계의 수정 대상이 파일에 없음`).toContain(step.edit.find)

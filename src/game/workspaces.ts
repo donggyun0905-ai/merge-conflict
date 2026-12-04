@@ -1,12 +1,18 @@
 import { mainDisk } from '../terminal/fs'
+import { mainDb } from '../sql/db'
 import type { Workspace } from '../terminal/workspace'
 import { openInEditor, store } from './store'
 import { checkWork } from './work'
+import { checkIncident } from './incidents'
 import { emit } from './events'
 
 /** The real workday: the main disk, saved with the game, watched by the bosses. */
 export const mainWorkspace: Workspace = {
   disk: mainDisk,
+  db: mainDb,
+  get sqlHistory() {
+    return store.sqlHistory
+  },
   practice: false,
   get cwd() {
     return store.cwd
@@ -24,6 +30,9 @@ export const mainWorkspace: Workspace = {
     return store.pushes
   },
   openFile: openInEditor,
-  afterChange: () => checkWork(),
+  afterChange: async () => {
+    await checkWork()
+    await checkIncident()
+  },
   onMainPushRejected: () => emit('push.rejected', { branch: 'main' }),
 }

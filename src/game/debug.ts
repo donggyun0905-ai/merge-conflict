@@ -2,6 +2,7 @@ import type { BossId } from '../data/messages'
 import { startDay } from './career'
 import { store } from './store'
 import { earn } from './wallet'
+import { failIncident, startIncident } from './incidents'
 import { assign, finishIfDone, markStep } from './work'
 
 /**
@@ -68,3 +69,11 @@ export function addCash(amount: number) {
 
 /** Pay this week's salary now. */
 export { payday as runPayday } from './wallet'
+
+/** Start an emergency now, even if it already happened. */
+export async function forceIncident(id: string) {
+  delete store.incidentLog[id]
+  await startIncident(id)
+}
+
+export { failIncident }

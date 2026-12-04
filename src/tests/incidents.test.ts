@@ -1,0 +1,100 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { incidentById } from '../data/incidents'
+import { startDay } from '../game/career'
+import { tickMinute } from '../game/clock'
+import { checkIncident, failIncident, startIncident, useIncidentWorkspace } from '../game/incidents'
+import { installRules } from '../game/rules'
+import { initialProgress, store } from '../game/store'
+import { requestClockOut, setRandom } from '../game/visits'
+import { missionById } from '../missions'
+import { runSql } from '../sql/console'
+import { MEMBER_COUNT, countRows } from '../sql/seed'
+import { freshDisk, testWorkspace } from './helpers'
+
+const DB_DELETE = incidentById['db-delete']!
+const mission = missionById[DB_DELETE.missionId]!
+
+let ws = testWorkspace(freshDisk()).ws
+
+beforeAll(() => installRules())
+beforeEach(() => {
+  Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null })
+  setRandom(() => 0.99)
+  // A fresh company database per test; checks after each query, like at work.
+  ws = testWorkspace(freshDisk()).ws
+  ws.afterChange = checkIncident
+  useIncidentWorkspace(ws)
+})
+
+/** Day 2, just before the incident breaks out. */
+function morningOfDay2() {
+  startDay(2)
+  store.work.completed = true
+  store.clock = DB_DELETE.startAt - 1
+}
+
+describe('긴급 이벤트: DB 삭제 사고', { timeout: 30_000 }, () => {
+  it('Day 2 10:30에 터지고, 회원 테이블이 비며, DB 권한이 열린다', async () => {
+    morningOfDay2()
+    tickMinute()
+    await vi.waitFor(() => expect(store.incident?.id).toBe('db-delete'), { timeout: 20_000 })
+    expect(await countRows(ws.db, 'members')).toBe(0)
+    expect(store.flags.dbAccess).toBe(true)
+    expect(store.incident!.deadline).toBe(DB_DELETE.startAt + DB_DELETE.limitMinutes)
+    expect(store.banner?.kicker).toContain('긴급')
+  })
+
+  it('Day 1에는 일어나지 않는다', () => {
+    startDay(1)
+    store.clock = DB_DELETE.startAt - 1
+    tickMinute()
+    expect(store.incident).toBeNull()
+  })
+
+  it('풀이대로 복구하면 해결: 수당, 호감도, 기록실 등록', async () => {
+    morningOfDay2()
+    await startIncident('db-delete')
+    const cash = store.wallet.cash
+    for (const step of mission.solution) for (const sql of step.sql ?? []) await runSql(ws, sql)
+    expect(store.incident).toBeNull()
+    expect(store.incidentLog['db-delete']).toBe('resolved')
+    expect(store.wallet.cash).toBe(cash + DB_DELETE.reward)
+    expect(store.affinity.devil).toBe(50 + DB_DELETE.success.devil!)
+    expect(store.records[mission.id]).toBeTruthy()
+    expect(await countRows(ws.db, 'members')).toBe(MEMBER_COUNT + 3)
+  })
+
+  it('백업만 되돌리면 아직 해결이 아니다', async () => {
+    morningOfDay2()
+    await startIncident('db-delete')
+    await runSql(ws, 'SELECT count(*) FROM members_backup_1203;')
+    await runSql(ws, 'INSERT INTO members SELECT * FROM members_backup_1203;')
+    expect(store.incident?.done).toEqual([true, true, false])
+  })
+
+  it('시간이 다 되면 실패: 실장 호감도 하락, 인프라팀이 대신 복구', async () => {
+    morningOfDay2()
+    await startIncident('db-delete')
+    store.clock = store.incident!.deadline - 1
+    tickMinute()
+    await vi.waitFor(() => expect(store.incidentLog['db-delete']).toBe('failed'), { timeout: 20_000 })
+    await vi.waitFor(async () => expect(await countRows(ws.db, 'members')).toBe(MEMBER_COUNT + 3))
+    expect(store.incident).toBeNull()
+    expect(store.affinity.devil).toBe(50 + DB_DELETE.failure.devil!)
+  })
+
+  it('한 번 끝난 사고는 다시 일어나지 않는다', async () => {
+    morningOfDay2()
+    store.incidentLog['db-delete'] = 'failed'
+    tickMinute()
+    expect(store.incident).toBeNull()
+  })
+
+  it('사고 중에 퇴근하려 하면 실장이 붙잡는다', async () => {
+    morningOfDay2()
+    await startIncident('db-delete')
+    requestClockOut()
+    expect(store.visit?.id).toBe('devil-leave-unfinished')
+    await failIncident()
+  })
+})

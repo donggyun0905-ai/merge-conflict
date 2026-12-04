@@ -1,6 +1,7 @@
 import { reactive, watch } from 'vue'
 import { prepareMainDisk } from '../terminal/seed'
 import { wipeDiskOnNextLoad } from '../terminal/fs'
+import { mainDb } from '../sql/db'
 import { initialProgress, store } from './store'
 import type { Progress } from './store'
 import { installRules } from './rules'
@@ -87,9 +88,10 @@ export const gameReady: Promise<void> = (async () => {
 
 /** Throw away the save and the disk, then start a fresh first day. */
 export function startNewGame() {
+  autosaveOn = false
   localStorage.removeItem(SAVE_KEY)
   wipeDiskOnNextLoad()
-  reloadWithoutSaving()
+  void mainDb.wipe().finally(reloadWithoutSaving)
 }
 
 /** The save game as JSON text (for the dev panel). */
