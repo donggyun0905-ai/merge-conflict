@@ -342,7 +342,7 @@ export function createShell(io: TermIO, ws: Workspace) {
         await ws.disk.writeText(path, before + sep + (stdin ?? ''))
       }
     }
-    ws.onCommand?.()
+    ws.onCommand?.(line, 'shell')
     await ws.afterChange()
   }
 

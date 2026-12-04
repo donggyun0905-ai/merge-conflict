@@ -90,7 +90,7 @@ onMounted(() => {
     <div class="lock"><GameIcon name="lock" :size="40" /></div>
     <p class="title">DB 접근 권한이 없습니다</p>
     <p>운영 DB 접근은 <b>주니어 승진</b> 후 권한이 부여돼요.</p>
-    <p class="sub">권한 요청: 인프라팀 · 승인자 마도진 실장</p>
+    <p class="sub">권한 관리: 데이터팀 윤성호 책임(DBA) · 승인: 마도진 실장</p>
   </div>
 
   <div v-else class="sql">

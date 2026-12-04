@@ -32,8 +32,10 @@ export interface Workspace {
   openFile(path: string): void
   /** Called after every command and every editor save. */
   afterChange(): Promise<void>
-  /** Called once per command line that was run. */
-  onCommand?(): void
+  /** Called once per command line (terminal) or statement batch (SQL console) that was run. */
+  onCommand?(input: string, kind: 'shell' | 'sql'): void
+  /** Called when the player saves a file in the editor. */
+  onSave?(): void
   /** Called when a push to the protected main branch is rejected. */
   onMainPushRejected?(): void
 }

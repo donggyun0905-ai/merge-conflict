@@ -36,6 +36,7 @@ async function save() {
   saved.value = text.value
   notice.value = '저장했습니다'
   setTimeout(() => (notice.value = ''), 1500)
+  ws.onSave?.()
   await ws.afterChange()
 }
 

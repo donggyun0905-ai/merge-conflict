@@ -5,6 +5,10 @@ import { openInEditor, store } from './store'
 import { checkWork } from './work'
 import { checkIncident } from './incidents'
 import { emit } from './events'
+import { isAttempt, noteTry, stepKey } from './help'
+
+/** The action now running at work: which step it started on, and whether it tries to change something. */
+let action: { before: string | null; tried: boolean } | null = null
 
 /** The real workday: the main disk, saved with the game, watched by the bosses. */
 export const mainWorkspace: Workspace = {
@@ -33,9 +37,18 @@ export const mainWorkspace: Workspace = {
     return store.pushes
   },
   openFile: openInEditor,
+  onCommand(input, kind) {
+    action = { before: stepKey(), tried: isAttempt(input, kind) }
+  },
+  onSave() {
+    action = { before: stepKey(), tried: isAttempt('', 'save') }
+  },
   afterChange: async () => {
+    const a = action
+    action = null
     await checkWork()
     await checkIncident()
+    await noteTry(a?.before ?? null, a?.tried ?? false)
   },
   onMainPushRejected: () => emit('push.rejected', { branch: 'main' }),
 }

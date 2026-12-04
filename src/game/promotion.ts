@@ -8,6 +8,7 @@ import { rankById } from '../data/ranks'
 import { emit, on } from './events'
 import { note, post, say, store } from './store'
 import { won } from './wallet'
+import { staffLabel } from '../data/staff'
 import { assign } from './work'
 
 const P = balance.promotion
@@ -51,7 +52,7 @@ export function beginPromotion() {
   if (!def || store.promotion.stage) return
   store.promotion.to = def.to
   store.flags.dbAccess = true
-  note('angel', `인사팀: ${rankById[def.to].name} 진급 심사 대상자로 선정되었습니다`)
+  note('angel', `${staffLabel('eunbi')}: ${rankById[def.to].name} 진급 심사 대상자로 선정되었습니다`)
   emit('promotion.started', { to: def.to })
   if (store.records[def.missionId]) {
     // The task was passed in an earlier attempt: straight to the interview.

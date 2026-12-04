@@ -9,7 +9,7 @@ export async function runSql(ws: Workspace, sql: string): Promise<{ results: Sql
   if (!text) return { results: [], error: null }
   ws.sqlHistory.push(text)
   if (ws.sqlHistory.length > HISTORY_SIZE) ws.sqlHistory.splice(0, ws.sqlHistory.length - HISTORY_SIZE)
-  ws.onCommand?.()
+  ws.onCommand?.(text, 'sql')
   let results: SqlResult[] = []
   let error: string | null = null
   try {
