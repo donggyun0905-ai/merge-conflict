@@ -14,9 +14,12 @@ src/
 │  ├─ incidents.ts  긴급 이벤트 (어떤 미션, 언제, 제한 시간, 보상 · 벌점)
 │  ├─ exam.ts       연봉 평가 시험 문제 (객관식 · SQL 실습)
 │  ├─ promotions.ts 직급별 진급 요건 · 과제 미션 · 면접 질문
+│  ├─ contest.ts    코딩 대회 문제 (설명 · 템플릿 · 예제/숨은 케이스 · 모범 답안), 라이벌
 │  └─ reactions.ts  사물을 눌렀을 때 대사 (사무실 · 집 · PC), 시간대
 ├─ config/
 │  └─ balance.ts    밸런스 숫자 한곳 모음 (시간 속도, 근무 시간, 벌점 …)
+├─ contest/
+│  └─ judge.ts      JS 채점기 (브라우저에선 Web Worker + 시간 제한, 테스트에선 바로 실행)
 ├─ missions/        콘텐츠: 업무 1개 = 파일 1개
 │  ├─ types.ts      MissionDef (판정 · 힌트 · 풀이 · 상사 대사 · 답장)
 │  └─ commuteDust.ts
@@ -32,6 +35,7 @@ src/
 │  ├─ incidents.ts  긴급 이벤트: 발생 · 제한 시간 · 단계 판정 · 해결/실패
 │  ├─ review.ts     분기 연봉 평가: 실적 집계, 시험 출제 · 채점, 등급, 협상
 │  ├─ promotion.ts  진급 심사: 요건 확인 → 과제 → 면접 → 승진/재도전
+│  ├─ contest.ts    사내 코딩 대회: 일정, 출제, 제출 · 채점, 순위 · 상금
 │  ├─ reactions.ts  사물 반응: 상황(시각 · 컨디션 · 돈 …) → 말풍선, 스탠드 · 서랍 같은 작은 상태
 │  ├─ work.ts       지금 맡은 업무, 단계 판정(checkWork), 대기열
 │  ├─ practice.ts   업무 기록실 연습 실행
@@ -84,6 +88,14 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - 점수 = 과제 + 면접(좋은 답 비율) + 추천서(호감도 `letterAffinity` 이상인 상사) + 포트폴리오. 합격선과 배점은 `balance.promotion`.
 - 질문한 상사의 호감도가 `hintAffinity` 이상이면 오답 하나를 빼 줍니다.
 - 합격하면 `career.promoted` 이벤트, 새 직급 · 연봉(직급 시작값과 +5% 중 큰 값), 축하 배너. 떨어지면 `retryAfterDays` 뒤 재도전 (과제는 다시 안 함).
+
+## 사내 코딩 대회
+
+- `balance.contest.firstDay` 부터 `everyDays` 마다 열리고, `announceDaysBefore` 일 전 아침에 공지가 옵니다. 당일 포털에서 참가합니다 (하루 한 번).
+- 출제는 날짜로 시드한 난수라 같은 날은 항상 같은 문제 · 같은 라이벌 점수: 쉬움 · 보통 · 어려움 한 문제씩 (`data/contest.ts`).
+- 플레이어는 `solution` 함수를 JS로 작성. 예제 실행은 채점하지 않고, 제출하면 예제 + 숨은 케이스를 돌려 통과 비율만큼 점수 (가장 좋은 제출이 남음).
+- 채점기(`contest/judge.ts`)는 브라우저에서 Blob Web Worker로 실행하고 2초가 넘으면 워커를 끊습니다 — 무한 루프도 게임을 멈추지 않습니다.
+- 마감(시간 초과 또는 직접)하면 라이벌 4명과 순위를 매기고(동점은 플레이어 우선) 1~3위 상금, 호감도. 나오면 게임 시간 `gameMinutes` 가 지나갑니다. 결과는 `store.contest.history`, `contest.finished` 이벤트.
 
 ## 사물 반응
 

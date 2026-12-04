@@ -1,3 +1,4 @@
+import { startContest } from './contest'
 import type { BossId } from '../data/messages'
 import { startDay } from './career'
 import { store } from './store'
@@ -83,6 +84,11 @@ export { failIncident }
 export function startPromotionNow() {
   store.promotion.nextTryDay = 1
   beginPromotion()
+}
+
+/** Start a contest right now, whatever the day. */
+export function startContestNow() {
+  startContest(true)
 }
 
 /** Make today a review day (the exam can be started from the portal). */
