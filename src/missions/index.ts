@@ -25,6 +25,8 @@ import { supportAgent } from './supportAgent'
 import { leadReview } from './leadReview'
 import { sprintPlan } from './sprintPlan'
 import { incidentCommand } from './incidentCommand'
+import { oneOnOne } from './oneOnOne'
+import { ctoAdr } from './ctoAdr'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -56,6 +58,8 @@ export const missions: MissionDef[] = [
   leadReview,
   sprintPlan,
   incidentCommand,
+  oneOnOne,
+  ctoAdr,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>

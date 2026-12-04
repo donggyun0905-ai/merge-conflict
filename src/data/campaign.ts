@@ -33,7 +33,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
   junior: ['vip-upgrade-reporters', 'signup-dedupe', 'report-station-index', 'api-timeout-logs'],
   mid: ['daily-stats-batch-crash', 'slow-endpoint-report', 'chatbot-llm-fallback'],
   senior: ['engram-outbox', 'support-agent-graph'],
-  lead: ['lead-sprint-plan'],
+  lead: ['lead-sprint-plan', 'lead-one-on-one'],
 }
 
 /** A day with nothing new planned yet. */
