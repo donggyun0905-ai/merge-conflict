@@ -1,38 +1,44 @@
 /*
- * Design tokens — calm, warm light theme in a Material / Human Interface spirit:
+ * Design tokens — light sky blue and black, in a Material / Human Interface spirit:
  * soft surfaces, gentle elevation, rounded corners, no decorative stripes.
  */
 :root {
   /* Surfaces */
-  --bg: #f6f5f1;
+  --bg: #eaf4fb;
   --surface: #ffffff;
-  --surface-2: #f1efe9;
-  --line: #e7e4dc;
+  --surface-2: #f0f7fc;
+  --line: #d7e7f3;
 
   /* Text */
-  --text: #24231f;
-  --muted: #75726b;
-  --faint: #a29e95;
+  --text: #111418;
+  --muted: #5a6672;
+  --faint: #95a2ae;
 
-  /* Brand & status */
-  --accent: #c4673f;
-  --accent-soft: #f6e6dd;
-  --angel: #b8892a;
-  --angel-soft: #f7eed8;
-  --devil: #c8503f;
-  --devil-soft: #f8e1dc;
-  --ok: #2f8a58;
-  --ok-soft: #e1f1e7;
+  /* Brand: black with sky blue */
+  --accent: #121417;
+  --accent-soft: #e3eff8;
+  --sky: #8fcdf0;
+  --sky-strong: #2f8fd0;
+  --sky-soft: #e4f2fb;
+  --code: #1d6fa5;
+
+  /* Bosses & status */
+  --angel: #a77a12;
+  --angel-soft: #fbf1d6;
+  --devil: #c8443a;
+  --devil-soft: #fbe3e0;
+  --ok: #23885a;
+  --ok-soft: #dff2e8;
   --warn: #b7741f;
   --warn-soft: #f7ebd8;
 
   /* Terminal (stays dark, like a real one) */
-  --term-bg: #1f1e1c;
+  --term-bg: #0e1217;
 
   /* Shape & depth */
   --radius: 14px;
   --radius-sm: 10px;
-  --shadow: 0 1px 2px rgba(36, 35, 31, 0.04), 0 4px 14px rgba(36, 35, 31, 0.05);
+  --shadow: 0 1px 2px rgba(17, 20, 24, 0.04), 0 6px 18px rgba(47, 143, 208, 0.08);
 
   --mono: 'D2Coding', 'JetBrains Mono', Consolas, ui-monospace, monospace;
 
@@ -63,7 +69,7 @@ button {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d9d5cb;
+  background: #c4d8e8;
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;

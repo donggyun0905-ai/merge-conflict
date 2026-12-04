@@ -68,7 +68,7 @@ pre {
   font-size: 13px;
   overflow-x: auto;
 }
-code { font-family: var(--mono); color: var(--accent); font-size: 0.92em; }
+code { font-family: var(--mono); color: var(--code); font-size: 0.92em; }
 table { border-collapse: collapse; width: 100%; }
 td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 td:first-child { white-space: nowrap; }

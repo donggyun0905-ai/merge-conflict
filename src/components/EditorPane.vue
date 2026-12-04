@@ -122,6 +122,6 @@ textarea {
 }
 code {
   font-family: var(--mono);
-  color: var(--accent);
+  color: var(--code);
 }
 </style>

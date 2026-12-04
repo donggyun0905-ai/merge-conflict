@@ -8,6 +8,7 @@ import { saveInfo, startNewGame } from './game/save'
 import TerminalPane from './components/TerminalPane.vue'
 import EditorPane from './components/EditorPane.vue'
 import WikiPane from './components/WikiPane.vue'
+import OfficeScene from './components/OfficeScene.vue'
 
 const editorLabel = computed(() =>
   store.openFilePath ? `코드 · ${store.openFilePath.split('/').pop()}` : '코드',
@@ -46,10 +47,22 @@ function segments(text: string) {
   return text.split('`').map((part, i) => ({ code: i % 2 === 1, part }))
 }
 
+const unread = computed(() => Math.max(0, store.messages.length - store.seenMessages))
+
+function sitAtComputer() {
+  store.view = 'computer'
+  store.seenMessages = store.messages.length
+}
+
+function standUp() {
+  store.view = 'office'
+}
+
 const messageList = ref<HTMLUListElement>()
 watch(
   () => store.messages.length,
-  async () => {
+  async (count) => {
+    if (store.view === 'computer') store.seenMessages = count
     await nextTick()
     messageList.value?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   },
@@ -57,8 +70,20 @@ watch(
 </script>
 
 <template>
-  <div class="app">
+  <div class="root">
+  <OfficeScene
+    v-show="store.view === 'office'"
+    class="layer"
+    :visible="store.view === 'office'"
+    :unread="unread"
+    :rank="player.rank"
+    :day="player.day"
+    @enter="sitAtComputer"
+  />
+  <Transition name="screen">
+  <div v-show="store.view === 'computer'" class="app layer">
     <header class="appbar">
+      <button class="back-button" @click="standUp">← 자리로</button>
       <div class="brand">
         <span class="brand-mark">M</span>
         <div class="brand-text">
@@ -110,7 +135,10 @@ watch(
           </button>
         </nav>
         <div class="pane">
-          <TerminalPane v-show="store.activeTab === 'terminal'" :active="store.activeTab === 'terminal'" />
+          <TerminalPane
+            v-show="store.activeTab === 'terminal'"
+            :active="store.view === 'computer' && store.activeTab === 'terminal'"
+          />
           <EditorPane v-show="store.activeTab === 'editor'" />
           <div v-show="store.activeTab === 'sql'" class="placeholder">
             <p class="placeholder-title">SQL 콘솔</p>
@@ -154,14 +182,39 @@ watch(
       </aside>
     </main>
   </div>
+  </Transition>
+  </div>
 </template>
 
 <style scoped>
+.root {
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+}
 .app {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  background: var(--bg);
 }
+.screen-enter-active { transition: opacity 0.35s ease, transform 0.35s ease; }
+.screen-enter-from { opacity: 0; transform: scale(1.03); }
+.back-button {
+  padding: 7px 12px;
+  margin-right: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.back-button:hover { background: var(--sky-soft); }
 
 /* ── App bar ─────────────────────────────── */
 .appbar {
@@ -213,7 +266,7 @@ watch(
   font-weight: 600;
   cursor: pointer;
 }
-.text-button:hover { background: var(--accent-soft); }
+.text-button:hover { background: var(--sky-soft); }
 
 /* ── Layout & cards ──────────────────────── */
 .layout {
@@ -271,7 +324,7 @@ watch(
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--surface);
-  color: var(--accent);
+  color: var(--code);
   font-family: var(--mono);
   font-size: 12.5px;
 }
@@ -312,7 +365,7 @@ watch(
 .segmented button.active {
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 1px 3px rgba(36, 35, 31, 0.12);
+  box-shadow: 0 1px 3px rgba(17, 20, 24, 0.12);
 }
 .pane { flex: 1; min-height: 0; overflow: auto; }
 .pane > * { height: 100%; }
@@ -355,7 +408,7 @@ watch(
 .progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--sky-strong);
   transition: width 0.4s ease;
 }
 .steps { list-style: none; margin: 16px 0 0; padding: 0; }
@@ -375,7 +428,7 @@ watch(
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1.5px solid #d6d2c8;
+  border: 1.5px solid #c9d9e6;
   font-size: 12px;
   font-weight: 700;
   color: #fff;
