@@ -24,6 +24,8 @@ export interface GameEvents {
   'incident.resolved': { incidentId: string }
   'incident.failed': { incidentId: string }
   'review.finished': { grade: string; raise: number }
+  'promotion.started': { to: string }
+  'career.promoted': { from: string; to: string }
   /** Money came in (positive) or went out (negative). */
   'money.changed': { amount: number; label: string }
 }

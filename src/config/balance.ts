@@ -70,4 +70,25 @@ export const balance = {
     /** Pleading after a cut: needs this angel affinity to turn the cut into a freeze. */
     pleaNeedsAngel: 70,
   },
+
+  // ── Promotion ──
+  promotion: {
+    /** Points for finishing the promotion task. */
+    taskPoints: 40,
+    /** Points for a perfect interview (scaled by right answers). */
+    interviewPoints: 40,
+    /** A boss with this affinity writes a recommendation letter … */
+    letterAffinity: 80,
+    letterPoints: 10,
+    /** … and with this affinity drops a hint in their interview questions (one wrong answer hidden). */
+    hintAffinity: 70,
+    /** Points per portfolio point (side projects at home), up to the cap. */
+    portfolioPoints: 2,
+    portfolioCap: 10,
+    passScore: 60,
+    /** Days to wait before trying again after failing. */
+    retryAfterDays: 20,
+    /** Raise on promotion if already paid above the new rank's starting salary (%). */
+    minRaise: 5,
+  },
 }

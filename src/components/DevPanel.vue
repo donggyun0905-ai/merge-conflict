@@ -19,7 +19,9 @@ import {
   forceIncident,
   failIncident,
   makeReviewDue,
+  startPromotionNow,
 } from '../game/debug'
+import { startInterview } from '../game/promotion'
 import { startExam } from '../game/review'
 import { incidents } from '../data/incidents'
 import { won } from '../game/wallet'
@@ -171,6 +173,28 @@ function doNewGame() {
         <div class="row">
           <button :disabled="store.review.due" @click="makeReviewDue">오늘을 평가일로</button>
           <button :disabled="!store.review.due || store.examOpen" @click="startExam">시험 바로 시작</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">
+          진급 심사
+          <span class="muted"
+            >{{
+              store.promotion.stage === 'task'
+                ? '과제 중'
+                : store.promotion.stage === 'interview'
+                  ? '면접 대기'
+                  : '없음'
+            }}
+            · 재도전 Day {{ store.promotion.nextTryDay }}</span
+          >
+        </p>
+        <div class="row">
+          <button :disabled="!!store.promotion.stage" @click="startPromotionNow">심사 바로 시작</button>
+          <button :disabled="store.promotion.stage !== 'interview' || store.examOpen" @click="startInterview">
+            면접 시작
+          </button>
         </div>
       </div>
 
