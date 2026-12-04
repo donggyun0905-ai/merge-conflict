@@ -173,7 +173,7 @@ export function finishContest() {
   if (prize) {
     earn(prize, `사내 코딩 대회 ${rank}위`)
     for (const [boss, d] of Object.entries(C.podiumAffinity)) adjustAffinity(boss as 'angel' | 'devil', d)
-    note('angel', `🏆 사내 코딩 대회 ${rank}위 · 상금 ${won(prize)}`)
+    note('angel', `사내 코딩 대회 ${rank}위 · 상금 ${won(prize)}`)
   }
   emit('contest.finished', { day: contest.day, score, rank })
 }
@@ -187,9 +187,9 @@ export function closeContest() {
   const { rank, prize } = store.contest.history.at(-1) ?? { rank: 0, prize: 0 }
   if (rank === 1) {
     say('devil', '1등? …코드 봤다. 깔끔하더라. 상금으로 팀 커피 쏴.')
-    say('angel', '대박!! 인턴 1등은 처음이래요 🎉')
+    say('angel', '대박!! 인턴 1등은 처음이래요')
   } else if (prize) {
-    say('angel', `${rank}등 축하해요! 상금도 받았네요 🏅`)
+    say('angel', `${rank}등 축하해요! 상금도 받았네요`)
     say('devil', '나쁘지 않아. 다음엔 1등 해.')
   } else {
     say('angel', '참가한 것만으로도 멋져요! 문제는 위키랑 기록실로 계속 연습해요.')
@@ -200,10 +200,10 @@ export function closeContest() {
 export function installContestRules() {
   on('day.started', ({ day }) => {
     if (nextContestDay(day) - day === C.announceDaysBefore) {
-      note('angel', `📢 인사팀: Day ${nextContestDay(day)} 사내 코딩 대회 · 1위 상금 ${won(C.prizes[0]!)}`)
+      note('angel', `인사팀: Day ${nextContestDay(day)} 사내 코딩 대회 · 1위 상금 ${won(C.prizes[0]!)}`)
       say(
         'angel',
-        `${C.announceDaysBefore}일 뒤에 사내 코딩 대회가 있어요! 자바스크립트로 알고리즘 3문제, 참가는 자유예요 😊`,
+        `${C.announceDaysBefore}일 뒤에 사내 코딩 대회가 있어요! 자바스크립트로 알고리즘 3문제, 참가는 자유예요`,
       )
     }
     if (isContestDay(day)) {

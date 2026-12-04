@@ -41,7 +41,7 @@ async function fillDisk(disk: Disk) {
 
 export const serverDiskFull: MissionDef = {
   id: 'server-disk-full',
-  title: '🚨 API 서버 다운 (디스크 가득 참)',
+  title: 'API 서버 다운 (디스크 가득 참)',
   summary: '정리 안 된 옛 로그가 로그 디스크를 꽉 채워 서버가 죽었다. 공간을 비우고 서버를 다시 띄운다.',
   rank: '주니어',
   skill: 'Linux',
@@ -96,7 +96,7 @@ export const serverDiskFull: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '🚨 commute-api 죽었다. 앱에서 아무것도 안 떠. 1시간 반 안에 살려. 서버 상태부터 봐.',
+        text: 'commute-api 죽었다. 앱에서 아무것도 안 떠. 1시간 반 안에 살려. 서버 상태부터 봐.',
       },
       {
         from: 'angel',
@@ -108,7 +108,7 @@ export const serverDiskFull: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '살았네. 다음 주에 logrotate 설정해서 이런 일 다시 없게 해. 장애 회고에 그렇게 써.' },
-      { from: 'angel', text: '처음 맡은 서버 장애인데 침착했어요! 로그는 쌓이기만 하면 언젠간 터져요. 기억해요 📦' },
+      { from: 'angel', text: '처음 맡은 서버 장애인데 침착했어요! 로그는 쌓이기만 하면 언젠간 터져요. 기억해요' },
     ],
   },
 }

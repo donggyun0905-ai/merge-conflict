@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
 import { computed, ref } from 'vue'
 import { statNames } from '../data/home'
 import type { StatId } from '../data/home'
@@ -151,7 +152,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
 
     <header class="hud">
       <div class="hud-box">
-        <span class="mark">🏠</span>
+        <span class="mark"><GameIcon name="home" :size="18" /></span>
         <div>
           <strong>우리 집</strong>
           <span>퇴근 후 저녁 시간</span>
@@ -170,7 +171,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
       </p>
 
       <p v-if="hasOpenWork()" class="left-over">
-        ⚠️ 못 끝낸 업무: <b>{{ ticket?.title }}</b>
+        <GameIcon name="warn" /> 못 끝낸 업무: <b>{{ ticket?.title }}</b>
       </p>
 
       <ul class="acts">
@@ -181,7 +182,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
             :title="blockedReason(a) ?? a.desc"
             @click="run(a.id)"
           >
-            <span class="emoji">{{ a.emoji }}</span>
+            <span class="emoji"><GameIcon :name="a.icon" /></span>
             <span class="body">
               <strong>{{ a.label }}</strong>
               <small>{{ a.desc }}</small>
@@ -193,7 +194,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
       </ul>
 
       <button class="sleep" @click="sleep()">
-        🛏 잠자기
+        <GameIcon name="bed" /> 잠자기
         <small>내일 컨디션 +{{ recovery }}{{ recovery < 45 ? ' (늦게 자서 덜 회복)' : '' }}</small>
       </button>
     </aside>

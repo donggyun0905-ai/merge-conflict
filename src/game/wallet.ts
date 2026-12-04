@@ -39,8 +39,8 @@ export function spend(amount: number, label: string): boolean {
 export function payday() {
   const amount = weeklyPay()
   earn(amount, `주급 (Day ${store.career.day})`)
-  note('angel', `💸 급여 입금 +${won(amount)}`)
-  say('angel', '이번 주 급여 들어왔어요! 한 주 동안 고생 많았어요 💸')
+  note('angel', `급여 입금 +${won(amount)}`)
+  say('angel', '이번 주 급여 들어왔어요! 한 주 동안 고생 많았어요')
 }
 
 export function installWalletRules() {

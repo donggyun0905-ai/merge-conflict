@@ -196,7 +196,7 @@ ${EMOJI_BODY}>>>>>>> ${EMOJI}
       merge: [
         {
           from: 'angel',
-          text: '충돌 났죠? 정상이에요 😊 `code src/DustGrade.java` 로 열면 `<<<<<<<` 표시가 보일 거예요. 두 쪽 다 살려야 해요.',
+          text: '충돌 났죠? 정상이에요 `code src/DustGrade.java` 로 열면 `<<<<<<<` 표시가 보일 거예요. 두 쪽 다 살려야 해요.',
         },
       ],
       resolve: [{ from: 'angel', text: '깔끔하게 정리했네요! 이제 `git add` 하고 커밋하면 merge 끝.' }],
@@ -208,7 +208,7 @@ ${EMOJI_BODY}>>>>>>> ${EMOJI}
         text: '배포 나갔다. 기준도 맞고 이모지도 나오고. …충돌 처리 깔끔했어.',
         prompt: 'd-release-done',
       },
-      { from: 'angel', text: 'Merge Conflict 첫 해결 축하해요!! 🎉 이 게임 제목이 왜 그런지 알겠죠? ㅎㅎ' },
+      { from: 'angel', text: 'Merge Conflict 첫 해결 축하해요!! 이 게임 제목이 왜 그런지 알겠죠? ㅎㅎ' },
     ],
     prompts: {
       'd-release': [

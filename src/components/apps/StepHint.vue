@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { chapterById } from '../../data/textbook'
 import type { MissionDef } from '../../missions'
@@ -16,11 +17,13 @@ watch(step, () => (shown.value = false))
 <template>
   <div v-if="step && chapter" class="hint-box">
     <template v-if="hintsOpen(mission)">
-      <button v-if="!shown" class="link" @click="shown = true">💡 "{{ step.label }}" 힌트 보기</button>
-      <p v-else>💡 <RichText :text="step.hint" /></p>
+      <button v-if="!shown" class="link" @click="shown = true">
+        <GameIcon name="bulb" /> "{{ step.label }}" 힌트 보기
+      </button>
+      <p v-else><GameIcon name="bulb" /> <RichText :text="step.hint" /></p>
     </template>
     <p v-else>
-      📘 위키 「{{ chapter.book.title }} › {{ chapter.title }}」 장을 익히면 단계별 힌트가 열려요.
+      <GameIcon name="book" /> 위키 「{{ chapter.book.title }} › {{ chapter.title }}」 장을 익히면 단계별 힌트가 열려요.
       <button class="link" @click="openChapter(chapter.id)">읽으러 가기</button>
     </p>
   </div>

@@ -37,7 +37,7 @@ export function startVisit(id: string, force = false): boolean {
   store.visit = { id, shielded, reply: null, choice: null }
   store.visitsToday.push(id)
   const b = bosses[def.boss]
-  note(def.boss, `${b.emoji} ${b.name} ${b.title}이(가) 자리로 찾아왔다`)
+  note(def.boss, `${b.name} ${b.title}이(가) 자리로 찾아왔다`)
   emit('visit.started', { visitId: id })
   return true
 }

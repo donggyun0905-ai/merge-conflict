@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
+import BossAvatar from './BossAvatar.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { balance } from '../config/balance'
 import type { ExamQuestion } from '../data/exam'
@@ -65,7 +67,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`)
           </div>
           <div v-if="exam.phase === 'exam'" class="meta">
             <span class="pill">{{ answered }}/{{ questions.length }} 답함</span>
-            <span class="pill timer" :class="{ low: left <= 60 }">⏱ {{ leftText }}</span>
+            <span class="pill timer" :class="{ low: left <= 60 }"><GameIcon name="timer" /> {{ leftText }}</span>
           </div>
         </header>
 
@@ -96,7 +98,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`)
                 </div>
                 <div v-if="previews[i]" class="preview">
                   <p v-if="previews[i].busy" class="muted">실행 중…</p>
-                  <p v-else-if="previews[i].error" class="error">⚠ {{ previews[i].error }}</p>
+                  <p v-else-if="previews[i].error" class="error"><GameIcon name="warn" /> {{ previews[i].error }}</p>
                   <table v-else-if="previews[i].result">
                     <thead>
                       <tr>
@@ -171,13 +173,15 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`)
           </details>
 
           <div v-if="exam.phase === 'result'" class="nego">
-            <p class="nego-title">😈 {{ bosses.devil.name }} {{ bosses.devil.title }}: "결과는 이래. 할 말 있어?"</p>
+            <p class="nego-title">
+              <BossAvatar boss="devil" /> {{ bosses.devil.name }} {{ bosses.devil.title }}: "결과는 이래. 할 말 있어?"
+            </p>
             <button v-for="c in choices" :key="c.id" @click="negotiate(c.id)">{{ c.text }}</button>
           </div>
 
           <div v-else-if="exam.outcome" class="nego">
             <p v-for="(l, i) in exam.outcome.lines" :key="i" class="line" :class="l.from">
-              {{ bosses[l.from].emoji }} {{ l.text }}
+              <BossAvatar :boss="l.from" /> {{ l.text }}
             </p>
             <footer>
               <button class="primary" @click="closeExam">확인</button>

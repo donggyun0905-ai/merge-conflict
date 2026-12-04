@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
 import { computed } from 'vue'
 import { appMeta } from '../../os/windows'
 import type { AppId } from '../../os/windows'
@@ -20,7 +21,8 @@ const meta = computed(() => appMeta[props.app])
     }"
     aria-hidden="true"
   >
-    {{ meta.glyph }}
+    <GameIcon v-if="meta.icon" :name="meta.icon" :size="Math.round(size * 0.52)" :stroke="2" />
+    <template v-else>{{ meta.glyph }}</template>
   </span>
 </template>
 

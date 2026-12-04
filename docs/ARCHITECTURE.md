@@ -172,6 +172,12 @@ merge 충돌이 나면 `.git/MERGE_HEAD` 를 직접 남기고, 충돌 표시가 
 엔진 파일을 서로 부르지 말고 `rules.ts` 에서 이벤트를 듣습니다.
 필요한 이벤트가 없으면 `events.ts` 의 `GameEvents` 에 추가하고 알맞은 곳에서 `emit` 합니다.
 
+## 아이콘 · 로고
+
+- 이모지는 쓰지 않습니다. 화면의 아이콘은 `src/data/icons.ts` 에 직접 그린 선 아이콘(24×24 path)을 `<GameIcon name="…" />` 로 넣고, 두 상사 얼굴은 `<BossAvatar boss="angel|devil" />` 로 그립니다.
+- 대사 · 알림 글에도 이모지를 넣지 않습니다. 게임 속 코드 내용(미세먼지 이모지 충돌 미션 등)만 예외입니다.
+- 로고는 `<LogoMark />` (두 갈래가 합쳐지며 충돌 하나) 이고, `public/favicon.svg` 와 같은 그림입니다.
+
 ## 세이브 형식을 바꿀 때
 
 `store.ts` 의 `initialProgress()` 에 필드를 추가하면 저장됩니다.

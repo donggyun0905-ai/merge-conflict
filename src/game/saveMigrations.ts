@@ -1,6 +1,6 @@
 import type { Progress } from './store'
 
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 export interface SaveData {
   version: number
@@ -36,6 +36,22 @@ const migrations: Record<number, (save: OldSave) => OldSave> = {
       },
     }
   },
+  // v3 draws its icons instead of using emoji; messages already in the save lose theirs too.
+  2: (save) => ({
+    ...save,
+    version: 3,
+    progress: {
+      ...save.progress,
+      messages: (save.progress.messages ?? []).map((m: { text?: string }) =>
+        typeof m.text === 'string' ? { ...m, text: stripEmoji(m.text) } : m,
+      ),
+    },
+  }),
+}
+
+/** Remove emoji from a line of text, tidying the spaces around them. */
+export function stripEmoji(text: string): string {
+  return text.replace(/^(?:\p{Extended_Pictographic}️?)+\s*/u, '').replace(/\s*(?:\p{Extended_Pictographic}️?)+/gu, '')
 }
 
 /** Bring a save of any older version up to date; null if it cannot be read. */

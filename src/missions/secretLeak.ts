@@ -53,7 +53,7 @@ async function cleanAt(ws: Workspace, ref: string): Promise<boolean> {
 
 export const secretLeak: MissionDef = {
   id: 'secret-leak',
-  title: '🚨 API 키 유출',
+  title: 'API 키 유출',
   summary: '동료가 푸시 API 키가 든 설정 파일을 커밋해 올렸다. 저장소에서 빼고 다시는 안 올라가게 막는다.',
   rank: '인턴',
   skill: 'Git',
@@ -115,7 +115,7 @@ export const secretLeak: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '🚨 보안 경보. feat/push-alert 브랜치에 푸시 API 실서비스 키가 올라갔어. 키 폐기는 보안팀에 요청했고, 넌 1시간 반 안에 저장소부터 정리해.',
+        text: '보안 경보. feat/push-alert 브랜치에 푸시 API 실서비스 키가 올라갔어. 키 폐기는 보안팀에 요청했고, 넌 1시간 반 안에 저장소부터 정리해.',
       },
       {
         from: 'angel',
@@ -143,7 +143,7 @@ export const secretLeak: MissionDef = {
       },
       {
         from: 'angel',
-        text: '침착하게 잘 처리했어요! 오늘 배운 .gitignore 는 새 프로젝트 만들 때 제일 먼저 챙겨요 🔐',
+        text: '침착하게 잘 처리했어요! 오늘 배운 .gitignore 는 새 프로젝트 만들 때 제일 먼저 챙겨요',
       },
     ],
   },

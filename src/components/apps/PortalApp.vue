@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
+import BossAvatar from '../BossAvatar.vue'
 import { computed } from 'vue'
 import { bosses } from '../../data/messages'
 import { ticket } from '../../game/work'
@@ -41,7 +43,7 @@ const services = computed(() => [
     <header class="hero">
       <div>
         <p class="eyebrow">(주)다티부스 업무 포털</p>
-        <h1>좋은 아침이에요, {{ rankName }}님 👋</h1>
+        <h1>좋은 아침이에요, {{ rankName }}님</h1>
       </div>
       <div class="quick">
         <button @click="openApp('messenger')"><AppIcon app="messenger" :size="28" />메신저</button>
@@ -56,11 +58,11 @@ const services = computed(() => [
     <section v-if="activeIncident && store.incident" class="card incident">
       <div class="ticket-head">
         <span class="requester devil"
-          >🚨 긴급 · {{ Math.floor(minutesLeft / 60) }}시간 {{ minutesLeft % 60 }}분 남음</span
+          ><GameIcon name="alert" /> 긴급 · {{ Math.floor(minutesLeft / 60) }}시간 {{ minutesLeft % 60 }}분 남음</span
         >
         <button class="ghost-btn" @click="openApp('sql')">DB 클라이언트 열기</button>
       </div>
-      <h3>{{ activeIncident.mission.title.replace(/^🚨\s*/, '') }}</h3>
+      <h3>{{ activeIncident.mission.title }}</h3>
       <p class="incident-summary">{{ activeIncident.mission.summary }}</p>
       <ol class="steps">
         <li v-for="(step, i) in activeIncident.mission.steps" :key="step.id" :class="{ done: store.incident.done[i] }">
@@ -72,7 +74,7 @@ const services = computed(() => [
 
     <section v-if="store.review.due" class="card review-due">
       <div>
-        <h3>📝 오늘은 분기 연봉 평가 날</h3>
+        <h3><GameIcon name="note" /> 오늘은 분기 연봉 평가 날</h3>
         <p>
           시험 {{ balance.review.choiceQuestions }}문항<span v-if="store.flags.dbAccess">
             + SQL 실습 {{ balance.review.sqlQuestions }}문항</span
@@ -86,7 +88,7 @@ const services = computed(() => [
 
     <section v-if="store.promotion.stage" class="card review-due">
       <div>
-        <h3>🎓 {{ nextName }} 진급 심사 진행 중</h3>
+        <h3><GameIcon name="cap" /> {{ nextName }} 진급 심사 진행 중</h3>
         <p v-if="store.promotion.stage === 'task'">
           1단계 · 진급 과제를 끝내면 상사 면접이 열려요. 과제 {{ balance.promotion.taskPoints }}점 + 면접
           {{ balance.promotion.interviewPoints }}점 + 추천서(호감도 {{ balance.promotion.letterAffinity }}↑, 1장에
@@ -105,7 +107,7 @@ const services = computed(() => [
 
     <section v-if="isContestDay(store.career.day)" class="card review-due">
       <div>
-        <h3>🏆 오늘은 사내 코딩 대회 날</h3>
+        <h3><GameIcon name="trophy" /> 오늘은 사내 코딩 대회 날</h3>
         <p v-if="todaysContest">
           참가 완료 · {{ todaysContest.score }}점, {{ todaysContest.field }}명 중 {{ todaysContest.rank }}위<span
             v-if="todaysContest.prize"
@@ -124,7 +126,7 @@ const services = computed(() => [
       </button>
     </section>
     <p v-else-if="contestIn <= balance.contest.announceDaysBefore" class="soon">
-      📢 사내 코딩 대회 D-{{ contestIn }} · Day {{ nextContestDay(store.career.day) }}
+      <GameIcon name="megaphone" /> 사내 코딩 대회 D-{{ contestIn }} · Day {{ nextContestDay(store.career.day) }}
     </p>
 
     <CapstoneCard />
@@ -133,7 +135,7 @@ const services = computed(() => [
       <section v-if="ticket" class="card ticket">
         <div class="ticket-head">
           <span :class="['requester', ticket.from]">
-            {{ bosses[ticket.from].emoji }} {{ bosses[ticket.from].name }} {{ bosses[ticket.from].title }} 요청
+            <BossAvatar :boss="ticket.from" /> {{ bosses[ticket.from].name }} {{ bosses[ticket.from].title }} 요청
           </span>
           <span class="count">{{ doneCount }}/{{ ticket.steps.length }}</span>
         </div>
@@ -151,7 +153,7 @@ const services = computed(() => [
           :mission="missionById[ticket.id]!"
           :done="store.work.done"
         />
-        <p v-if="ticket.completed" class="complete">업무 완료 🎉</p>
+        <p v-if="ticket.completed" class="complete"><GameIcon name="check" /> 업무 완료</p>
         <p v-if="store.work.queue.length" class="queued">대기 중인 업무 {{ store.work.queue.length }}건</p>
       </section>
       <section v-else class="card ticket empty">
@@ -165,7 +167,7 @@ const services = computed(() => [
           <h2>상사 관계</h2>
           <ul class="relations">
             <li v-for="id in bossIds" :key="id">
-              <span :class="['avatar', id]">{{ bosses[id].emoji }}</span>
+              <span :class="['avatar', id]"><BossAvatar :boss="id" size="100%" /></span>
               <span class="rel-body">
                 <span class="rel-top">
                   <strong>{{ bosses[id].name }} {{ bosses[id].title }}</strong>
@@ -242,8 +244,8 @@ const services = computed(() => [
         </section>
         <section class="card notice">
           <h2>공지</h2>
-          <p>📌 신입 온보딩: 사내 위키 <b>Git 기초</b> 문서를 먼저 읽어주세요.</p>
-          <p>🔒 main 브랜치 직접 push는 금지예요. PR로 올려주세요.</p>
+          <p><GameIcon name="pin" /> 신입 온보딩: 사내 위키 <b>Git 기초</b> 문서를 먼저 읽어주세요.</p>
+          <p><GameIcon name="lock" /> main 브랜치 직접 push는 금지예요. PR로 올려주세요.</p>
         </section>
       </div>
     </div>

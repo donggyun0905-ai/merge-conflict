@@ -4,7 +4,6 @@ export interface Boss {
   id: BossId
   name: string
   title: string
-  emoji: string
 }
 
 export interface Message {
@@ -29,6 +28,6 @@ export interface Line {
 }
 
 export const bosses: Record<BossId, Boss> = {
-  angel: { id: 'angel', name: '한결', title: '팀장', emoji: '😇' },
-  devil: { id: 'devil', name: '마도진', title: '실장', emoji: '😈' },
+  angel: { id: 'angel', name: '한결', title: '팀장' },
+  devil: { id: 'devil', name: '마도진', title: '실장' },
 }

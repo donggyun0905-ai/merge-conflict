@@ -153,7 +153,7 @@ export function negotiate(choice: NegotiationChoice) {
     if (avg >= R.pushNeedsAffinity) {
       raise += R.pushBonus
       lines.push({ from: 'devil', text: `…좋아. 이번 분기는 인정할게. ${R.pushBonus}%p 더 얹어 주지.` })
-      lines.push({ from: 'angel', text: '축하해요! 평소에 잘해 둔 덕분이에요 🎉' })
+      lines.push({ from: 'angel', text: '축하해요! 평소에 잘해 둔 덕분이에요' })
     } else {
       adjustAffinity('devil', -R.pushFailPenalty)
       lines.push({ from: 'devil', text: '지금 이 점수로? 협상은 실적 있는 사람이 하는 거야.' })
@@ -169,7 +169,7 @@ export function negotiate(choice: NegotiationChoice) {
   } else {
     lines.push(
       raise > 0
-        ? { from: 'angel', text: '수고 많았어요! 다음 분기도 같이 잘해 봐요 😊' }
+        ? { from: 'angel', text: '수고 많았어요! 다음 분기도 같이 잘해 봐요' }
         : raise === 0
           ? { from: 'devil', text: '동결이야. 현상 유지는 퇴보랑 같아.' }
           : { from: 'devil', text: '삭감이야. 다음 분기에도 이러면 면담할 거야.' },
@@ -204,7 +204,7 @@ function applyReview(result: ReviewResult, raise: number) {
     studyAtStart: store.stats.study,
   }
   const sign = raise > 0 ? `+${raise}` : `${raise}`
-  post({ from: 'angel', text: `📋 분기 평가 결과: ${result.grade}등급 · 연봉 ${sign}% → ${won(after)}` })
+  post({ from: 'angel', text: `분기 평가 결과: ${result.grade}등급 · 연봉 ${sign}% → ${won(after)}` })
   // Two D grades in a row: the devil wants a word.
   const last = store.review.history.slice(-2)
   if (last.length === 2 && last.every((r) => r.grade === 'D')) {
@@ -231,7 +231,7 @@ export function installReviewRules() {
     post({
       from: 'angel',
       at: '09:01',
-      text: '오늘은 분기 연봉 평가 날이에요! 포털에서 평가 시험을 볼 수 있어요. 퇴근 전에 꼭 봐요 📝',
+      text: '오늘은 분기 연봉 평가 날이에요! 포털에서 평가 시험을 볼 수 있어요. 퇴근 전에 꼭 봐요',
     })
   })
 

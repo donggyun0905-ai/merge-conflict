@@ -121,7 +121,7 @@ commute_reports(member_id) 에 인덱스를 만들어 Index Scan 으로 바꿨�
 
 export const slowPostmortem: MissionDef = {
   id: 'slow-commute-postmortem',
-  title: '🎓 진급 과제: 출근길 지연 장애 대응 · 회고',
+  title: '진급 과제: 출근길 지연 장애 대응 · 회고',
   summary: '느린 쿼리를 로그에서 찾고, 인덱스로 고친 뒤, 장애 회고 문서를 써서 올린다.',
   rank: '주니어 → 미들',
   skill: 'Linux · SQL · Git',
@@ -225,7 +225,7 @@ export const slowPostmortem: MissionDef = {
       },
       {
         from: 'angel',
-        text: '로그는 /var/log/commute-api/access-1204.log 예요. 회고 양식은 ~/templates/postmortem.md 에 있어요. 사람 탓 말고 구조를 써요 😊',
+        text: '로그는 /var/log/commute-api/access-1204.log 예요. 회고 양식은 ~/templates/postmortem.md 에 있어요. 사람 탓 말고 구조를 써요',
       },
     ],
     steps: {
@@ -235,7 +235,7 @@ export const slowPostmortem: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '회고 읽었다. 재발 방지에 리뷰 체크리스트까지. …면접 보자.' },
-      { from: 'angel', text: '진급 과제 통과! 포털에서 면접을 시작할 수 있어요 🎓' },
+      { from: 'angel', text: '진급 과제 통과! 포털에서 면접을 시작할 수 있어요' },
     ],
   },
 }

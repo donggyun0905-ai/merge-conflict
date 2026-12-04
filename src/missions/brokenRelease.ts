@@ -62,7 +62,7 @@ async function prepareRelease(disk: Disk) {
 
 export const brokenRelease: MissionDef = {
   id: 'broken-release',
-  title: '🚨 배포 브랜치 빌드 실패',
+  title: '배포 브랜치 빌드 실패',
   summary: '충돌 표시가 남은 채로 release/1.5 에 커밋이 올라가 빌드가 깨졌다. 충돌을 정리해 다시 올린다.',
   rank: '인턴',
   skill: 'Git',
@@ -134,7 +134,7 @@ export const brokenRelease: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '🚨 release/1.5 빌드 깨졌어. 박 대리가 merge 하다가 충돌 표시를 그대로 커밋해서 올렸다. 오후 배포 전까지 2시간. 고쳐서 다시 올려.',
+        text: 'release/1.5 빌드 깨졌어. 박 대리가 merge 하다가 충돌 표시를 그대로 커밋해서 올렸다. 오후 배포 전까지 2시간. 고쳐서 다시 올려.',
       },
       {
         from: 'angel',
@@ -147,7 +147,7 @@ export const brokenRelease: MissionDef = {
     },
     complete: [
       { from: 'devil', text: '빌드 초록불 확인. 배포 들어간다. 박 대리한테는 충돌 풀고 diff 보는 습관 들이라고 했어.' },
-      { from: 'angel', text: '빠르게 막았네요! 충돌 정리는 이제 완전히 익숙해졌겠어요 💪' },
+      { from: 'angel', text: '빠르게 막았네요! 충돌 정리는 이제 완전히 익숙해졌겠어요' },
     ],
   },
 }

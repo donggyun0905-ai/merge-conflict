@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
+import BossAvatar from './BossAvatar.vue'
 import { computed, ref } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId } from '../data/messages'
@@ -74,7 +76,9 @@ function doNewGame() {
 
 <template>
   <div class="dev">
-    <button class="fab" :class="{ on: open }" title="개발자 패널" @click="open = !open">🛠</button>
+    <button class="fab" :class="{ on: open }" title="개발자 패널" @click="open = !open">
+      <GameIcon name="wrench" />
+    </button>
 
     <section v-if="open" class="panel">
       <header>
@@ -117,7 +121,7 @@ function doNewGame() {
         <p class="label">상사</p>
         <div v-for="id in bossIds" :key="id" class="boss">
           <div class="row">
-            <span class="who">{{ bosses[id].emoji }} {{ bosses[id].name }}</span>
+            <span class="who"><BossAvatar :boss="id" /> {{ bosses[id].name }}</span>
             <input
               type="range"
               min="0"
@@ -136,7 +140,7 @@ function doNewGame() {
         </div>
         <div class="row">
           <select v-model="visitPick">
-            <option v-for="v in visits" :key="v.id" :value="v.id">{{ bosses[v.boss].emoji }} {{ v.id }}</option>
+            <option v-for="v in visits" :key="v.id" :value="v.id">{{ bosses[v.boss].name }} · {{ v.id }}</option>
           </select>
           <button :disabled="!!store.visit" @click="startVisit(visitPick, true)">방문 발생</button>
         </div>
@@ -240,7 +244,7 @@ function doNewGame() {
           컨디션 · 돈 <span class="muted">{{ won(store.wallet.cash) }} · 커피 {{ store.condition.coffeeToday }}잔</span>
         </p>
         <div class="row">
-          <span class="who">⚡ 컨디션</span>
+          <span class="who"><GameIcon name="bolt" /> 컨디션</span>
           <input
             type="range"
             min="0"

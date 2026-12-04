@@ -42,7 +42,7 @@ describe('출근 · 퇴근', () => {
     store.work.completed = true
     endDay()
     expect(store.affinity.devil).toBe(50)
-    expect(texts()).toContain('오늘 수고 많았어요! 내일 봐요 👋')
+    expect(texts()).toContain('오늘 수고 많았어요! 내일 봐요')
     expect(store.work.current).toBeNull()
     expect(store.clock).toBeGreaterThanOrEqual(9 * 60)
   })
@@ -85,6 +85,26 @@ describe('세이브 마이그레이션', () => {
     expect(save?.progress.work).toMatchObject({ current: DAY1, completed: true })
     expect(save?.progress.records[DAY1]).toBeTruthy()
     expect(save?.progress.affinity).toEqual({ angel: 60, devil: 40 })
+  })
+
+  it('v2 세이브의 메시지에서 이모지를 지운다 (그린 아이콘으로 바뀜)', () => {
+    const v2 = {
+      version: 2,
+      diskId: 'disk',
+      savedAt: 1,
+      progress: {
+        messages: [
+          { from: 'devil', time: '09:40', text: '🚨 비상이야. 4시간 안에 살려 놔.' },
+          { from: 'angel', time: '09:41', text: '깔끔해졌어요 ✨', system: false },
+          { from: 'devil', time: '09:42', text: '😈 마도진 실장 호감도 +8', system: true },
+        ],
+      },
+    }
+    expect(migrate(v2)?.progress.messages.map((m) => m.text)).toEqual([
+      '비상이야. 4시간 안에 살려 놔.',
+      '깔끔해졌어요',
+      '마도진 실장 호감도 +8',
+    ])
   })
 
   it('알 수 없는 버전은 읽지 않는다', () => {

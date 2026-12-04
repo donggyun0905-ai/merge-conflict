@@ -20,7 +20,7 @@ export function clockOut() {
   logOut()
   leaveOffice()
   store.view = 'home'
-  store.banner = { kicker: '퇴근', title: '집으로 🏠' }
+  store.banner = { kicker: '퇴근', title: '집으로' }
 }
 
 /** The working day is over: commute home. */

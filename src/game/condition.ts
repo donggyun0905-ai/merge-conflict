@@ -66,6 +66,6 @@ export function installConditionRules() {
     // Said first thing in the morning, before the day's messages.
     if (level === 'exhausted')
       post({ from: 'angel', at: '09:01', text: '얼굴이 너무 안 좋아요… 오늘은 무리하지 말아요.' })
-    else if (level === 'tired') post({ from: 'angel', at: '09:01', text: '어제 늦게까지 했어요? 피곤해 보여요 ☕' })
+    else if (level === 'tired') post({ from: 'angel', at: '09:01', text: '어제 늦게까지 했어요? 피곤해 보여요' })
   })
 }

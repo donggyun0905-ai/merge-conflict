@@ -19,7 +19,7 @@ export interface ReplyOption {
 
 /** Reply choices that are not tied to one mission, keyed by prompt id. */
 export const generalPrompts: Record<string, ReplyOption[]> = {
-  // 😈 after trying to push straight to main
+  // after trying to push straight to main
   'd-mainpush': [
     {
       text: '죄송합니다. 브랜치 만들어서 올리겠습니다.',
@@ -31,7 +31,7 @@ export const generalPrompts: Record<string, ReplyOption[]> = {
       effects: { devil: -8 },
       reactions: [
         { from: 'devil', text: '포털 공지에 있잖아. 읽고 와.' },
-        { from: 'angel', text: '실장님 기분이 좀… 😅 포털 공지 한 번 같이 확인해 봐요.' },
+        { from: 'angel', text: '실장님 기분이 좀… 포털 공지 한 번 같이 확인해 봐요.' },
       ],
     },
   ],

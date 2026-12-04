@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GameIcon from '../GameIcon.vue'
+import LogoMark from '../LogoMark.vue'
 import { watch } from 'vue'
 import DesktopScreen from './DesktopScreen.vue'
 import { desktop, openApp } from '../../os/windows'
@@ -29,14 +31,14 @@ function logIn() {
   <div class="computer">
     <Transition name="fade" mode="out-in">
       <div v-if="!desktop.booted" key="boot" class="boot">
-        <span class="boot-mark">M</span>
+        <LogoMark :size="72" />
         <p>Dativus OS</p>
         <div class="boot-bar"><div /></div>
       </div>
 
       <div v-else-if="!desktop.loggedIn" key="login" class="login">
         <div class="login-card">
-          <span class="login-avatar">👤</span>
+          <span class="login-avatar"><GameIcon name="user" :size="30" /></span>
           <strong>{{ rankById[store.career.rank].name }} 개발자</strong>
           <span class="login-mail">intern@dativus.example</span>
           <button @click="logIn">로그인</button>

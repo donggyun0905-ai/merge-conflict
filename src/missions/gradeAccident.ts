@@ -23,7 +23,7 @@ const restored = async (db: Db) =>
 
 export const gradeAccident: MissionDef = {
   id: 'grade-update-accident',
-  title: '🚨 회원 등급 일괄 변경 사고',
+  title: '회원 등급 일괄 변경 사고',
   summary: 'WHERE 없는 UPDATE로 모든 회원 등급이 EVENT가 됐다. 변경 이력으로 원래 등급을 되돌린다.',
   rank: '인턴',
   skill: 'SQL',
@@ -107,7 +107,7 @@ WHERE a.member_id = m.id AND a.changed_by = '${ACCIDENT_BY}';`,
     assign: [
       {
         from: 'devil',
-        text: '🚨 또 박 대리야. 이벤트 대상 30명만 등급 바꾼다는 게 WHERE 빼고 UPDATE 했다. 회원 전원이 EVENT 등급이야. VIP 혜택이 다 날아갔어. 2시간 안에 원래대로.',
+        text: '또 박 대리야. 이벤트 대상 30명만 등급 바꾼다는 게 WHERE 빼고 UPDATE 했다. 회원 전원이 EVENT 등급이야. VIP 혜택이 다 날아갔어. 2시간 안에 원래대로.',
       },
       {
         from: 'angel',
@@ -125,7 +125,7 @@ WHERE a.member_id = m.id AND a.changed_by = '${ACCIDENT_BY}';`,
     },
     complete: [
       { from: 'devil', text: '등급별 숫자, 사고 전이랑 똑같아. 맞아. …박 대리 UPDATE 권한은 회수했다.' },
-      { from: 'angel', text: '이력 테이블 덕분에 살았네요. UPDATE 전에는 같은 조건으로 SELECT 먼저! 기억해요 🙏' },
+      { from: 'angel', text: '이력 테이블 덕분에 살았네요. UPDATE 전에는 같은 조건으로 SELECT 먼저! 기억해요' },
     ],
   },
 }

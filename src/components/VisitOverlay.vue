@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BossAvatar from './BossAvatar.vue'
 import { computed } from 'vue'
 import { bosses } from '../data/messages'
 import { visitById } from '../data/visits'
@@ -53,7 +54,7 @@ const atPc = computed(() => store.view === 'computer')
       <section class="card" role="dialog" :aria-label="`${boss.name} ${boss.title}`">
         <p v-if="atPc" class="kicker">뒤에서 인기척이…</p>
         <header>
-          <span class="avatar">{{ boss.emoji }}</span>
+          <span class="avatar"><BossAvatar :boss="def.boss" size="100%" /></span>
           <div>
             <strong>{{ boss.name }} {{ boss.title }}</strong>
             <span class="sub">자리로 찾아왔다</span>
@@ -62,7 +63,7 @@ const atPc = computed(() => store.view === 'computer')
 
         <ul class="lines">
           <li v-for="(l, i) in lines" :key="i" :class="l.from">
-            <span v-if="l.from !== def.boss" class="who">{{ bosses[l.from].emoji }} {{ bosses[l.from].name }}</span>
+            <span v-if="l.from !== def.boss" class="who"><BossAvatar :boss="l.from" /> {{ bosses[l.from].name }}</span>
             {{ l.text }}
           </li>
         </ul>

@@ -687,9 +687,9 @@ ms = int(m.group(3))`,
             p: "**SQL 인젝션**: 사용자 입력을 SQL 글자에 이어 붙이면, 입력이 SQL 의 일부가 돼요. 아이디에 `admin'--` 를 넣으면 `'` 가 문자열을 닫고 `--` 뒤(비밀번호 조건)는 주석이 돼요.",
           },
           {
-            code: `// ❌ 위험: 입력이 SQL 이 된다
+            code: `// 위험: 입력이 SQL 이 된다
 String sql = "SELECT * FROM members WHERE username = '" + username + "' AND ...";
-// ✅ 안전: ? 자리에 값으로만 넘긴다
+// 안전: ? 자리에 값으로만 넘긴다
 String sql = "SELECT * FROM members WHERE username = ? AND password_hash = ?";
 jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
           },

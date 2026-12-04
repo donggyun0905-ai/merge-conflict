@@ -1,3 +1,4 @@
+import type { IconName } from './icons'
 /** Growth that evening activities build up (used later by the salary exam and promotions). */
 export type StatId = 'study' | 'portfolio'
 
@@ -8,7 +9,7 @@ export const statNames: Record<StatId, string> = {
 
 export interface HomeActivity {
   id: string
-  emoji: string
+  icon: IconName
   label: string
   desc: string
   /** In-game minutes it takes. */
@@ -27,7 +28,7 @@ export interface HomeActivity {
 export const homeActivities: HomeActivity[] = [
   {
     id: 'remote-work',
-    emoji: '💻',
+    icon: 'laptop',
     label: '재택 야근',
     desc: '노트북을 열고 남은 업무를 끝낸다. 끝내면 실장 호감도 +, 대신 피곤해진다.',
     minutes: 0,
@@ -36,7 +37,7 @@ export const homeActivities: HomeActivity[] = [
   },
   {
     id: 'game',
-    emoji: '🎮',
+    icon: 'gamepad',
     label: '게임 한 판',
     desc: '머리를 비운다.',
     minutes: 60,
@@ -44,7 +45,7 @@ export const homeActivities: HomeActivity[] = [
   },
   {
     id: 'workout',
-    emoji: '🏃',
+    icon: 'run',
     label: '동네 한 바퀴 뛰기',
     desc: '몸이 개운해진다.',
     minutes: 60,
@@ -52,7 +53,7 @@ export const homeActivities: HomeActivity[] = [
   },
   {
     id: 'delivery',
-    emoji: '🍜',
+    icon: 'bowl',
     label: '야식 배달',
     desc: '오늘 하루 수고한 나에게.',
     minutes: 30,
@@ -61,7 +62,7 @@ export const homeActivities: HomeActivity[] = [
   },
   {
     id: 'study',
-    emoji: '📚',
+    icon: 'books',
     label: '공부',
     desc: '오늘 쓴 명령어와 위키를 복습한다. 연봉 협상 시험에 도움이 된다.',
     minutes: 90,
@@ -70,7 +71,7 @@ export const homeActivities: HomeActivity[] = [
   },
   {
     id: 'side-project',
-    emoji: '🛠️',
+    icon: 'wrench',
     label: '사이드 프로젝트',
     desc: '개인 저장소에 커밋을 쌓는다. 진급 심사에 도움이 된다.',
     minutes: 120,

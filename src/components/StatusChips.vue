@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
 import { conditionLevel, levelName } from '../game/condition'
 import { store } from '../game/store'
 import { won } from '../game/wallet'
@@ -9,11 +10,11 @@ defineProps<{ dark?: boolean }>()
 <template>
   <span class="chips" :class="{ dark }">
     <span class="chip cond" :class="conditionLevel" :title="`컨디션 ${store.condition.value} / 100`">
-      <span class="icon">⚡</span>
+      <span class="icon"><GameIcon name="bolt" /></span>
       <span class="meter"><span :style="{ width: `${store.condition.value}%` }" /></span>
       <span class="label">{{ levelName[conditionLevel] }}</span>
     </span>
-    <span class="chip cash" title="통장 잔액">💰 {{ won(store.wallet.cash) }}</span>
+    <span class="chip cash" title="통장 잔액"><GameIcon name="wallet" /> {{ won(store.wallet.cash) }}</span>
   </span>
 </template>
 

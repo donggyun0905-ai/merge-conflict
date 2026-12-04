@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameIcon from './GameIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { books, chapterById, chapters, chapterText } from '../data/textbook'
 import { answerCheck, isLearned, isRead, learnedCount, markRead, wiki } from '../game/textbook'
@@ -47,7 +48,7 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
 <template>
   <div class="wiki">
     <aside>
-      <input v-model="query" class="search" placeholder="🔍 SmartDoc 검색" />
+      <input v-model="query" class="search" placeholder="SmartDoc 검색" />
       <p class="progress">
         익힌 장 <b>{{ learnedCount }}</b> / {{ chapters.length }}
         <span class="bar"><span :style="{ width: `${(learnedCount / chapters.length) * 100}%` }" /></span>
@@ -84,8 +85,8 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
       <template v-for="(b, i) in chapter.blocks" :key="i">
         <p v-if="'p' in b"><RichText :text="b.p" /></p>
         <pre v-else-if="'code' in b">{{ b.code }}</pre>
-        <p v-else-if="'tip' in b" class="tip">💡 <RichText :text="b.tip" /></p>
-        <p v-else-if="'warn' in b" class="warn">⚠️ <RichText :text="b.warn" /></p>
+        <p v-else-if="'tip' in b" class="tip"><GameIcon name="bulb" /> <RichText :text="b.tip" /></p>
+        <p v-else-if="'warn' in b" class="warn"><GameIcon name="warn" /> <RichText :text="b.warn" /></p>
         <ol v-else-if="'list' in b && b.ordered">
           <li v-for="(l, j) in b.list" :key="j"><RichText :text="l" /></li>
         </ol>
@@ -103,7 +104,7 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
       </template>
 
       <section class="check" :class="{ done: isLearned(chapter.id) }">
-        <h3>✏️ 확인 문제 <span v-if="isLearned(chapter.id)" class="badge">익힘</span></h3>
+        <h3><GameIcon name="pencil" /> 확인 문제 <span v-if="isLearned(chapter.id)" class="badge">익힘</span></h3>
         <p><RichText :text="chapter.check.question" /></p>
         <div class="choices">
           <button
