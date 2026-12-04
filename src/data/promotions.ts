@@ -1,5 +1,6 @@
 import type { BossId } from './messages'
 import type { RankId } from './ranks'
+import { rankTrack } from './campaign'
 
 /** What eligibility rules can look at. */
 export interface PromotionContext {
@@ -10,6 +11,10 @@ export interface PromotionContext {
   affinity: Record<BossId, number>
   /** Grade of the most recent salary review, if there was one. */
   lastGrade: string | null
+  /** Emergencies fixed in time. */
+  incidentsResolved: number
+  /** Textbook chapters learned. */
+  learned: number
 }
 
 export interface Requirement {
@@ -102,6 +107,80 @@ export const promotions: PromotionDef[] = [
           },
           { text: '밤새서라도 다 하겠습니다.', good: false, reply: '밤새 만든 코드는 내일 버그가 돼.' },
           { text: '마감을 미뤄 달라고 하겠습니다.', good: false, reply: '이유도 대안도 없이? 안 돼.' },
+        ],
+      },
+    ],
+  },
+  {
+    from: 'junior',
+    to: 'mid',
+    requirements: [
+      {
+        label: '주니어 업무 모두 완료',
+        met: (c) => (rankTrack.junior ?? []).every((id) => c.done(id)),
+      },
+      { label: '긴급 장애 2건 이상 해결', met: (c) => c.incidentsResolved >= 2 },
+      { label: '교과서 10장 이상 익힘', met: (c) => c.learned >= 10 },
+      { label: '마도진 실장 호감도 60 이상', met: (c) => c.affinity.devil >= 60 },
+      { label: '연봉 평가 1회 이상 · 최근 B 이상', met: (c) => c.lastGrade !== null && atLeast(c.lastGrade, 'B') },
+      { label: '근무 40일 이상', met: (c) => c.day >= 40 },
+    ],
+    missionId: 'slow-commute-postmortem',
+    interview: [
+      {
+        from: 'devil',
+        text: '새벽 3시에 서버가 죽었다는 알림이 왔어. 너 혼자야. 순서대로 말해 봐.',
+        options: [
+          {
+            text: '서비스 상태와 로그로 원인부터 보고, 급한 불을 끈 뒤 확인하고, 아침에 회고를 쓰겠습니다.',
+            good: true,
+            reply: '…상태, 원인, 복구, 확인, 회고. 빠진 게 없네.',
+          },
+          { text: '일단 재시작부터 계속 해 보겠습니다.', good: false, reply: '원인도 모르고 재시작만? 다시 죽어.' },
+          { text: '아침에 실장님께 보고드리겠습니다.', good: false, reply: '그동안 서비스는 죽어 있고?' },
+        ],
+      },
+      {
+        from: 'angel',
+        text: '장애 회고를 쓸 때 가장 중요하게 생각하는 건 뭔가요?',
+        options: [
+          {
+            text: '누구 탓인지가 아니라, 무엇이 빠져 있었고 어떻게 막을지를 쓰는 거요.',
+            good: true,
+            reply: '맞아요. 그래야 다들 솔직하게 써요.',
+          },
+          {
+            text: '실수한 사람을 정확히 적는 거요.',
+            good: false,
+            reply: '그러면 다음부턴 아무도 실수를 말하지 않을 거예요.',
+          },
+          { text: '최대한 짧게 쓰는 거요.', good: false, reply: '짧은 것보다 다음 사람이 배울 수 있는 게 중요해요.' },
+        ],
+      },
+      {
+        from: 'devil',
+        text: '쿼리가 느려. 인덱스부터 막 만들면 되지?',
+        options: [
+          {
+            text: 'EXPLAIN 으로 어디서 느린지 먼저 보고, 자주 거르는 컬럼에만 만들겠습니다. 쓰기는 느려지니까요.',
+            good: true,
+            reply: '인덱스 값도 알고 있네. 좋아.',
+          },
+          { text: '네, 모든 컬럼에 만들겠습니다.', good: false, reply: 'INSERT 할 때마다 인덱스 수십 개 갱신하게?' },
+          { text: '서버를 더 좋은 걸로 바꾸면 됩니다.', good: false, reply: '돈으로 버그를 덮겠다고?' },
+        ],
+      },
+      {
+        from: 'angel',
+        text: '새로 온 인턴이 main 에 직접 push 하려다 막혔대요. 어떻게 도와줄래요?',
+        options: [
+          {
+            text: '브랜치를 만들어 PR 로 올리는 걸 같이 해 보고, 왜 그런 규칙인지 설명해 줄게요.',
+            good: true,
+            reply: '좋은 선배네요. 미들은 팀을 같이 키우는 자리예요.',
+          },
+          { text: '위키 보라고 할게요.', good: false, reply: '위키도 좋지만, 처음엔 옆에서 같이 해 주는 게 커요.' },
+          { text: '대신 push 해 줄게요.', good: false, reply: '그럼 인턴은 배울 기회가 없어져요.' },
         ],
       },
     ],

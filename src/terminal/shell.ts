@@ -15,6 +15,8 @@ const HELP = `사내 PC 명령어
   wc -l <파일>          줄 수 세기
   echo <글>             글 출력
   rm <파일...>          파일 지우기 (*.log 같은 패턴 가능)
+  mkdir [-p] <폴더>     폴더 만들기
+  cp <원본> <대상>      파일 복사
   code <파일>           코드 에디터로 열기
   df -h · du -sh <경로>  디스크 사용량
   systemctl status|restart <서비스>  서버 프로그램 관리
@@ -169,6 +171,29 @@ export function createShell(io: TermIO, ws: Workspace) {
         else if (await isDir(path)) println(io, `rm: '${arg}'를 지울 수 없음: 디렉터리입니다`)
         else await pfs.unlink(path)
       }
+    },
+
+    async mkdir(args, io) {
+      const dirs = args.filter((a) => !a.startsWith('-'))
+      if (!dirs.length) return println(io, 'mkdir: 만들 폴더 이름을 입력하세요')
+      for (const d of dirs) {
+        const path = resolvePath(d, ws.cwd)
+        if (await exists(path)) {
+          if (!args.includes('-p')) println(io, `mkdir: '${d}' 디렉터리를 만들 수 없습니다: 이미 있습니다`)
+        } else await ws.disk.mkdirp(path)
+      }
+    },
+
+    async cp(args, io) {
+      const [from, to] = args.filter((a) => !a.startsWith('-'))
+      if (!from || !to) return println(io, 'usage: cp <원본 파일> <대상>')
+      const src = resolvePath(from, ws.cwd)
+      if (!(await exists(src)) || (await isDir(src))) return println(io, `cp: '${from}': 그런 파일이 없습니다`)
+      let dest = resolvePath(to, ws.cwd)
+      if (await isDir(dest)) dest = `${dest}/${src.split('/').pop()}`
+      const parent = dest.slice(0, dest.lastIndexOf('/')) || '/'
+      if (!(await isDir(parent))) return println(io, `cp: '${to}': 그런 디렉터리가 없습니다 (먼저 mkdir -p)`)
+      await ws.disk.writeText(dest, await readText(src))
     },
 
     async df(_, io) {
