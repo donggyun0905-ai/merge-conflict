@@ -52,6 +52,11 @@ export interface MissionDef {
   tool?: 'terminal' | 'sql'
   /** Put a fresh copy of the starting files on a practice disk. */
   setup(disk: Disk): Promise<void>
+  /**
+   * Bring the work PC to the mission's start when it is handed out (a coworker's branch,
+   * a stray file …) without undoing the player's own work. Must be safe to run twice.
+   */
+  prepareWork?(disk: Disk): Promise<void>
   /** Bring a database (with the company data) to the mission's starting state. */
   setupDb?(db: Db): Promise<void>
   steps: MissionStep[]

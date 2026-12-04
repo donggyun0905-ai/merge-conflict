@@ -3,6 +3,7 @@ import { ref } from 'vue'
 
 const docs = [
   { id: 'git', title: 'Git 기초' },
+  { id: 'collab', title: 'Git 협업' },
   { id: 'sql', title: 'SQL 기초 · 데이터 복구' },
 ] as const
 const doc = ref<(typeof docs)[number]['id']>('git')
@@ -83,6 +84,83 @@ const doc = ref<(typeof docs)[number]['id']>('git')
       </ol>
     </template>
 
+    <template v-else-if="doc === 'collab'">
+      <p class="crumb">사내 위키 › 개발 교과서 › Git 협업</p>
+      <h1>Git 협업 — 되돌리기 · 합치기</h1>
+
+      <h2>1. 커밋 메시지 규칙</h2>
+      <p><code>종류: 무엇을 했는지</code> 형식으로 써요. PR 제목도 같은 규칙이에요.</p>
+      <table>
+        <tbody>
+          <tr>
+            <td><code>fix:</code></td>
+            <td>버그 수정 — <code>fix: 버스 도착 캐시 10초로 단축</code></td>
+          </tr>
+          <tr>
+            <td><code>feat:</code></td>
+            <td>기능 추가 — <code>feat: 미세먼지 등급에 이모지 표시</code></td>
+          </tr>
+          <tr>
+            <td><code>docs:</code> <code>chore:</code></td>
+            <td>문서 · 설정 같은 기타 변경</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="tip">새 업무는 항상 <code>git switch main</code> → <code>git switch -c 새-브랜치</code> 로 시작해요.</p>
+
+      <h2>2. 실수 되돌리기 (커밋 전)</h2>
+      <table>
+        <tbody>
+          <tr>
+            <td><code>git restore --staged &lt;파일&gt;</code></td>
+            <td>git add 취소. 파일 내용은 그대로</td>
+          </tr>
+          <tr>
+            <td><code>git restore &lt;파일&gt;</code></td>
+            <td>작업 중인 변경을 버리고 마지막 커밋 내용으로. <b>되돌린 변경은 못 찾아요</b></td>
+          </tr>
+          <tr>
+            <td><code>rm &lt;파일&gt;</code></td>
+            <td>필요 없는 파일 지우기</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>3. 브랜치 합치기 (merge)</h2>
+      <pre>
+git switch release/1.4        # 합쳐 받을 브랜치로 이동
+git merge feat/dust-emoji      # 다른 브랜치의 커밋을 가져와 합치기</pre>
+      <p>
+        두 브랜치가 <b>같은 줄을 서로 다르게</b> 고쳤으면 git이 어느 쪽이 맞는지 몰라서 멈춰요. 이게 merge conflict.
+      </p>
+      <pre>
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; release/1.4
+        if (pm10 &lt;= 30) return "좋음";      ← 지금 브랜치
+=======
+        if (pm10 &lt;= 80) return "좋음 😀";   ← 합치려는 브랜치
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feat/dust-emoji</pre>
+      <ol>
+        <li><code>git status</code> 로 충돌 파일 확인 (<i>both modified</i>)</li>
+        <li><code>code &lt;파일&gt;</code> 로 열어서 <b>두 쪽의 의도를 모두 살린</b> 코드로 고치기</li>
+        <li>
+          <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> <code>=======</code> <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> 표시
+          줄은 전부 지우기
+        </li>
+        <li><code>git add &lt;파일&gt;</code> → <code>git commit -m "merge: …"</code></li>
+      </ol>
+      <p class="tip">겁나면 <code>git merge --abort</code> 로 합치기 전으로 돌아갈 수 있어요.</p>
+
+      <h2>4. 이미 push 한 커밋 되돌리기 (revert)</h2>
+      <pre>
+git log --oneline              # 되돌릴 커밋의 해시 찾기
+git revert 1a2b3c4             # 그 커밋의 반대 변경을 새 커밋으로
+git revert HEAD~1              # 해시 대신: 지금보다 한 칸 전 커밋</pre>
+      <p>
+        이미 공유된 기록은 지우지 않고, "되돌리는 커밋"을 위에 쌓아요. 그래서 팀원이 받아 간 기록과 어긋나지 않고, 누가
+        왜 되돌렸는지도 남아요.
+      </p>
+    </template>
+
     <template v-else>
       <p class="crumb">사내 위키 › 개발 교과서 › SQL</p>
       <h1>SQL 기초 — 데이터는 지우기 전에 세 번</h1>
@@ -129,6 +207,12 @@ ROLLBACK;                       -- 취소 (괜찮으면 COMMIT)</code></pre>
 </template>
 
 <style scoped>
+.tip {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--sky-soft);
+  font-size: 13px;
+}
 .docs {
   display: flex;
   gap: 6px;

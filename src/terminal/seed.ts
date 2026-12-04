@@ -153,3 +153,69 @@ export async function prepareMainDisk(): Promise<{ diskId: string; fresh: boolea
   await writeText(DISK_ID_FILE, diskId)
   return { diskId, fresh: true }
 }
+
+export const COWORKER = { name: '박지훈 대리', email: 'jihoon@dativus.example' }
+export const DEVIL = { name: '마도진', email: 'madojin@dativus.example' }
+export { HANGYEOL }
+
+/** Replace (or add, or with null remove) one file in a tree, returning the new tree's oid. */
+async function putInTree(disk: Disk, treeOid: string | null, parts: string[], blobOid: string | null): Promise<string> {
+  const { fs } = disk
+  const entries = treeOid ? (await git.readTree({ fs, dir: REPO_DIR, oid: treeOid })).tree : []
+  const [name, ...rest] = parts
+  const existing = entries.find((e) => e.path === name)
+  const others = entries.filter((e) => e.path !== name)
+  if (!rest.length) {
+    if (blobOid) others.push({ mode: '100644', path: name!, oid: blobOid, type: 'blob' })
+  } else {
+    const sub = await putInTree(disk, existing?.type === 'tree' ? existing.oid : null, rest, blobOid)
+    others.push({ mode: '040000', path: name!, oid: sub, type: 'tree' })
+  }
+  return git.writeTree({ fs, dir: REPO_DIR, tree: others })
+}
+
+/**
+ * Add a commit to a branch straight in the repository, without touching the working folder
+ * or the index — so a coworker's work can appear while the player has their own changes open.
+ * Creates the branch from `from` if needed. Returns the new commit's oid.
+ */
+export async function commitToBranch(
+  disk: Disk,
+  opts: {
+    branch: string
+    from?: string
+    files: Record<string, string | null>
+    message: string
+    author: { name: string; email: string }
+    isoDate: string
+  },
+): Promise<string> {
+  const { fs } = disk
+  const branches = await git.listBranches({ fs, dir: REPO_DIR })
+  const parent = branches.includes(opts.branch)
+    ? await git.resolveRef({ fs, dir: REPO_DIR, ref: opts.branch })
+    : await git.resolveRef({ fs, dir: REPO_DIR, ref: opts.from ?? 'main' })
+  let tree = (await git.readCommit({ fs, dir: REPO_DIR, oid: parent })).commit.tree
+  for (const [path, text] of Object.entries(opts.files)) {
+    const blob = text === null ? null : await git.writeBlob({ fs, dir: REPO_DIR, blob: new TextEncoder().encode(text) })
+    tree = await putInTree(disk, tree, path.split('/'), blob)
+  }
+  const when = { timestamp: Math.floor(Date.parse(opts.isoDate) / 1000), timezoneOffset: -540 }
+  const oid = await git.writeCommit({
+    fs,
+    dir: REPO_DIR,
+    commit: {
+      message: opts.message + '\n',
+      tree,
+      parent: [parent],
+      author: { ...opts.author, ...when },
+      committer: { ...opts.author, ...when },
+    },
+  })
+  await git.writeRef({ fs, dir: REPO_DIR, ref: `refs/heads/${opts.branch}`, value: oid, force: true })
+  return oid
+}
+
+export async function branchExists(disk: Disk, name: string): Promise<boolean> {
+  return (await git.listBranches({ fs: disk.fs, dir: REPO_DIR })).includes(name)
+}

@@ -17,6 +17,20 @@ export async function headBranch(fs: LightningFS, dir: string): Promise<string> 
   return (await git.currentBranch({ fs, dir })) ?? 'HEAD'
 }
 
+/** Conflict markers git leaves in a file it could not merge. */
+export const hasConflictMarkers = (text: string) => /^(<{7}|={7}|>{7})( |$)/m.test(text)
+
+const mergeHeadPath = (dir: string) => `${dir}/.git/MERGE_HEAD`
+
+/** The commit being merged in, while a merge waits for its conflicts to be resolved. */
+export async function mergeHead(fs: LightningFS, dir: string): Promise<string | null> {
+  try {
+    return String(await fs.promises.readFile(mergeHeadPath(dir), { encoding: 'utf8' })).trim() || null
+  } catch {
+    return null
+  }
+}
+
 /** A file's content as of a branch or commit, or null if it is not there. */
 export async function readAtRef(fs: LightningFS, dir: string, ref: string, filepath: string): Promise<string | null> {
   try {
@@ -75,7 +89,9 @@ const HELP = `사용 가능한 git 명령:
   git add <파일|.>             스테이징
   git restore <파일>           변경 되돌리기
   git commit -m "메시지"       커밋
-  git log [--oneline]          커밋 기록
+  git log [--oneline] [브랜치]  커밋 기록
+  git merge <브랜치>           다른 브랜치 합치기 (--abort: 합치기 취소)
+  git revert <커밋>            커밋을 되돌리는 새 커밋 만들기
   git branch [이름]            브랜치 목록 / 생성
   git switch [-c] <브랜치>     브랜치 이동 (-c: 생성 후 이동)
   git checkout [-b] <브랜치>   브랜치 이동 (-b: 생성 후 이동)
@@ -117,7 +133,16 @@ export function createGit(ws: Workspace) {
         case 'commit':
           return await commit(io, dir, rest)
         case 'log':
-          return await log(io, dir, rest.includes('--oneline'))
+          return await log(
+            io,
+            dir,
+            rest.includes('--oneline'),
+            rest.find((a) => !a.startsWith('-')),
+          )
+        case 'merge':
+          return await merge(io, dir, rest)
+        case 'revert':
+          return await revert(io, dir, rest)
         case 'branch':
           return await branch(io, dir, rest)
         case 'switch':
@@ -140,11 +165,31 @@ export function createGit(ws: Workspace) {
   async function status(io: TermIO, dir: string) {
     println(io, `On branch ${await branchOf(dir)}`)
     const rows = (await git.statusMatrix({ fs, dir })) as Row[]
+    const conflicted: string[] = []
+    if (await mergeHead(fs, dir)) {
+      for (const [f, , w] of rows) {
+        if (w !== 0 && hasConflictMarkers(await readText(`${dir}/${f}`))) conflicted.push(f)
+      }
+      if (conflicted.length) {
+        println(io, 'You have unmerged paths.')
+        println(io, color.dim('  (fix conflicts and run "git commit")'))
+        println(io, color.dim('  (use "git merge --abort" to abort the merge)'))
+        println(io)
+        println(io, 'Unmerged paths:')
+        conflicted.forEach((f) => println(io, color.red(`\tboth modified:   ${f}`)))
+        println(io)
+      } else {
+        println(io, 'All conflicts fixed but you are still merging.')
+        println(io, color.dim('  (use "git commit" to conclude merge)'))
+        println(io)
+      }
+    }
     const staged: string[] = []
     const unstaged: string[] = []
     const untracked: string[] = []
     for (const row of rows) {
       const [f, h, w, s] = row
+      if (conflicted.includes(f)) continue
       if (h === 0 && w === 2 && s === 0) {
         untracked.push(f)
         continue
@@ -152,7 +197,7 @@ export function createGit(ws: Workspace) {
       if (isStaged(row)) staged.push(`${h === 0 ? 'new file' : s === 0 ? 'deleted' : 'modified'}:   ${f}`)
       if (isUnstaged(row)) unstaged.push(`${w === 0 ? 'deleted' : 'modified'}:   ${f}`)
     }
-    if (!staged.length && !unstaged.length && !untracked.length) {
+    if (!staged.length && !unstaged.length && !untracked.length && !conflicted.length) {
       return println(io, 'nothing to commit, working tree clean')
     }
     if (staged.length) {
@@ -234,6 +279,25 @@ export function createGit(ws: Workspace) {
       }
       rows = (await git.statusMatrix({ fs, dir })) as Row[]
     }
+    const merging = await mergeHead(fs, dir)
+    if (merging) {
+      for (const [f, , w] of rows) {
+        if (w !== 0 && hasConflictMarkers(await readText(`${dir}/${f}`))) {
+          println(io, color.red(`error: ${f} 에 충돌 표시(<<<<<<< ======= >>>>>>>)가 남아 있어요.`))
+          return println(io, '충돌을 정리하고 git add 한 다음 다시 커밋하세요.')
+        }
+      }
+      const head = await git.resolveRef({ fs, dir, ref: 'HEAD' })
+      const oid = await git.commit({
+        fs,
+        dir,
+        message,
+        parent: [head, merging],
+        author: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      })
+      await fs.promises.unlink(mergeHeadPath(dir))
+      return println(io, `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${message}`)
+    }
     const staged = rows.filter(isStaged)
     if (!staged.length) {
       println(io, `On branch ${await branchOf(dir)}`)
@@ -250,8 +314,11 @@ export function createGit(ws: Workspace) {
     println(io, ` ${staged.length} file${staged.length > 1 ? 's' : ''} changed`)
   }
 
-  async function log(io: TermIO, dir: string, oneline: boolean) {
-    const commits = await git.log({ fs, dir, depth: 30 })
+  async function log(io: TermIO, dir: string, oneline: boolean, ref?: string) {
+    if (ref && !(await git.listBranches({ fs, dir })).includes(ref)) {
+      return println(io, `fatal: ambiguous argument '${ref}': unknown revision`)
+    }
+    const commits = await git.log({ fs, dir, depth: 30, ref })
     for (const c of commits) {
       const msg = c.commit.message.trim()
       if (oneline) {
@@ -295,6 +362,133 @@ export function createGit(ws: Workspace) {
     }
     await git.checkout({ fs, dir, ref: name })
     println(io, `Switched to branch '${name}'`)
+  }
+
+  async function workingTreeDirty(dir: string): Promise<boolean> {
+    const rows = (await git.statusMatrix({ fs, dir })) as Row[]
+    return rows.some(([, h, w, s]) => h === 1 && (w !== 1 || s !== 1))
+  }
+
+  async function merge(io: TermIO, dir: string, args: string[]) {
+    if (args.includes('--abort')) {
+      if (!(await mergeHead(fs, dir))) return println(io, 'fatal: There is no merge to abort (MERGE_HEAD missing).')
+      await git.checkout({ fs, dir, ref: await branchOf(dir), force: true })
+      await fs.promises.unlink(mergeHeadPath(dir))
+      return println(io, '합치기를 취소했습니다.')
+    }
+    if (await mergeHead(fs, dir)) {
+      return println(io, 'error: 아직 끝나지 않은 merge가 있어요. 충돌을 정리하고 커밋하거나 git merge --abort.')
+    }
+    const theirs = args.find((a) => !a.startsWith('-'))
+    if (!theirs) return println(io, 'fatal: 합칠 브랜치를 입력하세요. 예) git merge feat/dust-emoji')
+    if (!(await git.listBranches({ fs, dir })).includes(theirs)) {
+      return println(io, `merge: ${theirs} - not something we can merge`)
+    }
+    if (await workingTreeDirty(dir)) {
+      println(io, 'error: 커밋하지 않은 변경이 있어서 합칠 수 없어요.')
+      return println(io, '먼저 커밋하거나 git restore 로 되돌리세요.')
+    }
+    const ours = await branchOf(dir)
+    const theirsOid = await git.resolveRef({ fs, dir, ref: theirs })
+    try {
+      const result = await git.merge({
+        fs,
+        dir,
+        ours,
+        theirs,
+        abortOnConflict: false,
+        message: `Merge branch '${theirs}' into ${ours}`,
+        author: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      })
+      if (result.alreadyMerged) return println(io, 'Already up to date.')
+      await git.checkout({ fs, dir, ref: ours, force: true })
+      if (result.fastForward) {
+        println(io, `Updating ..${theirsOid.slice(0, 7)}`)
+        return println(io, 'Fast-forward')
+      }
+      return println(io, "Merge made by the 'ort' strategy.")
+    } catch (e) {
+      if (!(e instanceof git.Errors.MergeConflictError)) throw e
+      await fs.promises.writeFile(mergeHeadPath(dir), theirsOid + '\n', 'utf8')
+      const files = (e.data as { filepaths?: string[] }).filepaths ?? []
+      for (const f of files) println(io, `Auto-merging ${f}`)
+      for (const f of files) println(io, color.red(`CONFLICT (content): Merge conflict in ${f}`))
+      println(io, 'Automatic merge failed; fix conflicts and then commit the result.')
+    }
+  }
+
+  async function resolveCommit(dir: string, ref: string): Promise<string | null> {
+    const back = /^(.+)~(\d*)$/.exec(ref)
+    if (back) {
+      let oid = await resolveCommit(dir, back[1]!)
+      for (let i = 0; oid && i < Number(back[2] || 1); i++) {
+        oid = (await git.readCommit({ fs, dir, oid })).commit.parent[0] ?? null
+      }
+      return oid
+    }
+    try {
+      return await git.resolveRef({ fs, dir, ref })
+    } catch {
+      try {
+        return await git.expandOid({ fs, dir, oid: ref })
+      } catch {
+        return null
+      }
+    }
+  }
+
+  /** Undo one commit with a new commit (files it touched go back to their parent's version). */
+  async function revert(io: TermIO, dir: string, args: string[]) {
+    const ref = args.find((a) => !a.startsWith('-'))
+    if (!ref) return println(io, 'fatal: 되돌릴 커밋을 입력하세요. 예) git revert 1a2b3c4')
+    const oid = await resolveCommit(dir, ref)
+    if (!oid) return println(io, `fatal: bad revision '${ref}'`)
+    if (await workingTreeDirty(dir))
+      return println(io, 'error: 커밋하지 않은 변경이 있어요. 먼저 커밋하거나 되돌리세요.')
+    const { commit: target } = await git.readCommit({ fs, dir, oid })
+    const parent = target.parent[0]
+    if (!parent) return println(io, 'error: 첫 커밋은 되돌릴 수 없어요.')
+    if (target.parent.length > 1) return println(io, 'error: merge 커밋은 이 PC에서 되돌릴 수 없어요.')
+
+    const changed: string[] = []
+    await git.walk({
+      fs,
+      dir,
+      trees: [git.TREE({ ref: parent }), git.TREE({ ref: oid })],
+      map: async (path, [a, b]) => {
+        if (path === '.') return
+        if ((await a?.type()) === 'tree' || (await b?.type()) === 'tree') return
+        if ((await a?.oid()) !== (await b?.oid())) changed.push(path)
+      },
+    })
+    for (const f of changed) {
+      const now = await readAt(dir, 'HEAD', f)
+      const after = await readAt(dir, oid, f)
+      if (now !== after) {
+        println(io, color.red(`error: ${f} 가 그 뒤에 또 바뀌어서 자동으로 되돌릴 수 없어요.`))
+        return println(io, 'hint: 이 PC의 git revert 는 충돌 해결을 지원하지 않아요.')
+      }
+    }
+    for (const f of changed) {
+      const before = await readAt(dir, parent, f)
+      if (before === null) {
+        await fs.promises.unlink(`${dir}/${f}`)
+        await git.remove({ fs, dir, filepath: f })
+      } else {
+        await ws.disk.writeText(`${dir}/${f}`, before)
+        await git.add({ fs, dir, filepath: f })
+      }
+    }
+    const title = target.message.trim().split('\n')[0]
+    const message = `Revert "${title}"\n\nThis reverts commit ${oid}.`
+    const newOid = await git.commit({
+      fs,
+      dir,
+      message,
+      author: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+    })
+    println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] Revert "${title}"`)
+    println(io, ` ${changed.length} file${changed.length > 1 ? 's' : ''} changed`)
   }
 
   async function push(io: TermIO, dir: string, args: string[]) {

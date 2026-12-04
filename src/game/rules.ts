@@ -1,4 +1,4 @@
-import { carryOverMorning, planFor } from '../data/campaign'
+import { campaign, carryOverMorning, planFor, rankTrack } from '../data/campaign'
 import type { BossId } from '../data/messages'
 import { missionById } from '../missions'
 import { on } from './events'
@@ -10,7 +10,7 @@ import { installConditionRules } from './condition'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
 import { installReviewRules } from './review'
-import { installPromotionRules } from './promotion'
+import { eligible, installPromotionRules } from './promotion'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -19,6 +19,8 @@ const rooms: BossId[] = ['devil', 'angel']
  * so new systems (salary, incidents, contests) are added here without touching the others.
  */
 export function installRules() {
+  // The campaign goes first: the morning's own news (promotion, review) comes after it.
+  installCampaignRules()
   installVisitRules()
   installWalletRules()
   installConditionRules()
@@ -26,23 +28,6 @@ export function installRules() {
   installIncidentRules()
   installReviewRules()
   installPromotionRules()
-
-  // ── Campaign: a new day brings its messages and missions ──
-  on('day.started', ({ day }) => {
-    for (const room of rooms) {
-      note(room, `Day ${day}`)
-      store.pending[room] = null // yesterday's questions are no longer waiting
-    }
-    if (store.work.completed) {
-      store.work.current = null
-      store.work.completed = false
-      store.work.done = []
-    }
-    const plan = planFor(day)
-    const morning = !plan.missions.length && hasOpenWork() ? carryOverMorning : plan.morning
-    morning.forEach(post)
-    plan.missions.forEach(assign)
-  })
 
   // Leaving with unfinished work is handled in person (visits.ts: devil-leave-unfinished).
   on('day.ended', ({ unfinished }) => {
@@ -70,5 +55,49 @@ export function installRules() {
       bestSeconds: null,
       bestCommands: null,
     }
+  })
+}
+
+/** The next rank-track mission not done, assigned or queued yet. */
+export function nextTrackMission(): string | null {
+  const taken = new Set([store.work.current, ...store.work.queue])
+  return (rankTrack[store.career.rank] ?? []).find((id) => !store.records[id] && !taken.has(id)) ?? null
+}
+
+function installCampaignRules() {
+  // ── Campaign: a new day brings its messages and missions ──
+  on('day.started', ({ day }) => {
+    for (const room of rooms) {
+      note(room, `Day ${day}`)
+      store.pending[room] = null // yesterday's questions are no longer waiting
+    }
+    if (store.work.completed) {
+      store.work.current = null
+      store.work.completed = false
+      store.work.done = []
+    }
+    // Saves from before a mission existed still get it (it waits in the queue).
+    const taken = new Set([store.work.current, ...store.work.queue])
+    const missed = campaign
+      .filter((p) => p.day < day)
+      .flatMap((p) => p.missions)
+      .filter((id) => !store.records[id] && !taken.has(id))
+    if (missed.length) {
+      say('angel', `지난 업무 ${missed.length}건이 새로 등록됐어요. 포털에서 순서대로 진행해요!`)
+      missed.forEach(assign)
+    }
+    const plan = planFor(day)
+    if (plan.missions.length) {
+      // New work waits in the queue behind yesterday's.
+      if (hasOpenWork()) carryOverMorning.forEach(post)
+      plan.morning.forEach(post)
+      plan.missions.forEach(assign)
+      return
+    }
+    if (hasOpenWork()) return carryOverMorning.forEach(post)
+    if (eligible()) return // HR announces the promotion review instead
+    const track = nextTrackMission()
+    if (track) assign(track)
+    else plan.morning.forEach(post)
   })
 }

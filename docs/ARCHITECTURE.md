@@ -107,7 +107,18 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 
 1. `src/missions/<이름>.ts` 에 `MissionDef` 작성 (판정, 힌트, 풀이, `story`)
 2. `src/missions/index.ts` 의 `missions` 에 추가
-3. `src/data/campaign.ts` 에 그 업무를 줄 날짜 추가
+3. `src/data/campaign.ts` 에 그 업무를 줄 날짜 추가 — 또는 직급 순번(`rankTrack`)에 넣으면 그 직급이 된 뒤 빈 아침마다 하나씩 배정
+4. 시험 문제가 있으면 `data/exam.ts` 에 `missionId` 와 함께 추가 (그 업무를 끝낸 뒤에만 출제)
+
+업무를 줄 때 회사 PC를 준비해야 하면(동료 브랜치, 남겨진 파일 …) `prepareWork(disk)` 를 씁니다.
+플레이어의 작업 폴더를 덮지 않도록 동료 커밋은 `commitToBranch` 로 브랜치에 바로 쌓고, 두 번 실행돼도 괜찮게 만듭니다.
+SQL 업무는 `setupDb` 가 배정될 때 회사 DB에도 실행됩니다.
+판정 helper(현재 브랜치, push 된 파일, main보다 앞선 커밋 …)는 `missions/helpers.ts` 에 있습니다.
+
+## 터미널 git
+
+isomorphic-git 위에 필요한 만큼만 구현했습니다 (`terminal/git.ts`): status · diff · add · restore · commit · log · branch · switch/checkout · merge(--abort) · revert(해시, `HEAD~N`) · push(가짜 원격).
+merge 충돌이 나면 `.git/MERGE_HEAD` 를 직접 남기고, 충돌 표시가 없어진 뒤의 커밋을 부모 둘짜리 merge 커밋으로 만듭니다.
 
 ## 새 시스템 추가하기 (월급, 긴급 이벤트 …)
 
