@@ -9,10 +9,25 @@ export function tickMinute() {
   emit('clock.tick', { minute: store.clock })
 }
 
-/** Let time pass in real time while the game is on screen (paused during visits and banners). */
+/** Whether game time should pass right now (not during visits, banners, exams or a pause). */
+export function clockRunning(): boolean {
+  return !store.paused && !store.visit && !store.banner && !store.examOpen
+}
+
+/** Let time pass in real time while the game is on screen. */
 export function startClock() {
   setInterval(() => {
-    if (document.hidden || store.visit || store.banner || store.examOpen) return
+    if (document.hidden || !clockRunning()) return
     tickMinute()
   }, balance.msPerGameMinute)
+}
+
+/**
+ * Esc: pause or resume. Exams and contests keep their own real-time countdown, so they cannot be paused
+ * (the game clock is already stopped while they are on screen).
+ */
+export function togglePause(): boolean {
+  if (!store.paused && store.examOpen) return false
+  store.paused = !store.paused
+  return true
 }
