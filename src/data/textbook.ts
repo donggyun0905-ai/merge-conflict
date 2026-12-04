@@ -283,6 +283,41 @@ export const books: Book[] = [
         },
       },
       {
+        id: 'collab-cherry-pick',
+        title: '커밋 하나만 옮겨 오기 (cherry-pick)',
+        blocks: [
+          {
+            code: 'git log --oneline feat/weather-retry   # 다른 브랜치의 기록에서 해시 찾기\ngit switch release/2.1\ngit cherry-pick 1a2b3c4                # 그 커밋의 변경만 지금 브랜치에 새 커밋으로',
+          },
+          {
+            p: '`merge` 는 브랜치를 **통째로** 합쳐요. 릴리스 브랜치에 버그 수정 하나만 급히 넣어야 할 때, 아직 덜 된 기능까지 딸려 오면 곤란하죠. `cherry-pick` 은 고른 커밋의 **변경만** 복사해서 새 커밋을 만들어요.',
+          },
+          {
+            tip: '옮겨 온 커밋은 해시가 달라요 (부모가 다르니까). 메시지 끝의 "(cherry picked from commit …)" 로 원본을 찾을 수 있어요.',
+          },
+          {
+            warn: '버그 수정과 기능을 한 커밋에 섞으면 골라 옮길 수 없어요. 커밋은 **한 가지 일**만.',
+          },
+          {
+            code: 'git reset --hard HEAD~1   # 방금 만든 커밋(또는 merge)을 버리고 한 칸 전으로',
+          },
+          {
+            p: '**아직 push 하지 않은** 실수는 `git reset --hard` 로 없던 일로 할 수 있어요. 이미 push 했다면 팀원이 받아 갔을 수 있으니 reset 말고 `git revert`.',
+          },
+        ],
+        check: {
+          question: '기능 브랜치에 "기능 A(미완성)" 와 "버그 수정 B" 커밋이 있다. 릴리스에 B만 넣으려면?',
+          choices: [
+            '기능 브랜치를 릴리스에 merge 한다',
+            '릴리스 브랜치에서 `git cherry-pick <B의 해시>`',
+            '릴리스 브랜치에서 `git revert <B의 해시>`',
+            'B의 파일을 손으로 복사해 붙인다',
+          ],
+          answer: 1,
+          explain: 'merge 는 A까지 딸려 와요. cherry-pick 은 B의 변경만 새 커밋으로 옮겨요.',
+        },
+      },
+      {
         id: 'collab-secret',
         title: '비밀 정보는 저장소에 넣지 않기 (.gitignore)',
         blocks: [
@@ -467,6 +502,32 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           choices: ['인덱스를 쓰고 있다', '표 전체를 처음부터 훑는다', '쿼리가 틀렸다', '결과가 0행이다'],
           answer: 1,
           explain: 'Seq Scan = 순차 스캔. 자주 거르는 컬럼이면 인덱스를 고려해요.',
+        },
+      },
+      {
+        id: 'sql-join',
+        title: '두 테이블 잇기: JOIN',
+        blocks: [
+          {
+            code: '-- 제보마다 회원 등급 붙이기\nSELECT r.station, m.grade\nFROM commute_reports r\nJOIN members m ON m.id = r.member_id;\n\n-- 짝이 없는 행 찾기: LEFT JOIN 후 오른쪽이 비어 있는 것\nSELECT r.*\nFROM commute_reports r\nLEFT JOIN members m ON m.id = r.member_id\nWHERE m.id IS NULL;',
+          },
+          {
+            p: '`JOIN` 은 양쪽에 짝이 있는 행만 남겨요. `LEFT JOIN` 은 왼쪽 행을 모두 남기고, 짝이 없으면 오른쪽 칸을 **NULL** 로 채워요. 그래서 `WHERE 오른쪽.id IS NULL` 이면 "짝 없는 행"만 남아요.',
+          },
+          {
+            tip: '`NOT EXISTS (SELECT 1 FROM members m WHERE m.id = r.member_id)` 도 같은 뜻이에요. `NOT IN` 은 안쪽에 NULL 이 하나라도 있으면 아무것도 안 나오니 조심.',
+          },
+        ],
+        check: {
+          question: '탈퇴해서 members 에 없는 회원의 제보만 찾으려면?',
+          choices: [
+            '`JOIN members ON …` 만 하면 된다',
+            '`LEFT JOIN members m ON … WHERE m.id IS NULL`',
+            '`WHERE member_id IS NULL`',
+            '`GROUP BY member_id`',
+          ],
+          answer: 1,
+          explain: 'LEFT JOIN 으로 짝이 없으면 members 쪽이 NULL. 그 행만 고르면 "주인 없는 제보" 예요.',
         },
       },
     ],

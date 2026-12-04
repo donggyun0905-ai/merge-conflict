@@ -27,6 +27,8 @@ import { sprintPlan } from './sprintPlan'
 import { incidentCommand } from './incidentCommand'
 import { oneOnOne } from './oneOnOne'
 import { ctoAdr } from './ctoAdr'
+import { cherryPickHotfix } from './cherryPickHotfix'
+import { orphanReports } from './orphanReports'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -48,7 +50,9 @@ export const missions: MissionDef[] = [
   serverDiskFull,
   slowPostmortem,
   batchCrash,
+  cherryPickHotfix,
   slowReport,
+  orphanReports,
   loginAttack,
   chatbotFallback,
   chatbotRunbook,

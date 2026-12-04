@@ -223,6 +223,31 @@ export const examQuestions: ExamQuestion[] = [
     answer: 1,
     explain: 'revert 는 기록을 고치지 않고 "반대 변경"을 새로 쌓아요. 공유된 브랜치에서 안전한 되돌리기.',
   },
+  // ── 미들 업무 ──
+  {
+    kind: 'choice',
+    id: 'git-cherry-pick',
+    skill: 'git',
+    missionId: 'cherry-pick-hotfix',
+    question: '릴리스 브랜치에 다른 브랜치의 버그 수정 커밋 하나만 넣고 싶다. 알맞은 명령은?',
+    choices: [
+      'git merge <그 브랜치>',
+      'git cherry-pick <수정 커밋>',
+      'git revert <수정 커밋>',
+      'git rebase <그 브랜치>',
+    ],
+    answer: 1,
+    explain: 'merge 는 브랜치의 다른 커밋까지 딸려 와요. cherry-pick 은 고른 커밋의 변경만 새 커밋으로 옮겨요.',
+  },
+  {
+    kind: 'sql',
+    id: 'sql-join-vip',
+    skill: 'sql',
+    missionId: 'orphan-reports-join',
+    question: 'VIP 회원이 남긴 제보의 id 를 모두 조회하세요. (등급은 members 에만 있어요)',
+    expected: `SELECT r.id FROM commute_reports r JOIN members m ON m.id = r.member_id WHERE m.grade = 'VIP'`,
+    hint: "commute_reports 와 members 를 member_id 로 JOIN 하고 grade = 'VIP' 로 걸러요.",
+  },
   // ── 주니어 업무 ──
   {
     kind: 'choice',

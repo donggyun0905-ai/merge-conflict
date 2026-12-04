@@ -1,5 +1,5 @@
 import { campaign, carryOverMorning, planFor, rankTrack } from '../data/campaign'
-import type { BossId } from '../data/messages'
+import type { BossId, Line } from '../data/messages'
 import { missionById } from '../missions'
 import { on } from './events'
 import { note, post, say, stamp, store } from './store'
@@ -10,7 +10,8 @@ import { installConditionRules } from './condition'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
 import { installReviewRules } from './review'
-import { eligible, installPromotionRules } from './promotion'
+import { eligible, installPromotionRules, nextPromotion, requirementStatus } from './promotion'
+import { rankById } from '../data/ranks'
 import { installContestRules } from './contest'
 import { installCapstoneRules } from './capstone'
 import { installTextbookRules } from './textbook'
@@ -72,6 +73,29 @@ export function nextTrackMission(): string | null {
   return (rankTrack[store.career.rank] ?? []).find((id) => !store.records[id] && !taken.has(id)) ?? null
 }
 
+/** A morning with no new work: say what is left before the next promotion, so the day has a direction. */
+export function quietMorning(): Line[] | null {
+  const next = nextPromotion.value
+  if (!next) return null
+  const unmet = requirementStatus()
+    .filter((r) => !r.met)
+    .map((r) => r.label)
+  if (!unmet.length) return null
+  const shown = unmet.slice(0, 3).map((l) => `· ${l}`)
+  if (unmet.length > 3) shown.push(`· 그 밖에 ${unmet.length - 3}개 (포털에서 확인)`)
+  return [
+    {
+      from: 'angel',
+      at: '09:03',
+      text: [
+        `좋은 아침이에요! 오늘은 새로 배정된 업무가 없어요. ${rankById[next.to].name} 진급까지 남은 것:`,
+        ...shown,
+        '위키 장을 익히거나, 기록실에서 지난 업무로 별을 모으거나, 상사들 메시지에 답해 두기 좋은 날이에요.',
+      ].join('\n'),
+    },
+  ]
+}
+
 function installCampaignRules() {
   // ── Campaign: a new day brings its messages and missions ──
   on('day.started', ({ day }) => {
@@ -106,6 +130,6 @@ function installCampaignRules() {
     if (eligible()) return // HR announces the promotion review instead
     const track = nextTrackMission()
     if (track) assign(track)
-    else plan.morning.forEach(post)
+    else (quietMorning() ?? plan.morning).forEach(post)
   })
 }

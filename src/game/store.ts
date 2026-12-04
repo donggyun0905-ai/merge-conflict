@@ -132,6 +132,8 @@ export function initialProgress() {
     incidentLog: {} as Record<string, 'resolved' | 'failed'>,
     /** Day the last emergency broke out. */
     lastIncidentDay: 0,
+    /** Day each failed emergency was missed (it comes back later). */
+    incidentFailedDay: {} as Record<string, number>,
     /** Quarterly salary review. */
     review: {
       /** Today is review day and the exam has not been taken yet. */
