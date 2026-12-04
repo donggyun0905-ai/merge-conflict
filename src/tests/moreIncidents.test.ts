@@ -44,6 +44,7 @@ describe('긴급 이벤트 추가', { timeout: 60_000 }, () => {
       t = testWorkspace(freshDisk())
       await seedCommuteApp(t.ws.disk)
       useIncidentWorkspace(t.ws)
+      if (def.minRank) store.career.rank = def.minRank
       quietMorning(def.minDay, def.startAt)
       tickMinute()
       await vi.waitFor(() => expect(store.incident?.id).toBe(def.id), { timeout: 20_000 })

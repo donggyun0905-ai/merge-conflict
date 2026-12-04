@@ -335,6 +335,36 @@ export const examQuestions: ExamQuestion[] = [
     explain:
       'UPDATE … FROM 은 조인된 줄 중 아무거나 쓸 수 있어요. 이번 사고에 해당하는 줄만 골라야 예전 승급 기록을 건드리지 않습니다.',
   },
+  {
+    kind: 'choice',
+    id: 'linux-restart-config',
+    skill: 'work',
+    missionId: 'api-timeout-logs',
+    question: '서버 설정 파일(application.properties)을 고쳤는데 아무것도 안 바뀐다. 왜일까?',
+    choices: [
+      '파일 이름이 틀려서',
+      '서버는 켜질 때만 설정을 읽어서 — 재시작해야 한다',
+      '로그가 너무 길어서',
+      'git push 를 안 해서',
+    ],
+    answer: 1,
+    explain: '`systemctl restart <서비스>` 로 다시 켜야 새 설정이 적용돼요.',
+  },
+  {
+    kind: 'choice',
+    id: 'linux-disk-full',
+    skill: 'work',
+    missionId: 'server-disk-full',
+    question: '로그 디스크가 97% 라 서버가 죽었다. 먼저 지울 것은?',
+    choices: [
+      '지금 쓰고 있는 app.log',
+      '날짜별로 돌려 놓은 옛 로그 app.log.1, app.log.2 …',
+      '설정 파일',
+      '/var/log 폴더 통째로',
+    ],
+    answer: 1,
+    explain: '현재 로그는 서버가 쓰는 중이에요. 옛 로그부터 정리하고, 재발 방지는 logrotate 로.',
+  },
 ]
 
 export const examQuestionById = Object.fromEntries(examQuestions.map((q) => [q.id, q])) as Record<string, ExamQuestion>

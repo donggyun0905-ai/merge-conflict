@@ -1,21 +1,27 @@
 import git from 'isomorphic-git'
 import { createGit } from './git'
-import { color, displayPath, println, resolvePath, tokenize } from './io'
-import type { TermIO } from './io'
+import { color, displayPath, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
+import type { TermIO, Word } from './io'
+import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
 import type { Workspace } from './workspace'
 
 const HELP = `사내 PC 명령어
-  ls [-a] [경로]     파일 목록
-  cd <경로>          디렉터리 이동 (cd .. 은 상위로)
-  pwd                현재 위치
-  cat <파일>         파일 내용 보기
-  echo <글> > <파일>  파일에 쓰기 (>> 는 끝에 덧붙이기)
-  rm <파일>          파일 지우기
-  code <파일>        코드 에디터로 열기
-  git ...            Git 명령 (git help 로 목록 보기)
-  clear              화면 지우기
-  whoami             내 계정
+  ls [-a] [-l] [경로]   파일 목록 (-l: 크기까지)
+  cd <경로>             디렉터리 이동 (cd .. 은 상위로)
+  pwd                   현재 위치
+  cat <파일>            파일 내용 보기
+  head / tail [-n 숫자] <파일>   앞 / 뒤 몇 줄만 보기
+  grep [-i -n -c -v] <글자> <파일>  글자가 든 줄 찾기
+  wc -l <파일>          줄 수 세기
+  echo <글>             글 출력
+  rm <파일...>          파일 지우기 (*.log 같은 패턴 가능)
+  code <파일>           코드 에디터로 열기
+  df -h · du -sh <경로>  디스크 사용량
+  systemctl status|restart <서비스>  서버 프로그램 관리
+  git ...               Git 명령 (git help 로 목록 보기)
+  clear                 화면 지우기
 
+연결하기: 명령 | 명령 (앞 결과를 뒤로), 명령 > 파일 (저장), >> (덧붙이기)
 Tip: Tab 키로 파일 이름 자동완성, ↑/↓ 키로 이전 명령 불러오기`
 
 /** A shell bound to one workspace: its disk, current folder and editor. */
@@ -23,38 +29,77 @@ export function createShell(io: TermIO, ws: Workspace) {
   const { fs, pfs, exists, isDir, readText } = ws.disk
   const runGit = createGit(ws)
 
-  type Command = (args: string[], io: TermIO) => Promise<void> | void
+  /** `stdin` is the previous stage's output in a pipeline. */
+  type Command = (args: string[], io: TermIO, stdin: string | null) => Promise<void> | void
+
+  /** Lines to work on: the files named, or what was piped in. */
+  async function input(cmd: string, files: string[], stdin: string | null, io: TermIO): Promise<string[] | null> {
+    if (!files.length) {
+      if (stdin === null) {
+        println(io, `${cmd}: 파일 이름을 입력하세요`)
+        return null
+      }
+      return stdin.replace(/\n$/, '').split('\n')
+    }
+    const lines: string[] = []
+    for (const f of files) {
+      const path = resolvePath(f, ws.cwd)
+      if (!(await exists(path)) || (await isDir(path))) {
+        println(io, `${cmd}: ${f}: 그런 파일이 없습니다`)
+        return null
+      }
+      lines.push(...(await readText(path)).replace(/\n$/, '').split('\n'))
+    }
+    return lines
+  }
+
+  /** `-n 5`, `-5` or `-n5` → 5. */
+  function count(args: string[], fallback: number): { n: number; rest: string[] } {
+    let n = fallback
+    const rest: string[] = []
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!
+      if (a === '-n') n = Number(args[++i] ?? fallback)
+      else if (/^-n?\d+$/.test(a)) n = Number(a.replace(/^-n?/, ''))
+      else rest.push(a)
+    }
+    return { n: Number.isFinite(n) ? n : fallback, rest }
+  }
+
+  const sizeOf = async (path: string) => ((await isDir(path)) ? usage(ws.disk, path) : (await pfs.stat(path)).size)
 
   const commands: Record<string, Command> = {
     help: (_, io) => println(io, HELP),
     pwd: (_, io) => println(io, ws.cwd),
     whoami: (_, io) => println(io, 'intern'),
     clear: (_, io) => io.clear(),
-    async echo(args, io) {
-      // echo text > file (overwrite) · echo text >> file (append)
-      const at = args.findIndex((a) => a === '>' || a === '>>')
-      if (at < 0) return println(io, args.join(' '))
-      const target = args[at + 1]
-      if (!target) return println(io, 'bash: 구문 오류: 파일 이름이 없습니다')
-      const path = resolvePath(target, ws.cwd)
-      if (await isDir(path)) return println(io, `bash: ${target}: 디렉터리입니다`)
-      const line = args.slice(0, at).join(' ') + '\n'
-      const before = args[at] === '>>' && (await exists(path)) ? await readText(path) : ''
-      await ws.disk.writeText(path, before && !before.endsWith('\n') ? `${before}\n${line}` : before + line)
-    },
+    echo: (args, io) => println(io, args.join(' ')),
 
     async ls(args, io) {
-      const showAll = args.includes('-a') || args.includes('-la') || args.includes('-al')
-      const target = resolvePath(args.find((a) => !a.startsWith('-')) ?? '.', ws.cwd)
+      const flags = args.filter((a) => a.startsWith('-')).join('')
+      const showAll = flags.includes('a')
+      const long = flags.includes('l')
+      const targets = args.filter((a) => !a.startsWith('-'))
+      const target = resolvePath(targets[0] ?? '.', ws.cwd)
       if (!(await exists(target)))
         return println(io, `ls: '${target}'에 접근할 수 없습니다: 그런 파일이나 디렉터리가 없습니다`)
-      if (!(await isDir(target))) return println(io, target.split('/').pop())
+      if (!(await isDir(target))) {
+        // ls on files (also what a pattern expanded to)
+        for (const t of targets) {
+          const p = resolvePath(t, ws.cwd)
+          println(io, long ? `${humanSize((await sizeOf(p)) * SCALE).padStart(6)}  ${t}` : t)
+        }
+        return
+      }
       const names = (await pfs.readdir(target)).filter((n) => showAll || !n.startsWith('.')).sort()
       const shown: string[] = []
       for (const name of names) {
-        shown.push((await isDir(`${target}/${name}`.replace('//', '/'))) ? color.blue(`${name}/`) : name)
+        const full = `${target}/${name}`.replace('//', '/')
+        const dir = await isDir(full)
+        const label = dir ? color.blue(`${name}/`) : name
+        shown.push(long ? `${humanSize((await sizeOf(full)) * SCALE).padStart(6)}  ${label}` : label)
       }
-      if (shown.length) println(io, shown.join('  '))
+      if (shown.length) println(io, shown.join(long ? '\n' : '  '))
     },
 
     async cd(args, io) {
@@ -63,7 +108,8 @@ export function createShell(io: TermIO, ws: Workspace) {
       ws.cwd = target
     },
 
-    async cat(args, io) {
+    async cat(args, io, stdin) {
+      if (!args.length && stdin !== null) return println(io, stdin.replace(/\n$/, ''))
       if (!args.length) return println(io, 'cat: 파일 이름을 입력하세요')
       for (const arg of args) {
         const path = resolvePath(arg, ws.cwd)
@@ -71,6 +117,47 @@ export function createShell(io: TermIO, ws: Workspace) {
         else if (!(await exists(path))) println(io, `cat: ${arg}: 그런 파일이나 디렉터리가 없습니다`)
         else println(io, (await readText(path)).replace(/\n$/, ''))
       }
+    },
+
+    async head(args, io, stdin) {
+      const { n, rest } = count(args, 10)
+      const lines = await input('head', rest, stdin, io)
+      if (lines) println(io, lines.slice(0, n).join('\n'))
+    },
+
+    async tail(args, io, stdin) {
+      const { n, rest } = count(args, 10)
+      const lines = await input('tail', rest, stdin, io)
+      if (lines) println(io, lines.slice(-n).join('\n'))
+    },
+
+    async grep(args, io, stdin) {
+      const flags = args.filter((a) => /^-[a-zA-Z]+$/.test(a)).join('')
+      const [pattern, ...files] = args.filter((a) => !/^-[a-zA-Z]+$/.test(a))
+      if (pattern === undefined) return println(io, 'usage: grep [-i -n -c -v] <글자> [파일]')
+      const lines = await input('grep', files, stdin, io)
+      if (!lines) return
+      let re: RegExp
+      try {
+        re = new RegExp(pattern, flags.includes('i') ? 'i' : '')
+      } catch {
+        re = new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags.includes('i') ? 'i' : '')
+      }
+      const hits = lines.map((l, i) => ({ l, i })).filter(({ l }) => re.test(l) !== flags.includes('v'))
+      if (flags.includes('c')) return println(io, String(hits.length))
+      if (hits.length)
+        println(io, hits.map(({ l, i }) => (flags.includes('n') ? `${color.green(String(i + 1))}:${l}` : l)).join('\n'))
+    },
+
+    async wc(args, io, stdin) {
+      const files = args.filter((a) => !a.startsWith('-'))
+      const lines = await input('wc', files, stdin, io)
+      if (!lines) return
+      const n = lines.length === 1 && lines[0] === '' ? 0 : lines.length
+      if (args.includes('-l')) return println(io, files[0] ? `${n} ${files[0]}` : String(n))
+      const words = lines.join(' ').split(/\s+/).filter(Boolean).length
+      const bytes = new TextEncoder().encode(lines.join('\n')).length
+      println(io, `${n} ${words} ${bytes}${files[0] ? ` ${files[0]}` : ''}`)
     },
 
     async rm(args, io) {
@@ -84,6 +171,65 @@ export function createShell(io: TermIO, ws: Workspace) {
       }
     },
 
+    async df(_, io) {
+      const used = (await usage(ws.disk, LOG_MOUNT)) * SCALE
+      const cap = LOG_CAPACITY * SCALE
+      const row = (fsName: string, size: string, u: string, avail: string, pct: number, mount: string) => {
+        const p = `${pct}%`.padStart(4)
+        return `${fsName.padEnd(10)} ${size.padStart(5)} ${u.padStart(5)} ${avail.padStart(5)} ${pct >= 90 ? color.red(p) : p} ${mount}`
+      }
+      println(io, 'Filesystem  Size  Used Avail Use% Mounted on')
+      println(io, row('/dev/sda1', '20G', '4.2G', '16G', 21, '/'))
+      println(
+        io,
+        row(
+          '/dev/sdb1',
+          humanSize(cap),
+          humanSize(used),
+          humanSize(Math.max(0, cap - used)),
+          Math.round((used / cap) * 100),
+          LOG_MOUNT,
+        ),
+      )
+    },
+
+    async du(args, io) {
+      const targets = args.filter((a) => !a.startsWith('-'))
+      for (const t of targets.length ? targets : ['.']) {
+        const path = resolvePath(t, ws.cwd)
+        if (!(await exists(path))) {
+          println(io, `du: '${t}'에 접근할 수 없습니다`)
+          continue
+        }
+        println(io, `${humanSize((await sizeOf(path)) * SCALE).padEnd(6)}  ${t}`)
+      }
+    },
+
+    async systemctl(args, io) {
+      const [action, unit] = args
+      const name = unit?.replace(/\.service$/, '')
+      if (!action || !name) return println(io, 'usage: systemctl status|restart|start|stop <서비스>')
+      if (name !== SERVICE) return println(io, `Unit ${name}.service could not be found.`)
+      if (action === 'restart' || action === 'start') {
+        const s = await restartService(ws.disk)
+        if (s.status !== 'active') {
+          println(io, color.red(`Job for ${SERVICE}.service failed. See "systemctl status ${SERVICE}" for details.`))
+        }
+        return
+      }
+      if (action === 'stop') return stopService(ws.disk)
+      if (action !== 'status') return println(io, `Unknown command verb ${action}.`)
+      const s = await readState(ws.disk)
+      const dot = s.status === 'active' ? color.green('●') : color.red('●')
+      println(io, `${dot} ${SERVICE}.service - 맑은 출근길 API 서버`)
+      println(
+        io,
+        `     Active: ${s.status === 'active' ? color.green('active (running)') : color.red(`${s.status} (Result: exit-code)`)}`,
+      )
+      if (s.reason) println(io, `     Reason: ${s.reason}`)
+      println(io, `     Restarts: ${s.restarts}`)
+    },
+
     async code(args, io) {
       if (!args[0]) return println(io, 'code: 열 파일을 입력하세요. 예) code src/DustGrade.java')
       const path = resolvePath(args[0], ws.cwd)
@@ -95,12 +241,53 @@ export function createShell(io: TermIO, ws: Workspace) {
     git: (args, io) => runGit(args, io),
   }
 
+  /** Unquoted words with * or ? become the files they match (or stay as typed if none). */
+  async function expand(words: Word[]): Promise<string[]> {
+    const out: string[] = []
+    for (const w of words) {
+      if (w.quoted || !/[*?]/.test(w.text)) {
+        out.push(w.text)
+        continue
+      }
+      const slash = w.text.lastIndexOf('/')
+      const dirPart = slash >= 0 ? w.text.slice(0, slash + 1) : ''
+      const dir = resolvePath(dirPart || '.', ws.cwd)
+      const re = globRegex(w.text.slice(slash + 1))
+      const names = (await isDir(dir))
+        ? (await pfs.readdir(dir)).filter((n) => re.test(n) && !n.startsWith('.')).sort()
+        : []
+      out.push(...(names.length ? names.map((n) => dirPart + n) : [w.text]))
+    }
+    return out
+  }
+
   async function run(line: string) {
-    const [name, ...args] = tokenize(line.trim())
-    if (!name) return
-    const cmd = commands[name]
-    if (cmd) await cmd(args, io)
-    else println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
+    const { stages, redirect } = parseLine(line.trim())
+    if (!stages[0]?.length) return
+    let stdin: string | null = null
+    for (const [i, stage] of stages.entries()) {
+      const [name, ...args] = await expand(stage)
+      if (!name) break
+      const last = i === stages.length - 1
+      // Output goes on to the next command or into a file instead of the screen.
+      let captured = ''
+      const capture: TermIO = { write: (t) => (captured += t), clear: () => {} }
+      const out = last && !redirect ? io : capture
+      const cmd = commands[name]
+      if (cmd) await cmd(args, out, stdin)
+      else println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
+      stdin = plainText(captured)
+    }
+    if (redirect) {
+      const path = resolvePath(redirect.file, ws.cwd)
+      if (!redirect.file) println(io, 'bash: 구문 오류: 파일 이름이 없습니다')
+      else if (await isDir(path)) println(io, `bash: ${redirect.file}: 디렉터리입니다`)
+      else {
+        const before = redirect.append && (await exists(path)) ? await readText(path) : ''
+        const sep = before && !before.endsWith('\n') ? '\n' : ''
+        await ws.disk.writeText(path, before + sep + (stdin ?? ''))
+      }
+    }
     ws.onCommand?.()
     await ws.afterChange()
   }

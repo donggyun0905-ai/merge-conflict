@@ -68,3 +68,86 @@ const WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/
 export function charWidth(ch: string): number {
   return WIDE.test(ch) ? 2 : 1
 }
+
+export interface Word {
+  text: string
+  /** Any part was quoted (so it is never expanded as a file pattern). */
+  quoted: boolean
+}
+
+/**
+ * Split a command line into pipeline stages and an optional output redirect.
+ * `|`, `>` and `>>` count only outside quotes, with or without spaces around them.
+ */
+export function parseLine(line: string): { stages: Word[][]; redirect: { append: boolean; file: string } | null } {
+  const stages: Word[][] = [[]]
+  let redirect: { append: boolean; file: string } | null = null
+  let pendingRedirect: boolean | null = null // append?
+  let cur = ''
+  let quoted = false
+  let has = false
+  let quote: string | null = null
+  const flush = () => {
+    if (!has && !cur) return
+    if (pendingRedirect !== null) {
+      redirect = { append: pendingRedirect, file: cur }
+      pendingRedirect = null
+    } else stages.at(-1)!.push({ text: cur, quoted })
+    cur = ''
+    quoted = false
+    has = false
+  }
+  const chars = [...line]
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]!
+    if (quote) {
+      if (ch === quote) quote = null
+      else cur += ch
+    } else if (ch === '"' || ch === "'") {
+      quote = ch
+      quoted = true
+      has = true
+    } else if (/\s/.test(ch)) {
+      flush()
+    } else if (ch === '|') {
+      flush()
+      stages.push([])
+    } else if (ch === '>') {
+      flush()
+      const append = chars[i + 1] === '>'
+      if (append) i++
+      pendingRedirect = append
+    } else {
+      cur += ch
+    }
+  }
+  flush()
+  return { stages: stages.filter((s, i) => s.length || i === 0), redirect }
+}
+
+/** Terminal output as plain text: colours removed, line ends normalised. */
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
+export const plainText = (s: string) => s.replace(ANSI, '').replace(/\r\n/g, '\n')
+
+/** Glob pattern → regex for one path segment (`*`, `?`). */
+export const globRegex = (pattern: string) =>
+  new RegExp(
+    '^' +
+      pattern
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*')
+        .replace(/\?/g, '.') +
+      '$',
+  )
+
+/** Sizes as `ls -lh` / `df -h` print them. */
+export function humanSize(bytes: number): string {
+  const units = ['B', 'K', 'M', 'G', 'T']
+  let n = bytes
+  let u = 0
+  while (n >= 1000 && u < units.length - 1) {
+    n /= 1000
+    u++
+  }
+  return u === 0 ? `${n}` : `${n < 10 ? n.toFixed(1) : Math.round(n)}${units[u]}`
+}
