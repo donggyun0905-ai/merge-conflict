@@ -4,6 +4,7 @@ import { expertFor } from '../data/staff'
 import type { MissionDef } from '../missions'
 import type { MissionStep } from '../missions/types'
 import { activeIncident } from './incidents'
+import { solutionLines } from './solution'
 import { adjustAffinity, say, sayMine, store } from './store'
 import { currentMission, hasOpenWork } from './work'
 
@@ -75,13 +76,7 @@ export const stepKey = key
 /** 마도진 실장 has had enough: the whole solution, and a big drop in affinity. */
 export async function reveal(mission: MissionDef) {
   store.help.revealed.push(mission.id)
-  const steps = mission.solution.map((s, i) => {
-    const how = [
-      ...(s.commands ?? []).map((c) => `\`${c}\``),
-      ...(s.sql ?? []).map((q) => `\`${q.replace(/\s+/g, ' ').trim()}\``),
-    ].join(' → ')
-    return `${i + 1}. ${s.title}${how ? `: ${how}` : ''}. ${s.text}`
-  })
+  const steps = solutionLines(mission)
   // One long message, so the answer does not eat an hour of the clock.
   say(
     'devil',

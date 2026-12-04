@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import BossAvatar from '../BossAvatar.vue'
+import PersonAvatar from '../PersonAvatar.vue'
 import { computed, nextTick, ref, watch } from 'vue'
-import { bosses } from '../../data/messages'
-import type { BossId } from '../../data/messages'
+import type { RoomId } from '../../data/messages'
+import { isBossRoom, roomName, roomOrder, staffLabel } from '../../data/staff'
+import { ask, questionsFor } from '../../game/colleagues'
+import type { Topic } from '../../game/colleagues'
 import { store, unreadIn } from '../../game/store'
 import { moodOf, optionsFor, reply } from '../../game/replies'
 import { desktop } from '../../os/windows'
@@ -12,13 +14,16 @@ import GameIcon from '../GameIcon.vue'
 
 const props = defineProps<{ active: boolean }>()
 
-const rooms: BossId[] = ['devil', 'angel']
+const bossRooms = roomOrder.filter(isBossRoom)
+const colleagueRooms = roomOrder.filter((id) => !isBossRoom(id))
 const room = computed(() => desktop.messengerRoom)
+const boss = computed(() => (isBossRoom(room.value) ? room.value : null))
+const questions = computed(() => questionsFor(room.value))
 const roomMessages = computed(() => store.messages.filter((m) => m.from === room.value))
-const options = computed(() => optionsFor(room.value))
+const options = computed(() => (boss.value ? optionsFor(boss.value) : []))
 const sending = ref(false)
 
-function preview(id: BossId) {
+function preview(id: RoomId) {
   const list = store.messages.filter((m) => m.from === id && !m.system)
   const last = list[list.length - 1]
   if (!last) return ''
@@ -42,11 +47,21 @@ async function askHint() {
   }
 }
 
-async function choose(index: number) {
+async function askColleague(topic: Topic) {
   if (sending.value) return
   sending.value = true
   try {
-    await reply(room.value, index)
+    await ask(room.value, topic)
+  } finally {
+    sending.value = false
+  }
+}
+
+async function choose(index: number) {
+  if (sending.value || !boss.value) return
+  sending.value = true
+  try {
+    await reply(boss.value, index)
   } finally {
     sending.value = false
   }
@@ -69,31 +84,40 @@ watch(
 <template>
   <div class="messenger">
     <aside class="rooms">
-      <div class="rooms-head">대화</div>
-      <button
-        v-for="id in rooms"
-        :key="id"
-        :class="['room', { selected: room === id }]"
-        @click="desktop.messengerRoom = id"
+      <template
+        v-for="group in [
+          { head: '상사', ids: bossRooms },
+          { head: '동료', ids: colleagueRooms },
+        ]"
+        :key="group.head"
       >
-        <span :class="['avatar', id]"><BossAvatar :boss="id" size="100%" /></span>
-        <span class="room-text">
-          <span class="room-name">{{ bosses[id].name }} {{ bosses[id].title }}</span>
-          <span class="preview">{{ store.typing === id ? '입력 중…' : preview(id) }}</span>
-        </span>
-        <span v-if="unreadIn(id) > 0 && room !== id" class="unread">{{ unreadIn(id) }}</span>
-        <span v-else-if="optionsFor(id).length && room !== id" class="waiting" title="답장 대기" />
-      </button>
+        <div class="rooms-head">{{ group.head }}</div>
+        <button
+          v-for="id in group.ids"
+          :key="id"
+          :class="['room', { selected: room === id }]"
+          @click="desktop.messengerRoom = id"
+        >
+          <span :class="['avatar', id]"><PersonAvatar :id="id" size="100%" /></span>
+          <span class="room-text">
+            <span class="room-name">{{ roomName(id) }}</span>
+            <span class="preview">{{ store.typing === id ? '입력 중…' : preview(id) || staffLabel(id) }}</span>
+          </span>
+          <span v-if="unreadIn(id) > 0 && room !== id" class="unread">{{ unreadIn(id) }}</span>
+          <span v-else-if="isBossRoom(id) && optionsFor(id).length && room !== id" class="waiting" title="답장 대기" />
+        </button>
+      </template>
     </aside>
 
     <section class="chat">
       <header class="chat-head">
-        <span :class="['avatar', 'sm', room]"><BossAvatar :boss="room" size="100%" /></span>
-        <strong>{{ bosses[room].name }} {{ bosses[room].title }}</strong>
-        <span class="affinity" :title="`호감도 ${store.affinity[room]} / 100`">
-          <span class="affinity-bar"><span :style="{ width: `${store.affinity[room]}%` }" :class="room" /></span>
-          {{ moodOf(store.affinity[room]) }}
+        <span :class="['avatar', 'sm', room]"><PersonAvatar :id="room" size="100%" /></span>
+        <strong>{{ roomName(room) }}</strong>
+        <span v-if="boss" class="affinity" :title="`호감도 ${store.affinity[boss]} / 100`">
+          <span class="affinity-bar"><span :style="{ width: `${store.affinity[boss]}%` }" :class="boss" /></span>
+          {{ moodOf(store.affinity[boss]) }}
         </span>
+        <span v-else class="dept">{{ staffLabel(room) }}</span>
       </header>
 
       <div ref="list" class="messages">
@@ -123,7 +147,17 @@ watch(
             </button>
           </div>
         </template>
-        <p v-else-if="!canAskHint" class="composer-empty">지금은 보낼 답장이 없어요</p>
+        <template v-else-if="questions.length">
+          <p class="composer-label">물어보기</p>
+          <div class="choices">
+            <button v-for="q in questions" :key="q.topic" :disabled="sending" @click="askColleague(q.topic)">
+              {{ q.text }}
+            </button>
+          </div>
+        </template>
+        <p v-else-if="!canAskHint" class="composer-empty">
+          {{ store.typing ? '답장을 기다리는 중이에요' : '지금은 보낼 답장이 없어요' }}
+        </p>
         <div v-if="canAskHint && stuckOn" class="hint-ask">
           <button :disabled="sending" @click="askHint">
             <GameIcon name="bulb" /> 「{{ stuckOn.step.label }}」 힌트 부탁하기
@@ -153,7 +187,7 @@ watch(
   overflow-y: auto;
 }
 .rooms-head {
-  padding: 4px 10px 10px;
+  padding: 4px 10px 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
@@ -246,6 +280,11 @@ watch(
   padding: 10px 16px;
   border-bottom: 1px solid var(--line);
   font-size: 14px;
+}
+.dept {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
 }
 .affinity {
   margin-left: auto;

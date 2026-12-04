@@ -3,7 +3,8 @@ import { balance } from '../config/balance'
 import { bosses } from '../data/messages'
 import { departments, deptById, expertFor, staff, staffById } from '../data/staff'
 import { askAngelForHint, failedTries, isAttempt, noteTry, revealed, stepKey, stuckOn } from '../game/help'
-import { initialProgress, store } from '../game/store'
+import { initialProgress, store, totalUnread, unreadIn } from '../game/store'
+import { answer, ask, questionsFor } from '../game/colleagues'
 import { assign, markStep } from '../game/work'
 import { missionById } from '../missions'
 
@@ -104,5 +105,34 @@ describe('회사 사람들', () => {
     expect(expertFor('Linux').id).toBe('taesik')
     expect(expertFor('Python · Git').id).toBe('haneul')
     expect(expertFor('Python · Linux · 보안').id).toBe('bora')
+  })
+})
+
+describe('동료와 메신저 대화', () => {
+  it('상사 방에는 동료 질문이 없고, 동료 방엔 역할 · 수다가 있다', () => {
+    expect(questionsFor('angel')).toEqual([])
+    expect(questionsFor('yuna').map((q) => q.topic)).toEqual(['role', 'chat'])
+  })
+
+  it('업무 중이면 그 분야 전문가는 힌트를, 다른 사람은 전문가를 알려 준다', async () => {
+    assign(DUST)
+    const expert = expertFor(missionById[DUST]!.skill)
+    const other = expert.id === 'taesik' ? 'bora' : 'taesik'
+    expect(questionsFor(expert.id)[0]?.topic).toBe('work')
+    await ask(expert.id, 'work')
+    const said = store.messages.filter((m) => m.from === expert.id)
+    expect(said[0]?.mine).toBe(true)
+    expect(said[1]?.text).toContain(stuckOn.value!.step.hint)
+    expect(answer(other, 'work')).toContain(expert.name)
+    expect(unreadIn(expert.id)).toBe(1)
+    expect(totalUnread()).toBeGreaterThanOrEqual(1)
+  })
+
+  it('수다는 돌아가며 나온다', async () => {
+    const talk = staffById.haneul.talk!
+    await ask('haneul', 'chat')
+    await ask('haneul', 'chat')
+    const replies = store.messages.filter((m) => m.from === 'haneul' && !m.mine).map((m) => m.text)
+    expect(replies).toEqual([talk[0], talk[1]])
   })
 })

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { departments, deptById, staff } from '../../data/staff'
-import type { DeptId } from '../../data/staff'
+import { departments, staff } from '../../data/staff'
+import type { DeptId, StaffId } from '../../data/staff'
 import { rankName } from '../../game/career'
-import BossAvatar from '../BossAvatar.vue'
+import PersonAvatar from '../PersonAvatar.vue'
+import GameIcon from '../GameIcon.vue'
+import { desktop, openApp } from '../../os/windows'
 
 const pick = ref<DeptId | 'all'>('all')
 const shown = computed(() =>
@@ -12,6 +14,10 @@ const shown = computed(() =>
     .map((d) => ({ dept: d, people: staff.filter((s) => s.dept === d.id) }))
     .filter((g) => g.people.length),
 )
+function message(id: StaffId) {
+  desktop.messengerRoom = id
+  openApp('messenger')
+}
 const count = (id: DeptId) => staff.filter((s) => s.dept === id).length + (id === 'service' ? 1 : 0)
 </script>
 
@@ -33,8 +39,7 @@ const count = (id: DeptId) => staff.filter((s) => s.dept === id).length + (id ==
         <p class="desc">{{ g.dept.desc }}</p>
         <ul>
           <li v-for="p in g.people" :key="p.id" class="person">
-            <BossAvatar v-if="p.boss" :boss="p.boss" size="44px" />
-            <span v-else class="face" :style="{ background: deptById[p.dept].color }">{{ p.name[0] }}</span>
+            <PersonAvatar :id="p.id" size="44px" />
             <div class="info">
               <strong>{{ p.name }} {{ p.title }}</strong>
               <p>{{ p.role }}</p>
@@ -42,6 +47,7 @@ const count = (id: DeptId) => staff.filter((s) => s.dept === id).length + (id ==
                 <span v-for="s in p.skills" :key="s">{{ s }}</span>
               </p>
               <p class="ask"><b>이럴 때</b> {{ p.askFor }}</p>
+              <button class="dm" @click="message(p.id)"><GameIcon name="chat" /> 메시지 보내기</button>
             </div>
           </li>
           <li v-if="g.dept.id === 'service'" class="person me">
@@ -181,6 +187,24 @@ ul {
   background: var(--surface-2);
   font-size: 11px;
   color: var(--text);
+}
+.dm {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dm:hover {
+  background: var(--sky-soft);
+  border-color: var(--sky);
 }
 .ask b {
   margin-right: 4px;

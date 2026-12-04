@@ -4,6 +4,9 @@ import type { BossId } from './messages'
 
 export type DeptId = 'exec' | 'devhq' | 'service' | 'platform' | 'data' | 'infra' | 'security' | 'hr'
 
+export type StaffId =
+  'cto' | 'devil' | 'angel' | 'park' | 'seojun' | 'yuna' | 'sungho' | 'haneul' | 'taesik' | 'bora' | 'eunbi'
+
 export interface Department {
   id: DeptId
   name: string
@@ -14,7 +17,7 @@ export interface Department {
 }
 
 export interface StaffMember {
-  id: string
+  id: StaffId
   name: string
   title: string
   dept: DeptId
@@ -26,6 +29,8 @@ export interface StaffMember {
   askFor: string
   /** The two bosses use their drawn faces. */
   boss?: BossId
+  /** Small talk in the messenger (colleagues only). */
+  talk?: string[]
 }
 
 export const departments: Department[] = [
@@ -74,6 +79,11 @@ export const staff: StaffMember[] = [
     role: '최고기술책임자 · 기술위원회 위원장. 캡스톤 대회를 주최하고 리드 이상 진급을 직접 봐요.',
     skills: ['기술 전략', '아키텍처'],
     askFor: '캡스톤 대회 · 회사 기술 방향',
+    talk: [
+      '좋은 코드는 다음 사람이 읽기 쉬운 코드예요. 오늘도 그걸 남겨 주세요.',
+      '캡스톤 대회 기대하고 있어요. 작은 기능이라도 끝까지 만들어 보는 게 중요해요.',
+      '모르는 걸 물어보는 사람이 결국 제일 빨리 늘어요.',
+    ],
   },
   {
     id: 'devil',
@@ -103,6 +113,11 @@ export const staff: StaffMember[] = [
     role: '백엔드 개발자. 맑은 출근길 API 를 가장 많이 만든 사람. 손이 빠른 만큼 실수도 잦아요.',
     skills: ['Java', 'Spring', 'REST API'],
     askFor: '맑은 출근길 API 코드의 사정',
+    talk: [
+      '아 그 코드… 제가 급하게 짠 거라 좀 지저분해요. 미리 사과할게요.',
+      '점심 뭐 드세요? 저는 오늘도 제육이요.',
+      '커밋 메시지는 꼭 무엇을 왜 고쳤는지 쓰세요. 저처럼 "fix" 만 쓰면 실장님한테 혼나요.',
+    ],
   },
   {
     id: 'seojun',
@@ -112,6 +127,11 @@ export const staff: StaffMember[] = [
     role: '입사 동기 인턴. 프론트엔드에 관심이 많아요.',
     skills: ['JavaScript', 'Vue'],
     askFor: '사내 코딩 대회 같이 나가기',
+    talk: [
+      '저 어제 Vue 컴포넌트 처음 혼자 만들어 봤어요! 버튼 하나지만요.',
+      '실장님 지나가실 때마다 심장이 멎는 것 같아요…',
+      '다음 코딩 대회 같이 나가요. 저 이번엔 꼴찌 탈출이 목표예요.',
+    ],
   },
   {
     id: 'yuna',
@@ -121,6 +141,11 @@ export const staff: StaffMember[] = [
     role: 'Git · 배포 파이프라인 담당. main 보호 규칙과 브랜치 전략을 만든 사람.',
     skills: ['Git', 'CI/CD', '코드 리뷰 규칙'],
     askFor: 'merge 충돌 · revert · 배포 브랜치가 깨졌을 때',
+    talk: [
+      'main 에 직접 push 하는 건 막아 뒀어요. 꼭 브랜치에서 작업해요.',
+      'git log --oneline 습관처럼 쳐 보세요. 지금 어디 있는지가 제일 중요해요.',
+      '충돌은 무서운 게 아니라 두 사람이 같은 줄을 고쳤다는 신호일 뿐이에요.',
+    ],
   },
   {
     id: 'sungho',
@@ -130,6 +155,11 @@ export const staff: StaffMember[] = [
     role: 'DBA. 운영 DB 의 백업 · 트랜잭션 · 인덱스를 관리해요.',
     skills: ['SQL', 'PostgreSQL', '백업 · 복구', '인덱스'],
     askFor: '데이터를 잘못 지웠거나 바꿨을 때 · 느린 쿼리',
+    talk: [
+      'UPDATE 나 DELETE 전에는 같은 WHERE 로 SELECT 부터 해 보세요. 그거 하나로 사고 절반이 줄어요.',
+      '백업은 있어요. 그래도 백업에 기대는 날은 안 오는 게 좋죠.',
+      '운영 DB 에서 BEGIN 없이 쿼리 치는 사람 보면 제가 다 떨려요.',
+    ],
   },
   {
     id: 'haneul',
@@ -139,6 +169,11 @@ export const staff: StaffMember[] = [
     role: '데이터 엔지니어. 새벽 집계 배치와 리포트를 Python 으로 만들어요.',
     skills: ['Python', '데이터 파이프라인', '로그 분석'],
     askFor: 'Python 스크립트 · 배치 장애 · 리포트',
+    talk: [
+      '새벽 배치가 오늘도 무사히 돌았어요. 이게 제일 기쁜 일이에요.',
+      'print 로 디버깅하는 거 부끄러운 거 아니에요. 저도 매일 해요.',
+      '리스트 컴프리헨션 처음 보면 암호 같은데, 익숙해지면 못 끊어요.',
+    ],
   },
   {
     id: 'taesik',
@@ -148,6 +183,11 @@ export const staff: StaffMember[] = [
     role: '리눅스 서버 담당. 서버 상태 · 로그 · 디스크 · 서비스 재시작을 맡아요.',
     skills: ['Linux', 'systemctl', '로그 · 디스크'],
     askFor: '서버가 죽었을 때 · 로그를 뒤져야 할 때',
+    talk: [
+      '서버가 이상하면 일단 로그부터 봐요. 답은 거의 다 로그에 있어요.',
+      'rm -rf 칠 때는 경로를 두 번 읽으세요. 진짜로요.',
+      '디스크가 꽉 차면 사람도 서버도 숨을 못 쉬어요. df -h 자주 봐요.',
+    ],
   },
   {
     id: 'bora',
@@ -157,6 +197,11 @@ export const staff: StaffMember[] = [
     role: '보안 엔지니어. 키 유출 · 로그인 공격 · SQL 인젝션 대응을 맡아요.',
     skills: ['보안', '접근 제어', '침해 대응'],
     askFor: 'API 키가 올라갔을 때 · 공격 흔적을 봤을 때',
+    talk: [
+      '비밀번호랑 키는 코드에 쓰지 마세요. .env 에 두고 .gitignore 에 꼭 넣고요.',
+      '이상한 로그인 시도가 보이면 바로 저한테 말해 주세요. 늦게 아는 게 제일 무서워요.',
+      '사용자 입력은 전부 의심하세요. SQL 은 꼭 파라미터로 넘기고요.',
+    ],
   },
   {
     id: 'eunbi',
@@ -166,19 +211,31 @@ export const staff: StaffMember[] = [
     role: '인사 담당. 급여 · 분기 연봉 평가 · 진급 심사 · 사내 행사를 안내해요.',
     skills: ['급여', '평가', '진급 심사'],
     askFor: '급여 · 평가 · 진급 일정',
+    talk: [
+      '월급날은 포털 공지에 나와 있어요. 컨디션 관리도 업무의 일부예요!',
+      '분기 평가는 시험이랑 상사 호감도가 같이 반영돼요. 미리 위키로 공부해 두세요.',
+      '진급 심사 일정 나오면 제가 제일 먼저 알려 드릴게요.',
+    ],
   },
 ]
-export const staffById = Object.fromEntries(staff.map((s) => [s.id, s])) as Record<string, StaffMember>
+export const staffById = Object.fromEntries(staff.map((s) => [s.id, s])) as Record<StaffId, StaffMember>
+
+/** Everyone the player can chat with in the messenger: the two bosses first, then colleagues. */
+export const roomOrder: StaffId[] = ['devil', 'angel', ...staff.filter((s) => !s.boss).map((s) => s.id)]
+export const isBossRoom = (id: StaffId): id is BossId => id === 'angel' || id === 'devil'
+
+/** "최유나 선임" */
+export const roomName = (id: StaffId) => `${staffById[id].name} ${staffById[id].title}`
 
 /** "인사팀 나은비 매니저" */
-export const staffLabel = (id: string) => {
+export const staffLabel = (id: StaffId) => {
   const s = staffById[id]!
   return `${deptById[s.dept].name} ${s.name} ${s.title}`
 }
 
 /** Who knows a mission's skill best (the skill string is like "Python · Linux · 보안"). */
 export function expertFor(skill: string): StaffMember {
-  const order: [RegExp, string][] = [
+  const order: [RegExp, StaffId][] = [
     [/보안/, 'bora'],
     [/Python/, 'haneul'],
     [/SQL/, 'sungho'],

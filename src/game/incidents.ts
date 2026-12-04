@@ -9,7 +9,9 @@ import { missionById } from '../missions'
 import type { MissionDef } from '../missions'
 import type { Workspace } from '../terminal/workspace'
 import { emit, on } from './events'
-import { adjustAffinity, note, post, store } from './store'
+import { expertFor } from '../data/staff'
+import { solutionLines } from './solution'
+import { adjustAffinity, note, post, say, store } from './store'
 import { earn, won } from './wallet'
 import { mainWorkspace } from './workspaces'
 
@@ -84,6 +86,15 @@ export async function failIncident() {
   store.incidentLog[def.id] = 'failed'
   def.failLines.forEach(post)
   applyEffects(def.failure)
+  // Once it is over, the person who cleaned it up walks the player through what they did.
+  say(
+    expertFor(mission.skill).id,
+    [
+      `「${mission.title.trim()}」 건은 제가 마무리했어요. 다음에 같은 일이 생기면 이렇게 하면 돼요.`,
+      ...solutionLines(mission),
+      '기록실에서 같은 상황을 다시 연습해 볼 수 있어요. 막히면 언제든 물어봐요.',
+    ].join('\n'),
+  )
   // The infra team restores everything, so the company keeps working.
   await def.recover?.(ws().disk)
   for (const step of mission.solution)

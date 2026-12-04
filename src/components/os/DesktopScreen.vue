@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import GameIcon from '../GameIcon.vue'
-import BossAvatar from '../BossAvatar.vue'
+import PersonAvatar from '../PersonAvatar.vue'
 import LogoMark from '../LogoMark.vue'
 import type { IconName } from '../../data/icons'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -14,8 +14,8 @@ import PortalApp from '../apps/PortalApp.vue'
 import DirectoryApp from '../apps/DirectoryApp.vue'
 import SqlApp from '../apps/SqlApp.vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
-import { bosses } from '../../data/messages'
-import type { BossId } from '../../data/messages'
+import type { RoomId } from '../../data/messages'
+import { roomName, roomOrder } from '../../data/staff'
 import { store, totalUnread } from '../../game/store'
 import { saveInfo, startNewGame } from '../../game/save'
 import { rankName } from '../../game/career'
@@ -71,16 +71,14 @@ watch(
   },
 )
 
-function openToast(id: number, from: BossId) {
+function openToast(id: number, from: RoomId) {
   desktop.messengerRoom = from
   openApp('messenger')
   dismissToast(id)
 }
 
 function openFromBell() {
-  const room = (['devil', 'angel'] as BossId[]).find(
-    (r) => store.messages.filter((m) => m.from === r).length > store.seenByRoom[r],
-  )
+  const room = roomOrder.find((r) => store.messages.filter((m) => m.from === r).length > (store.seenByRoom[r] ?? 0))
   if (room) desktop.messengerRoom = room
   openApp('messenger')
 }
@@ -251,9 +249,9 @@ const appDesc: Record<string, string> = {
 
       <TransitionGroup name="toast" tag="div" class="toasts">
         <button v-for="t in desktop.toasts" :key="t.id" class="toast" @click="openToast(t.id, t.from)">
-          <span :class="['avatar', t.from]"><BossAvatar :boss="t.from" size="100%" /></span>
+          <span :class="['avatar', t.from]"><PersonAvatar :id="t.from" size="100%" /></span>
           <span class="toast-text">
-            <strong>{{ bosses[t.from].name }} {{ bosses[t.from].title }}</strong>
+            <strong>{{ roomName(t.from) }}</strong>
             <span>{{ t.text }}</span>
           </span>
         </button>

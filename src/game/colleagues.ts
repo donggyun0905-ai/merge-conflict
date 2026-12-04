@@ -1,0 +1,62 @@
+import type { RoomId } from '../data/messages'
+import { expertFor, isBossRoom, roomName, staffById, staffLabel } from '../data/staff'
+import { stuckOn } from './help'
+import { say, sayMine, store } from './store'
+
+/**
+ * Chatting with colleagues in the messenger. They answer from a few fixed topics:
+ * the work you are stuck on (only the expert knows it), what they do, and small talk.
+ */
+
+export type Topic = 'work' | 'role' | 'chat'
+export interface Question {
+  topic: Topic
+  text: string
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** What the player can ask this colleague right now (nothing for the two bosses: they have their own replies). */
+export function questionsFor(id: RoomId): Question[] {
+  if (isBossRoom(id) || store.typing) return []
+  const list: Question[] = []
+  const at = stuckOn.value
+  if (at) list.push({ topic: 'work', text: `지금 하는 「${at.step.label}」 물어보기` })
+  list.push({ topic: 'role', text: '무슨 일 하시는지 여쭤보기' })
+  if (staffById[id].talk?.length) list.push({ topic: 'chat', text: '잠깐 수다 떨기' })
+  return list
+}
+
+/** How many times the player has chatted with this colleague (so small talk does not repeat right away). */
+const chats = (id: RoomId) => store.messages.filter((m) => m.from === id && m.mine).length
+
+export function answer(id: RoomId, topic: Topic): string {
+  const person = staffById[id]
+  if (topic === 'role') return `${person.role} ${person.askFor} 일이면 편하게 연락 주세요.`
+  if (topic === 'chat') {
+    const talk = person.talk ?? []
+    return talk[chats(id) % talk.length] ?? '요즘 바쁘죠? 힘내요.'
+  }
+  const at = stuckOn.value
+  if (!at) return '지금은 급한 업무가 없어 보이네요. 무슨 일 생기면 불러 주세요.'
+  const expert = expertFor(at.mission.skill)
+  if (expert.id !== id) return `그건 제 분야가 아니라서요. ${staffLabel(expert.id)}님이 제일 잘 알아요.`
+  return `아, 그거요. ${at.step.hint}`
+}
+
+const asking: Record<Topic, (id: RoomId) => string> = {
+  work: () =>
+    stuckOn.value ? `혹시 「${stuckOn.value.step.label}」 어떻게 하는지 아세요?` : '혹시 지금 업무 좀 여쭤봐도 될까요?',
+  role: (id) => `${roomName(id)}님은 주로 어떤 일 하세요?`,
+  chat: () => '잠깐 쉬는 중인데, 요즘 어떠세요?',
+}
+
+/** Ask a colleague: your line, a short "typing…", then their answer. */
+export async function ask(id: RoomId, topic: Topic) {
+  const reply = answer(id, topic)
+  sayMine(id, asking[topic](id))
+  store.typing = id
+  await sleep(900)
+  store.typing = null
+  say(id, reply)
+}

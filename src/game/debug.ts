@@ -1,4 +1,5 @@
 import { startContest } from './contest'
+import { roomOrder } from '../data/staff'
 import type { BossId } from '../data/messages'
 import { startDay } from './career'
 import { store } from './store'
@@ -56,7 +57,7 @@ export function offerPrompt(boss: BossId, promptId: string) {
 }
 
 export function markAllRead() {
-  for (const room of ['angel', 'devil'] as BossId[]) {
+  for (const room of roomOrder) {
     store.seenByRoom[room] = store.messages.filter((m) => m.from === room).length
   }
 }
