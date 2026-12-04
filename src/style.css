@@ -1,20 +1,53 @@
+/*
+ * Design tokens — light sky blue and black, in a Material / Human Interface spirit:
+ * soft surfaces, gentle elevation, rounded corners, no decorative stripes.
+ */
 :root {
-  --bg: #15171c;
-  --panel: #1d2027;
-  --line: #2a2e37;
-  --text: #e6e8ec;
-  --muted: #8b919c;
-  --accent: #6ea8fe;
-  --angel: #f5d36b;
-  --devil: #ef6a6a;
-  --ok: #5fd08a;
-  --warn: #f0a35e;
-  --mono: 'D2Coding', 'Consolas', ui-monospace, monospace;
+  /* Surfaces */
+  --bg: #eaf4fb;
+  --surface: #ffffff;
+  --surface-2: #f0f7fc;
+  --line: #d7e7f3;
 
-  color-scheme: dark;
-  font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
+  /* Text */
+  --text: #111418;
+  --muted: #5a6672;
+  --faint: #95a2ae;
+
+  /* Brand: black with sky blue */
+  --accent: #121417;
+  --accent-soft: #e3eff8;
+  --sky: #8fcdf0;
+  --sky-strong: #2f8fd0;
+  --sky-soft: #e4f2fb;
+  --code: #1d6fa5;
+
+  /* Bosses & status */
+  --angel: #a77a12;
+  --angel-soft: #fbf1d6;
+  --devil: #c8443a;
+  --devil-soft: #fbe3e0;
+  --ok: #23885a;
+  --ok-soft: #dff2e8;
+  --warn: #b7741f;
+  --warn-soft: #f7ebd8;
+
+  /* Terminal (stays dark, like a real one) */
+  --term-bg: #0e1217;
+
+  /* Shape & depth */
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgba(17, 20, 24, 0.04), 0 6px 18px rgba(47, 143, 208, 0.08);
+
+  --mono: 'D2Coding', 'JetBrains Mono', Consolas, ui-monospace, monospace;
+
+  color-scheme: light;
+  font-family: 'Pretendard Variable', Pretendard, 'Malgun Gothic', system-ui, sans-serif;
+  font-size: 15px;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 *,
@@ -25,4 +58,29 @@
 
 body {
   margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* While a window is being dragged or resized */
+body.dragging {
+  user-select: none;
+  cursor: grabbing;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c4d8e8;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }

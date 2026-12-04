@@ -2,8 +2,9 @@ import { reactive } from 'vue'
 import { firstDayMessages } from '../data/messages'
 import type { BossId, Message } from '../data/messages'
 import { HOME } from '../terminal/fs'
+import { openApp } from '../os/windows'
 
-export type AppTab = 'terminal' | 'editor' | 'sql' | 'wiki'
+export type View = 'office' | 'computer'
 
 export interface PushRecord {
   branch: string
@@ -19,12 +20,13 @@ export function initialProgress() {
     pushes: [] as PushRecord[],
     clock: 9 * 60 + 6, // in-game minutes since midnight
     flags: { warnedMain: false },
+    seenByRoom: { angel: 0, devil: 0 } as Record<BossId, number>, // messages read per chat room
   }
 }
 export type Progress = ReturnType<typeof initialProgress>
 
 export const store = reactive({
-  activeTab: 'terminal' as AppTab,
+  view: 'office' as View, // every visit starts at the desk
   ...initialProgress(),
 })
 
@@ -37,5 +39,13 @@ export function say(from: BossId, text: string) {
 
 export function openInEditor(path: string) {
   store.openFilePath = path
-  store.activeTab = 'editor'
+  openApp('editor')
+}
+
+export function unreadIn(room: BossId): number {
+  return Math.max(0, store.messages.filter((m) => m.from === room).length - store.seenByRoom[room])
+}
+
+export function totalUnread(): number {
+  return unreadIn('angel') + unreadIn('devil')
 }

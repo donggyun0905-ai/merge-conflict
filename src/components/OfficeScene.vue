@@ -1,0 +1,445 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import { store } from '../game/store'
+
+const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
+const emit = defineEmits<{ enter: [] }>()
+
+const scene = ref<HTMLDivElement>()
+const monitor = ref<SVGGElement>()
+const zoomed = ref(false)
+const animate = ref(true)
+const origin = ref('50% 50%')
+
+const clockText = computed(() => {
+  const h = Math.floor(store.clock / 60)
+  const m = store.clock % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+})
+const hourAngle = computed(() => ((Math.floor(store.clock / 60) % 12) + (store.clock % 60) / 60) * 30)
+const minuteAngle = computed(() => (store.clock % 60) * 6)
+
+function aimAtMonitor() {
+  if (!scene.value || !monitor.value) return
+  const s = scene.value.getBoundingClientRect()
+  const m = monitor.value.getBoundingClientRect()
+  origin.value = `${m.left + m.width / 2 - s.left}px ${m.top + m.height / 2 - s.top}px`
+}
+
+function sitDown() {
+  if (zoomed.value) return
+  aimAtMonitor()
+  animate.value = true
+  zoomed.value = true
+  setTimeout(() => emit('enter'), 650)
+}
+
+// Coming back from the computer: start zoomed in, then pull the camera back.
+watch(
+  () => props.visible,
+  async (visible) => {
+    if (!visible) return
+    // origin still points at the monitor from when we sat down
+    animate.value = false
+    zoomed.value = true
+    await nextTick()
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        animate.value = true
+        zoomed.value = false
+      }),
+    )
+  },
+)
+
+const books = [
+  { x: 800, h: 70, c: '#121417' },
+  { x: 822, h: 60, c: '#8fcdf0' },
+  { x: 842, h: 76, c: '#2f8fd0' },
+  { x: 866, h: 56, c: '#ffffff' },
+  { x: 884, h: 66, c: '#121417' },
+  { x: 906, h: 72, c: '#8fcdf0' },
+]
+const buildings = [
+  [162, 300, 40], [204, 270, 36], [242, 310, 44], [288, 255, 30], [320, 290, 46],
+  [376, 262, 38], [416, 300, 34], [452, 240, 42], [496, 286, 36], [534, 268, 44],
+]
+</script>
+
+<template>
+  <div ref="scene" class="office">
+    <div
+      class="camera"
+      :class="{ zoomed, animate }"
+      :style="{ transformOrigin: origin }"
+    >
+      <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="다티부스 사무실">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a9dbf7" />
+            <stop offset="1" stop-color="#e9f6fe" />
+          </linearGradient>
+          <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#d6efff" />
+            <stop offset="1" stop-color="#8fcdf0" />
+          </linearGradient>
+          <linearGradient id="lampLight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff7d6" stop-opacity="0.7" />
+            <stop offset="1" stop-color="#fff7d6" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <!-- Room -->
+        <rect width="1200" height="540" fill="#eef6fc" />
+        <rect y="430" width="1200" height="110" fill="#e2eef8" />
+        <rect y="536" width="1200" height="6" fill="#c9dcea" />
+        <rect y="540" width="1200" height="180" fill="#d3e4f0" />
+        <ellipse cx="640" cy="676" rx="300" ry="38" fill="#c2d9ea" />
+
+        <!-- Window -->
+        <rect x="150" y="70" width="440" height="300" rx="8" fill="#121417" />
+        <rect x="162" y="82" width="416" height="276" fill="url(#sky)" />
+        <g fill="#ffffff" opacity="0.9">
+          <ellipse cx="250" cy="140" rx="46" ry="16" />
+          <ellipse cx="282" cy="128" rx="30" ry="16" />
+          <ellipse cx="470" cy="180" rx="52" ry="15" />
+          <ellipse cx="500" cy="168" rx="28" ry="14" />
+        </g>
+        <g fill="#b6d6ec">
+          <rect v-for="(b, i) in buildings" :key="i" :x="b[0]" :y="b[1]" :width="b[2]" :height="358 - b[1]" />
+        </g>
+        <g fill="#e6f3fc" opacity="0.8">
+          <rect v-for="(b, i) in buildings" :key="'w' + i" :x="b[0] + 8" :y="b[1] + 12" width="6" height="6" />
+        </g>
+        <rect x="366" y="82" width="8" height="276" fill="#121417" />
+        <rect x="162" y="214" width="416" height="6" fill="#121417" />
+        <rect x="136" y="366" width="468" height="12" rx="3" fill="#121417" />
+
+        <!-- Company poster -->
+        <rect x="660" y="92" width="170" height="118" rx="6" fill="#121417" />
+        <rect x="670" y="102" width="150" height="98" rx="3" fill="#e4f2fb" />
+        <text x="745" y="140" text-anchor="middle" class="poster-title">DATIVUS</text>
+        <text x="745" y="160" text-anchor="middle" class="poster-sub">AI · DATA · TRUST</text>
+        <polyline points="690,188 715,178 738,182 760,168 790,172 802,160" fill="none" stroke="#2f8fd0" stroke-width="3" stroke-linecap="round" />
+
+        <!-- Wall clock -->
+        <circle cx="990" cy="140" r="46" fill="#ffffff" stroke="#121417" stroke-width="7" />
+        <g stroke="#121417" stroke-width="3" stroke-linecap="round">
+          <line v-for="i in 12" :key="i" x1="990" y1="102" x2="990" y2="108" :transform="`rotate(${i * 30} 990 140)`" />
+        </g>
+        <line x1="990" y1="140" x2="990" y2="116" stroke="#121417" stroke-width="5" stroke-linecap="round" :transform="`rotate(${hourAngle} 990 140)`" />
+        <line x1="990" y1="140" x2="990" y2="106" stroke="#2f8fd0" stroke-width="3" stroke-linecap="round" :transform="`rotate(${minuteAngle} 990 140)`" />
+        <circle cx="990" cy="140" r="4" fill="#121417" />
+
+        <!-- Shelf -->
+        <rect x="780" y="300" width="300" height="10" rx="2" fill="#121417" />
+        <rect
+          v-for="(b, i) in books"
+          :key="'b' + i"
+          :x="b.x"
+          :y="300 - b.h"
+          width="18"
+          :height="b.h"
+          rx="2"
+          :fill="b.c"
+          stroke="#121417"
+          stroke-width="2"
+        />
+        <rect x="1010" y="272" width="30" height="28" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
+        <path d="M1025 272 C1012 250 1016 236 1025 230 C1034 236 1038 250 1025 272 Z" fill="#5fae7e" />
+        <path d="M1025 272 C1040 258 1050 256 1056 262 C1050 272 1040 274 1025 272 Z" fill="#4c9a6c" />
+
+        <!-- Floor plant -->
+        <g class="plant">
+          <path d="M70 600 L150 600 L140 690 L80 690 Z" fill="#121417" />
+          <g fill="#5fae7e">
+            <ellipse cx="96" cy="540" rx="16" ry="52" transform="rotate(-24 96 540)" />
+            <ellipse cx="128" cy="536" rx="16" ry="54" transform="rotate(22 128 536)" />
+            <ellipse cx="112" cy="520" rx="15" ry="60" />
+          </g>
+          <g fill="#4c9a6c">
+            <ellipse cx="84" cy="570" rx="12" ry="36" transform="rotate(-48 84 570)" />
+            <ellipse cx="140" cy="568" rx="12" ry="36" transform="rotate(46 140 568)" />
+          </g>
+        </g>
+
+        <!-- Desk -->
+        <rect x="290" y="468" width="700" height="18" rx="4" fill="#121417" />
+        <rect x="312" y="486" width="12" height="196" fill="#121417" />
+        <rect x="830" y="486" width="140" height="150" rx="4" fill="#1d2228" />
+        <rect x="866" y="520" width="68" height="5" rx="2" fill="#8fcdf0" />
+        <rect x="866" y="580" width="68" height="5" rx="2" fill="#8fcdf0" />
+        <rect x="956" y="636" width="12" height="46" fill="#121417" />
+
+        <!-- Desk lamp -->
+        <polygon points="404,352 452,352 500,468 356,468" fill="url(#lampLight)" />
+        <ellipse cx="372" cy="466" rx="30" ry="6" fill="#121417" />
+        <line x1="372" y1="464" x2="398" y2="392" stroke="#121417" stroke-width="7" stroke-linecap="round" />
+        <line x1="398" y1="392" x2="430" y2="354" stroke="#121417" stroke-width="7" stroke-linecap="round" />
+        <path d="M410 336 L456 344 L446 364 L404 356 Z" fill="#121417" />
+
+        <!-- Mug -->
+        <rect x="770" y="430" width="30" height="38" rx="5" fill="#8fcdf0" stroke="#121417" stroke-width="2" />
+        <path d="M800 440 Q814 442 812 452 Q810 460 800 458" fill="none" stroke="#121417" stroke-width="3" />
+        <g class="steam" stroke="#b8cfe0" stroke-width="3" fill="none" stroke-linecap="round">
+          <path d="M780 420 Q774 410 780 400 Q786 390 780 380" />
+          <path d="M792 422 Q786 412 792 402 Q798 392 792 384" />
+        </g>
+
+        <!-- Desk plant -->
+        <rect x="880" y="436" width="36" height="32" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
+        <g fill="#5fae7e">
+          <ellipse cx="890" cy="418" rx="8" ry="20" transform="rotate(-20 890 418)" />
+          <ellipse cx="906" cy="414" rx="8" ry="22" transform="rotate(18 906 414)" />
+          <ellipse cx="898" cy="408" rx="7" ry="24" />
+        </g>
+
+        <!-- Computer (clickable) -->
+        <g
+          ref="monitor"
+          class="monitor"
+          role="button"
+          tabindex="0"
+          aria-label="컴퓨터 앞에 앉아 업무 시작하기"
+          @click="sitDown"
+          @keydown.enter="sitDown"
+          @keydown.space.prevent="sitDown"
+        >
+          <rect x="500" y="262" width="280" height="176" rx="10" fill="#121417" />
+          <rect x="512" y="274" width="256" height="148" rx="4" fill="url(#screen)" />
+          <rect x="512" y="274" width="256" height="14" rx="4" fill="#ffffff" opacity="0.55" />
+          <g fill="#ffffff" opacity="0.85">
+            <rect x="522" y="298" width="56" height="14" rx="5" />
+            <rect x="522" y="318" width="48" height="14" rx="5" />
+            <rect x="522" y="338" width="56" height="14" rx="5" />
+            <rect x="712" y="298" width="46" height="40" rx="5" />
+            <rect x="712" y="346" width="46" height="28" rx="5" />
+          </g>
+          <rect x="588" y="298" width="116" height="112" rx="5" fill="#0e1217" />
+          <g stroke="#8fcdf0" stroke-width="3" stroke-linecap="round">
+            <line x1="598" y1="312" x2="640" y2="312" />
+            <line x1="598" y1="324" x2="670" y2="324" />
+            <line x1="598" y1="336" x2="628" y2="336" />
+          </g>
+          <rect class="cursor" x="632" y="331" width="6" height="9" fill="#8fcdf0" />
+          <rect x="628" y="438" width="24" height="24" fill="#121417" />
+          <rect x="594" y="460" width="92" height="8" rx="4" fill="#121417" />
+          <g v-if="unread > 0" class="badge">
+            <circle cx="778" cy="264" r="14" fill="#c8443a" stroke="#ffffff" stroke-width="3" />
+            <text x="778" y="269" text-anchor="middle">{{ unread }}</text>
+          </g>
+        </g>
+
+        <!-- Keyboard & mouse -->
+        <rect x="560" y="458" width="160" height="10" rx="3" fill="#2a3038" />
+        <ellipse cx="748" cy="463" rx="10" ry="5" fill="#2a3038" />
+
+        <!-- Player, seen from behind -->
+        <g class="player">
+          <path d="M560 530 Q560 476 602 466 L678 466 Q720 476 720 530 Z" fill="#7fbde6" />
+          <line x1="572" y1="492" x2="598" y2="464" stroke="#7fbde6" stroke-width="18" stroke-linecap="round" />
+          <line x1="708" y1="492" x2="682" y2="464" stroke="#7fbde6" stroke-width="18" stroke-linecap="round" />
+          <circle cx="600" cy="461" r="8" fill="#f1c9a5" />
+          <circle cx="680" cy="461" r="8" fill="#f1c9a5" />
+          <rect x="628" y="436" width="24" height="30" fill="#f1c9a5" />
+          <ellipse cx="605" cy="424" rx="6" ry="9" fill="#f1c9a5" />
+          <ellipse cx="675" cy="424" rx="6" ry="9" fill="#f1c9a5" />
+          <circle cx="640" cy="416" r="34" fill="#121417" />
+          <path d="M604 414 A36 36 0 0 1 676 414" fill="none" stroke="#2f8fd0" stroke-width="6" />
+          <rect x="596" y="408" width="12" height="24" rx="5" fill="#2f8fd0" />
+          <rect x="672" y="408" width="12" height="24" rx="5" fill="#2f8fd0" />
+        </g>
+
+        <!-- Chair -->
+        <rect x="566" y="498" width="148" height="124" rx="24" fill="#121417" />
+        <rect x="580" y="512" width="120" height="96" rx="16" fill="none" stroke="#2a3038" stroke-width="3" />
+        <rect x="634" y="622" width="12" height="40" fill="#2a3038" />
+        <g stroke="#121417" stroke-width="8" stroke-linecap="round">
+          <line x1="640" y1="660" x2="572" y2="684" />
+          <line x1="640" y1="660" x2="708" y2="684" />
+          <line x1="640" y1="660" x2="640" y2="690" />
+        </g>
+        <g fill="#2a3038">
+          <circle cx="572" cy="688" r="7" />
+          <circle cx="708" cy="688" r="7" />
+          <circle cx="640" cy="694" r="7" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- HUD -->
+    <header class="hud" :class="{ hidden: zoomed }">
+      <div class="hud-brand">
+        <span class="mark">M</span>
+        <div>
+          <strong>Merge Conflict</strong>
+          <span>(주)다티부스 · 개발팀</span>
+        </div>
+      </div>
+      <div class="hud-info">
+        <span class="pill">{{ rank }}</span>
+        <span class="pill">Day {{ day }}</span>
+        <span class="pill time">{{ clockText }}</span>
+      </div>
+    </header>
+
+    <button class="hint" :class="{ hidden: zoomed }" @click="sitDown">
+      <span class="hint-dot" />
+      모니터를 클릭해서 업무를 시작하세요
+      <span v-if="unread > 0" class="hint-unread">새 메시지 {{ unread }}개</span>
+    </button>
+
+    <div class="flash" :class="{ on: zoomed && animate }" />
+  </div>
+</template>
+
+<style scoped>
+.office {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #eef6fc;
+}
+.camera {
+  position: absolute;
+  inset: 0;
+}
+.camera.animate {
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.camera.zoomed {
+  transform: scale(3.6);
+}
+svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.monitor {
+  cursor: pointer;
+  outline: none;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.monitor:hover,
+.monitor:focus-visible {
+  transform: scale(1.03);
+  filter: drop-shadow(0 0 16px rgba(143, 205, 240, 0.95));
+}
+.cursor { animation: blink 1s steps(1) infinite; }
+.badge text { fill: #fff; font-size: 15px; font-weight: 700; font-family: inherit; }
+.badge { animation: pop 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.steam path { animation: steam 2.4s ease-in-out infinite; }
+.steam path + path { animation-delay: 0.8s; }
+.plant { transform-box: fill-box; transform-origin: center bottom; animation: sway 6s ease-in-out infinite; }
+.player { transform-box: fill-box; transform-origin: center bottom; animation: breathe 4s ease-in-out infinite; }
+.poster-title { font-size: 22px; font-weight: 800; letter-spacing: 3px; fill: #121417; font-family: inherit; }
+.poster-sub { font-size: 10px; letter-spacing: 2px; fill: #5a6672; font-family: inherit; }
+
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+
+/* HUD */
+.hud,
+.hint {
+  transition: opacity 0.25s ease;
+}
+.hud.hidden,
+.hint.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.hud {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.hud-brand,
+.hud-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+}
+.hud-info { padding: 8px; gap: 6px; }
+.hud-brand div { display: flex; flex-direction: column; line-height: 1.25; }
+.hud-brand strong { font-size: 14px; }
+.hud-brand span { font-size: 12px; color: var(--muted); }
+.mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--sky-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pill.time { background: var(--accent); color: #fff; font-variant-numeric: tabular-nums; }
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(17, 20, 24, 0.25);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hint:hover { background: #24282e; }
+.hint-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sky);
+  animation: blink 1.2s steps(1) infinite;
+}
+.hint-unread {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sky);
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #d6efff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease 0.45s;
+}
+.flash.on { opacity: 1; }
+</style>

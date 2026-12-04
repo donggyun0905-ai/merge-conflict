@@ -25,7 +25,19 @@ onMounted(async () => {
     fontSize: 14,
     cursorBlink: true,
     convertEol: false,
-    theme: { background: '#15171c', foreground: '#e6e8ec', cursor: '#6ea8fe' },
+    lineHeight: 1.25,
+    theme: {
+      background: '#0e1217',
+      foreground: '#e8eef4',
+      cursor: '#8fcdf0',
+      selectionBackground: '#23384a',
+      red: '#e5776b',
+      green: '#8cc085',
+      yellow: '#e3b964',
+      blue: '#8fb4e8',
+      brightBlue: '#9fc2f0',
+      cyan: '#7cc4c4',
+    },
   })
   term = t
   fit = new FitAddon()
@@ -167,8 +179,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .frame {
   height: 100%;
-  padding: 10px 0 4px 12px;
-  background: #15171c;
+  padding: 14px 6px 8px 16px;
+  background: var(--term-bg);
   overflow: hidden;
 }
 .terminal {

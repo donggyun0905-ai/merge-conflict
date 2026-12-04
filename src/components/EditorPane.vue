@@ -71,12 +71,14 @@ function onKeydown(e: KeyboardEvent) {
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: hidden;
 }
 .bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 14px;
+  padding: 8px 10px 8px 16px;
+  background: var(--surface-2);
   border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
@@ -84,22 +86,23 @@ function onKeydown(e: KeyboardEvent) {
 .dot { color: var(--warn); }
 .notice { margin-left: auto; color: var(--ok); }
 button {
-  padding: 5px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
   cursor: pointer;
 }
-button:disabled { opacity: 0.4; cursor: default; }
+button:disabled { background: var(--line); color: var(--faint); cursor: default; }
 textarea {
   flex: 1;
   padding: 14px 16px;
   border: 0;
   outline: none;
   resize: none;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   font-family: var(--mono);
   font-size: 14px;
@@ -107,11 +110,15 @@ textarea {
   tab-size: 4;
 }
 .empty {
-  padding: 24px;
+  display: grid;
+  place-content: center;
+  height: 100%;
+  text-align: center;
   color: var(--muted);
+  background: var(--surface-2);
 }
 code {
   font-family: var(--mono);
-  color: var(--accent);
+  color: var(--code);
 }
 </style>

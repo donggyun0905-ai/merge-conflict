@@ -1,0 +1,129 @@
+import { computed, reactive } from 'vue'
+import type { BossId } from '../data/messages'
+
+export type AppId = 'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'sql'
+
+export interface AppMeta {
+  id: AppId
+  name: string
+  glyph: string
+  tile: string
+  ink: string
+  w: number
+  h: number
+}
+
+/** Apps installed on the company PC, in taskbar order. */
+export const apps: AppMeta[] = [
+  { id: 'portal', name: '다티부스 포털', glyph: 'D', tile: '#121417', ink: '#8fcdf0', w: 760, h: 540 },
+  { id: 'messenger', name: '메신저', glyph: '💬', tile: '#8fcdf0', ink: '#121417', w: 720, h: 520 },
+  { id: 'terminal', name: '터미널', glyph: '>_', tile: '#0e1217', ink: '#8fcdf0', w: 780, h: 470 },
+  { id: 'editor', name: '코드', glyph: '</>', tile: '#2f8fd0', ink: '#ffffff', w: 780, h: 540 },
+  { id: 'wiki', name: '사내 위키', glyph: '📘', tile: '#ffffff', ink: '#121417', w: 780, h: 580 },
+  { id: 'sql', name: 'DB 클라이언트', glyph: 'DB', tile: '#e4f2fb', ink: '#1d6fa5', w: 520, h: 360 },
+]
+export const appMeta = Object.fromEntries(apps.map((a) => [a.id, a])) as Record<AppId, AppMeta>
+
+export interface Win {
+  app: AppId
+  x: number
+  y: number
+  w: number
+  h: number
+  z: number
+  minimized: boolean
+  maximized: boolean
+}
+
+export interface Toast {
+  id: number
+  from: BossId
+  text: string
+}
+
+export const desktop = reactive({
+  booted: false,
+  loggedIn: false,
+  startOpen: false,
+  windows: [] as Win[],
+  bounds: { w: 1200, h: 700 },
+  messengerRoom: 'devil' as BossId,
+  toasts: [] as Toast[],
+})
+
+let zTop = 10
+let cascade = 0
+
+const findWin = (app: AppId) => desktop.windows.find((w) => w.app === app)
+
+/** The window currently in front, if any. */
+export const focusedApp = computed<AppId | null>(() => {
+  const visible = desktop.windows.filter((w) => !w.minimized)
+  if (!visible.length) return null
+  return visible.reduce((a, b) => (a.z > b.z ? a : b)).app
+})
+
+export function focusApp(app: AppId) {
+  const win = findWin(app)
+  if (!win) return
+  win.minimized = false
+  if (win.z !== zTop) win.z = ++zTop
+}
+
+export function openApp(app: AppId) {
+  desktop.startOpen = false
+  if (findWin(app)) return focusApp(app)
+  const meta = appMeta[app]
+  const { w: bw, h: bh } = desktop.bounds
+  const w = Math.min(meta.w, bw - 40)
+  const h = Math.min(meta.h, bh - 40)
+  const step = cascade++ % 6
+  desktop.windows.push({
+    app,
+    w,
+    h,
+    x: Math.max(20, Math.min(140 + step * 34, bw - w - 20)),
+    y: Math.max(16, Math.min(28 + step * 28, bh - h - 16)),
+    z: ++zTop,
+    minimized: false,
+    maximized: false,
+  })
+}
+
+export function closeApp(app: AppId) {
+  desktop.windows = desktop.windows.filter((w) => w.app !== app)
+}
+
+export function minimizeApp(app: AppId) {
+  const win = findWin(app)
+  if (win) win.minimized = true
+}
+
+export function toggleMaximize(app: AppId) {
+  const win = findWin(app)
+  if (win) win.maximized = !win.maximized
+}
+
+/** Taskbar click: open, bring to front, or minimize if already in front. */
+export function taskbarClick(app: AppId) {
+  const win = findWin(app)
+  if (!win) return openApp(app)
+  if (focusedApp.value === app) minimizeApp(app)
+  else focusApp(app)
+}
+
+export function isOpen(app: AppId) {
+  return !!findWin(app)
+}
+
+let toastId = 0
+export function pushToast(from: BossId, text: string) {
+  const id = ++toastId
+  desktop.toasts.push({ id, from, text })
+  if (desktop.toasts.length > 3) desktop.toasts.shift()
+  setTimeout(() => dismissToast(id), 6000)
+}
+
+export function dismissToast(id: number) {
+  desktop.toasts = desktop.toasts.filter((t) => t.id !== id)
+}
