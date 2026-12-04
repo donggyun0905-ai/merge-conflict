@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { store } from '../game/store'
+import { buyCoffee } from '../game/condition'
+import { balance } from '../config/balance'
+import { won } from '../game/wallet'
+import StatusChips from './StatusChips.vue'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
 const emit = defineEmits<{ enter: [] }>()
@@ -18,6 +22,14 @@ const clockText = computed(() => {
 })
 const hourAngle = computed(() => ((Math.floor(store.clock / 60) % 12) + (store.clock % 60) / 60) * 30)
 const minuteAngle = computed(() => (store.clock % 60) * 6)
+
+const coffeeNote = ref('')
+let coffeeTimer: ReturnType<typeof setTimeout> | undefined
+function coffeeRun() {
+  coffeeNote.value = buyCoffee() ?? `☕ 컨디션 +${balance.coffee.condition}`
+  clearTimeout(coffeeTimer)
+  coffeeTimer = setTimeout(() => (coffeeNote.value = ''), 2200)
+}
 
 function aimAtMonitor() {
   if (!scene.value || !monitor.value) return
@@ -311,6 +323,14 @@ const buildings = [
       </div>
     </header>
 
+    <div class="status" :class="{ hidden: zoomed }">
+      <StatusChips />
+      <button class="coffee" @click="coffeeRun">
+        ☕ 1층 카페 다녀오기 <small>{{ won(balance.coffee.price) }} · {{ balance.coffee.minutes }}분</small>
+      </button>
+      <span v-if="coffeeNote" class="coffee-note">{{ coffeeNote }}</span>
+    </div>
+
     <button class="hint" :class="{ hidden: zoomed }" @click="sitDown">
       <span class="hint-dot" />
       모니터를 클릭해서 업무를 시작하세요
@@ -450,11 +470,13 @@ svg {
 
 /* HUD */
 .hud,
-.hint {
+.hint,
+.status {
   transition: opacity 0.25s ease;
 }
 .hud.hidden,
-.hint.hidden {
+.hint.hidden,
+.status.hidden {
   opacity: 0;
   pointer-events: none;
 }
@@ -516,6 +538,51 @@ svg {
   background: var(--accent);
   color: #fff;
   font-variant-numeric: tabular-nums;
+}
+
+.status {
+  position: absolute;
+  top: 82px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.status > :first-child {
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+}
+.coffee {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.coffee:hover {
+  border-color: var(--sky-strong);
+}
+.coffee small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.coffee-note {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
 }
 
 .hint {

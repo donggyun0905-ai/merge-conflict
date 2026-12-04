@@ -4,6 +4,7 @@ import type { BossId } from '../data/messages'
 import { shieldLine, visitById, visits } from '../data/visits'
 import type { VisitContext, VisitTrigger } from '../data/visits'
 import { clockOut } from './career'
+import { adjustCondition } from './condition'
 import { emit, on } from './events'
 import { adjustAffinity, note, store } from './store'
 import { hasOpenWork } from './work'
@@ -18,7 +19,13 @@ export function setRandom(fn: () => number) {
 export const counters = { away: 0, work: 0, satDownToday: false }
 
 function context(): VisitContext {
-  return { minute: store.clock, openWork: hasOpenWork(), workMinutes: counters.work, affinity: store.affinity }
+  return {
+    minute: store.clock,
+    openWork: hasOpenWork(),
+    workMinutes: counters.work,
+    affinity: store.affinity,
+    condition: store.condition.value,
+  }
 }
 
 /** A boss walks over to the desk. `force` skips conditions (dev panel). */
@@ -69,6 +76,7 @@ export function chooseVisit(index: number) {
     // With the angel's cover, losses are halved.
     adjustAffinity(boss, v.shielded && delta < 0 ? Math.trunc(delta / 2) : delta, def.boss)
   }
+  if (choice.condition) adjustCondition(choice.condition)
   if (choice.minutes) {
     store.clock = Math.min(balance.lastMinute, store.clock + choice.minutes)
     counters.work = 0 // a real break

@@ -11,9 +11,13 @@ import {
   forceAssign,
   jumpToDay,
   markAllRead,
+  addCash,
   offerPrompt,
+  runPayday,
   setAffinity,
+  setCondition,
 } from '../game/debug'
+import { won } from '../game/wallet'
 import { allPrompts } from '../game/replies'
 import { visits } from '../data/visits'
 import { startVisit } from '../game/visits'
@@ -126,6 +130,27 @@ function doNewGame() {
         </div>
         <div class="row">
           <button @click="markAllRead">메시지 모두 읽음</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">
+          컨디션 · 돈 <span class="muted">{{ won(store.wallet.cash) }} · 커피 {{ store.condition.coffeeToday }}잔</span>
+        </p>
+        <div class="row">
+          <span class="who">⚡ 컨디션</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            :value="store.condition.value"
+            @input="setCondition(Number(($event.target as HTMLInputElement).value))"
+          />
+          <span class="val">{{ store.condition.value }}</span>
+        </div>
+        <div class="row">
+          <button @click="addCash(100_000)">+10만 원</button>
+          <button @click="runPayday()">지금 급여 지급</button>
         </div>
       </div>
 

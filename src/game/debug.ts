@@ -1,6 +1,7 @@
 import type { BossId } from '../data/messages'
 import { startDay } from './career'
 import { store } from './store'
+import { earn } from './wallet'
 import { assign, finishIfDone, markStep } from './work'
 
 /**
@@ -54,3 +55,14 @@ export function markAllRead() {
     store.seenByRoom[room] = store.messages.filter((m) => m.from === room).length
   }
 }
+
+export function setCondition(value: number) {
+  store.condition.value = Math.min(100, Math.max(0, Math.round(value)))
+}
+
+export function addCash(amount: number) {
+  earn(amount, '개발자 패널')
+}
+
+/** Pay this week's salary now. */
+export { payday as runPayday } from './wallet'
