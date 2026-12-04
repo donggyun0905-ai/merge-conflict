@@ -15,6 +15,13 @@ import { store, totalUnread } from '../../game/store'
 import { saveInfo, startNewGame } from '../../game/save'
 import { rankName } from '../../game/career'
 import StatusChips from '../StatusChips.vue'
+import ThoughtBubble from '../ThoughtBubble.vue'
+import { desktopReactions } from '../../data/reactions'
+import { react, think } from '../../game/reactions'
+import { balance } from '../../config/balance'
+import { nextPayday } from '../../game/wallet'
+import { nextPromotion } from '../../game/promotion'
+import { rankById } from '../../data/ranks'
 import { requestClockOut } from '../../game/visits'
 import { apps, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
 import type { AppId } from '../../os/windows'
@@ -91,21 +98,108 @@ function leaveDesk() {
 function clickDesktop() {
   selected.value = null
   desktop.startOpen = false
+  menu.value = null
+  calendarOpen.value = false
+}
+
+// ── Little desktop things ──
+const areaWidth = ref(1200)
+function pokeWallpaper(e: MouseEvent) {
+  areaWidth.value = area.value?.clientWidth ?? 1200
+  react('desktop', 'wallpaper', desktopReactions, e, area.value)
+}
+
+const wallpapers = [
+  { name: '다티부스 스카이', css: '' },
+  {
+    name: '새벽 배포',
+    css: 'radial-gradient(900px 500px at 80% 110%, rgba(143,205,240,.35), transparent 60%), linear-gradient(160deg, #1b2a40 0%, #0e1724 100%)',
+  },
+  { name: '종이 한 장', css: 'linear-gradient(160deg, #fbfcfd 0%, #eef2f5 100%)' },
+  {
+    name: '노을 야근',
+    css: 'radial-gradient(1000px 500px at 20% 120%, rgba(243,168,107,.55), transparent 60%), linear-gradient(160deg, #fde9d2 0%, #f3c6a5 100%)',
+  },
+]
+const wallpaper = computed(() => wallpapers[store.prefs.wallpaper % wallpapers.length]!)
+const darkWallpaper = computed(() => store.prefs.wallpaper % wallpapers.length === 1)
+
+/** Right-click menu on the empty desktop. */
+const menu = ref<{ x: number; y: number } | null>(null)
+const refreshing = ref(false)
+function openMenu(e: MouseEvent) {
+  const box = area.value!.getBoundingClientRect()
+  areaWidth.value = box.width
+  menu.value = {
+    x: Math.min(e.clientX - box.left, box.width - 200),
+    y: Math.min(e.clientY - box.top, box.height - 170),
+  }
+  calendarOpen.value = false
+}
+function menuAction(action: 'refresh' | 'wallpaper' | 'arrange' | 'about') {
+  const at = menu.value ?? { x: 200, y: 200 }
+  menu.value = null
+  if (action === 'refresh') {
+    refreshing.value = true
+    setTimeout(() => (refreshing.value = false), 300)
+    think('새로 고침했다. 습관처럼 누르게 된다.', at.x, at.y)
+  } else if (action === 'wallpaper') {
+    store.prefs.wallpaper = (store.prefs.wallpaper + 1) % wallpapers.length
+    think(`배경화면: ${wallpaper.value.name}`, at.x, at.y)
+  } else if (action === 'arrange') {
+    think('아이콘은 이미 반듯하다. 내 책상과 달리.', at.x, at.y)
+  } else {
+    think(`Dativus OS 2.6 · 가동 ${store.career.day}일째 · 사용자 ${rankName.value}`, at.x, at.y)
+  }
+}
+
+/** Taskbar clock → a tiny calendar of what's coming. */
+const calendarOpen = ref(false)
+const upcoming = computed(() => {
+  const day = store.career.day
+  const pay = nextPayday()
+  const review = Math.ceil(day / balance.review.everyDays) * balance.review.everyDays
+  const items = [
+    { day: pay, label: '💰 주급날', note: pay === day ? '오늘 퇴근 때' : '' },
+    { day: review, label: '📝 분기 연봉 평가', note: store.review.due ? '오늘!' : '' },
+  ]
+  const promo = nextPromotion.value
+  if (store.promotion.stage) items.push({ day, label: `🎓 ${rankById[promo!.to].name} 진급 심사`, note: '진행 중' })
+  else if (promo && store.promotion.nextTryDay > day)
+    items.push({ day: store.promotion.nextTryDay, label: '🎓 진급 재도전 가능', note: '' })
+  return items.sort((a, b) => a.day - b.day)
+})
+const appDesc: Record<string, string> = {
+  portal: '오늘 업무 · 상사 관계 · 급여를 한눈에',
+  messenger: '팀장님, 실장님과의 대화',
+  terminal: 'git과 셸 명령어',
+  editor: '파일 열어서 코드 고치기',
+  wiki: '사내 문서: Git · SQL 기초',
+  archive: '지난 업무 다시 풀어 보기',
+  sql: '회사 DB에 쿼리 날리기',
 }
 </script>
 
 <template>
   <div class="desktop">
-    <div ref="area" class="area" @pointerdown.self="clickDesktop">
-      <div class="wallpaper" aria-hidden="true">
+    <div
+      ref="area"
+      class="area"
+      :class="{ dark: darkWallpaper }"
+      :style="wallpaper.css ? { background: wallpaper.css } : undefined"
+      @pointerdown.self="clickDesktop"
+      @contextmenu.self.prevent="openMenu"
+    >
+      <div class="wallpaper" aria-hidden="true" @click="pokeWallpaper">
         <span class="wp-logo">DATIVUS</span>
         <span class="wp-tag">AI · DATA · TRUST</span>
       </div>
 
-      <ul class="icons" @pointerdown.self="clickDesktop">
+      <ul class="icons" :class="{ refreshing }" @pointerdown.self="clickDesktop" @contextmenu.self.prevent="openMenu">
         <li v-for="app in apps" :key="app.id">
           <button
             :class="['icon', { selected: selected === app.id }]"
+            :title="`${app.name} — ${appDesc[app.id] ?? ''} (더블클릭으로 열기)`"
             @click="selected = app.id"
             @dblclick="openApp(app.id)"
             @keydown.enter="openApp(app.id)"
@@ -136,13 +230,39 @@ function clickDesktop() {
         </button>
       </TransitionGroup>
 
+      <div v-if="menu" class="ctx" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" role="menu">
+        <button role="menuitem" @click="menuAction('refresh')">↻ 새로 고침</button>
+        <button role="menuitem" @click="menuAction('arrange')">▦ 아이콘 정렬</button>
+        <button role="menuitem" @click="menuAction('wallpaper')">🖼 배경화면 바꾸기</button>
+        <hr />
+        <button role="menuitem" @click="menuAction('about')">ⓘ 이 PC 정보</button>
+      </div>
+
+      <Transition name="start">
+        <div v-if="calendarOpen" class="calendar">
+          <p class="cal-head">
+            <strong>Day {{ store.career.day }}</strong> <span>{{ clockText }}</span>
+          </p>
+          <ul>
+            <li v-for="u in upcoming" :key="u.label">
+              <span class="cal-day">{{ u.day === store.career.day ? '오늘' : `D-${u.day - store.career.day}` }}</span>
+              <span>{{ u.label }}</span>
+              <small v-if="u.note">{{ u.note }}</small>
+            </li>
+          </ul>
+          <p class="cal-foot">출근 {{ balance.workStart / 60 }}:00 · 퇴근 {{ balance.workEnd / 60 }}:00</p>
+        </div>
+      </Transition>
+
+      <ThoughtBubble :width="areaWidth" />
+
       <Transition name="start">
         <div v-if="desktop.startOpen" class="start-menu">
           <div class="profile">
             <span class="me">👤</span>
             <div>
               <strong>{{ rankName }}</strong>
-              <span>intern@dativus.example · Day {{ store.career.day }}</span>
+              <span>{{ store.career.rank }}@dativus.example · Day {{ store.career.day }}</span>
             </div>
           </div>
           <p class="section">앱</p>
@@ -191,10 +311,15 @@ function clickDesktop() {
         🔔<span v-if="unread > 0" class="bell-count">{{ unread }}</span>
       </button>
       <StatusChips class="tray-status" />
-      <div class="tray clock" :title="savedTitle">
+      <button
+        class="tray clock"
+        :class="{ on: calendarOpen }"
+        :title="savedTitle"
+        @click="((calendarOpen = !calendarOpen), (menu = null), (desktop.startOpen = false))"
+      >
         <span>{{ clockText }}</span>
         <small>Day {{ store.career.day }}</small>
-      </div>
+      </button>
       <button v-if="store.home.at" class="tray leave" title="노트북 덮기" @click="leaveDesk">💻 덮기</button>
       <button v-else class="tray leave" title="자리에서 일어나기" @click="leaveDesk">🪑 자리로</button>
     </footer>
@@ -225,7 +350,108 @@ function clickDesktop() {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  pointer-events: none;
+  cursor: default;
+  user-select: none;
+}
+.area.dark .wp-logo,
+.area.dark .wp-tag {
+  color: rgba(255, 255, 255, 0.1);
+}
+.area.dark .label {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.icons.refreshing {
+  opacity: 0;
+}
+.icons {
+  transition: opacity 0.12s;
+}
+.ctx {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(14, 18, 23, 0.2);
+}
+.ctx button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ctx button:hover {
+  background: var(--sky-soft);
+}
+.ctx hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.calendar {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 40;
+  width: 280px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(14, 18, 23, 0.22);
+  font-size: 13px;
+}
+.cal-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.cal-head span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.calendar ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.calendar li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cal-day {
+  min-width: 44px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sky-soft);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.calendar small {
+  margin-left: auto;
+  color: var(--sky-strong);
+  font-weight: 600;
+}
+.cal-foot {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--faint);
 }
 .wp-logo {
   font-size: 64px;
@@ -558,8 +784,12 @@ function clickDesktop() {
   justify-content: center;
   gap: 0;
   line-height: 1.2;
-  cursor: default;
+  font: inherit;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+.clock.on {
+  background: var(--sky-soft);
 }
 .clock small {
   font-size: 11px;
