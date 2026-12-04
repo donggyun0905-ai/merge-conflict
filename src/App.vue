@@ -11,6 +11,7 @@ import IncidentBar from './components/IncidentBar.vue'
 import ExamScreen from './components/ExamScreen.vue'
 import InterviewScreen from './components/InterviewScreen.vue'
 import ContestScreen from './components/ContestScreen.vue'
+import CapstoneScreen from './components/CapstoneScreen.vue'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
 import { conditionLevel } from './game/condition'
@@ -57,6 +58,7 @@ watch(
     <ExamScreen />
     <InterviewScreen />
     <ContestScreen />
+    <CapstoneScreen />
     <VisitOverlay />
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">

@@ -91,6 +91,24 @@ export const balance = {
     podiumAffinity: { devil: 5, angel: 3 },
     joinAffinity: { angel: 2 },
   },
+  /** Capstone project contest: a few days to build a small Python feature, then judging. */
+  capstone: {
+    /** Chosen so a round never falls on a coding contest day (15 + 30n). */
+    firstDay: 50,
+    everyDays: 60,
+    /** Days the round stays open (submissions until the end of work on the last one). */
+    days: 3,
+    announceDaysBefore: 5,
+    minRank: 'junior' as const,
+    /** Points: hidden cases, code quality checks, presentation questions. */
+    weights: { function: 60, quality: 25, presentation: 15 },
+    /** Won, for 대상 · 우수상 · 장려상. */
+    prizes: [5_000_000, 2_000_000, 1_000_000],
+    winAffinity: { devil: 10, angel: 5 },
+    joinAffinity: { angel: 2 },
+    /** Game minutes the presentation takes. */
+    gameMinutes: 60,
+  },
   promotion: {
     /** Points for finishing the promotion task. */
     taskPoints: 40,
