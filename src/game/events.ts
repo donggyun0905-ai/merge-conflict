@@ -20,6 +20,9 @@ export interface GameEvents {
   'clock.tick': { minute: number }
   'visit.started': { visitId: string }
   'visit.ended': { visitId: string; choice: number }
+  'incident.started': { incidentId: string }
+  'incident.resolved': { incidentId: string }
+  'incident.failed': { incidentId: string }
   /** Money came in (positive) or went out (negative). */
   'money.changed': { amount: number; label: string }
 }

@@ -15,6 +15,7 @@ import {
 import { openApp } from '../../os/windows'
 import TerminalPane from '../TerminalPane.vue'
 import EditorPane from '../EditorPane.vue'
+import SqlApp from './SqlApp.vue'
 
 const props = defineProps<{ active: boolean }>()
 
@@ -145,6 +146,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
               <li v-for="(s, i) in def.solution" :key="i">
                 <strong>{{ s.title }}</strong>
                 <pre v-if="s.commands"><code>{{ s.commands.join('\n') }}</code></pre>
+                <pre v-if="s.sql"><code>{{ s.sql.join('\n') }}</code></pre>
               </li>
             </ol>
           </template>
@@ -152,6 +154,9 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
 
         <section class="work">
           <nav class="tabs">
+            <button v-if="def.tool === 'sql'" :class="{ on: practice.tab === 'sql' }" @click="practice.tab = 'sql'">
+              DB 클라이언트
+            </button>
             <button :class="{ on: practice.tab === 'terminal' }" @click="practice.tab = 'terminal'">터미널</button>
             <button :class="{ on: practice.tab === 'editor' }" @click="practice.tab = 'editor'">
               코드<span v-if="practice.openFilePath" class="file-dot" />
@@ -168,6 +173,9 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             </div>
             <div v-show="practice.tab === 'editor'" class="pane light">
               <EditorPane :key="practice.runId" :workspace="practiceWorkspace" />
+            </div>
+            <div v-if="def.tool === 'sql'" v-show="practice.tab === 'sql'" class="pane light">
+              <SqlApp :key="practice.runId" :workspace="practiceWorkspace" />
             </div>
           </template>
 
@@ -223,6 +231,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
               </template>
             </p>
             <pre v-if="s.commands"><code>{{ s.commands.join('\n') }}</code></pre>
+            <pre v-if="s.sql"><code>{{ s.sql.join('\n') }}</code></pre>
           </div>
         </li>
       </ol>

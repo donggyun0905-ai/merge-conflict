@@ -40,6 +40,15 @@ export interface LedgerEntry {
   amount: number
 }
 
+/** An emergency in progress. */
+export interface ActiveIncident {
+  id: string
+  startedAt: number
+  /** In-game minute it must be fixed by. */
+  deadline: number
+  done: boolean[]
+}
+
 /** A boss visit in progress. */
 export interface ActiveVisit {
   id: string
@@ -67,8 +76,9 @@ export function initialProgress() {
     cwd: HOME,
     openFilePath: null as string | null,
     pushes: [] as PushRecord[],
+    sqlHistory: [] as string[], // SQL run in the console at work, oldest first
     clock: DAY_START, // in-game minutes since midnight
-    flags: { warnedMain: false },
+    flags: { warnedMain: false, dbAccess: false },
     seenByRoom: { angel: 0, devil: 0 } as Record<BossId, number>, // messages read per chat room
     affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
     pending: { devil: null, angel: null } as Record<BossId, string | null>, // reply prompt id per room
@@ -80,6 +90,10 @@ export function initialProgress() {
       ledger: [] as LedgerEntry[], // newest first
     },
     condition: { value: balance.conditionStart, coffeeToday: 0 }, // value 0 ~ 100
+    /** The emergency being handled right now. */
+    incident: null as ActiveIncident | null,
+    /** How each emergency ended, by incident id. */
+    incidentLog: {} as Record<string, 'resolved' | 'failed'>,
     /** Evening at home, between clocking out and going to bed. */
     home: { at: false, did: [] as string[] },
     stats: { study: 0, portfolio: 0 } as Record<StatId, number>,

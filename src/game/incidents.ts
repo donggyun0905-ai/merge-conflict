@@ -1,0 +1,128 @@
+import { computed } from 'vue'
+import { balance } from '../config/balance'
+import { incidentById, incidents } from '../data/incidents'
+import type { IncidentDef } from '../data/incidents'
+import type { BossId } from '../data/messages'
+import { missionById } from '../missions'
+import type { MissionDef } from '../missions'
+import type { Workspace } from '../terminal/workspace'
+import { emit, on } from './events'
+import { adjustAffinity, note, post, store } from './store'
+import { earn, won } from './wallet'
+import { mainWorkspace } from './workspaces'
+
+/** Where emergencies happen (tests swap in their own workspace). Read lazily: workspaces.ts imports this module. */
+let override: Workspace | null = null
+const ws = () => override ?? mainWorkspace
+export function useIncidentWorkspace(w: Workspace) {
+  override = w
+}
+
+export const activeIncident = computed<{ def: IncidentDef; mission: MissionDef } | null>(() => {
+  const def = store.incident && incidentById[store.incident.id]
+  const mission = def && missionById[def.missionId]
+  return def && mission ? { def, mission } : null
+})
+
+/** In-game minutes left on the current emergency. */
+export const minutesLeft = computed(() => (store.incident ? Math.max(0, store.incident.deadline - store.clock) : 0))
+
+let starting = false
+
+/** Something breaks: set up the damage and hand the player the fix. */
+export async function startIncident(id: string): Promise<boolean> {
+  const def = incidentById[id]
+  const mission = def && missionById[def.missionId]
+  if (!def || !mission || store.incident || starting) return false
+  starting = true
+  try {
+    await mission.setup(ws().disk)
+    await mission.setupDb?.(ws().db)
+  } finally {
+    starting = false
+  }
+  store.incident = {
+    id,
+    startedAt: store.clock,
+    deadline: Math.min(balance.lastMinute, store.clock + def.limitMinutes),
+    done: mission.steps.map(() => false),
+  }
+  store.flags.dbAccess = true
+  store.banner = { kicker: '🚨 긴급 상황', title: mission.title.replace(/^🚨\s*/, '') }
+  emit('incident.started', { incidentId: id })
+  emit('mission.assigned', { missionId: mission.id })
+  return true
+}
+
+function applyEffects(effects: Partial<Record<BossId, number>>) {
+  for (const [boss, delta] of Object.entries(effects) as [BossId, number][]) adjustAffinity(boss, delta)
+}
+
+function resolve() {
+  const active = activeIncident.value
+  if (!active || !store.incident) return
+  const { def, mission } = active
+  store.incident = null
+  store.incidentLog[def.id] = 'resolved'
+  emit('mission.completed', { missionId: mission.id })
+  earn(def.reward, '긴급 대응 수당')
+  note('angel', `💸 긴급 대응 수당 +${won(def.reward)}`)
+  applyEffects(def.success)
+  emit('incident.resolved', { incidentId: def.id })
+}
+
+/** Time ran out (or the player went home): someone else cleans up. */
+export async function failIncident() {
+  const active = activeIncident.value
+  if (!active || !store.incident) return
+  const { def, mission } = active
+  store.incident = null
+  store.incidentLog[def.id] = 'failed'
+  def.failLines.forEach(post)
+  applyEffects(def.failure)
+  // The infra team restores everything, so the company keeps working.
+  for (const step of mission.solution)
+    for (const sql of step.sql ?? [])
+      await ws()
+        .db.exec(sql)
+        .catch(() => {})
+  emit('incident.failed', { incidentId: def.id })
+}
+
+let running: Promise<void> = Promise.resolve()
+
+/** Re-check the emergency's steps against the real state; called after every command and query. */
+export function checkIncident(): Promise<void> {
+  running = running.then(async () => {
+    const active = activeIncident.value
+    if (!active || !store.incident) return
+    const { mission } = active
+    for (const [i, step] of mission.steps.entries()) {
+      if (store.incident.done[i]) continue
+      if (!(await step.check(ws()))) break
+      store.incident.done[i] = true
+      emit('mission.step', { missionId: mission.id, stepId: step.id })
+    }
+    if (store.incident.done.every(Boolean)) resolve()
+  })
+  return running
+}
+
+const atWork = (m: number) => m >= balance.workStart && m < balance.workEnd
+
+export function installIncidentRules() {
+  on('clock.tick', ({ minute }) => {
+    if (store.incident) {
+      if (minute >= store.incident.deadline) void failIncident()
+      return
+    }
+    if (store.home.at || store.visit || !atWork(minute)) return
+    const due = incidents.find((i) => !store.incidentLog[i.id] && store.career.day >= i.minDay && minute >= i.startAt)
+    if (due) void startIncident(due.id)
+  })
+
+  // Walking out on an emergency counts as not fixing it.
+  on('day.ended', () => {
+    if (store.incident) void failIncident()
+  })
+}

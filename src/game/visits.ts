@@ -21,7 +21,7 @@ export const counters = { away: 0, work: 0, satDownToday: false }
 function context(): VisitContext {
   return {
     minute: store.clock,
-    openWork: hasOpenWork(),
+    openWork: hasOpenWork() || !!store.incident,
     workMinutes: counters.work,
     affinity: store.affinity,
     condition: store.condition.value,

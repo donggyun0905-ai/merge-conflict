@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { missionById } from '../missions'
 import type { MissionDef } from '../missions'
 import { HOME, practiceDisk } from '../terminal/fs'
+import { practiceDb } from '../sql/db'
 import type { PushRecord, Workspace } from '../terminal/workspace'
 import { store } from './store'
 
@@ -21,6 +22,7 @@ export const practice = reactive({
   cwd: HOME,
   openFilePath: null as string | null,
   pushes: [] as PushRecord[],
+  sqlHistory: [] as string[],
   steps: [] as { id: string; label: string; done: boolean }[],
   startedAt: 0,
   commands: 0,
@@ -28,7 +30,7 @@ export const practice = reactive({
   hints: [] as string[],
   /** Opened the walkthrough during this run. */
   peeked: false,
-  tab: 'terminal' as 'terminal' | 'editor',
+  tab: 'terminal' as 'terminal' | 'editor' | 'sql',
   result: null as PracticeResult | null,
 })
 
@@ -78,6 +80,10 @@ function finish(def: MissionDef) {
 
 export const practiceWorkspace: Workspace = {
   disk: practiceDisk,
+  db: practiceDb,
+  get sqlHistory() {
+    return practice.sqlHistory
+  },
   practice: true,
   get cwd() {
     return practice.cwd
@@ -115,15 +121,18 @@ export async function startPractice(missionId: string) {
     cwd: HOME,
     openFilePath: null,
     pushes: [],
+    sqlHistory: [],
     steps: def.steps.map(({ id, label }) => ({ id, label, done: false })),
     commands: 0,
     hints: [],
     peeked: false,
-    tab: 'terminal',
+    tab: def.tool === 'sql' ? 'sql' : 'terminal',
     result: null,
   })
   practiceDisk.wipe()
+  await practiceDb.wipe()
   await def.setup(practiceDisk)
+  await def.setupDb?.(practiceDb)
   practice.startedAt = Date.now()
   practice.status = 'running'
 }

@@ -1,4 +1,5 @@
 import type { Disk } from './fs'
+import type { Db } from '../sql/db'
 
 export interface PushRecord {
   branch: string
@@ -11,6 +12,10 @@ export interface PushRecord {
  */
 export interface Workspace {
   disk: Disk
+  /** The database the SQL console talks to. */
+  db: Db
+  /** SQL statements run in the console, oldest first. */
+  sqlHistory: string[]
   cwd: string
   openFilePath: string | null
   pushes: PushRecord[]

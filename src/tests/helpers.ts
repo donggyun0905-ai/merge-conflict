@@ -3,6 +3,7 @@ import type { Disk } from '../terminal/fs'
 import { createShell } from '../terminal/shell'
 import type { Workspace } from '../terminal/workspace'
 import type { MissionDef } from '../missions'
+import { createDb } from '../sql/db'
 
 let diskCount = 0
 
@@ -11,11 +12,13 @@ export function freshDisk(): Disk {
   return createDisk(`test-disk-${Date.now()}-${++diskCount}`, true)
 }
 
-/** A workspace like a practice run, plus the terminal output it produced. */
+/** A workspace like a practice run (with its own in-memory company database), plus the terminal output. */
 export function testWorkspace(disk: Disk) {
   const output: string[] = []
   const ws: Workspace = {
     disk,
+    db: createDb(`test-db-${++diskCount}`, false),
+    sqlHistory: [],
     cwd: HOME,
     openFilePath: null,
     pushes: [],

@@ -1,6 +1,7 @@
 import type { BossId, Line } from '../data/messages'
 import type { ReplyOption } from '../data/replies'
 import type { Disk } from '../terminal/fs'
+import type { Db } from '../sql/db'
 import type { Workspace } from '../terminal/workspace'
 
 export interface MissionStep {
@@ -15,6 +16,8 @@ export interface MissionStep {
 export interface SolutionStep {
   title: string
   commands?: string[]
+  /** SQL run in the console (after `commands`). */
+  sql?: string[]
   /** A file change the player makes in the editor (applied after `commands`). Used by tests to auto-solve. */
   edit?: { file: string; find: string; replace: string }
   text: string
@@ -45,8 +48,12 @@ export interface MissionDef {
   /** Targets for ★★★ in practice. */
   parSeconds: number
   parCommands: number
+  /** Where the work happens: the terminal and editor (default) or the SQL console. */
+  tool?: 'terminal' | 'sql'
   /** Put a fresh copy of the starting files on a practice disk. */
   setup(disk: Disk): Promise<void>
+  /** Bring a database (with the company data) to the mission's starting state. */
+  setupDb?(db: Db): Promise<void>
   steps: MissionStep[]
   solution: SolutionStep[]
   story: MissionStory

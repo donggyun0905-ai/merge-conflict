@@ -16,7 +16,10 @@ import {
   runPayday,
   setAffinity,
   setCondition,
+  forceIncident,
+  failIncident,
 } from '../game/debug'
+import { incidents } from '../data/incidents'
 import { won } from '../game/wallet'
 import { allPrompts } from '../game/replies'
 import { visits } from '../data/visits'
@@ -33,6 +36,7 @@ const dayInput = ref(2)
 const missionPick = ref(missions[0]?.id ?? '')
 const promptPick = ref<Record<BossId, string>>({ angel: promptIds[0] ?? '', devil: promptIds[0] ?? '' })
 const visitPick = ref(visits[0]?.id ?? '')
+const incidentPick = ref(incidents[0]?.id ?? '')
 const saveText = ref('')
 const saveNote = ref('')
 
@@ -131,6 +135,26 @@ function doNewGame() {
         </div>
         <div class="row">
           <button @click="markAllRead">메시지 모두 읽음</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">
+          긴급 이벤트
+          <span class="muted">{{
+            store.incident
+              ? `진행 중 · 마감 ${Math.floor(store.incident.deadline / 60)}:${String(store.incident.deadline % 60).padStart(2, '0')}`
+              : '없음'
+          }}</span>
+        </p>
+        <div class="row">
+          <select v-model="incidentPick">
+            <option v-for="i in incidents" :key="i.id" :value="i.id">
+              {{ i.id }}{{ store.incidentLog[i.id] ? ` (${store.incidentLog[i.id]})` : '' }}
+            </option>
+          </select>
+          <button :disabled="!!store.incident" @click="forceIncident(incidentPick)">발생</button>
+          <button :disabled="!store.incident" @click="failIncident()">시간 초과</button>
         </div>
       </div>
 

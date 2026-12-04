@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { bosses } from '../../data/messages'
 import { ticket } from '../../game/work'
+import { activeIncident, minutesLeft } from '../../game/incidents'
 import { store } from '../../game/store'
 import { moodOf } from '../../game/replies'
 import type { BossId } from '../../data/messages'
@@ -33,6 +34,22 @@ const services = computed(() => [
         <button @click="openApp('archive')"><AppIcon app="archive" :size="28" />기록실</button>
       </div>
     </header>
+
+    <section v-if="activeIncident && store.incident" class="card incident">
+      <div class="ticket-head">
+        <span class="requester devil"
+          >🚨 긴급 · {{ Math.floor(minutesLeft / 60) }}시간 {{ minutesLeft % 60 }}분 남음</span
+        >
+        <button class="ghost-btn" @click="openApp('sql')">DB 클라이언트 열기</button>
+      </div>
+      <h3>{{ activeIncident.mission.title.replace(/^🚨\s*/, '') }}</h3>
+      <p class="incident-summary">{{ activeIncident.mission.summary }}</p>
+      <ol class="steps">
+        <li v-for="(step, i) in activeIncident.mission.steps" :key="step.id" :class="{ done: store.incident.done[i] }">
+          <span class="check">{{ store.incident.done[i] ? '✓' : '' }}</span>{{ step.label }}
+        </li>
+      </ol>
+    </section>
 
     <div class="grid">
       <section v-if="ticket" class="card ticket">
@@ -127,6 +144,16 @@ const services = computed(() => [
 </template>
 
 <style scoped>
+.card.incident {
+  margin-bottom: 14px;
+  border: 1px solid var(--devil);
+  background: var(--devil-soft);
+}
+.incident-summary {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
 .pay {
   display: grid;
   grid-template-columns: auto 1fr;
