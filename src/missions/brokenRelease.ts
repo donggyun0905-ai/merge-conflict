@@ -69,6 +69,7 @@ export const brokenRelease: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'collab-merge',
+  names: ['release/1.5'],
   parSeconds: 240,
   parCommands: 7,
 

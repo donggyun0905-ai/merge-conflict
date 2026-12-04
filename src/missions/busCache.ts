@@ -38,8 +38,14 @@ export const busCache: MissionDef = {
     {
       id: 'branch',
       label: '새 작업 브랜치 만들기',
-      hint: '어제 브랜치 말고, main으로 돌아가서(`git switch main`) 새 브랜치를 따요. `git switch -c fix/bus-cache`. 어제 브랜치 위에서 이미 만들었다면 `git branch -D <이름>` 으로 지우고 다시 따거나, 다른 이름을 써요.',
+      hint: '어제 브랜치 말고, main으로 돌아가서(`git switch main`) 새 브랜치를 따요. 이름은 자유예요. 예) `git switch -c fix/bus-cache`. 어제 브랜치 위에서 이미 만들었다면 `git branch -D <이름>` 으로 지우고 다시 따거나, 다른 이름을 써요.',
       check: async (ws) => !!(await freshBranch(ws)),
+      async stuck(ws) {
+        // A branch made today (never pushed) that still carries yesterday's fix: cut from the wrong place.
+        const b = await workBranch(ws)
+        if (!b || ws.pushes.some((p) => p.branch === b) || (await freshBranch(ws))) return null
+        return `브랜치 이름(${b})은 괜찮아요! 다만 어제 미세먼지 브랜치 위에서 따서 어제 수정까지 딸려 있어요. \`git switch main\` 으로 돌아가서 다시 따 주세요. 지금 브랜치는 \`git branch -D ${b}\` 로 지워도 돼요.`
+      },
     },
     {
       id: 'fix',

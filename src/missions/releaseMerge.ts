@@ -81,6 +81,7 @@ export const releaseMerge: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'collab-merge',
+  names: ['release/1.4', 'feat/dust-emoji'],
   parSeconds: 300,
   parCommands: 10,
 

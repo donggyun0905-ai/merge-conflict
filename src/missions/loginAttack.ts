@@ -185,6 +185,7 @@ export const loginAttack: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'security-login',
+  names: ['~/attackers.txt'],
   parSeconds: 600,
   parCommands: 14,
 

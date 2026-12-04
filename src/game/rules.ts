@@ -16,6 +16,7 @@ import { installContestRules } from './contest'
 import { installCapstoneRules } from './capstone'
 import { installTextbookRules } from './textbook'
 import { installEndingRules } from './ending'
+import { namingLine } from './naming'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -44,7 +45,13 @@ export function installRules() {
   })
 
   // ── Story: bosses talk around each mission ──
-  on('mission.assigned', ({ missionId }) => missionById[missionId]?.story.assign.forEach(post))
+  on('mission.assigned', ({ missionId }) => {
+    const def = missionById[missionId]
+    if (!def) return
+    def.story.assign.forEach(post)
+    const naming = namingLine(def)
+    if (naming) say(def.from, naming)
+  })
   on('mission.step', ({ missionId, stepId }) => missionById[missionId]?.story.steps?.[stepId]?.forEach(post))
   on('mission.completed', ({ missionId }) => missionById[missionId]?.story.complete.forEach(post))
 

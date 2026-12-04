@@ -128,6 +128,7 @@ export const incidentCommand: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'incident-command',
+  names: ['~/incident/INC-1207/STATUS.md'],
   parSeconds: 480,
   parCommands: 6,
 

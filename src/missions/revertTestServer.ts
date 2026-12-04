@@ -85,6 +85,7 @@ export const revertTestServer: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'collab-revert',
+  names: ['hotfix/weather'],
   parSeconds: 240,
   parCommands: 8,
 

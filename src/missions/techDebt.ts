@@ -218,6 +218,7 @@ export const techDebt: MissionDef = {
   service: '맑은 출근길',
   from: 'angel',
   chapter: 'lead-tech-debt',
+  names: ['~/tech-debt/PROPOSAL.md'],
   parSeconds: 720,
   parCommands: 9,
 

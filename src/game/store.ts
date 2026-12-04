@@ -136,6 +136,8 @@ export function initialProgress() {
     incidentFailedDay: {} as Record<string, number>,
     /** Free chat messages sent on `day` (limited per day). */
     aiChat: { day: 0, used: 0 },
+    /** Reasons already given for a silently blocked step (mission:step:reason). */
+    nudged: [] as string[],
     /** Quarterly salary review. */
     review: {
       /** Today is review day and the exam has not been taken yet. */

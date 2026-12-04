@@ -143,6 +143,7 @@ export const leadReview: MissionDef = {
   service: 'Dativus',
   from: 'devil',
   chapter: 'code-review',
+  names: ['~/reviews/pr-142/REVIEW.md'],
   parSeconds: 600,
   parCommands: 6,
 

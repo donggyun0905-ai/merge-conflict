@@ -44,6 +44,7 @@ export const maskedView: MissionDef = {
   service: '맑은 출근길',
   from: 'angel',
   chapter: 'security-pii',
+  names: ['members_for_analytics'],
   tool: 'sql',
   parSeconds: 420,
   parCommands: 5,
