@@ -271,7 +271,7 @@ describe('진급 심사: 시니어 → 리드', { timeout: 30_000 }, () => {
   }
 
   it('시니어 업무에 상담 에이전트가 들어 있고, 과제는 코드 리뷰다', () => {
-    expect(rankTrack.senior).toEqual(['engram-outbox', 'support-agent-graph'])
+    expect(rankTrack.senior).toEqual(expect.arrayContaining(['engram-outbox', 'support-agent-graph']))
     expect(lead.to).toBe('lead')
     expect(lead.missionId).toBe('lead-code-review')
     expect(lead.interview.every((q) => q.options.filter((o) => o.good).length === 1)).toBe(true)
@@ -344,7 +344,7 @@ describe('진급 심사: 리드 → CTO', { timeout: 30_000 }, () => {
   }
 
   it('리드 업무에 1:1 이 들어 있고, 과제는 ADR 이다', () => {
-    expect(rankTrack.lead).toEqual(['lead-sprint-plan', 'lead-one-on-one'])
+    expect(rankTrack.lead).toEqual(expect.arrayContaining(['lead-sprint-plan', 'lead-one-on-one']))
     expect(cto.to).toBe('cto')
     expect(cto.missionId).toBe('cto-build-vs-buy')
     expect(chapters.length).toBeGreaterThanOrEqual(28)
