@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Terminal } from '@xterm/xterm'
+import { FitAddon } from '@xterm/addon-fit'
+import '@xterm/xterm/css/xterm.css'
+import { workspaceReady } from '../terminal/seed'
+import { createShell } from '../terminal/shell'
+import { charWidth, color, println } from '../terminal/io'
+import type { TermIO } from '../terminal/io'
+
+const props = defineProps<{ active: boolean }>()
+const host = ref<HTMLDivElement>()
+
+let term: Terminal | null = null
+let fit: FitAddon | null = null
+let observer: ResizeObserver | null = null
+
+function refit() {
+  if (fit && host.value && host.value.offsetWidth > 0) fit.fit()
+}
+
+onMounted(async () => {
+  const t = new Terminal({
+    fontFamily: "'D2Coding', Consolas, 'Malgun Gothic', monospace",
+    fontSize: 14,
+    cursorBlink: true,
+    convertEol: false,
+    theme: { background: '#15171c', foreground: '#e6e8ec', cursor: '#6ea8fe' },
+  })
+  term = t
+  fit = new FitAddon()
+  t.loadAddon(fit)
+  t.open(host.value!)
+  refit()
+  observer = new ResizeObserver(refit)
+  observer.observe(host.value!)
+
+  const io: TermIO = { write: (s) => t.write(s), clear: () => t.clear() }
+  const shell = createShell(io)
+
+  println(io, color.dim('Dativus OS 1.0 — 사내 개발 PC'))
+  println(io, color.dim('디스크 준비 중...'))
+  await workspaceReady
+  println(io, `환영합니다! ${color.bold('help')} 를 입력하면 명령어를 볼 수 있어요.`)
+  println(io)
+
+  let line = ''
+  let currentPrompt = ''
+  const history: string[] = []
+  let historyIndex = 0
+
+  async function showPrompt() {
+    currentPrompt = await shell.prompt()
+    t.write(currentPrompt)
+  }
+
+  function replaceLine(next: string) {
+    t.write('\r\x1b[K' + currentPrompt + next)
+    line = next
+  }
+
+  async function submit() {
+    t.write('\r\n')
+    const cmd = line
+    line = ''
+    if (cmd.trim()) {
+      history.push(cmd)
+      try {
+        await shell.run(cmd)
+      } catch (e) {
+        println(io, color.red(String(e)))
+      }
+    }
+    historyIndex = history.length
+    await showPrompt()
+  }
+
+  async function tabComplete() {
+    const { insert, options } = await shell.complete(line)
+    if (insert) {
+      line += insert
+      t.write(insert)
+    } else if (options.length) {
+      t.write('\r\n' + options.join('  ') + '\r\n' + currentPrompt + line)
+    }
+  }
+
+  // Handle keystrokes strictly in order, even while a command is still running.
+  let queue: Promise<void> = Promise.resolve()
+  t.onData((data) => {
+    queue = queue.then(() => handleInput(data)).catch((e) => println(io, color.red(String(e))))
+  })
+
+  async function handleInput(data: string) {
+    switch (data) {
+      case '\x1b[A':
+        if (historyIndex > 0) replaceLine(history[--historyIndex])
+        return
+      case '\x1b[B':
+        if (historyIndex < history.length - 1) replaceLine(history[++historyIndex])
+        else {
+          historyIndex = history.length
+          replaceLine('')
+        }
+        return
+      case '\x03':
+        t.write('^C\r\n')
+        line = ''
+        await showPrompt()
+        return
+      case '\x0c':
+        t.clear()
+        return
+      case '\t':
+        await tabComplete()
+        return
+    }
+    if (data.startsWith('\x1b')) return
+
+    for (const ch of data) {
+      if (ch === '\r' || ch === '\n') {
+        await submit()
+      } else if (ch === '\x7f' || ch === '\b') {
+        const chars = [...line]
+        const last = chars.pop()
+        if (last) {
+          line = chars.join('')
+          t.write(charWidth(last) === 2 ? '\b\b  \b\b' : '\b \b')
+        }
+      } else if (ch >= ' ') {
+        line += ch
+        t.write(ch)
+      }
+    }
+  }
+
+  await showPrompt()
+  if (props.active) t.focus()
+})
+
+watch(
+  () => props.active,
+  async (active) => {
+    if (!active) return
+    await nextTick()
+    refit()
+    term?.focus()
+  },
+)
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  term?.dispose()
+})
+</script>
+
+<template>
+  <div class="frame">
+    <div ref="host" class="terminal" />
+  </div>
+</template>
+
+<style scoped>
+.frame {
+  height: 100%;
+  padding: 10px 0 4px 12px;
+  background: #15171c;
+  overflow: hidden;
+}
+.terminal {
+  height: 100%;
+}
+</style>

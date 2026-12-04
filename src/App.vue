@@ -1,24 +1,44 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { bosses, firstDayMessages } from './data/messages'
+import { computed, nextTick, ref, watch } from 'vue'
+import { bosses } from './data/messages'
+import { store } from './game/store'
+import type { AppTab } from './game/store'
+import { mission } from './game/mission'
+import TerminalPane from './components/TerminalPane.vue'
+import EditorPane from './components/EditorPane.vue'
+import WikiPane from './components/WikiPane.vue'
 
-type AppTab = 'terminal' | 'editor' | 'sql' | 'wiki'
+const editorLabel = computed(() =>
+  store.openFilePath ? `코드 · ${store.openFilePath.split('/').pop()}` : '코드',
+)
 
-const tabs: { id: AppTab; label: string; hint: string }[] = [
-  { id: 'terminal', label: '터미널', hint: 'xterm.js 기반 터미널이 들어올 자리예요.' },
-  { id: 'editor', label: '코드', hint: 'Monaco Editor가 들어올 자리예요.' },
-  { id: 'sql', label: 'SQL', hint: 'PGlite(브라우저 PostgreSQL) 콘솔이 들어올 자리예요.' },
-  { id: 'wiki', label: '사내 위키', hint: '기술 교과서가 들어올 자리예요.' },
-]
-
-const activeTab = ref<AppTab>('terminal')
+const tabs = computed<{ id: AppTab; label: string }[]>(() => [
+  { id: 'terminal', label: '터미널' },
+  { id: 'editor', label: editorLabel.value },
+  { id: 'sql', label: 'SQL' },
+  { id: 'wiki', label: '사내 위키' },
+])
 
 const player = { rank: '인턴', day: 1 }
-const services = [
+const services = computed(() => [
   { name: 'Dativus', uptime: 99.2 },
   { name: 'Engram', uptime: 100 },
-  { name: 'Life Coach', uptime: 97.8 },
-]
+  { name: '맑은 출근길', uptime: mission.completed ? 99.9 : 96.4 },
+])
+
+/** Split a message into plain text and `code` parts. */
+function segments(text: string) {
+  return text.split('`').map((part, i) => ({ code: i % 2 === 1, part }))
+}
+
+const messageList = ref<HTMLUListElement>()
+watch(
+  () => store.messages.length,
+  async () => {
+    await nextTick()
+    messageList.value?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  },
+)
 </script>
 
 <template>
@@ -34,17 +54,18 @@ const services = [
     <main class="workspace">
       <aside class="messenger">
         <h2>메신저</h2>
-        <ul>
-          <li
-            v-for="(msg, i) in firstDayMessages"
-            :key="i"
-            :class="['msg', msg.from]"
-          >
+        <ul ref="messageList">
+          <li v-for="(msg, i) in store.messages" :key="i" :class="['msg', msg.from]">
             <div class="who">
               {{ bosses[msg.from].emoji }} {{ bosses[msg.from].name }} {{ bosses[msg.from].title }}
               <time>{{ msg.time }}</time>
             </div>
-            <p>{{ msg.text }}</p>
+            <p>
+              <template v-for="(seg, j) in segments(msg.text)" :key="j">
+                <code v-if="seg.code">{{ seg.part }}</code>
+                <template v-else>{{ seg.part }}</template>
+              </template>
+            </p>
           </li>
         </ul>
       </aside>
@@ -54,21 +75,37 @@ const services = [
           <button
             v-for="tab in tabs"
             :key="tab.id"
-            :class="{ active: activeTab === tab.id }"
-            @click="activeTab = tab.id"
+            :class="{ active: store.activeTab === tab.id }"
+            @click="store.activeTab = tab.id"
           >
             {{ tab.label }}
           </button>
         </nav>
         <div class="pane">
-          <p>{{ tabs.find((t) => t.id === activeTab)?.hint }}</p>
+          <TerminalPane v-show="store.activeTab === 'terminal'" :active="store.activeTab === 'terminal'" />
+          <EditorPane v-show="store.activeTab === 'editor'" />
+          <div v-show="store.activeTab === 'sql'" class="placeholder">
+            SQL 콘솔은 주니어 승진 후 열려요. (PGlite 예정)
+          </div>
+          <WikiPane v-show="store.activeTab === 'wiki'" />
         </div>
       </section>
 
       <aside class="status">
+        <h2>오늘의 업무</h2>
+        <div class="ticket">
+          <div class="ticket-title">{{ bosses[mission.from].emoji }} {{ mission.title }}</div>
+          <ol>
+            <li v-for="step in mission.steps" :key="step.id" :class="{ done: step.done }">
+              {{ step.done ? '✅' : '⬜' }} {{ step.label }}
+            </li>
+          </ol>
+          <div v-if="mission.completed" class="clear">업무 완료 🎉</div>
+        </div>
+
         <h2>서비스 상태</h2>
         <ul>
-          <li v-for="svc in services" :key="svc.name">
+          <li v-for="svc in services" :key="svc.name" class="svc">
             <span>{{ svc.name }}</span>
             <span :class="svc.uptime >= 99 ? 'ok' : 'warn'">{{ svc.uptime }}%</span>
           </li>
@@ -101,7 +138,7 @@ const services = [
 .workspace {
   flex: 1;
   display: grid;
-  grid-template-columns: 300px 1fr 220px;
+  grid-template-columns: 300px 1fr 260px;
   gap: 1px;
   background: var(--line);
   min-height: 0;
@@ -110,6 +147,7 @@ const services = [
   background: var(--bg);
   padding: 16px;
   overflow: auto;
+  min-height: 0;
 }
 
 h2 {
@@ -120,7 +158,7 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-ul { list-style: none; margin: 0; padding: 0; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
 
 .msg {
   padding: 10px 12px;
@@ -133,9 +171,18 @@ ul { list-style: none; margin: 0; padding: 0; }
 .msg.devil { border-left-color: var(--devil); }
 .who { font-size: 13px; font-weight: 600; display: flex; gap: 6px; }
 .who time { margin-left: auto; color: var(--muted); font-weight: 400; }
-.msg p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; }
+.msg p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; word-break: keep-all; }
+.msg code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--accent);
+  word-break: break-all;
+}
 
-.window { display: flex; flex-direction: column; padding: 0; }
+.window { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .tabs { display: flex; border-bottom: 1px solid var(--line); background: var(--panel); }
 .tabs button {
   padding: 10px 18px;
@@ -143,18 +190,28 @@ ul { list-style: none; margin: 0; padding: 0; }
   background: none;
   color: var(--muted);
   font: inherit;
+  font-size: 14px;
   cursor: pointer;
   border-bottom: 2px solid transparent;
 }
 .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
-.pane {
-  flex: 1;
-  padding: 20px;
-  font-family: var(--mono);
-  color: var(--muted);
-}
+.pane { flex: 1; min-height: 0; overflow: auto; }
+.pane > * { height: 100%; }
+.placeholder { padding: 24px; color: var(--muted); }
 
-.status li {
+.ticket {
+  padding: 12px;
+  margin-bottom: 24px;
+  border-radius: 8px;
+  background: var(--panel);
+  border-left: 3px solid var(--devil);
+}
+.ticket-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; line-height: 1.4; }
+.ticket li { font-size: 13px; padding: 3px 0; color: var(--muted); }
+.ticket li.done { color: var(--text); }
+.clear { margin-top: 10px; color: var(--ok); font-weight: 600; font-size: 14px; }
+
+.svc {
   display: flex;
   justify-content: space-between;
   padding: 8px 0;
