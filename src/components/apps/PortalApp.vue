@@ -13,6 +13,10 @@ import { moodOf } from '../../game/replies'
 import type { BossId } from '../../data/messages'
 import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
+import StepHint from './StepHint.vue'
+import { missionById } from '../../missions'
+import { learnedCount } from '../../game/textbook'
+import { chapters } from '../../data/textbook'
 import { conditionLevel, levelName } from '../../game/condition'
 import { nextPayday, weeklyPay, won } from '../../game/wallet'
 
@@ -41,7 +45,9 @@ const services = computed(() => [
       <div class="quick">
         <button @click="openApp('messenger')"><AppIcon app="messenger" :size="28" />메신저</button>
         <button @click="openApp('terminal')"><AppIcon app="terminal" :size="28" />터미널</button>
-        <button @click="openApp('wiki')"><AppIcon app="wiki" :size="28" />위키</button>
+        <button @click="openApp('wiki')">
+          <AppIcon app="wiki" :size="28" />위키 <small class="tb">{{ learnedCount }}/{{ chapters.length }}</small>
+        </button>
         <button @click="openApp('archive')"><AppIcon app="archive" :size="28" />기록실</button>
       </div>
     </header>
@@ -60,6 +66,7 @@ const services = computed(() => [
           <span class="check">{{ store.incident.done[i] ? '✓' : '' }}</span>{{ step.label }}
         </li>
       </ol>
+      <StepHint :mission="activeIncident.mission" :done="store.incident.done" />
     </section>
 
     <section v-if="store.review.due" class="card review-due">
@@ -136,6 +143,11 @@ const services = computed(() => [
             <span class="check">{{ step.done ? '✓' : '' }}</span>{{ step.label }}
           </li>
         </ol>
+        <StepHint
+          v-if="!ticket.completed && missionById[ticket.id]"
+          :mission="missionById[ticket.id]!"
+          :done="store.work.done"
+        />
         <p v-if="ticket.completed" class="complete">업무 완료 🎉</p>
         <p v-if="store.work.queue.length" class="queued">대기 중인 업무 {{ store.work.queue.length }}건</p>
       </section>
@@ -290,6 +302,10 @@ const services = computed(() => [
   margin: 0;
   font-size: 13px;
   color: var(--muted);
+}
+.tb {
+  color: var(--muted);
+  font-size: 11px;
 }
 .primary-btn:disabled {
   opacity: 0.5;

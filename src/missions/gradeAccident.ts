@@ -29,7 +29,7 @@ export const gradeAccident: MissionDef = {
   skill: 'SQL',
   service: '맑은 출근길',
   from: 'devil',
-  wiki: 'SQL 기초',
+  chapter: 'sql-update-from',
   tool: 'sql',
   parSeconds: 300,
   parCommands: 5,

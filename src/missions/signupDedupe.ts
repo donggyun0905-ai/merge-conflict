@@ -50,7 +50,7 @@ export const signupDedupe: MissionDef = {
   skill: 'SQL',
   service: 'Dativus 회원',
   from: 'angel',
-  wiki: 'SQL 기초',
+  chapter: 'sql-group',
   tool: 'sql',
   parSeconds: 360,
   parCommands: 5,

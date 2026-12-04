@@ -68,7 +68,7 @@ export const brokenRelease: MissionDef = {
   skill: 'Git',
   service: '맑은 출근길',
   from: 'devil',
-  wiki: 'Git 협업',
+  chapter: 'collab-merge',
   parSeconds: 240,
   parCommands: 7,
 

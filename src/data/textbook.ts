@@ -1,0 +1,496 @@
+import type { ExamSkill } from './exam'
+
+/**
+ * The company wiki ("SmartDoc") is the game's textbook: books of short chapters.
+ * Text may use `code` and **bold**. Each chapter ends with one check question;
+ * passing it marks the chapter learned (hints for its missions open, it can appear in the exam).
+ */
+export type Block =
+  | { p: string }
+  | { code: string }
+  | { tip: string }
+  | { warn: string }
+  | { list: string[]; ordered?: boolean }
+  | { table: [string, string][] }
+
+export interface CheckQuestion {
+  question: string
+  choices: string[]
+  answer: number
+  explain: string
+}
+
+export interface Chapter {
+  id: string
+  title: string
+  blocks: Block[]
+  check: CheckQuestion
+}
+
+export interface Book {
+  id: string
+  title: string
+  subtitle: string
+  skill: ExamSkill
+  chapters: Chapter[]
+}
+
+export const books: Book[] = [
+  {
+    id: 'terminal',
+    title: '터미널 기초',
+    subtitle: '마우스 없이 파일 다루기',
+    skill: 'work',
+    chapters: [
+      {
+        id: 'term-move',
+        title: '폴더 돌아다니기',
+        blocks: [
+          {
+            p: '터미널은 글자로 컴퓨터에 명령하는 창이에요. 프롬프트 `intern@dativus:~/commute-app (main)$` 은 "누가 · 어느 폴더에서 · 어느 브랜치에" 있는지 알려줘요.',
+          },
+          {
+            table: [
+              ['`pwd`', '지금 있는 폴더'],
+              ['`ls` · `ls -a`', '파일 목록 (`-a` 는 . 으로 시작하는 숨은 파일까지)'],
+              ['`cd 폴더`', '폴더로 이동. `cd ..` 은 한 칸 위, `cd ~` 는 내 홈'],
+              ['`cat 파일`', '파일 내용을 화면에 출력'],
+            ],
+          },
+          { tip: '**Tab** 키로 파일 이름이 자동 완성되고, **↑ / ↓** 로 이전 명령을 다시 불러와요.' },
+        ],
+        check: {
+          question: '`.gitignore` 처럼 점으로 시작하는 파일까지 보려면?',
+          choices: ['`ls`', '`ls -a`', '`cd -a`', '`cat .`'],
+          answer: 1,
+          explain: '점으로 시작하는 파일은 숨은 파일이라 `ls -a` 를 써야 보여요.',
+        },
+      },
+      {
+        id: 'term-files',
+        title: '파일 고치고 만들고 지우기',
+        blocks: [
+          {
+            table: [
+              ['`code 파일`', '코드 에디터로 열기. 고친 뒤 **Ctrl+S** 로 저장'],
+              ['`echo 글 > 파일`', '파일을 새로 만들거나 내용을 통째로 바꾸기'],
+              ['`echo 글 >> 파일`', '파일 끝에 한 줄 덧붙이기'],
+              ['`rm 파일`', '파일 지우기 (휴지통 없음!)'],
+            ],
+          },
+          { code: 'echo "*.env" >> .gitignore   # .gitignore 끝에 한 줄 추가\ncat .gitignore' },
+          { warn: '`>` 는 기존 내용을 **지우고** 써요. 덧붙이려면 꼭 `>>`.' },
+        ],
+        check: {
+          question: '이미 있는 `.gitignore` 의 내용을 살리고 끝에 한 줄만 더하려면?',
+          choices: ['`echo "*.log" > .gitignore`', '`echo "*.log" >> .gitignore`', '`rm .gitignore`', '`cat "*.log"`'],
+          answer: 1,
+          explain: '`>>` 는 덧붙이기, `>` 는 덮어쓰기예요.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'git',
+    title: 'Git 기초',
+    subtitle: '신입 필독',
+    skill: 'git',
+    chapters: [
+      {
+        id: 'git-why',
+        title: 'Git은 왜 쓰나요?',
+        blocks: [
+          {
+            p: '코드의 변경 기록을 저장하고, 여러 사람이 같은 코드를 동시에 고칠 수 있게 해주는 도구예요. "누가, 언제, 왜 바꿨는지"가 **커밋** 단위로 남아요.',
+          },
+          { code: '작업 폴더 ──git add──▶ 스테이징 ──git commit──▶ 내 저장소 ──git push──▶ 원격 저장소' },
+          {
+            list: [
+              '**작업 폴더**: 지금 내가 고치고 있는 파일',
+              '**스테이징**: 다음 커밋에 넣을 변경을 골라 담아두는 곳',
+              '**커밋**: 담아둔 변경을 메시지와 함께 기록으로 저장',
+              '**push**: 내 커밋을 회사 원격 저장소로 올리기',
+            ],
+          },
+        ],
+        check: {
+          question: '`git add` 를 하면 변경은 어디로 가나요?',
+          choices: ['원격 저장소', '스테이징', '휴지통', '다른 브랜치'],
+          answer: 1,
+          explain: 'add 는 다음 커밋에 넣을 변경을 스테이징에 담아요. 커밋해야 기록이 되고, push 해야 회사에 올라가요.',
+        },
+      },
+      {
+        id: 'git-commands',
+        title: '자주 쓰는 명령어',
+        blocks: [
+          {
+            table: [
+              ['`git status`', '지금 무엇이 바뀌었는지 확인'],
+              ['`git diff`', '바뀐 내용을 줄 단위로 비교 (`--staged` 는 add 한 것)'],
+              ['`git add 파일`', '변경을 스테이징에 담기 (`.` 은 전부)'],
+              ['`git commit -m "메시지"`', '스테이징된 변경을 커밋'],
+              ['`git log --oneline`', '커밋 기록을 한 줄씩 보기'],
+              ['`git switch -c 브랜치`', '새 브랜치를 만들고 이동'],
+              ['`git push origin 브랜치`', '브랜치를 원격 저장소에 올리기'],
+            ],
+          },
+          { tip: '헷갈리면 일단 `git status`. 다음에 뭘 하면 되는지 대부분 알려줘요.' },
+        ],
+        check: {
+          question: '커밋 기록을 한 줄씩 짧게 보는 명령은?',
+          choices: ['`git status`', '`git diff`', '`git log --oneline`', '`git push`'],
+          answer: 2,
+          explain: '`git log --oneline` 은 커밋 해시 앞자리와 메시지를 한 줄씩 보여줘요.',
+        },
+      },
+      {
+        id: 'git-bugfix',
+        title: '우리 회사 규칙 · 버그 고치는 순서',
+        blocks: [
+          {
+            list: [
+              '**main 브랜치에 직접 push 금지.** 항상 브랜치를 만들어 PR로 올려요.',
+              '브랜치 이름: 버그 수정은 `fix/내용`, 기능 추가는 `feat/내용`',
+              '커밋 메시지: `fix: 미세먼지 등급 기준 수정` 처럼 **종류: 내용**',
+            ],
+          },
+          {
+            ordered: true,
+            list: [
+              '`git switch -c fix/버그이름` 으로 작업 브랜치 만들기',
+              '코드 수정 후 저장',
+              '`git status`, `git diff` 로 확인',
+              '`git add` → `git commit -m "fix: ..."`',
+              '`git push origin fix/버그이름` 후 PR 요청',
+            ],
+          },
+        ],
+        check: {
+          question: '버그를 고칠 때 가장 먼저 할 일은?',
+          choices: [
+            'main 에서 바로 고친다',
+            '`git switch -c fix/…` 로 작업 브랜치를 만든다',
+            '`git push` 부터 한다',
+            '파일을 지운다',
+          ],
+          answer: 1,
+          explain: 'main 은 모두가 쓰는 브랜치예요. 내 브랜치에서 고치고 PR 로 합쳐요.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'collab',
+    title: 'Git 협업',
+    subtitle: '되돌리기 · 합치기 · 지키기',
+    skill: 'git',
+    chapters: [
+      {
+        id: 'collab-message',
+        title: '커밋 메시지 규칙',
+        blocks: [
+          { p: '`종류: 무엇을 했는지` 형식으로 써요. PR 제목도 같은 규칙이에요.' },
+          {
+            table: [
+              ['`fix:`', '버그 수정 — `fix: 버스 도착 캐시 10초로 단축`'],
+              ['`feat:`', '기능 추가 — `feat: 미세먼지 등급에 이모지 표시`'],
+              ['`docs:` `chore:`', '문서 · 설정 같은 기타 변경'],
+            ],
+          },
+          { tip: '새 업무는 항상 `git switch main` → `git switch -c 새-브랜치` 로 시작해요.' },
+        ],
+        check: {
+          question: '규칙에 맞는 커밋 메시지는?',
+          choices: ['`수정함`', '`fix: 버스 캐시 10초로 단축`', '`FIX!!!`', '`버스 캐시 fix`'],
+          answer: 1,
+          explain: '`종류: 내용` 형식이에요. 나중에 log 만 봐도 무슨 커밋인지 알 수 있어요.',
+        },
+      },
+      {
+        id: 'collab-restore',
+        title: '실수 되돌리기 (커밋 전)',
+        blocks: [
+          {
+            table: [
+              ['`git restore --staged 파일`', 'git add 취소. 파일 내용은 그대로'],
+              ['`git restore 파일`', '작업 중인 변경을 버리고 마지막 커밋 내용으로. **되돌린 변경은 못 찾아요**'],
+              ['`rm 파일`', '필요 없는 파일 지우기'],
+            ],
+          },
+          { warn: '커밋하기 전에 `git status` 로 **내가 넣으려던 파일만** 스테이징됐는지 꼭 봐요.' },
+        ],
+        check: {
+          question: '`debug.log` 를 실수로 `git add` 했다. 파일은 남기고 스테이징만 취소하려면?',
+          choices: ['`git restore --staged debug.log`', '`git restore debug.log`', '`git commit`', '`git push`'],
+          answer: 0,
+          explain: '`--staged` 는 스테이징만 되돌려요. 붙이지 않으면 작업 폴더의 변경을 버리는 명령이에요.',
+        },
+      },
+      {
+        id: 'collab-merge',
+        title: '브랜치 합치기와 충돌 (merge)',
+        blocks: [
+          {
+            code: 'git switch release/1.4        # 합쳐 받을 브랜치로 이동\ngit merge feat/dust-emoji      # 다른 브랜치의 커밋을 가져와 합치기',
+          },
+          {
+            p: '두 브랜치가 **같은 줄을 서로 다르게** 고쳤으면 git이 어느 쪽이 맞는지 몰라서 멈춰요. 이게 merge conflict.',
+          },
+          {
+            code: '<<<<<<< release/1.4\n        if (pm10 <= 30) return "좋음";      ← 지금 브랜치\n=======\n        if (pm10 <= 80) return "좋음 😀";   ← 합치려는 브랜치\n>>>>>>> feat/dust-emoji',
+          },
+          {
+            ordered: true,
+            list: [
+              '`git status` 로 충돌 파일 확인 (both modified)',
+              '`code 파일` 로 열어서 **두 쪽의 의도를 모두 살린** 코드로 고치기',
+              '`<<<<<<<` `=======` `>>>>>>>` 표시 줄은 전부 지우기',
+              '`git add 파일` → `git commit -m "merge: …"`',
+            ],
+          },
+          { tip: '겁나면 `git merge --abort` 로 합치기 전으로 돌아갈 수 있어요.' },
+          { warn: '표시 줄이 남은 채로 커밋 · push 하면 빌드가 깨져요. 커밋 전에 `git diff --staged` 로 확인!' },
+        ],
+        check: {
+          question: '충돌을 고친 파일에 `=======` 줄이 남아 있다. 어떻게 하나요?',
+          choices: [
+            '그대로 커밋한다',
+            '표시 줄을 지우고 add · commit 한다',
+            '`git push --force`',
+            '파일을 통째로 지운다',
+          ],
+          answer: 1,
+          explain: '`<<<<<<<` `=======` `>>>>>>>` 는 git 이 남긴 표시일 뿐이라 전부 지워야 컴파일돼요.',
+        },
+      },
+      {
+        id: 'collab-revert',
+        title: '이미 push 한 커밋 되돌리기 (revert)',
+        blocks: [
+          {
+            code: 'git log --oneline              # 되돌릴 커밋의 해시 찾기\ngit revert 1a2b3c4             # 그 커밋의 반대 변경을 새 커밋으로\ngit revert HEAD~1              # 해시 대신: 지금보다 한 칸 전 커밋',
+          },
+          {
+            p: '이미 공유된 기록은 지우지 않고, "되돌리는 커밋"을 위에 쌓아요. 그래서 팀원이 받아 간 기록과 어긋나지 않고, 누가 왜 되돌렸는지도 남아요.',
+          },
+        ],
+        check: {
+          question: '이미 push 한 커밋 하나만 취소하고, 그 뒤 커밋은 살리려면?',
+          choices: ['브랜치를 지운다', '`git revert <그 커밋>`', '`git restore .`', '다시 처음부터 만든다'],
+          answer: 1,
+          explain: 'revert 는 그 커밋의 반대 변경만 새 커밋으로 쌓아요. 뒤의 커밋은 그대로예요.',
+        },
+      },
+      {
+        id: 'collab-secret',
+        title: '비밀 정보는 저장소에 넣지 않기 (.gitignore)',
+        blocks: [
+          {
+            code: 'git rm --cached config/push.env   # 저장소에서만 빼기 (내 PC 파일은 남음)\necho "*.env" >> .gitignore        # 앞으로 .env 파일은 git 이 무시\ngit add .gitignore\ngit commit -m "fix: 설정 파일 저장소에서 제거"',
+          },
+          {
+            p: 'API 키 · 비밀번호가 한 번이라도 push 됐다면 **예전 커밋에 그대로 남아 있어요**. 파일을 지우는 것만으로는 부족하고, 키를 **폐기하고 새로 발급**해야 합니다.',
+          },
+          { tip: '새 프로젝트는 .gitignore 부터 만들어요. `*.env`, `*.log`, `node_modules/` 가 단골이에요.' },
+        ],
+        check: {
+          question: 'API 키가 든 파일을 push 해 버렸다. 파일을 지우고 다시 push 하면 끝일까?',
+          choices: [
+            '네, 끝이에요',
+            '아니요, 예전 커밋에 남아 있으니 키를 폐기 · 재발급해야 해요',
+            '브랜치 이름만 바꾸면 돼요',
+            '`git log` 를 지우면 돼요',
+          ],
+          answer: 1,
+          explain: '기록은 남아요. 유출된 키는 이미 유출된 것으로 보고 바꿔야 해요.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'sql',
+    title: 'SQL 기초 · 데이터 복구',
+    subtitle: '데이터는 지우기 전에 세 번',
+    skill: 'sql',
+    chapters: [
+      {
+        id: 'sql-select',
+        title: '조회: SELECT',
+        blocks: [
+          {
+            code: "SELECT * FROM members LIMIT 10;          -- 앞 10행\nSELECT count(*) FROM members;              -- 몇 행?\nSELECT name, email FROM members WHERE grade = 'VIP';\nSELECT * FROM commute_reports ORDER BY pm10 DESC LIMIT 5;",
+          },
+          { p: '`WHERE` 로 거르고, `ORDER BY … DESC` 로 큰 순서, `LIMIT` 로 앞 몇 줄만.' },
+        ],
+        check: {
+          question: '회원이 몇 명인지 세는 쿼리는?',
+          choices: [
+            '`SELECT * FROM members;`',
+            '`SELECT count(*) FROM members;`',
+            '`COUNT members;`',
+            '`SELECT members;`',
+          ],
+          answer: 1,
+          explain: '`count(*)` 는 행 수를 셉니다.',
+        },
+      },
+      {
+        id: 'sql-group',
+        title: '묶어서 세기: GROUP BY · HAVING',
+        blocks: [
+          {
+            code: '-- 회원별 제보 수\nSELECT member_id, count(*) FROM commute_reports GROUP BY member_id;\n\n-- 3번 이상 제보한 회원만\nSELECT member_id FROM commute_reports GROUP BY member_id HAVING count(*) >= 3;\n\n-- 날짜 · 역별 평균 미세먼지\nSELECT reported_at::date AS day, station, round(avg(pm10))::int AS avg_pm10\nFROM commute_reports GROUP BY 1, 2 ORDER BY avg_pm10 DESC;',
+          },
+          { p: '`WHERE` 는 묶기 **전** 행을 거르고, `HAVING` 은 묶은 **뒤** 그룹을 걸러요.' },
+          { tip: '조회 결과를 표로 남기려면 `CREATE TABLE 새이름 AS SELECT …`' },
+        ],
+        check: {
+          question: '"중복 가입된 회원"(같은 member_id 가 2줄 이상)을 찾을 때 쓰는 조건은?',
+          choices: [
+            '`WHERE count(*) > 1`',
+            '`GROUP BY member_id HAVING count(*) > 1`',
+            '`ORDER BY member_id`',
+            '`LIMIT 1`',
+          ],
+          answer: 1,
+          explain: '묶은 뒤의 개수로 거르는 건 HAVING 이에요. WHERE 에는 count 를 못 써요.',
+        },
+      },
+      {
+        id: 'sql-change',
+        title: '바꾸기: INSERT · UPDATE · DELETE',
+        blocks: [
+          {
+            code: "INSERT INTO members (id, name, email, joined_at) VALUES (999, '홍길동', 'hong@mail.example', now());\nUPDATE members SET grade = 'VIP' WHERE id = 999;\nDELETE FROM members WHERE id = 999;\n\n-- 다른 쿼리 결과로 대상 고르기\nUPDATE members SET grade = 'VIP'\nWHERE id IN (SELECT member_id FROM commute_reports GROUP BY member_id HAVING count(*) >= 3);",
+          },
+          {
+            warn: '**UPDATE / DELETE 에 WHERE 가 없으면 테이블 전체**가 바뀝니다. 실행 전에 같은 WHERE 로 SELECT 해서 몇 행인지 먼저 보세요.',
+          },
+          {
+            p: '같은 데이터가 다시 안 생기게 하려면 제약 조건: `ALTER TABLE signup_log ADD CONSTRAINT … UNIQUE (member_id);`',
+          },
+        ],
+        check: {
+          question: "`UPDATE members SET grade = 'VIP';` 를 실행하면?",
+          choices: ['아무 일도 없다', '첫 번째 회원만 VIP', '모든 회원이 VIP', '오류가 난다'],
+          answer: 2,
+          explain: 'WHERE 가 없으면 전체 행이 대상이에요.',
+        },
+      },
+      {
+        id: 'sql-restore',
+        title: '백업에서 되살리기 · 트랜잭션',
+        blocks: [
+          {
+            code: '-- 컬럼 구성이 같은 테이블이면 통째로\nINSERT INTO members SELECT * FROM members_backup;\n\n-- 일부 컬럼만, 이미 있는 행은 빼고\nINSERT INTO members (id, name, email, joined_at)\nSELECT member_id, name, email, signed_up_at FROM signup_log\nWHERE member_id NOT IN (SELECT id FROM members);',
+          },
+          {
+            code: 'BEGIN;\nDELETE FROM members WHERE id = 42;\nSELECT count(*) FROM members;   -- 확인\nROLLBACK;                       -- 취소 (괜찮으면 COMMIT)',
+          },
+          { p: '트랜잭션 안에서 한 변경은 `COMMIT` 전까지 확정되지 않아요. 무서운 작업은 `BEGIN` 부터.' },
+        ],
+        check: {
+          question: '백업은 어젯밤 것인데 오늘 아침 가입자도 살려야 한다. 어디서 찾나요?',
+          choices: ['백업 테이블', '가입 기록(로그) 테이블에서 members 에 없는 사람만', '포기한다', '`DROP TABLE`'],
+          answer: 1,
+          explain: '백업 이후 변경분은 로그 테이블에 있어요. `NOT IN` / `NOT EXISTS` 로 빠진 것만 넣어요.',
+        },
+      },
+      {
+        id: 'sql-update-from',
+        title: '이력으로 되돌리기: UPDATE … FROM',
+        blocks: [
+          {
+            code: "-- 변경 이력에서 이번 사고 줄만 골라 원래 값으로\nUPDATE members m SET grade = a.old_grade\nFROM grade_audit a\nWHERE a.member_id = m.id AND a.changed_by = 'jihoon';",
+          },
+          { p: '`UPDATE … FROM` 은 다른 테이블과 이어 붙여서 그 값으로 고쳐요.' },
+          {
+            warn: '한 행에 이어지는 줄이 여러 개면 **어느 줄 값이 들어갈지 몰라요**. 이번 사고 줄만 고르는 조건이 꼭 필요해요.',
+          },
+        ],
+        check: {
+          question: '`grade_audit` 으로 되돌릴 때 `changed_by` 조건을 빼면 생길 수 있는 일은?',
+          choices: ['더 빨라진다', '예전 승급 기록의 old_grade 가 들어가 등급이 꼬인다', '문법 오류', '아무 차이 없다'],
+          answer: 1,
+          explain: '한 회원에 이력이 여러 줄이면 아무 줄이나 쓰일 수 있어요.',
+        },
+      },
+      {
+        id: 'sql-index',
+        title: '느린 쿼리와 인덱스',
+        blocks: [
+          {
+            code: "EXPLAIN SELECT * FROM commute_reports WHERE station = '강남';\nCREATE INDEX idx_reports_station ON commute_reports (station);",
+          },
+          {
+            p: '`EXPLAIN` 은 쿼리를 어떻게 실행할지 보여줘요. **Seq Scan** 은 표를 처음부터 끝까지 훑는다는 뜻. 자주 거르는 컬럼에 인덱스를 만들면 **Index Scan** 으로 바로 찾아가요.',
+          },
+          { tip: '인덱스는 책 뒤의 "찾아보기"예요. 대신 쓰기(INSERT · UPDATE)는 조금 느려져요.' },
+        ],
+        check: {
+          question: 'EXPLAIN 결과에 "Seq Scan on commute_reports" 가 보인다. 뜻은?',
+          choices: ['인덱스를 쓰고 있다', '표 전체를 처음부터 훑는다', '쿼리가 틀렸다', '결과가 0행이다'],
+          answer: 1,
+          explain: 'Seq Scan = 순차 스캔. 자주 거르는 컬럼이면 인덱스를 고려해요.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'incident',
+    title: '장애 대응',
+    subtitle: '침착하게, 순서대로',
+    skill: 'work',
+    chapters: [
+      {
+        id: 'incident-order',
+        title: '장애 대응 순서',
+        blocks: [
+          {
+            ordered: true,
+            list: [
+              '**피해 확인**: 무엇이, 얼마나 망가졌나? (`count(*)`, `git log`)',
+              '**복구 수단 찾기**: 백업 테이블, 이력 테이블, 이전 커밋',
+              '**복구**: 가장 작은 범위부터, 가능하면 트랜잭션 안에서',
+              '**검증**: 기대한 숫자 · 결과와 맞는지 다시 확인',
+              '**회고**: 왜 일어났고 어떻게 막을지. 사람 탓이 아니라 구조를 고쳐요',
+            ],
+          },
+          { tip: '긴급 상황엔 제한 시간이 있어요. 시간을 넘기면 다른 팀이 대신 복구하고 평가가 깎여요.' },
+        ],
+        check: {
+          question: '장애가 터졌을 때 가장 먼저 할 일은?',
+          choices: ['범인 찾기', '피해 범위 확인', '서버 재시작', '퇴근'],
+          answer: 1,
+          explain: '피해 확인 → 복구 → 검증 → 회고 순서예요.',
+        },
+      },
+    ],
+  },
+]
+
+export const chapters: (Chapter & { book: Book })[] = books.flatMap((b) => b.chapters.map((c) => ({ ...c, book: b })))
+export const chapterById = Object.fromEntries(chapters.map((c) => [c.id, c])) as Record<
+  string,
+  (typeof chapters)[number]
+>
+
+/** Plain text of a chapter, for search. */
+export function chapterText(c: Chapter): string {
+  return c.blocks
+    .map((b) =>
+      'p' in b
+        ? b.p
+        : 'code' in b
+          ? b.code
+          : 'tip' in b
+            ? b.tip
+            : 'warn' in b
+              ? b.warn
+              : 'list' in b
+                ? b.list.join(' ')
+                : b.table.flat().join(' '),
+    )
+    .join(' ')
+}

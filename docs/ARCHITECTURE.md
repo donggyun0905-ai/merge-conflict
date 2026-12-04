@@ -13,6 +13,7 @@ src/
 │  ├─ home.ts       집에서 할 수 있는 저녁 활동
 │  ├─ incidents.ts  긴급 이벤트 (어떤 미션, 언제, 제한 시간, 보상 · 벌점)
 │  ├─ exam.ts       연봉 평가 시험 문제 (객관식 · SQL 실습)
+│  ├─ textbook.ts   사내 위키 = 교과서: 책 → 장(본문 블록 + 확인 문제)
 │  ├─ promotions.ts 직급별 진급 요건 · 과제 미션 · 면접 질문
 │  ├─ contest.ts    코딩 대회 문제 (설명 · 템플릿 · 예제/숨은 케이스 · 모범 답안), 라이벌
 │  └─ reactions.ts  사물을 눌렀을 때 대사 (사무실 · 집 · PC), 시간대
@@ -37,6 +38,7 @@ src/
 │  ├─ promotion.ts  진급 심사: 요건 확인 → 과제 → 면접 → 승진/재도전
 │  ├─ contest.ts    사내 코딩 대회: 일정, 출제, 제출 · 채점, 순위 · 상금
 │  ├─ reactions.ts  사물 반응: 상황(시각 · 컨디션 · 돈 …) → 말풍선, 스탠드 · 서랍 같은 작은 상태
+│  ├─ textbook.ts   교과서: 읽음 · 익힘, 위키 바로가기, 힌트 해금, 시험 출제
 │  ├─ work.ts       지금 맡은 업무, 단계 판정(checkWork), 대기열
 │  ├─ practice.ts   업무 기록실 연습 실행
 │  ├─ replies.ts    답장 고르기 → 호감도
@@ -91,6 +93,14 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - 점수 = 과제 + 면접(좋은 답 비율) + 추천서(호감도 `letterAffinity` 이상인 상사) + 포트폴리오. 합격선과 배점은 `balance.promotion`.
 - 질문한 상사의 호감도가 `hintAffinity` 이상이면 오답 하나를 빼 줍니다.
 - 합격하면 `career.promoted` 이벤트, 새 직급 · 연봉(직급 시작값과 +5% 중 큰 값), 축하 배너. 떨어지면 `retryAfterDays` 뒤 재도전 (과제는 다시 안 함).
+
+## 교과서 (사내 위키)
+
+- 내용은 `data/textbook.ts`: 책 5권(터미널 · Git 기초 · Git 협업 · SQL · 장애 대응) → 장. 본문은 블록(`p` · `code` · `tip` · `warn` · `list` · `table`)이고 글 안에 `` `코드` `` · `**굵게**` 를 씁니다 (`components/RichText.vue`).
+- 장을 열면 읽음, 끝의 확인 문제를 맞히면 **익힘**: 공부 +1(분기 평가 반영), `textbook.learned` 이벤트. 저장은 `store.textbook.{read, learned}`.
+- 업무마다 `MissionDef.chapter` 가 있어요. 그 장을 익히면 포털 업무 · 긴급 카드에 단계별 힌트가 열리고(`StepHint.vue`), 업무가 배정될 때 아직 안 익혔으면 팀장님이 추천합니다.
+- 익힌 장의 확인 문제는 `tb-<장 id>` 로 분기 시험에 섞여 나와요 (`questionById`).
+- 다른 화면에서 `openChapter(id)` 로 위키를 그 장에서 열 수 있어요 (기록실 복습, 힌트 카드).
 
 ## 사내 코딩 대회
 

@@ -27,7 +27,7 @@ export const commuteDust: MissionDef = {
   skill: 'Git',
   service: '맑은 출근길',
   from: 'devil',
-  wiki: 'Git 기초',
+  chapter: 'git-bugfix',
   parSeconds: 240,
   parCommands: 10,
 

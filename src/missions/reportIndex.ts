@@ -9,7 +9,7 @@ export const reportIndex: MissionDef = {
   skill: 'SQL',
   service: '맑은 출근길',
   from: 'devil',
-  wiki: 'SQL 기초',
+  chapter: 'sql-index',
   tool: 'sql',
   parSeconds: 240,
   parCommands: 4,

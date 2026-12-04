@@ -13,7 +13,7 @@ export const juniorDailyReport: MissionDef = {
   skill: 'SQL',
   service: '맑은 출근길',
   from: 'angel',
-  wiki: 'SQL 기초',
+  chapter: 'sql-group',
   tool: 'sql',
   parSeconds: 360,
   parCommands: 5,

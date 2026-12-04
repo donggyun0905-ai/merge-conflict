@@ -133,6 +133,8 @@ export function initialProgress() {
     /** Evening at home, between clocking out and going to bed. */
     home: { at: false, did: [] as string[] },
     stats: { study: 0, portfolio: 0 } as Record<StatId, number>,
+    /** Wiki chapters opened / passed (check question), by chapter id → day. */
+    textbook: { read: {} as Record<string, number>, learned: {} as Record<string, number> },
   }
 }
 export type Progress = ReturnType<typeof initialProgress>
