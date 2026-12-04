@@ -1,6 +1,6 @@
 import { computed, reactive } from 'vue'
 import type { IconName } from '../data/icons'
-import type { BossId } from '../data/messages'
+import type { RoomId } from '../data/messages'
 
 export type AppId = 'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'archive' | 'sql' | 'directory'
 
@@ -51,7 +51,7 @@ export interface Win {
 
 export interface Toast {
   id: number
-  from: BossId
+  from: RoomId
   text: string
 }
 
@@ -61,7 +61,7 @@ export const desktop = reactive({
   startOpen: false,
   windows: [] as Win[],
   bounds: { w: 1200, h: 700 },
-  messengerRoom: 'devil' as BossId,
+  messengerRoom: 'devil' as RoomId,
   toasts: [] as Toast[],
 })
 
@@ -139,7 +139,7 @@ export function isOpen(app: AppId) {
 }
 
 let toastId = 0
-export function pushToast(from: BossId, text: string) {
+export function pushToast(from: RoomId, text: string) {
   const id = ++toastId
   desktop.toasts.push({ id, from, text })
   if (desktop.toasts.length > 3) desktop.toasts.shift()

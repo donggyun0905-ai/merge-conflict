@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { bosses } from '../data/messages'
-import type { BossId, Line, Message } from '../data/messages'
+import type { BossId, Line, Message, RoomId } from '../data/messages'
+import { isBossRoom, roomOrder } from '../data/staff'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 import type { StatId } from '../data/home'
@@ -112,7 +113,7 @@ export function initialProgress() {
     help: { at: null as string | null, fails: 0, hinted: [] as string[], revealed: [] as string[] },
     /** Small personal settings: desktop wallpaper … */
     prefs: { wallpaper: 0 },
-    seenByRoom: { angel: 0, devil: 0 } as Record<BossId, number>, // messages read per chat room
+    seenByRoom: { angel: 0, devil: 0 } as Partial<Record<RoomId, number>>, // messages read per chat room
     affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
     pending: { devil: null, angel: null } as Record<BossId, string | null>, // reply prompt id per room
     records: {} as Record<string, MissionRecord>, // finished missions, by mission id
@@ -165,7 +166,7 @@ export type Progress = ReturnType<typeof initialProgress>
 
 export const store = reactive({
   view: 'office' as View, // every visit starts at the desk
-  typing: null as BossId | null, // boss currently typing a reply
+  typing: null as RoomId | null, // who is typing a reply right now
   banner: null as Banner | null, // full-screen notice, e.g. a new day
   visit: null as ActiveVisit | null, // a boss standing at the desk right now
   examOpen: false, // the review exam is on screen (the clock stops)
@@ -184,11 +185,11 @@ const toMinutes = (hhmm: string) => {
   return h * 60 + m
 }
 
-/** A boss sends a message; `prompt` offers the player reply choices. */
-export function say(from: BossId, text: string, prompt?: string) {
+/** Someone sends a message; `prompt` (bosses only) offers the player reply choices. */
+export function say(from: RoomId, text: string, prompt?: string) {
   store.clock = Math.min(balance.lastMinute, store.clock + 4 + Math.floor(Math.random() * 6))
   store.messages.push({ from, time: stamp(), text })
-  if (prompt) store.pending[from] = prompt
+  if (prompt && isBossRoom(from)) store.pending[from] = prompt
 }
 
 /** Post a content line; lines with a fixed time move the clock there. */
@@ -202,19 +203,19 @@ export function post(line: Line) {
   }
 }
 
-/** The player sends a message in a boss's room. */
-export function sayMine(room: BossId, text: string) {
+/** The player sends a message in a room. */
+export function sayMine(room: RoomId, text: string) {
   store.clock = Math.min(balance.lastMinute, store.clock + 1)
   store.messages.push({ from: room, time: stamp(), text, mine: true })
 }
 
 /** A small centered note in a room. */
-export function note(room: BossId, text: string) {
+export function note(room: RoomId, text: string) {
   store.messages.push({ from: room, time: stamp(), text, system: true })
 }
 
 /** Change a boss's affinity (kept within 0 ~ 100) and show it as a note in `room`. */
-export function adjustAffinity(boss: BossId, delta: number, room: BossId = boss) {
+export function adjustAffinity(boss: BossId, delta: number, room: RoomId = boss) {
   if (!delta) return
   store.affinity[boss] = Math.min(100, Math.max(0, store.affinity[boss] + delta))
   const b = bosses[boss]
@@ -226,14 +227,14 @@ export function openInEditor(path: string) {
   openApp('editor')
 }
 
-/** Boss messages in a room the player has not read yet (notes and own replies don't count). */
-export function unreadIn(room: BossId): number {
+/** Messages in a room the player has not read yet (notes and own replies don't count). */
+export function unreadIn(room: RoomId): number {
   return store.messages
     .filter((m) => m.from === room)
-    .slice(store.seenByRoom[room])
+    .slice(store.seenByRoom[room] ?? 0)
     .filter((m) => !m.mine && !m.system).length
 }
 
 export function totalUnread(): number {
-  return unreadIn('angel') + unreadIn('devil')
+  return roomOrder.reduce((sum, room) => sum + unreadIn(room), 0)
 }

@@ -1,4 +1,8 @@
+import type { StaffId } from './staff'
+
 export type BossId = 'angel' | 'devil'
+/** A messenger room: the two bosses and every colleague in the directory. */
+export type RoomId = StaffId
 
 export interface Boss {
   id: BossId
@@ -7,8 +11,8 @@ export interface Boss {
 }
 
 export interface Message {
-  /** The chat room (boss) this message belongs to. */
-  from: BossId
+  /** The chat room this message belongs to. */
+  from: RoomId
   time: string
   text: string
   /** Sent by the player. */
