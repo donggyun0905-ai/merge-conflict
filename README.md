@@ -47,6 +47,7 @@
 npm install
 npm run dev      # 개발 서버
 npm run build    # dist/ 에 빌드
+npm run check    # lint · 포맷 · 테스트 · 빌드 한 번에
 ```
 
 ## ☁️ Cloudflare Pages 배포 설정
