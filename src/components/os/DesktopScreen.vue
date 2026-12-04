@@ -21,6 +21,7 @@ import { react, think } from '../../game/reactions'
 import { balance } from '../../config/balance'
 import { nextPayday } from '../../game/wallet'
 import { nextPromotion } from '../../game/promotion'
+import { enteredToday, nextContestDay } from '../../game/contest'
 import { rankById } from '../../data/ranks'
 import { requestClockOut } from '../../game/visits'
 import { apps, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
@@ -163,6 +164,13 @@ const upcoming = computed(() => {
     { day: pay, label: '💰 주급날', note: pay === day ? '오늘 퇴근 때' : '' },
     { day: review, label: '📝 분기 연봉 평가', note: store.review.due ? '오늘!' : '' },
   ]
+  const contestDay = nextContestDay(day)
+  const contestDone = contestDay === day && enteredToday()
+  items.push({
+    day: contestDone ? nextContestDay(day + 1) : contestDay,
+    label: '🏆 사내 코딩 대회',
+    note: contestDay === day && !contestDone ? '오늘!' : '',
+  })
   const promo = nextPromotion.value
   if (store.promotion.stage) items.push({ day, label: `🎓 ${rankById[promo!.to].name} 진급 심사`, note: '진행 중' })
   else if (promo && store.promotion.nextTryDay > day)

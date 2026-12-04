@@ -20,7 +20,9 @@ import {
   failIncident,
   makeReviewDue,
   startPromotionNow,
+  startContestNow,
 } from '../game/debug'
+import { contest, finishContest, nextContestDay } from '../game/contest'
 import { startInterview } from '../game/promotion'
 import { startExam } from '../game/review'
 import { incidents } from '../data/incidents'
@@ -195,6 +197,21 @@ function doNewGame() {
           <button :disabled="store.promotion.stage !== 'interview' || store.examOpen" @click="startInterview">
             면접 시작
           </button>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="label">
+          사내 코딩 대회
+          <span class="muted"
+            >다음 Day {{ nextContestDay(store.career.day) }} · 참가 {{ store.contest.history.length }}회</span
+          >
+        </p>
+        <div class="row">
+          <button :disabled="contest.phase !== 'idle' || store.examOpen" @click="startContestNow">
+            대회 바로 시작
+          </button>
+          <button :disabled="contest.phase !== 'coding'" @click="finishContest">지금 제출 마감</button>
         </div>
       </div>
 

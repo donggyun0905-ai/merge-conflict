@@ -5,6 +5,7 @@ import { ticket } from '../../game/work'
 import { activeIncident, minutesLeft } from '../../game/incidents'
 import { performance, startExam } from '../../game/review'
 import { nextPromotion, requirementStatus, startInterview } from '../../game/promotion'
+import { canEnter, isContestDay, nextContestDay, startContest } from '../../game/contest'
 import { rankById } from '../../data/ranks'
 import { balance } from '../../config/balance'
 import { store } from '../../game/store'
@@ -19,6 +20,9 @@ const bossIds: BossId[] = ['angel', 'devil']
 const rankName = computed(() => rankById[store.career.rank].name)
 const reqs = computed(() => requirementStatus())
 const nextName = computed(() => (nextPromotion.value ? rankById[nextPromotion.value.to].name : ''))
+const todaysContest = computed(() => store.contest.history.find((h) => h.day === store.career.day))
+const contestIn = computed(() => nextContestDay(store.career.day) - store.career.day)
+const contestLevels = `쉬움·보통·어려움 3문제 (${Object.values(balance.contest.points).join('/')}점)`
 const doneCount = computed(() => ticket.value?.steps.filter((s) => s.done).length ?? 0)
 const services = computed(() => [
   { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
@@ -90,6 +94,30 @@ const services = computed(() => [
         면접 시작
       </button>
     </section>
+
+    <section v-if="isContestDay(store.career.day)" class="card review-due">
+      <div>
+        <h3>🏆 오늘은 사내 코딩 대회 날</h3>
+        <p v-if="todaysContest">
+          참가 완료 · {{ todaysContest.score }}점, {{ todaysContest.field }}명 중 {{ todaysContest.rank }}위<span
+            v-if="todaysContest.prize"
+          >
+            · 상금 {{ won(todaysContest.prize) }}</span
+          >. 다음 대회는 Day {{ nextContestDay(store.career.day + 1) }}.
+        </p>
+        <p v-else>
+          자바스크립트 알고리즘 {{ contestLevels }}, 제한 시간 {{ balance.contest.seconds / 60 }}분. 1~3위 상금
+          {{ balance.contest.prizes.map(won).join(' / ') }}. 참가하면 업무 시간이
+          {{ balance.contest.gameMinutes / 60 }}시간 지나가요.
+        </p>
+      </div>
+      <button v-if="!todaysContest" class="primary-btn" :disabled="!canEnter()" @click="startContest()">
+        참가하기
+      </button>
+    </section>
+    <p v-else-if="contestIn <= balance.contest.announceDaysBefore" class="soon">
+      📢 사내 코딩 대회 D-{{ contestIn }} · Day {{ nextContestDay(store.career.day) }}
+    </p>
 
     <div class="grid">
       <section v-if="ticket" class="card ticket">
@@ -262,6 +290,18 @@ const services = computed(() => [
   margin: 0;
   font-size: 13px;
   color: var(--muted);
+}
+.primary-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.soon {
+  margin: 0 0 14px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--sky-soft);
+  font-size: 13px;
+  font-weight: 600;
 }
 .primary-btn {
   flex: none;

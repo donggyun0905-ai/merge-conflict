@@ -116,6 +116,10 @@ export function initialProgress() {
       quarter: { startDay: 1, missions: 0, incidentsResolved: 0, incidentsFailed: 0, studyAtStart: 0 },
       history: [] as ReviewRecord[],
     },
+    /** In-house coding contests taken part in. */
+    contest: {
+      history: [] as { day: number; score: number; rank: number; field: number; prize: number }[],
+    },
     /** Promotion review: the task, then the interview. */
     promotion: {
       stage: null as 'task' | 'interview' | null,

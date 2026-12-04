@@ -72,6 +72,23 @@ export const balance = {
   },
 
   // ── Promotion ──
+  /** In-house coding contest (JavaScript algorithm problems, ranked against coworkers). */
+  contest: {
+    firstDay: 15,
+    everyDays: 30,
+    /** HR posts the notice this many days before. */
+    announceDaysBefore: 3,
+    /** Real seconds to solve the problems; the game clock stops meanwhile. */
+    seconds: 20 * 60,
+    /** Game minutes it takes, added when the contest ends. */
+    gameMinutes: 120,
+    points: { easy: 100, medium: 200, hard: 300 },
+    /** Won, for 1st, 2nd and 3rd place. */
+    prizes: [3_000_000, 1_500_000, 500_000],
+    /** Affinity for a podium place, and for just taking part. */
+    podiumAffinity: { devil: 5, angel: 3 },
+    joinAffinity: { angel: 2 },
+  },
   promotion: {
     /** Points for finishing the promotion task. */
     taskPoints: 40,
