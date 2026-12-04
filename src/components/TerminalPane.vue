@@ -58,8 +58,9 @@ onMounted(async () => {
     println(io, `${color.bold('help')} 로 명령어를 볼 수 있어요.`)
   } else {
     println(io, color.dim('Dativus OS 1.0 — 사내 개발 PC'))
-    println(io, color.dim('디스크 준비 중...'))
+    io.write(color.dim('디스크 준비 중...'))
     await gameReady
+    println(io, color.dim(' 완료'))
     if (saveInfo.resumed) {
       println(io, `다시 오셨군요! 지난번 작업을 ${color.bold('이어서')} 진행합니다.`)
     } else {
@@ -168,7 +169,8 @@ watch(
     if (!active) return
     await nextTick()
     refit()
-    term?.focus()
+    // After the click that brought the window forward has finished moving focus.
+    setTimeout(() => term?.focus())
   },
 )
 
@@ -179,7 +181,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="frame">
+  <div class="frame" @mouseup="term?.focus()">
     <div ref="host" class="terminal" />
   </div>
 </template>

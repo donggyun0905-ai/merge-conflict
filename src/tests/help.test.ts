@@ -28,6 +28,7 @@ describe('무엇을 "시도"로 세나', () => {
     for (const tryIt of ['git commit -m "x"', 'git push origin fix', 'git switch -c fix/a', 'python3 a.py', 'rm a.log'])
       expect(isAttempt(tryIt, 'shell'), tryIt).toBe(true)
     expect(isAttempt('echo hi > a.txt', 'shell')).toBe(true)
+    expect(isAttempt('git add .', 'shell')).toBe(false) // staging is on the way to a commit
     expect(isAttempt('SELECT * FROM members', 'sql')).toBe(false)
     expect(isAttempt('UPDATE members SET grade = 1', 'sql')).toBe(true)
     expect(isAttempt('', 'save')).toBe(true)

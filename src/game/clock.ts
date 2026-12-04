@@ -9,9 +9,9 @@ export function tickMinute() {
   emit('clock.tick', { minute: store.clock })
 }
 
-/** Whether game time should pass right now (not during visits, banners, exams or a pause). */
+/** Whether game time should pass right now (not before the intro is read, nor during visits, banners, exams or a pause). */
 export function clockRunning(): boolean {
-  return !store.paused && !store.visit && !store.banner && !store.examOpen
+  return store.introSeen && !store.paused && !store.visit && !store.banner && !store.examOpen
 }
 
 /** Let time pass in real time while the game is on screen. */
@@ -27,7 +27,7 @@ export function startClock() {
  * (the game clock is already stopped while they are on screen).
  */
 export function togglePause(): boolean {
-  if (!store.paused && store.examOpen) return false
+  if (!store.paused && (store.examOpen || !store.introSeen)) return false
   store.paused = !store.paused
   return true
 }

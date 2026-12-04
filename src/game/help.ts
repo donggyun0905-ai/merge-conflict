@@ -48,7 +48,7 @@ export function isAttempt(input: string, kind: 'shell' | 'sql' | 'save'): boolea
   if (/(^|[^>])>{1,2}[^>]/.test(text)) return true // writing to a file
   const [cmd, sub] = text.split(/\s+/)
   if (cmd === 'git')
-    return /^(commit|push|merge|switch|checkout|add|restore|revert|rm|reset|stash|cherry-pick|rebase|pull|mv)$/.test(
+    return /^(commit|push|merge|switch|checkout|restore|revert|rm|reset|stash|cherry-pick|rebase|pull|mv)$/.test(
       sub ?? '',
     )
   return /^(python3?|rm|mv|cp|touch|mkdir|systemctl|truncate|chmod)$/.test(cmd ?? '')

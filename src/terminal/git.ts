@@ -118,7 +118,8 @@ export function createGit(ws: Workspace) {
     try {
       dir = await git.findRoot({ fs, filepath: ws.cwd })
     } catch {
-      return println(io, 'fatal: not a git repository (or any of the parent directories): .git')
+      println(io, 'fatal: not a git repository (or any of the parent directories): .git')
+      return println(io, color.dim('저장소 폴더 안에서 실행해야 해요. ls 로 폴더를 찾고 cd 로 들어가 보세요.'))
     }
 
     try {
@@ -234,7 +235,13 @@ export function createGit(ws: Workspace) {
   }
 
   async function add(io: TermIO, dir: string, paths: string[]) {
-    if (!paths.length) return println(io, 'Nothing specified, nothing added.')
+    if (!paths.length) {
+      println(io, 'Nothing specified, nothing added.')
+      return println(
+        io,
+        color.dim('커밋할 파일을 적어 주세요. 예) git add src/DustGrade.java · 바뀐 파일 전부는 git add .'),
+      )
+    }
     const rows = (await git.statusMatrix({ fs, dir })) as Row[]
     for (const arg of paths) {
       const all = arg === '.' || arg === '-A' || arg === '--all'
