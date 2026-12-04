@@ -3,7 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { workspaceReady } from '../terminal/seed'
+import { gameReady, saveInfo } from '../game/save'
 import { createShell } from '../terminal/shell'
 import { charWidth, color, println } from '../terminal/io'
 import type { TermIO } from '../terminal/io'
@@ -40,8 +40,12 @@ onMounted(async () => {
 
   println(io, color.dim('Dativus OS 1.0 — 사내 개발 PC'))
   println(io, color.dim('디스크 준비 중...'))
-  await workspaceReady
-  println(io, `환영합니다! ${color.bold('help')} 를 입력하면 명령어를 볼 수 있어요.`)
+  await gameReady
+  if (saveInfo.resumed) {
+    println(io, `다시 오셨군요! 지난번 작업을 ${color.bold('이어서')} 진행합니다.`)
+  } else {
+    println(io, `환영합니다! ${color.bold('help')} 를 입력하면 명령어를 볼 수 있어요.`)
+  }
   println(io)
 
   let line = ''

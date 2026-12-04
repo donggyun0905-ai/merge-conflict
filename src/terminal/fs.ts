@@ -3,9 +3,26 @@ import LightningFS from '@isomorphic-git/lightning-fs'
 export const HOME = '/home/intern'
 export const REPO_DIR = `${HOME}/commute-app`
 
-// The in-game PC disk. Wiped on every page load until save games exist.
-export const fs = new LightningFS('merge-conflict-disk', { wipe: true })
+const DISK_NAME = 'merge-conflict-disk'
+const WIPE_FLAG = 'merge-conflict:wipe-disk'
+
+// The in-game PC disk, kept in IndexedDB between visits.
+// It is only wiped when a new game was requested before the last reload.
+const wipeRequested = localStorage.getItem(WIPE_FLAG) === '1'
+localStorage.removeItem(WIPE_FLAG)
+
+export const fs = new LightningFS(DISK_NAME, { wipe: wipeRequested })
 export const pfs = fs.promises
+
+/** Erase the disk the next time the page loads. */
+export function wipeDiskOnNextLoad() {
+  localStorage.setItem(WIPE_FLAG, '1')
+}
+
+/** Erase the disk right now (used when a previous seed was interrupted). */
+export function wipeDiskNow() {
+  fs.init(DISK_NAME, { wipe: true })
+}
 
 export async function exists(path: string): Promise<boolean> {
   try {

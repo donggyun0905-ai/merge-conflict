@@ -17,7 +17,6 @@ async function branchName(): Promise<string | undefined> {
 interface Step {
   id: string
   label: string
-  done: boolean
   check: () => Promise<boolean>
   onDone: () => void
 }
@@ -26,7 +25,6 @@ const steps: Step[] = [
   {
     id: 'enter',
     label: '저장소로 이동하기',
-    done: false,
     check: async () => store.cwd === REPO_DIR || store.cwd.startsWith(REPO_DIR + '/'),
     onDone: () =>
       say('angel', '좋아요! main에서 바로 고치면 안 돼요. 작업용 브랜치부터 만들어요. `git switch -c fix/dust-grade`'),
@@ -34,7 +32,6 @@ const steps: Step[] = [
   {
     id: 'branch',
     label: '작업 브랜치 만들기',
-    done: false,
     check: async () => {
       const b = await branchName()
       return !!b && b !== 'main'
@@ -48,7 +45,6 @@ const steps: Step[] = [
   {
     id: 'fix',
     label: '버그 수정하고 저장하기',
-    done: false,
     check: async () => {
       try {
         return isFixed(await readText(`${REPO_DIR}/${DUST_GRADE_PATH}`))
@@ -62,7 +58,6 @@ const steps: Step[] = [
   {
     id: 'commit',
     label: '수정 내용 커밋하기',
-    done: false,
     check: async () => {
       const b = await branchName()
       return !!b && b !== 'main' && isFixed(await readAtRef(REPO_DIR, b, DUST_GRADE_PATH))
@@ -72,7 +67,6 @@ const steps: Step[] = [
   {
     id: 'push',
     label: '원격 저장소에 push 하기',
-    done: false,
     check: async () => {
       for (const p of store.pushes) {
         try {
@@ -99,15 +93,20 @@ export const mission = reactive({
   completed: false,
 })
 
+/** Restore step progress from a save game. */
+export function restoreMission(done: boolean[], completed: boolean) {
+  mission.steps.forEach((s, i) => (s.done = !!done[i]))
+  mission.completed = completed
+}
+
 let running: Promise<void> = Promise.resolve()
 
 /** Re-evaluate mission progress; steps complete in order. */
 export function checkMission(): Promise<void> {
   running = running.then(async () => {
     for (const [i, step] of steps.entries()) {
-      if (step.done) continue
+      if (mission.steps[i].done) continue
       if (!(await step.check())) break
-      step.done = true
       mission.steps[i].done = true
       step.onDone()
     }

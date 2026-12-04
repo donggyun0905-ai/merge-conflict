@@ -10,20 +10,28 @@ export interface PushRecord {
   oid: string
 }
 
-let clockMinutes = 9 * 60 + 6
+/** Everything about the player's progress that goes into a save game. */
+export function initialProgress() {
+  return {
+    messages: [...firstDayMessages] as Message[],
+    cwd: HOME,
+    openFilePath: null as string | null,
+    pushes: [] as PushRecord[],
+    clock: 9 * 60 + 6, // in-game minutes since midnight
+    flags: { warnedMain: false },
+  }
+}
+export type Progress = ReturnType<typeof initialProgress>
 
 export const store = reactive({
   activeTab: 'terminal' as AppTab,
-  messages: [...firstDayMessages] as Message[],
-  cwd: HOME,
-  openFilePath: null as string | null,
-  pushes: [] as PushRecord[],
+  ...initialProgress(),
 })
 
 export function say(from: BossId, text: string) {
-  clockMinutes += 4 + Math.floor(Math.random() * 6)
-  const hh = String(Math.floor(clockMinutes / 60)).padStart(2, '0')
-  const mm = String(clockMinutes % 60).padStart(2, '0')
+  store.clock += 4 + Math.floor(Math.random() * 6)
+  const hh = String(Math.floor(store.clock / 60)).padStart(2, '0')
+  const mm = String(store.clock % 60).padStart(2, '0')
   store.messages.push({ from, time: `${hh}:${mm}`, text })
 }
 
