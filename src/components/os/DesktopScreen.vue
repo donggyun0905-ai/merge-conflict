@@ -11,6 +11,7 @@ import EditorPane from '../EditorPane.vue'
 import WikiPane from '../WikiPane.vue'
 import MessengerApp from '../apps/MessengerApp.vue'
 import PortalApp from '../apps/PortalApp.vue'
+import DirectoryApp from '../apps/DirectoryApp.vue'
 import SqlApp from '../apps/SqlApp.vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
 import { bosses } from '../../data/messages'
@@ -200,6 +201,7 @@ const appDesc: Record<string, string> = {
   messenger: '팀장님, 실장님과의 대화',
   terminal: 'git과 셸 명령어',
   editor: '파일 열어서 코드 고치기',
+  directory: '조직도 · 누가 무슨 일을 하는지',
   wiki: '사내 문서: Git · SQL 기초',
   archive: '지난 업무 다시 풀어 보기',
   sql: '회사 DB에 쿼리 날리기',
@@ -244,6 +246,7 @@ const appDesc: Record<string, string> = {
         <WikiPane v-else-if="win.app === 'wiki'" />
         <ArchiveApp v-else-if="win.app === 'archive'" :active="active && focusedApp === 'archive'" />
         <SqlApp v-else-if="win.app === 'sql'" />
+        <DirectoryApp v-else-if="win.app === 'directory'" />
       </AppWindow>
 
       <TransitionGroup name="toast" tag="div" class="toasts">

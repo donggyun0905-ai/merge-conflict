@@ -227,7 +227,9 @@ const services = computed(() => [
           <p v-if="store.career.day < store.promotion.nextTryDay" class="retry">
             재도전은 Day {{ store.promotion.nextTryDay }}부터
           </p>
-          <p v-else-if="reqs.every((r) => r.met)" class="retry">요건 충족! 내일 아침 인사팀 공지가 와요.</p>
+          <p v-else-if="reqs.every((r) => r.met)" class="retry">
+            요건 충족! 내일 아침 인사팀 나은비 매니저의 공지가 와요.
+          </p>
         </section>
         <section class="card">
           <h2>서비스 상태</h2>

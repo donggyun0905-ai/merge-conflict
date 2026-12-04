@@ -108,6 +108,8 @@ export function initialProgress() {
     pythonRuns: [] as PythonRun[], // python3 runs at work, oldest first
     clock: DAY_START, // in-game minutes since midnight
     flags: { warnedMain: false, dbAccess: false },
+    /** Hints and failed tries at work: the step being tried ("mission#index"), tries there, hints asked, answers given. */
+    help: { at: null as string | null, fails: 0, hinted: [] as string[], revealed: [] as string[] },
     /** Small personal settings: desktop wallpaper … */
     prefs: { wallpaper: 0 },
     seenByRoom: { angel: 0, devil: 0 } as Record<BossId, number>, // messages read per chat room

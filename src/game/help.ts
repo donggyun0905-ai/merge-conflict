@@ -1,0 +1,114 @@
+import { computed } from 'vue'
+import { balance } from '../config/balance'
+import { expertFor } from '../data/staff'
+import type { MissionDef } from '../missions'
+import type { MissionStep } from '../missions/types'
+import { activeIncident } from './incidents'
+import { adjustAffinity, say, sayMine, store } from './store'
+import { currentMission, hasOpenWork } from './work'
+
+/**
+ * Getting unstuck at work:
+ * - ask 한결 팀장 in the messenger for a hint on the step you are on;
+ * - keep failing (balance.help.revealAfter tries on the same step) and 마도진 실장 loses patience,
+ *   spells out the whole solution and thinks much less of you.
+ */
+
+/** What the player is working on right now: an emergency first, else today's mission. */
+export const stuckOn = computed<{ mission: MissionDef; step: MissionStep; index: number } | null>(() => {
+  const incident = activeIncident.value
+  const [mission, done] =
+    incident && store.incident
+      ? [incident.mission, store.incident.done]
+      : currentMission.value && hasOpenWork()
+        ? [currentMission.value, store.work.done]
+        : [null, []]
+  if (!mission) return null
+  const index = mission.steps.findIndex((_, i) => !done[i])
+  const step = mission.steps[index]
+  return step ? { mission, step, index } : null
+})
+
+const key = () => (stuckOn.value ? `${stuckOn.value.mission.id}#${stuckOn.value.index}` : null)
+
+/** Tries without progress on the current step (resets when the step or mission changes). */
+export const failedTries = computed(() => (store.help.at === key() ? store.help.fails : 0))
+
+/** The devil already gave the answer for this mission. */
+export const revealed = (missionId: string) => store.help.revealed.includes(missionId)
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Commands that try to change something (reading and looking around do not count as a wrong try). */
+export function isAttempt(input: string, kind: 'shell' | 'sql' | 'save'): boolean {
+  if (kind === 'save') return true
+  const text = input.trim()
+  if (kind === 'sql') return !/^(select|explain|show|with)\b/i.test(text)
+  if (/(^|[^>])>{1,2}[^>]/.test(text)) return true // writing to a file
+  const [cmd, sub] = text.split(/\s+/)
+  if (cmd === 'git')
+    return /^(commit|push|merge|switch|checkout|add|restore|revert|rm|reset|stash|cherry-pick|rebase|pull|mv)$/.test(
+      sub ?? '',
+    )
+  return /^(python3?|rm|mv|cp|touch|mkdir|systemctl|truncate|chmod)$/.test(cmd ?? '')
+}
+
+/**
+ * After an action at work: if it was a try and the step did not move, count it.
+ * `before` is the step key from before the action ran.
+ */
+export async function noteTry(before: string | null, tried: boolean) {
+  const now = key()
+  if (now !== store.help.at) {
+    store.help.at = now
+    store.help.fails = 0
+  }
+  if (!tried || !now || now !== before) return
+  store.help.fails += 1
+  const at = stuckOn.value
+  if (at && store.help.fails >= balance.help.revealAfter && !revealed(at.mission.id)) await reveal(at.mission)
+}
+
+/** The step key right now (take it before an action, pass it to noteTry after). */
+export const stepKey = key
+
+/** 마도진 실장 has had enough: the whole solution, and a big drop in affinity. */
+export async function reveal(mission: MissionDef) {
+  store.help.revealed.push(mission.id)
+  const steps = mission.solution.map((s, i) => {
+    const how = [
+      ...(s.commands ?? []).map((c) => `\`${c}\``),
+      ...(s.sql ?? []).map((q) => `\`${q.replace(/\s+/g, ' ').trim()}\``),
+    ].join(' → ')
+    return `${i + 1}. ${s.title}${how ? `: ${how}` : ''}. ${s.text}`
+  })
+  // One long message, so the answer does not eat an hour of the clock.
+  say(
+    'devil',
+    [
+      `…보다 못해서 말한다. 같은 데서 ${store.help.fails}번째 헛손질이야. 순서대로 따라 해.`,
+      ...steps,
+      '이번엔 내가 알려 줬지만, 실력은 내가 대신 키워 줄 수 없어.',
+    ].join('\n'),
+  )
+  adjustAffinity('devil', -balance.help.revealPenalty)
+}
+
+/** Ask 한결 팀장 for a hint on the step you are stuck on. */
+export async function askAngelForHint(): Promise<boolean> {
+  const at = stuckOn.value
+  if (!at) return false
+  sayMine('angel', `팀장님, 「${at.step.label}」 단계에서 막혔어요. 힌트 좀 주실 수 있을까요?`)
+  store.typing = 'angel'
+  await sleep(900)
+  store.typing = null
+  const asked = `${at.mission.id}#${at.index}`
+  const again = store.help.hinted.includes(asked)
+  if (!again) store.help.hinted.push(asked)
+  say('angel', `${again ? '다시 볼게요. ' : ''}${at.step.hint}`)
+  if (!again && at.index === 0) {
+    const e = expertFor(at.mission.skill)
+    say('angel', `이 분야는 ${e.name} ${e.title}님이 제일 잘 알아요. 사내 주소록에 있으니 기억해 둬요.`)
+  }
+  return true
+}

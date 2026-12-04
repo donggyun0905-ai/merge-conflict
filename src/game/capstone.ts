@@ -308,7 +308,10 @@ export function installCapstoneRules() {
     if (!eligible()) return
     const next = nextRound(day)
     if (next - day === K.announceDaysBefore) {
-      note('angel', `기술위원회: Day ${next} 부터 ${K.days}일간 캡스톤 대회 · 대상 ${won(K.prizes[0]!)}`)
+      note(
+        'angel',
+        `기술위원회(위원장 백도윤 CTO): Day ${next} 부터 ${K.days}일간 캡스톤 대회 · 대상 ${won(K.prizes[0]!)}`,
+      )
       say(
         'angel',
         `${K.announceDaysBefore}일 뒤에 캡스톤 대회가 열려요! ${K.days}일 동안 작은 기능을 만들어 제출하는 대회예요. 주제는 그날 공개돼요`,

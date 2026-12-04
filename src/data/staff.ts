@@ -1,0 +1,189 @@
+import type { BossId } from './messages'
+
+/** (주)다티부스 organization: departments and the people the player works with. */
+
+export type DeptId = 'exec' | 'devhq' | 'service' | 'platform' | 'data' | 'infra' | 'security' | 'hr'
+
+export interface Department {
+  id: DeptId
+  name: string
+  /** What the department does, in one line. */
+  desc: string
+  /** Avatar background for its people. */
+  color: string
+}
+
+export interface StaffMember {
+  id: string
+  name: string
+  title: string
+  dept: DeptId
+  /** What they do at the company. */
+  role: string
+  /** Their specialties (technologies, areas). */
+  skills: string[]
+  /** When to go to them. */
+  askFor: string
+  /** The two bosses use their drawn faces. */
+  boss?: BossId
+}
+
+export const departments: Department[] = [
+  { id: 'exec', name: '경영진', desc: '회사의 방향과 기술 전략을 정해요.', color: '#121417' },
+  {
+    id: 'devhq',
+    name: '개발본부',
+    desc: '서비스를 만들고 운영하는 개발 조직 전체. 업무 배정과 긴급 상황을 지휘해요.',
+    color: '#3b4450',
+  },
+  {
+    id: 'service',
+    name: '서비스개발팀',
+    desc: '맑은 출근길 · Dativus 회원 서비스의 기능을 만들어요. 내가 속한 팀.',
+    color: '#2f8fd0',
+  },
+  {
+    id: 'platform',
+    name: '플랫폼팀',
+    desc: 'Git 저장소 · 브랜치 규칙 · 배포 파이프라인 · 코드 리뷰 문화를 관리해요.',
+    color: '#5b6cd9',
+  },
+  {
+    id: 'data',
+    name: '데이터팀',
+    desc: '회사 DB · 데이터 파이프라인(Engram) · 집계 배치와 리포트를 맡아요.',
+    color: '#2a9d8f',
+  },
+  { id: 'infra', name: '인프라팀', desc: '서버 · 리눅스 · 디스크 · 접근 권한을 관리해요.', color: '#8a6d3b' },
+  {
+    id: 'security',
+    name: '보안팀',
+    desc: '계정 · 키 · 공격 대응. 사고가 나면 제일 먼저 연락이 오는 곳.',
+    color: '#c0392b',
+  },
+  { id: 'hr', name: '인사팀', desc: '채용 · 급여 · 분기 평가 · 진급 심사 · 사내 행사.', color: '#b05aa8' },
+]
+export const deptById = Object.fromEntries(departments.map((d) => [d.id, d])) as Record<DeptId, Department>
+
+export const staff: StaffMember[] = [
+  {
+    id: 'cto',
+    name: '백도윤',
+    title: 'CTO',
+    dept: 'exec',
+    role: '최고기술책임자 · 기술위원회 위원장. 캡스톤 대회를 주최하고 리드 이상 진급을 직접 봐요.',
+    skills: ['기술 전략', '아키텍처'],
+    askFor: '캡스톤 대회 · 회사 기술 방향',
+  },
+  {
+    id: 'devil',
+    name: '마도진',
+    title: '실장',
+    dept: 'devhq',
+    role: '개발본부 실장. 일정과 결과를 책임져요. 업무를 내려 주고 긴급 상황을 지휘해요.',
+    skills: ['일정 관리', '장애 지휘'],
+    askFor: '업무 배정 · 긴급 상황 보고 · 운영 DB 권한 승인',
+    boss: 'devil',
+  },
+  {
+    id: 'angel',
+    name: '한결',
+    title: '팀장',
+    dept: 'service',
+    role: '서비스개발팀 팀장. 신입 온보딩과 코드 리뷰를 맡아요.',
+    skills: ['코드 리뷰', 'Java', '멘토링'],
+    askFor: '업무가 막힐 때 — 메신저로 힌트를 부탁할 수 있어요',
+    boss: 'angel',
+  },
+  {
+    id: 'park',
+    name: '박지훈',
+    title: '대리',
+    dept: 'service',
+    role: '백엔드 개발자. 맑은 출근길 API 를 가장 많이 만든 사람. 손이 빠른 만큼 실수도 잦아요.',
+    skills: ['Java', 'Spring', 'REST API'],
+    askFor: '맑은 출근길 API 코드의 사정',
+  },
+  {
+    id: 'seojun',
+    name: '이서준',
+    title: '인턴',
+    dept: 'service',
+    role: '입사 동기 인턴. 프론트엔드에 관심이 많아요.',
+    skills: ['JavaScript', 'Vue'],
+    askFor: '사내 코딩 대회 같이 나가기',
+  },
+  {
+    id: 'yuna',
+    name: '최유나',
+    title: '선임',
+    dept: 'platform',
+    role: 'Git · 배포 파이프라인 담당. main 보호 규칙과 브랜치 전략을 만든 사람.',
+    skills: ['Git', 'CI/CD', '코드 리뷰 규칙'],
+    askFor: 'merge 충돌 · revert · 배포 브랜치가 깨졌을 때',
+  },
+  {
+    id: 'sungho',
+    name: '윤성호',
+    title: '책임',
+    dept: 'data',
+    role: 'DBA. 운영 DB 의 백업 · 트랜잭션 · 인덱스를 관리해요.',
+    skills: ['SQL', 'PostgreSQL', '백업 · 복구', '인덱스'],
+    askFor: '데이터를 잘못 지웠거나 바꿨을 때 · 느린 쿼리',
+  },
+  {
+    id: 'haneul',
+    name: '김하늘',
+    title: '사원',
+    dept: 'data',
+    role: '데이터 엔지니어. 새벽 집계 배치와 리포트를 Python 으로 만들어요.',
+    skills: ['Python', '데이터 파이프라인', '로그 분석'],
+    askFor: 'Python 스크립트 · 배치 장애 · 리포트',
+  },
+  {
+    id: 'taesik',
+    name: '오태식',
+    title: '책임',
+    dept: 'infra',
+    role: '리눅스 서버 담당. 서버 상태 · 로그 · 디스크 · 서비스 재시작을 맡아요.',
+    skills: ['Linux', 'systemctl', '로그 · 디스크'],
+    askFor: '서버가 죽었을 때 · 로그를 뒤져야 할 때',
+  },
+  {
+    id: 'bora',
+    name: '강보라',
+    title: '선임',
+    dept: 'security',
+    role: '보안 엔지니어. 키 유출 · 로그인 공격 · SQL 인젝션 대응을 맡아요.',
+    skills: ['보안', '접근 제어', '침해 대응'],
+    askFor: 'API 키가 올라갔을 때 · 공격 흔적을 봤을 때',
+  },
+  {
+    id: 'eunbi',
+    name: '나은비',
+    title: '매니저',
+    dept: 'hr',
+    role: '인사 담당. 급여 · 분기 연봉 평가 · 진급 심사 · 사내 행사를 안내해요.',
+    skills: ['급여', '평가', '진급 심사'],
+    askFor: '급여 · 평가 · 진급 일정',
+  },
+]
+export const staffById = Object.fromEntries(staff.map((s) => [s.id, s])) as Record<string, StaffMember>
+
+/** "인사팀 나은비 매니저" */
+export const staffLabel = (id: string) => {
+  const s = staffById[id]!
+  return `${deptById[s.dept].name} ${s.name} ${s.title}`
+}
+
+/** Who knows a mission's skill best (the skill string is like "Python · Linux · 보안"). */
+export function expertFor(skill: string): StaffMember {
+  const order: [RegExp, string][] = [
+    [/보안/, 'bora'],
+    [/Python/, 'haneul'],
+    [/SQL/, 'sungho'],
+    [/Linux/, 'taesik'],
+    [/Git/, 'yuna'],
+  ]
+  return staffById[order.find(([re]) => re.test(skill))?.[1] ?? 'park']!
+}

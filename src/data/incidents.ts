@@ -40,7 +40,7 @@ export const incidents: IncidentDef[] = [
     failLines: [
       {
         from: 'devil',
-        text: '시간 끝. 인프라팀이 밤새 백업 돌려서 복구했어. …긴급 상황에 손 놓고 있는 사람은 필요 없어.',
+        text: '시간 끝. 데이터팀 윤성호 책임이 밤새 백업 돌려서 복구했어. …긴급 상황에 손 놓고 있는 사람은 필요 없어.',
       },
       { from: 'angel', text: '괜찮아요, 다음엔 꼭 같이 해결해요. 기록실에서 다시 연습해 볼 수 있어요.' },
     ],
@@ -74,7 +74,7 @@ export const incidents: IncidentDef[] = [
     failLines: [
       {
         from: 'devil',
-        text: '시간 끝. 보안팀이 브랜치째 정리했어. 키 유출은 회사 전체 문제야. 다음엔 이렇게 느리면 안 돼.',
+        text: '시간 끝. 보안팀 강보라 선임이 브랜치째 정리했어. 키 유출은 회사 전체 문제야. 다음엔 이렇게 느리면 안 돼.',
       },
       { from: 'angel', text: '키 관리는 처음엔 다 어려워요. 기록실에서 .gitignore 부터 다시 해 봐요.' },
     ],
@@ -106,7 +106,7 @@ export const incidents: IncidentDef[] = [
     failLines: [
       {
         from: 'devil',
-        text: '시간 끝. 인프라팀이 로그 지우고 살렸어. 서버 담당이 서버 죽은 걸 남한테 맡기면 안 되지.',
+        text: '시간 끝. 인프라팀 오태식 책임이 로그 지우고 살렸어. 서버 담당이 서버 죽은 걸 남한테 맡기면 안 되지.',
       },
       { from: 'angel', text: 'df, du, rm 순서만 기억하면 돼요. 기록실에서 다시 해 봐요!' },
     ],
@@ -125,7 +125,7 @@ export const incidents: IncidentDef[] = [
     failLines: [
       {
         from: 'devil',
-        text: '시간 끝. 보안팀이 IP 막고 관리자 비번 바꿨어. 코드 구멍은 아직 그대로고. 보안 사고에 미들이 구경만 하면 안 되지.',
+        text: '시간 끝. 보안팀 강보라 선임이 IP 막고 관리자 비번 바꿨어. 코드 구멍은 아직 그대로고. 보안 사고에 미들이 구경만 하면 안 되지.',
       },
       { from: 'angel', text: 'SQL 인젝션은 한 번 이해하면 평생 가요. 기록실에서 꼭 다시 풀어 봐요.' },
     ],

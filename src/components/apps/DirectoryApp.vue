@@ -1,0 +1,189 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { departments, deptById, staff } from '../../data/staff'
+import type { DeptId } from '../../data/staff'
+import { rankName } from '../../game/career'
+import BossAvatar from '../BossAvatar.vue'
+
+const pick = ref<DeptId | 'all'>('all')
+const shown = computed(() =>
+  departments
+    .filter((d) => pick.value === 'all' || d.id === pick.value)
+    .map((d) => ({ dept: d, people: staff.filter((s) => s.dept === d.id) }))
+    .filter((g) => g.people.length),
+)
+const count = (id: DeptId) => staff.filter((s) => s.dept === id).length + (id === 'service' ? 1 : 0)
+</script>
+
+<template>
+  <div class="directory">
+    <aside class="depts">
+      <p class="head">(주)다티부스 조직도</p>
+      <button :class="{ on: pick === 'all' }" @click="pick = 'all'">
+        전체 <small>{{ staff.length + 1 }}</small>
+      </button>
+      <button v-for="d in departments" :key="d.id" :class="{ on: pick === d.id }" @click="pick = d.id">
+        <span class="dot" :style="{ background: d.color }" />{{ d.name }} <small>{{ count(d.id) }}</small>
+      </button>
+    </aside>
+
+    <section class="list">
+      <div v-for="g in shown" :key="g.dept.id" class="group">
+        <h3><span class="dot" :style="{ background: g.dept.color }" />{{ g.dept.name }}</h3>
+        <p class="desc">{{ g.dept.desc }}</p>
+        <ul>
+          <li v-for="p in g.people" :key="p.id" class="person">
+            <BossAvatar v-if="p.boss" :boss="p.boss" size="44px" />
+            <span v-else class="face" :style="{ background: deptById[p.dept].color }">{{ p.name[0] }}</span>
+            <div class="info">
+              <strong>{{ p.name }} {{ p.title }}</strong>
+              <p>{{ p.role }}</p>
+              <p class="skills">
+                <span v-for="s in p.skills" :key="s">{{ s }}</span>
+              </p>
+              <p class="ask"><b>이럴 때</b> {{ p.askFor }}</p>
+            </div>
+          </li>
+          <li v-if="g.dept.id === 'service'" class="person me">
+            <span class="face" :style="{ background: 'var(--sky)', color: 'var(--accent)' }">나</span>
+            <div class="info">
+              <strong>나 · {{ rankName }} 개발자</strong>
+              <p>맑은 출근길 레거시를 처음부터 만든 사람. 지금은 한결 팀장님 팀에서 일해요.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.directory {
+  display: flex;
+  height: 100%;
+}
+.depts {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 200px;
+  padding: 10px 8px;
+  border-right: 1px solid var(--line);
+  background: var(--surface-2);
+  overflow-y: auto;
+}
+.head {
+  margin: 4px 10px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.depts button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.depts button.on {
+  background: var(--sky-soft);
+  font-weight: 700;
+}
+.depts small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.list {
+  flex: 1;
+  padding: 14px 20px;
+  overflow-y: auto;
+}
+.group + .group {
+  margin-top: 18px;
+}
+h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 15px;
+}
+.desc {
+  margin: 2px 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.person.me {
+  border-style: dashed;
+  border-color: var(--sky-strong);
+}
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+.info {
+  min-width: 0;
+}
+.info strong {
+  font-size: 14px;
+}
+.info p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.skills span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 11px;
+  color: var(--text);
+}
+.ask b {
+  margin-right: 4px;
+  color: var(--text);
+}
+</style>

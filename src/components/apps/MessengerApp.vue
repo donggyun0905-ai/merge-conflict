@@ -6,6 +6,9 @@ import type { BossId } from '../../data/messages'
 import { store, unreadIn } from '../../game/store'
 import { moodOf, optionsFor, reply } from '../../game/replies'
 import { desktop } from '../../os/windows'
+import { balance } from '../../config/balance'
+import { askAngelForHint, failedTries, revealed, stuckOn } from '../../game/help'
+import GameIcon from '../GameIcon.vue'
 
 const props = defineProps<{ active: boolean }>()
 
@@ -25,6 +28,18 @@ function preview(id: BossId) {
 /** Split a message into plain text and `code` parts. */
 function segments(text: string) {
   return text.split('`').map((part, i) => ({ code: i % 2 === 1, part }))
+}
+
+/** 한결 팀장 room: ask for a hint on the step you are stuck on. */
+const canAskHint = computed(() => room.value === 'angel' && !!stuckOn.value && !store.typing)
+async function askHint() {
+  if (sending.value) return
+  sending.value = true
+  try {
+    await askAngelForHint()
+  } finally {
+    sending.value = false
+  }
 }
 
 async function choose(index: number) {
@@ -108,7 +123,16 @@ watch(
             </button>
           </div>
         </template>
-        <p v-else class="composer-empty">지금은 보낼 답장이 없어요</p>
+        <p v-else-if="!canAskHint" class="composer-empty">지금은 보낼 답장이 없어요</p>
+        <div v-if="canAskHint && stuckOn" class="hint-ask">
+          <button :disabled="sending" @click="askHint">
+            <GameIcon name="bulb" /> 「{{ stuckOn.step.label }}」 힌트 부탁하기
+          </button>
+          <small v-if="!revealed(stuckOn.mission.id)">
+            이 단계에서 시도 {{ failedTries }} / {{ balance.help.revealAfter }}번 — 다 채우면 실장님이 답을 알려 주지만
+            호감도가 크게 떨어져요
+          </small>
+        </div>
       </footer>
     </section>
   </div>
@@ -273,6 +297,7 @@ watch(
   background: var(--surface-2);
   font-size: 14px;
   line-height: 1.6;
+  white-space: pre-line;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -368,6 +393,34 @@ watch(
 .choices button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+.hint-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.hint-ask button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 12px;
+  border: 1px dashed var(--sky-strong);
+  border-radius: 10px;
+  background: var(--sky-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.hint-ask button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.hint-ask small {
+  font-size: 11px;
+  color: var(--muted);
 }
 .composer-empty {
   margin: 0;

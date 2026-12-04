@@ -23,6 +23,14 @@ export const balance = {
   /** Annual salary ÷ this = one week's pay (4 weeks a month). */
   payPeriodsPerYear: 48,
 
+  // ── Getting unstuck ──
+  help: {
+    /** Tries without progress on one step before 마도진 실장 spells out the answer. */
+    revealAfter: 10,
+    /** …and how much his affinity drops when he does. */
+    revealPenalty: 15,
+  },
+
   // ── Condition (0 ~ 100) ──
   conditionStart: 80,
   /** Minutes at the PC per point of condition lost (twice as fast after work hours). */

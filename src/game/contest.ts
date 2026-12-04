@@ -6,6 +6,7 @@ import { judge } from '../contest/judge'
 import type { JudgeResult } from '../contest/judge'
 import { emit, on } from './events'
 import { adjustAffinity, note, say, store } from './store'
+import { staffLabel } from '../data/staff'
 import { earn, won } from './wallet'
 
 const C = balance.contest
@@ -200,7 +201,7 @@ export function closeContest() {
 export function installContestRules() {
   on('day.started', ({ day }) => {
     if (nextContestDay(day) - day === C.announceDaysBefore) {
-      note('angel', `인사팀: Day ${nextContestDay(day)} 사내 코딩 대회 · 1위 상금 ${won(C.prizes[0]!)}`)
+      note('angel', `${staffLabel('eunbi')}: Day ${nextContestDay(day)} 사내 코딩 대회 · 1위 상금 ${won(C.prizes[0]!)}`)
       say(
         'angel',
         `${C.announceDaysBefore}일 뒤에 사내 코딩 대회가 있어요! 자바스크립트로 알고리즘 3문제, 참가는 자유예요`,
