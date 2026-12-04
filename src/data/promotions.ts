@@ -274,6 +274,93 @@ promotions.push({
   ],
 })
 
+promotions.push({
+  from: 'senior',
+  to: 'lead',
+  requirements: [
+    {
+      label: '시니어 업무 모두 완료',
+      met: (c) => (rankTrack.senior ?? []).every((id) => c.done(id)),
+    },
+    { label: '긴급 장애 6건 이상 해결', met: (c) => c.incidentsResolved >= 6 },
+    { label: '교과서 24장 이상 익힘', met: (c) => c.learned >= 24 },
+    {
+      label: '두 상사 모두 호감도 70 이상',
+      met: (c) => c.affinity.angel >= 70 && c.affinity.devil >= 70,
+    },
+    { label: '연봉 평가 3회 이상 · 최근 A 이상', met: (c) => c.reviews >= 3 && atLeast(c.lastGrade, 'A') },
+    { label: '캡스톤 대회 2회 이상 참가', met: (c) => c.capstones >= 2 },
+    { label: '근무 150일 이상', met: (c) => c.day >= 150 },
+  ],
+  missionId: 'lead-code-review',
+  interview: [
+    {
+      from: 'devil',
+      text: '팀원 둘이 Kafka 냐 DB 큐냐로 일주일째 싸우고 있어. 리드라면?',
+      options: [
+        {
+          text: '기준(처리량 · 운영 비용 · 팀 경험)을 먼저 합의하고, 비교를 문서(ADR)로 남겨 기한 안에 제가 결정하겠습니다.',
+          good: true,
+          reply: '결정하는 사람이 있어야 팀이 움직여. 근거를 남기는 것까지 좋다.',
+        },
+        { text: '둘 다 일리가 있으니 계속 토론하게 두겠습니다.', good: false, reply: '그사이 일정은 누가 책임지지?' },
+        {
+          text: '제가 더 좋아하는 쪽으로 바로 정하겠습니다.',
+          good: false,
+          reply: '근거 없는 결정은 다음 싸움을 부른다.',
+        },
+      ],
+    },
+    {
+      from: 'angel',
+      text: '마감 2주 전에 기획팀이 기능을 두 개 더 넣어 달래요. 어떻게 할래요?',
+      options: [
+        {
+          text: '지금 범위와 일정에 미치는 영향을 숫자로 보여 주고, 무엇을 빼거나 미룰지 같이 정하자고 할게요.',
+          good: true,
+          reply: '"안 돼요" 대신 선택지를 주는 것. 리드의 말하기예요.',
+        },
+        { text: '팀이 야근해서라도 다 넣을게요.', good: false, reply: '한 번은 되지만, 팀은 지치고 품질은 떨어져요.' },
+        { text: '안 된다고 하고 끝낼게요.', good: false, reply: '이유 없는 거절은 신뢰를 잃어요.' },
+      ],
+    },
+    {
+      from: 'devil',
+      text: '기술 부채가 산더미야. 기능 개발은 멈출 수 없고. 어떻게 갚을 거야?',
+      options: [
+        {
+          text: '장애와 개발 속도에 가장 크게 영향을 주는 것부터 골라, 매 스프린트 일정 비율을 꾸준히 배정하겠습니다.',
+          good: true,
+          reply: '영향 순서로, 꾸준히. 한 번에 갈아엎자는 놈보다 백 배 낫다.',
+        },
+        {
+          text: '한 달 동안 기능 개발을 멈추고 다 고치겠습니다.',
+          good: false,
+          reply: '회사가 그 한 달을 기다려 줄까?',
+        },
+        { text: '나중에 여유 생기면 하겠습니다.', good: false, reply: '그 여유는 영영 안 와.' },
+      ],
+    },
+    {
+      from: 'angel',
+      text: '팀원 한 명이 요즘 계속 실수하고 말수도 줄었어요. 리드로서 어떻게 할래요?',
+      options: [
+        {
+          text: '따로 1:1 로 이야기를 들어 보고, 일이 몰렸는지 막힌 게 있는지 같이 보고 조정할게요.',
+          good: true,
+          reply: '사람을 먼저 봐 줘서 고마워요. 그게 리드예요.',
+        },
+        { text: '실수가 반복되니 평가에 반영할게요.', good: false, reply: '원인을 모르면 같은 일이 또 생겨요.' },
+        {
+          text: '개인 사정이니 모른 척할게요.',
+          good: false,
+          reply: '팀원은 리드가 알아봐 주길 기다리고 있을지도 몰라요.',
+        },
+      ],
+    },
+  ],
+})
+
 export const promotionFrom = Object.fromEntries(promotions.map((p) => [p.from, p])) as Partial<
   Record<RankId, PromotionDef>
 >

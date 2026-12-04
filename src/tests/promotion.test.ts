@@ -245,3 +245,76 @@ describe('진급 심사: 미들 → 시니어', { timeout: 30_000 }, () => {
     closeInterview()
   })
 })
+
+describe('진급 심사: 시니어 → 리드', { timeout: 30_000 }, () => {
+  const lead = promotionFrom.senior!
+  const review = (day: number, grade: string) => ({
+    day,
+    exam: 90,
+    performance: 80,
+    total: 87,
+    grade,
+    raise: 5,
+    salaryAfter: 0,
+  })
+
+  /** A senior who meets every requirement. */
+  function readySenior() {
+    store.career.rank = 'senior'
+    store.career.day = 151
+    for (const id of rankTrack.senior ?? []) store.records[id] = record(2)
+    store.incidentLog = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((k) => [k, 'resolved' as const]))
+    for (const c of chapters.slice(0, 24)) store.textbook.learned[c.id] = 20
+    store.affinity = { angel: 72, devil: 71 }
+    store.review.history = [review(20, 'B'), review(60, 'A'), review(120, 'A')]
+    store.capstone.history = [{ round: 1 }, { round: 2 }] as typeof store.capstone.history
+  }
+
+  it('시니어 업무에 상담 에이전트가 들어 있고, 과제는 코드 리뷰다', () => {
+    expect(rankTrack.senior).toEqual(['engram-outbox', 'support-agent-graph'])
+    expect(lead.to).toBe('lead')
+    expect(lead.missionId).toBe('lead-code-review')
+    expect(lead.interview.every((q) => q.options.filter((o) => o.good).length === 1)).toBe(true)
+  })
+
+  it('요건을 하나라도 못 채우면 심사 대상이 아니다', () => {
+    readySenior()
+    expect(eligible()).toBe(true)
+    const breakers: (() => void)[] = [
+      () => delete store.records['support-agent-graph'],
+      () => (store.incidentLog.f = 'failed'),
+      () => delete store.textbook.learned[chapters[0]!.id],
+      () => (store.affinity.angel = 69),
+      () => (store.affinity.devil = 69),
+      () => (store.review.history = store.review.history.slice(1)),
+      () => (store.review.history[2]!.grade = 'B'),
+      () => (store.capstone.history = store.capstone.history.slice(1)),
+      () => (store.career.day = 149),
+    ]
+    for (const [i, breakIt] of breakers.entries()) {
+      Object.assign(store, initialProgress())
+      readySenior()
+      breakIt()
+      expect(eligible(), `요건 ${i}`).toBe(false)
+    }
+  })
+
+  it('과제가 배정되고, 면접에 붙으면 리드가 된다', () => {
+    readySenior()
+    startDay(152)
+    expect(store.promotion.stage).toBe('task')
+    expect([store.work.current, ...store.work.queue]).toContain(lead.missionId)
+    store.records[lead.missionId] = record(3)
+    store.promotion.stage = 'interview'
+    startInterview()
+    while (interview.phase !== 'result') {
+      const options = currentQuestion.value!.options
+      answerInterview(options.findIndex((o) => o.good))
+      nextQuestion()
+    }
+    expect(interview.result?.passed).toBe(true)
+    expect(store.career.rank).toBe('lead')
+    expect(store.wallet.salary).toBeGreaterThanOrEqual(rankById.lead.salary)
+    closeInterview()
+  })
+})
