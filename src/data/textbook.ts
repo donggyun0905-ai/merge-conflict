@@ -790,6 +790,61 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
       },
     ],
   },
+  {
+    id: 'events',
+    title: '이벤트 · 메시징',
+    subtitle: '시니어부터: 서비스끼리 말 걸기',
+    skill: 'work',
+    chapters: [
+      {
+        id: 'event-outbox',
+        title: '이중 쓰기와 Outbox 패턴',
+        blocks: [
+          {
+            p: '저장하고(DB) 알리는(Kafka) 일을 따로 하면 **이중 쓰기(dual write)** 문제가 생겨요. 저장한 뒤 알리기 전에 죽으면 "DB 엔 있는데 아무도 모르는" 데이터가 남아요.',
+          },
+          {
+            code: `with transaction() as tx:
+    tx.insert('conversations', conv)
+publish(TOPIC, event)          # 여기서 Kafka 가 죽으면? 이벤트는 영영 사라진다`,
+          },
+          {
+            p: '**Outbox 패턴**: 보낼 이벤트를 같은 DB 의 `outbox` 테이블에, **같은 트랜잭션**으로 남겨요. 실제 발행은 따로 도는 **릴레이**가 outbox 를 읽어서 보내고 "보냄" 표시를 해요.',
+          },
+          {
+            code: `with transaction() as tx:
+    tx.insert('conversations', conv)
+    tx.insert('outbox', {'id': conv['id'], 'event': ..., 'sent': False})
+# 둘 다 남거나, 둘 다 안 남는다. 발행은 relay.py 가.`,
+          },
+          {
+            table: [
+              ['저장 후 바로 발행', '발행 실패 시 이벤트 유실'],
+              ['발행 후 저장', '저장 실패 시 없는 데이터의 이벤트'],
+              ['Outbox + 릴레이', '유실 없음, 대신 중복 가능 (적어도 한 번)'],
+            ],
+          },
+          {
+            tip: '릴레이는 "보낸 뒤 표시하기 전" 에 죽으면 같은 이벤트를 또 보내요. 그래서 받는 쪽(컨슈머)은 **이벤트 id 로 중복을 걸러야** 해요 (멱등성).',
+          },
+          {
+            warn: '이미 빠진 데이터는 패턴을 바꿔도 돌아오지 않아요. DB 와 발행 기록을 맞춰 보고(대사), 빠진 것을 outbox 에 다시 넣어요(백필).',
+          },
+        ],
+        check: {
+          question: 'Outbox 패턴에서 이벤트가 사라지지 않는 이유는?',
+          choices: [
+            'Kafka 가 절대 죽지 않아서',
+            '데이터와 이벤트를 같은 트랜잭션으로 DB 에 남기고, 발행은 나중에 다시 시도할 수 있어서',
+            '이벤트를 먼저 보내서',
+            '재시도를 무한히 해서',
+          ],
+          answer: 1,
+          explain: '같은 트랜잭션이라 둘 다 남거나 둘 다 안 남아요. outbox 에 남은 건 릴레이가 언젠가 반드시 보내요.',
+        },
+      },
+    ],
+  },
 ]
 
 export const chapters: (Chapter & { book: Book })[] = books.flatMap((b) => b.chapters.map((c) => ({ ...c, book: b })))

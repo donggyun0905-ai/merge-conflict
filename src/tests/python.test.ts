@@ -4,6 +4,7 @@ import { batchCrash, expectedStats } from '../missions/batchCrash'
 import { expectedReport } from '../missions/slowReport'
 import { chatbotFallback } from '../missions/chatbotFallback'
 import { chatbotRunbook, currentHealth, runbookOk } from '../missions/chatbotRunbook'
+import { LOST, TODAY, YESTERDAY, engramOutbox, publishedIds, readDb } from '../missions/engramOutbox'
 import { PYODIDE_VERSION } from '../python/execute'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
@@ -123,6 +124,34 @@ describe('챗봇 업무', { timeout: 60_000 }, () => {
     expect(runbookOk(doc)).toBe(false)
     expect(runbookOk(doc + '데이터팀 윤성호 책임\n')).toBe(true)
     expect(runbookOk(doc.replace('python3 healthcheck.py', '서버 확인') + '윤성호\n')).toBe(false)
+  })
+
+  it('Outbox 전: 어제 2건이 빠져 있고, Kafka 가 죽으면 테스트가 실패한다', async () => {
+    const disk = freshDisk()
+    await engramOutbox.setup(disk)
+    const { ws, shell, output } = testWorkspace(disk)
+    await shell.run('cd ~/engram')
+    await shell.run('python3 check_sync.py')
+    expect(plainText(output.join(''))).toContain('c-1203-04, c-1203-05')
+    expect(ws.pythonRuns.at(-1)?.exitCode).toBe(1)
+    await shell.run('python3 test_outbox.py')
+    expect(plainText(output.join(''))).toContain('BusError')
+    expect(ws.pythonRuns.at(-1)?.exitCode).toBe(1)
+    expect((await publishedIds(disk)).size).toBe(YESTERDAY.length - LOST.length)
+    expect(await passedSteps(engramOutbox, ws)).toBe(0)
+  })
+
+  it('Outbox: 고치기 전 코드로 오늘 대화를 넣으면 2단계가 통과하지 않는다', async () => {
+    const disk = freshDisk()
+    await engramOutbox.setup(disk)
+    const { ws, shell } = testWorkspace(disk)
+    await shell.run('cd ~/engram')
+    await shell.run('python3 ingest.py')
+    expect(ws.pythonRuns.at(-1)?.exitCode).toBe(0)
+    const db = await readDb(disk)
+    expect(db.conversations).toHaveLength(YESTERDAY.length + TODAY.length)
+    expect(db.outbox).toHaveLength(0)
+    expect(await passedSteps(engramOutbox, ws)).toBe(0)
   })
 
   it('헬스체크 기대값은 지금 상태 파일을 따른다', async () => {
