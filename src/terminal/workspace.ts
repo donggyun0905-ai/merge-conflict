@@ -1,6 +1,12 @@
 import type { Disk } from './fs'
 import type { Db } from '../sql/db'
 
+/** One `python3` run: which program (absolute path, or `-c`) and how it ended. */
+export interface PythonRun {
+  script: string
+  exitCode: number
+}
+
 export interface PushRecord {
   branch: string
   oid: string
@@ -16,6 +22,8 @@ export interface Workspace {
   db: Db
   /** SQL statements run in the console, oldest first. */
   sqlHistory: string[]
+  /** Python programs run in the terminal, oldest first. */
+  pythonRuns: PythonRun[]
   cwd: string
   openFilePath: string | null
   pushes: PushRecord[]

@@ -365,6 +365,36 @@ export const examQuestions: ExamQuestion[] = [
     answer: 1,
     explain: '현재 로그는 서버가 쓰는 중이에요. 옛 로그부터 정리하고, 재발 방지는 logrotate 로.',
   },
+  {
+    kind: 'choice',
+    id: 'python-traceback',
+    skill: 'work',
+    missionId: 'daily-stats-batch-crash',
+    question: '파이썬 프로그램이 긴 Traceback 을 남기고 죽었다. 어디부터 읽을까?',
+    choices: [
+      '맨 위 첫 줄',
+      '맨 아래 줄(에러 종류와 메시지), 그 바로 위가 문제의 코드 줄',
+      '가운데 아무 데나',
+      '읽지 않고 다시 실행한다',
+    ],
+    answer: 1,
+    explain: '맨 아래가 "무슨 에러인지", 그 위의 File … line N 이 "어디서" 예요. 위쪽은 거기까지 온 호출 경로.',
+  },
+  {
+    kind: 'choice',
+    id: 'python-test-first',
+    skill: 'work',
+    missionId: 'slow-endpoint-report',
+    question: '함께 받은 테스트가 실패한다. 올바른 대응은?',
+    choices: [
+      '테스트 파일의 기대값을 내 결과에 맞게 고친다',
+      '테스트를 지운다',
+      '테스트가 말하는 약속대로 동작하게 코드를 고친다',
+      '실패해도 리포트만 나오면 된다',
+    ],
+    answer: 2,
+    explain: '테스트는 "이렇게 동작해야 한다"는 약속이에요. 코드를 고쳐 통과시켜요.',
+  },
 ]
 
 export const examQuestionById = Object.fromEntries(examQuestions.map((q) => [q.id, q])) as Record<string, ExamQuestion>

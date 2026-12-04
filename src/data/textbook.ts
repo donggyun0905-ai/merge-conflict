@@ -566,6 +566,101 @@ export const books: Book[] = [
       },
     ],
   },
+  {
+    id: 'python',
+    title: 'Python 실무',
+    subtitle: '미들부터: 반복되는 일은 코드로',
+    skill: 'work',
+    chapters: [
+      {
+        id: 'python-traceback',
+        title: '실행하고 에러(Traceback) 읽기',
+        blocks: [
+          {
+            p: '파이썬 파일은 터미널에서 `python3 파일.py` 로 실행해요. 짧은 코드는 `python3 -c "print(1 + 1)"`. 파일을 상대 경로(`data/x.csv`)로 여는 프로그램은 **그 폴더에서** 실행해야 해요.',
+          },
+          {
+            code: `Traceback (most recent call last):
+  File "/home/intern/commute-app/batch/daily_stats.py", line 33, in <module>
+    result = summarize(load(SRC))
+  File "/home/intern/commute-app/batch/daily_stats.py", line 25, in summarize
+    s['delay_sum'] += int(row['delay_min'])
+ValueError: invalid literal for int() with base 10: ''`,
+          },
+          {
+            list: [
+              "**맨 아래 줄**: 에러 종류와 이유 — 빈 글자 `''` 를 숫자로 바꾸려다 실패",
+              '**바로 위**: 문제가 난 내 코드의 파일과 줄 번호',
+              '**더 위**: 거기까지 오게 된 호출 순서',
+            ],
+            ordered: true,
+          },
+          {
+            table: [
+              ['`ValueError`', "값의 모양이 틀림 (예: `int('')`)"],
+              ['`KeyError`', '딕셔너리에 없는 키'],
+              ['`FileNotFoundError`', '파일 경로가 틀렸거나 다른 폴더에서 실행함'],
+              ['`NameError`', '정의 안 된 이름 (오타, import 빠짐)'],
+            ],
+          },
+          {
+            code: `delay = row['delay_min'].strip()
+if not delay:      # 빈 값은 평균에서 뺀다
+    continue
+total += int(delay)`,
+          },
+          {
+            warn: '빈 값을 0으로 넣으면 에러는 사라지지만 평균이 틀어져요. "이 값이 없으면 무엇을 뜻하나?" 를 먼저 정하세요.',
+          },
+        ],
+        check: {
+          question: "Traceback 맨 아래가 `ValueError: invalid literal for int() with base 10: ''` 이다. 원인은?",
+          choices: ['파이썬이 설치 안 됨', '빈 글자를 숫자로 바꾸려 했다', '파일이 없다', '들여쓰기가 틀렸다'],
+          answer: 1,
+          explain: "`int('')` 는 실패해요. 빈 값을 어떻게 다룰지 먼저 정하고 걸러요.",
+        },
+      },
+      {
+        id: 'python-text',
+        title: '글자 다루기: 정규식 · 테스트 · 출력 저장',
+        blocks: [
+          {
+            p: '로그 한 줄에서 필요한 부분만 뽑을 땐 **정규식**(`re`)을 써요. 괄호 `( )` 로 감싼 부분이 그룹이 돼요.',
+          },
+          {
+            code: String.raw`import re
+m = re.search(r'(GET|POST) (\S+) \d{3} \((\d+)ms\)', line)
+if m is None:
+    return None          # 요청 줄이 아님
+path = m.group(2).split('?')[0]
+ms = int(m.group(3))`,
+          },
+          {
+            table: [
+              ['`\\d` · `\\d+`', '숫자 한 개 · 한 개 이상'],
+              ['`\\S+`', '공백이 아닌 글자 덩어리'],
+              ['`\\(` `\\)`', '진짜 괄호 글자 (그룹이 아니라)'],
+              ['`A|B`', 'A 또는 B'],
+            ],
+          },
+          {
+            p: '함께 온 **테스트 파일**은 "이렇게 동작해야 한다"는 약속이에요. 먼저 돌려서 실패 메시지를 읽고, 코드를 고쳐서 통과시켜요. `assert` 가 틀리면 AssertionError 가 나요.',
+          },
+          {
+            code: 'python3 test_slow_report.py\npython3 slow_report.py /var/log/commute-api/access-1205.log > ~/slow-endpoints.csv',
+          },
+          { tip: '`print` 한 결과도 셸의 `>` 로 파일에 저장돼요. 에러 메시지는 화면에 그대로 남아요.' },
+          { warn: '테스트를 내 결과에 맞게 고쳐서 통과시키는 건 반칙이에요.' },
+        ],
+        check: {
+          question: "`m = re.search(r'\\((\\d+)ms\\)', '... 200 (53ms)')` 일 때 `m.group(1)` 은?",
+          choices: ["'(53ms)'", "'53'", '53 (숫자)', "'ms'"],
+          answer: 1,
+          explain: "첫 번째 그룹 `(\\d+)` 에 걸린 글자 '53' 이에요. 숫자로 쓰려면 int() 로 바꿔요.",
+        },
+      },
+    ],
+  },
 ]
 
 export const chapters: (Chapter & { book: Book })[] = books.flatMap((b) => b.chapters.map((c) => ({ ...c, book: b })))

@@ -1,0 +1,104 @@
+import { version } from 'pyodide'
+import { describe, expect, it } from 'vitest'
+import { batchCrash, expectedStats } from '../missions/batchCrash'
+import { expectedReport } from '../missions/slowReport'
+import { PYODIDE_VERSION } from '../python/execute'
+import { HOME } from '../terminal/fs'
+import { plainText } from '../terminal/io'
+import { freshDisk, passedSteps, testWorkspace } from './helpers'
+
+async function setup() {
+  const disk = freshDisk()
+  await disk.mkdirp(`${HOME}/py`)
+  const t = testWorkspace(disk)
+  t.ws.cwd = `${HOME}/py`
+  const screen = () => plainText(t.output.join(''))
+  return { ...t, disk, screen }
+}
+
+describe('python3 명령', { timeout: 60_000 }, () => {
+  it('브라우저가 받는 Pyodide 와 테스트의 Pyodide 가 같은 버전이다', () => {
+    expect(version).toBe(PYODIDE_VERSION)
+  })
+
+  it('파일을 실행하고 출력과 종료 코드를 남긴다', async () => {
+    const { ws, disk, shell, screen } = await setup()
+    await disk.writeText(`${HOME}/py/hello.py`, 'import sys\nprint("안녕", sys.argv[1:])\n')
+    await shell.run('python3 hello.py a b')
+    expect(screen()).toContain("안녕 ['a', 'b']")
+    expect(ws.pythonRuns.at(-1)).toEqual({ script: `${HOME}/py/hello.py`, exitCode: 0 })
+  })
+
+  it('프로그램이 쓴 파일이 디스크에 남고, 다른 폴더의 파일도 읽는다', async () => {
+    const { disk, shell } = await setup()
+    await disk.mkdirp(`${HOME}/data`)
+    await disk.writeText(`${HOME}/data/n.txt`, '1\n2\n3\n')
+    await disk.writeText(
+      `${HOME}/py/sum.py`,
+      'import os\nnums = [int(x) for x in open("../data/n.txt")]\nos.makedirs("out", exist_ok=True)\nopen("out/total.txt", "w").write(str(sum(nums)))\n',
+    )
+    await shell.run('python3 sum.py')
+    expect(await disk.readText(`${HOME}/py/out/total.txt`)).toBe('6')
+  })
+
+  it('에러가 나면 내 코드부터 시작하는 Traceback 과 종료 코드 1', async () => {
+    const { ws, disk, shell, screen } = await setup()
+    await disk.writeText(`${HOME}/py/bad.py`, 'def f(x):\n    return int(x)\n\nf("")\n')
+    await shell.run('python3 bad.py')
+    expect(screen()).toContain('Traceback (most recent call last)')
+    expect(screen()).toContain('line 2, in f')
+    expect(screen()).toContain("ValueError: invalid literal for int() with base 10: ''")
+    expect(screen()).not.toContain('runpy')
+    expect(ws.pythonRuns.at(-1)?.exitCode).toBe(1)
+  })
+
+  it('-c, 파이프 입력, sys.exit 코드, > 저장', async () => {
+    const { ws, disk, shell, screen } = await setup()
+    await shell.run('python3 -c "print(6 * 7)"')
+    expect(screen()).toContain('42')
+    await disk.writeText(`${HOME}/py/up.py`, 'import sys\nfor l in sys.stdin:\n    print(l.strip().upper())\n')
+    await shell.run('echo hello | python3 up.py > shout.txt')
+    expect(await disk.readText(`${HOME}/py/shout.txt`)).toBe('HELLO\n')
+    await shell.run('python3 -c "import sys; sys.exit(3)"')
+    expect(ws.pythonRuns.at(-1)?.exitCode).toBe(3)
+  })
+
+  it('실행 사이에 같은 이름의 내 모듈을 고치면 새 코드가 쓰인다', async () => {
+    const { disk, shell, screen } = await setup()
+    await disk.writeText(`${HOME}/py/lib.py`, 'X = 1\n')
+    await disk.writeText(`${HOME}/py/main.py`, 'from lib import X\nprint("X =", X)\n')
+    await shell.run('python3 main.py')
+    await disk.writeText(`${HOME}/py/lib.py`, 'X = 2\n')
+    await shell.run('python3 main.py')
+    expect(screen()).toContain('X = 1')
+    expect(screen()).toContain('X = 2')
+  })
+
+  it('없는 파일, 대화형 모드는 안내만 한다', async () => {
+    const { ws, shell, screen } = await setup()
+    await shell.run('python3 nope.py')
+    await shell.run('python3')
+    expect(screen()).toContain("'nope.py' 파일을 열 수 없습니다")
+    expect(screen()).toContain('대화형 파이썬은 지원하지 않아요')
+    expect(ws.pythonRuns).toHaveLength(0)
+  })
+})
+
+describe('미들 업무', { timeout: 60_000 }, () => {
+  it('집계 배치: 빈 지연 값이 있어 원래 코드는 죽는다', async () => {
+    const disk = freshDisk()
+    await batchCrash.setup(disk)
+    const { ws, shell, output } = testWorkspace(disk)
+    for (const c of batchCrash.solution[0]!.commands!) await shell.run(c)
+    expect(plainText(output.join(''))).toContain('ValueError')
+    expect(ws.pythonRuns.at(-1)?.exitCode).toBe(1)
+    expect(await passedSteps(batchCrash, ws)).toBe(0)
+    expect(Object.values(expectedStats()).every((s) => s.reports > 0 && s.avg_delay > 0)).toBe(true)
+  })
+
+  it('느린 API 리포트: 버스 도착 API 가 가장 느리다', () => {
+    const report = expectedReport()
+    expect(report[0]!.path).toBe('/api/bus/arrivals')
+    expect(report.every((r) => !r.path.includes('?'))).toBe(true)
+  })
+})

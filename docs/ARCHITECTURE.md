@@ -48,6 +48,7 @@ src/
 │  └─ workspaces.ts 본 업무용 Workspace
 ├─ terminal/        사내 PC 도구: 디스크, 셸, git (Workspace 단위로 동작)
 ├─ sql/             브라우저 안 PostgreSQL (PGlite): 회사 DB · 연습 DB, 콘솔 실행(runSql)
+├─ python/          브라우저 안 Python (Pyodide): 실행 코어(execute) · Web Worker · 디스크와 파일 주고받기(runner)
 ├─ os/              창 관리
 └─ components/      화면
 ```
@@ -101,6 +102,8 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 - 명령줄은 `parseLine` 으로 파이프(`|`)와 리다이렉트(`>` `>>`)를 따옴표 밖에서만 나눕니다. 각 명령은 `(args, io, stdin)` — 파일을 안 주면 앞 단계의 출력을 읽어요 (`cat` `grep` `head` `tail` `wc`).
 - 따옴표 없는 `*` `?` 는 파일 이름으로 펼쳐집니다 (맞는 게 없으면 글자 그대로).
 - `terminal/server.ts` 의 commute-api 서버는 같은 디스크에 삽니다: 로그 볼륨 `/var/log` (실제 2MB를 `SCALE` 배 해서 2.0G로 표시), 설정 `/srv/commute-api/application.properties`, 상태 `/run/commute-api/state.json`. `systemctl restart` 는 로그 볼륨이 95% 이상이면 실패하고, 아니면 그때의 설정으로 켜져요.
+- `python3 파일.py` (`python` 도 같음): 홈 · /srv · /var/log 의 텍스트 파일(.git 제외)을 Pyodide 파일 시스템에 복사해 실행하고, 프로그램이 만들거나 바꾼 파일만 디스크로 되돌립니다. 표준 출력은 파이프 · 리다이렉트로 가고, 에러(Traceback)는 언제나 화면에. 실행 결과는 `ws.pythonRuns` 에 남아 미션 판정에 쓰여요 (예: 테스트 파일을 고치지 않고 통과).
+- 브라우저에서는 Web Worker 가 Pyodide(약 10MB)를 jsDelivr CDN 에서 처음 한 번 받아 둡니다 (`PYODIDE_VERSION` 은 npm 패키지와 같아야 하고 테스트가 확인). 10초가 넘으면 워커를 끝내고 새로 띄워요. 테스트(Node)는 node_modules 의 Pyodide 를 그 자리에서 씁니다.
 - 긴급 이벤트에 `minRank`(그 직급부터)와 `recover`(시간 초과 시 대신 고치기)를 줄 수 있어요. 서버 다운은 주니어부터.
 
 ## 교과서 (사내 위키)

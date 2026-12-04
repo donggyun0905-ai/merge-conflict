@@ -2,6 +2,7 @@ import git from 'isomorphic-git'
 import { createGit } from './git'
 import { color, displayPath, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
 import type { TermIO, Word } from './io'
+import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
 import type { Workspace } from './workspace'
 
@@ -18,6 +19,7 @@ const HELP = `사내 PC 명령어
   mkdir [-p] <폴더>     폴더 만들기
   cp <원본> <대상>      파일 복사
   code <파일>           코드 에디터로 열기
+  python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드" 도 가능)
   df -h · du -sh <경로>  디스크 사용량
   systemctl status|restart <서비스>  서버 프로그램 관리
   git ...               Git 명령 (git help 로 목록 보기)
@@ -30,6 +32,7 @@ Tip: Tab 키로 파일 이름 자동완성, ↑/↓ 키로 이전 명령 불러�
 export function createShell(io: TermIO, ws: Workspace) {
   const { fs, pfs, exists, isDir, readText } = ws.disk
   const runGit = createGit(ws)
+  const screen = io
 
   /** `stdin` is the previous stage's output in a pipeline. */
   type Command = (args: string[], io: TermIO, stdin: string | null) => Promise<void> | void
@@ -264,7 +267,33 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
 
     git: (args, io) => runGit(args, io),
+
+    async python3(args, io, stdin) {
+      if (!args.length)
+        return println(
+          io,
+          '대화형 파이썬은 지원하지 않아요. `python3 파일.py` 로 실행하거나 `python3 -c "print(1+1)"` 처럼 써 보세요.',
+        )
+      if (args[0] === '-c' && args[1] === undefined) return println(io, 'python3: -c 뒤에 실행할 코드를 넣으세요')
+      const inline = args[0] === '-c'
+      if (!inline && args[0]!.startsWith('-')) return println(io, `python3: ${args[0]} 옵션은 지원하지 않아요`)
+      const script = inline ? '-c' : resolvePath(args[0], ws.cwd)
+      if (!inline && (!(await exists(script)) || (await isDir(script))))
+        return println(io, `python3: '${args[0]}' 파일을 열 수 없습니다: 그런 파일이 없습니다`)
+      const result = await runPython(ws.disk, {
+        argv: inline ? args : [script, ...args.slice(1)],
+        cwd: ws.cwd,
+        stdin: stdin ?? '',
+        onLoading: () => println(screen, color.dim('Python 불러오는 중… (처음 한 번만 조금 걸려요)')),
+      })
+      if (result.stdout) io.write(result.stdout.replace(/\r?\n/g, '\r\n'))
+      // Errors go to the screen even when the output is piped or saved to a file.
+      if (result.stderr) println(screen, color.red(result.stderr.replace(/\n$/, '')))
+      ws.pythonRuns.push({ script, exitCode: result.exitCode })
+      if (ws.pythonRuns.length > 50) ws.pythonRuns.splice(0, ws.pythonRuns.length - 50)
+    },
   }
+  commands.python = commands.python3
 
   /** Unquoted words with * or ? become the files they match (or stay as typed if none). */
   async function expand(words: Word[]): Promise<string[]> {

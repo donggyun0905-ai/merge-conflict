@@ -7,7 +7,7 @@ import type { StatId } from '../data/home'
 import { balance } from '../config/balance'
 import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
-import type { PushRecord } from '../terminal/workspace'
+import type { PushRecord, PythonRun } from '../terminal/workspace'
 
 export type View = 'office' | 'computer' | 'home'
 
@@ -89,6 +89,7 @@ export function initialProgress() {
     openFilePath: null as string | null,
     pushes: [] as PushRecord[],
     sqlHistory: [] as string[], // SQL run in the console at work, oldest first
+    pythonRuns: [] as PythonRun[], // python3 runs at work, oldest first
     clock: DAY_START, // in-game minutes since midnight
     flags: { warnedMain: false, dbAccess: false },
     /** Small personal settings: desktop wallpaper … */

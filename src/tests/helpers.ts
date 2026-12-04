@@ -19,6 +19,7 @@ export function testWorkspace(disk: Disk) {
     disk,
     db: createDb(`test-db-${++diskCount}`, false),
     sqlHistory: [],
+    pythonRuns: [],
     cwd: HOME,
     openFilePath: null,
     pushes: [],

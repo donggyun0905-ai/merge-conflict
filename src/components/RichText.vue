@@ -23,3 +23,12 @@ const parts = computed(() =>
     <template v-else>{{ p.t }}</template>
   </template>
 </template>
+
+<style scoped>
+/* Here, not in the parent: a parent's scoped style does not reach into this component's spans. */
+code {
+  font-family: var(--mono);
+  color: var(--code);
+  font-size: 0.92em;
+}
+</style>

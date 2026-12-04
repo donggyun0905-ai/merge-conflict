@@ -3,7 +3,7 @@ import { missionById } from '../missions'
 import type { MissionDef } from '../missions'
 import { HOME, practiceDisk } from '../terminal/fs'
 import { practiceDb } from '../sql/db'
-import type { PushRecord, Workspace } from '../terminal/workspace'
+import type { PushRecord, PythonRun, Workspace } from '../terminal/workspace'
 import { store } from './store'
 
 export interface PracticeResult {
@@ -23,6 +23,7 @@ export const practice = reactive({
   openFilePath: null as string | null,
   pushes: [] as PushRecord[],
   sqlHistory: [] as string[],
+  pythonRuns: [] as PythonRun[],
   steps: [] as { id: string; label: string; done: boolean }[],
   startedAt: 0,
   commands: 0,
@@ -84,6 +85,9 @@ export const practiceWorkspace: Workspace = {
   get sqlHistory() {
     return practice.sqlHistory
   },
+  get pythonRuns() {
+    return practice.pythonRuns
+  },
   practice: true,
   get cwd() {
     return practice.cwd
@@ -122,6 +126,7 @@ export async function startPractice(missionId: string) {
     openFilePath: null,
     pushes: [],
     sqlHistory: [],
+    pythonRuns: [],
     steps: def.steps.map(({ id, label }) => ({ id, label, done: false })),
     commands: 0,
     hints: [],
