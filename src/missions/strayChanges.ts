@@ -37,7 +37,7 @@ export const strayChanges: MissionDef = {
   skill: 'Git',
   service: '맑은 출근길',
   from: 'angel',
-  wiki: 'Git 기초',
+  chapter: 'collab-restore',
   parSeconds: 150,
   parCommands: 7,
 

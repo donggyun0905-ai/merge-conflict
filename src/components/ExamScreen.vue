@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { balance } from '../config/balance'
-import { examQuestionById } from '../data/exam'
 import type { ExamQuestion } from '../data/exam'
 import { bosses } from '../data/messages'
 import { closeExam, exam, negotiate, negotiationChoices, secondsLeft, submitExam } from '../game/review'
 import { store } from '../game/store'
 import { won } from '../game/wallet'
+import { questionById } from '../game/textbook'
 import { examDb, tryQuery } from '../sql/db'
 import type { SqlResult } from '../sql/db'
 
-const questions = computed<ExamQuestion[]>(() => exam.questions.map((id) => examQuestionById[id]!))
+const questions = computed<ExamQuestion[]>(() => exam.questions.map((id) => questionById(id)!))
 const answered = computed(() => exam.answers.filter((a) => a !== null && a !== '').length)
 const skillName = { git: 'Git', sql: 'SQL', work: '회사 생활' }
 

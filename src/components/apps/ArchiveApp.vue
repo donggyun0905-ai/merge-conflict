@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { openChapter } from '../../game/textbook'
+import { chapterById } from '../../data/textbook'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { bosses } from '../../data/messages'
 import { missions, missionById } from '../../missions'
@@ -12,7 +14,6 @@ import {
   showHint,
   startPractice,
 } from '../../game/practice'
-import { openApp } from '../../os/windows'
 import TerminalPane from '../TerminalPane.vue'
 import EditorPane from '../EditorPane.vue'
 import SqlApp from './SqlApp.vue'
@@ -236,7 +237,9 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
         </li>
       </ol>
       <footer class="review-foot">
-        <button class="soft" @click="openApp('wiki')">📘 사내 위키: {{ review.wiki }}</button>
+        <button class="soft" @click="openChapter(review.chapter)">
+          📘 사내 위키: {{ chapterById[review.chapter]?.title }}
+        </button>
         <button class="primary" @click="start(review.id)">직접 다시 해보기</button>
       </footer>
     </div>

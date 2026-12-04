@@ -25,7 +25,7 @@ export const busCache: MissionDef = {
   skill: 'Git',
   service: '맑은 출근길',
   from: 'angel',
-  wiki: 'Git 기초',
+  chapter: 'collab-message',
   parSeconds: 200,
   parCommands: 9,
 

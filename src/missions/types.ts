@@ -43,8 +43,8 @@ export interface MissionDef {
   skill: string
   service: string
   from: BossId
-  /** Wiki article that teaches what the mission needs. */
-  wiki: string
+  /** Textbook chapter (data/textbook.ts) that teaches it; learning it opens step hints at work. */
+  chapter: string
   /** Targets for ★★★ in practice. */
   parSeconds: number
   parCommands: number

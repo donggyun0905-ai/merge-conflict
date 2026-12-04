@@ -27,6 +27,7 @@ export interface GameEvents {
   'promotion.started': { to: string }
   'career.promoted': { from: string; to: string }
   'contest.finished': { day: number; score: number; rank: number }
+  'textbook.learned': { chapterId: string }
   /** Money came in (positive) or went out (negative). */
   'money.changed': { amount: number; label: string }
 }

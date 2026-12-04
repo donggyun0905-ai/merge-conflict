@@ -1,6 +1,7 @@
+import { learnedQuestions, questionById } from './textbook'
 import { reactive } from 'vue'
 import { balance } from '../config/balance'
-import { examQuestionById, examQuestions } from '../data/exam'
+import { examQuestions } from '../data/exam'
 import type { ExamQuestion } from '../data/exam'
 import { examDb, sameRows } from '../sql/db'
 import { emit, on } from './events'
@@ -82,7 +83,9 @@ function shuffle<T>(list: T[]): T[] {
 /** Questions on what the player has met: general ones plus those of missions they finished. */
 export function pickQuestions(): ExamQuestion[] {
   const known = (q: ExamQuestion) => !q.missionId || !!store.records[q.missionId]
-  const choice = shuffle(examQuestions.filter((q) => q.kind === 'choice' && known(q))).slice(0, R.choiceQuestions)
+  // Learned textbook chapters add their check questions to the pool.
+  const pool = [...examQuestions, ...learnedQuestions()]
+  const choice = shuffle(pool.filter((q) => q.kind === 'choice' && known(q))).slice(0, R.choiceQuestions)
   const sql = store.flags.dbAccess
     ? shuffle(examQuestions.filter((q) => q.kind === 'sql' && known(q))).slice(0, R.sqlQuestions)
     : []
@@ -114,7 +117,7 @@ async function isCorrect(q: ExamQuestion, answer: number | string | null): Promi
 export async function submitExam() {
   if (exam.phase !== 'exam') return
   exam.phase = 'grading'
-  const qs = exam.questions.map((id) => examQuestionById[id]!)
+  const qs = exam.questions.map((id) => questionById(id)!)
   exam.correct = await Promise.all(qs.map((q, i) => isCorrect(q, exam.answers[i] ?? null)))
   const score = qs.length ? Math.round((exam.correct.filter(Boolean).length / qs.length) * 100) : 0
   exam.result = scoreReview(score)

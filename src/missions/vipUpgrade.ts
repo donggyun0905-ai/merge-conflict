@@ -13,7 +13,7 @@ export const vipUpgrade: MissionDef = {
   skill: 'SQL',
   service: '맑은 출근길',
   from: 'devil',
-  wiki: 'SQL 기초',
+  chapter: 'sql-change',
   tool: 'sql',
   parSeconds: 300,
   parCommands: 5,

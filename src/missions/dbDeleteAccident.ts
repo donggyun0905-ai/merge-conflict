@@ -43,7 +43,7 @@ export const dbDeleteAccident: MissionDef = {
   skill: 'SQL',
   service: '맑은 출근길',
   from: 'devil',
-  wiki: 'SQL 기초',
+  chapter: 'sql-restore',
   tool: 'sql',
   parSeconds: 300,
   parCommands: 6,
