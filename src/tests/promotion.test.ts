@@ -172,3 +172,76 @@ describe('진급 심사: 주니어 → 미들', { timeout: 30_000 }, () => {
     closeInterview()
   })
 })
+
+describe('진급 심사: 미들 → 시니어', { timeout: 30_000 }, () => {
+  const senior = promotionFrom.mid!
+  const review = (day: number, grade: string) => ({
+    day,
+    exam: 80,
+    performance: 70,
+    total: 76,
+    grade,
+    raise: 3,
+    salaryAfter: 0,
+  })
+
+  /** A mid-level developer who meets every requirement. */
+  function readyMid() {
+    store.career.rank = 'mid'
+    store.career.day = 91
+    for (const id of rankTrack.mid ?? []) store.records[id] = record(2)
+    store.incidentLog = { a: 'resolved', b: 'resolved', c: 'resolved', d: 'resolved' }
+    for (const c of chapters.slice(0, 18)) store.textbook.learned[c.id] = 20
+    store.affinity = { angel: 62, devil: 61 }
+    store.review.history = [review(20, 'A'), review(40, 'B')]
+    store.capstone.history = [{ round: 1 } as (typeof store.capstone.history)[number]]
+  }
+
+  it('미들 업무에 챗봇 폴백이 들어 있고, 과제는 온콜 런북이다', () => {
+    expect(rankTrack.mid).toContain('chatbot-llm-fallback')
+    expect(senior.to).toBe('senior')
+    expect(senior.missionId).toBe('chatbot-oncall-runbook')
+    expect(senior.interview.every((q) => q.options.filter((o) => o.good).length === 1)).toBe(true)
+  })
+
+  it('요건을 하나라도 못 채우면 심사 대상이 아니다', () => {
+    readyMid()
+    expect(eligible()).toBe(true)
+    const breakers: (() => void)[] = [
+      () => delete store.records['chatbot-llm-fallback'],
+      () => (store.incidentLog = { a: 'resolved', b: 'resolved', c: 'resolved', d: 'failed' }),
+      () => delete store.textbook.learned[chapters[0]!.id],
+      () => (store.affinity.angel = 59),
+      () => (store.affinity.devil = 59),
+      () => (store.review.history = [review(20, 'A')]),
+      () => (store.review.history[1]!.grade = 'C'),
+      () => (store.capstone.history = []),
+      () => (store.career.day = 89),
+    ]
+    for (const [i, breakIt] of breakers.entries()) {
+      Object.assign(store, initialProgress())
+      readyMid()
+      breakIt()
+      expect(eligible(), `요건 ${i}`).toBe(false)
+    }
+  })
+
+  it('과제가 배정되고, 면접에 붙으면 시니어가 된다', () => {
+    readyMid()
+    startDay(92)
+    expect(store.promotion.stage).toBe('task')
+    expect([store.work.current, ...store.work.queue]).toContain(senior.missionId)
+    store.records[senior.missionId] = record(3)
+    store.promotion.stage = 'interview'
+    startInterview()
+    while (interview.phase !== 'result') {
+      const options = currentQuestion.value!.options
+      answerInterview(options.findIndex((o) => o.good))
+      nextQuestion()
+    }
+    expect(interview.result?.passed).toBe(true)
+    expect(store.career.rank).toBe('senior')
+    expect(store.wallet.salary).toBeGreaterThanOrEqual(rankById.senior.salary)
+    closeInterview()
+  })
+})

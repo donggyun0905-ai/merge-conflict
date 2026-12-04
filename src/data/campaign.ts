@@ -31,7 +31,7 @@ export const campaign: DayPlan[] = [
  */
 export const rankTrack: Partial<Record<RankId, string[]>> = {
   junior: ['vip-upgrade-reporters', 'signup-dedupe', 'report-station-index', 'api-timeout-logs'],
-  mid: ['daily-stats-batch-crash', 'slow-endpoint-report'],
+  mid: ['daily-stats-batch-crash', 'slow-endpoint-report', 'chatbot-llm-fallback'],
 }
 
 /** A day with nothing new planned yet. */
