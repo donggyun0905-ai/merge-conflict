@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { store, totalUnread } from './game/store'
+import { rankName } from './game/career'
 import OfficeScene from './components/OfficeScene.vue'
 import ComputerScreen from './components/os/ComputerScreen.vue'
 
-const player = { rank: '인턴', day: 1 }
 const unread = computed(() => totalUnread())
+
+// A banner shows for a moment, then fades.
+let bannerTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => store.banner,
+  (text) => {
+    clearTimeout(bannerTimer)
+    if (text) bannerTimer = setTimeout(() => (store.banner = null), 2600)
+  },
+)
 </script>
 
 <template>
@@ -15,8 +25,8 @@ const unread = computed(() => totalUnread())
       class="layer"
       :visible="store.view === 'office'"
       :unread="unread"
-      :rank="player.rank"
-      :day="player.day"
+      :rank="rankName"
+      :day="store.career.day"
       @enter="store.view = 'computer'"
     />
     <Transition name="screen">
@@ -26,6 +36,12 @@ const unread = computed(() => totalUnread())
         :visible="store.view === 'computer'"
         @stand-up="store.view = 'office'"
       />
+    </Transition>
+    <Transition name="banner">
+      <div v-if="store.banner" class="banner" @click="store.banner = null">
+        <p class="banner-kicker">퇴근 → 다음 날 출근</p>
+        <strong>{{ store.banner }}</strong>
+      </div>
     </Transition>
   </div>
 </template>
@@ -40,6 +56,21 @@ const unread = computed(() => totalUnread())
   position: absolute;
   inset: 0;
 }
+.banner {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: rgba(14, 18, 23, 0.82);
+  color: #fff;
+  cursor: pointer;
+}
+.banner-kicker { margin: 0 0 6px; font-size: 14px; color: var(--sky); letter-spacing: 0.04em; }
+.banner strong { font-size: 56px; font-weight: 800; letter-spacing: -0.02em; }
+.banner-enter-active, .banner-leave-active { transition: opacity 0.5s ease; }
+.banner-enter-from, .banner-leave-to { opacity: 0; }
 .screen-enter-active { transition: opacity 0.35s ease, transform 0.35s ease; }
 .screen-enter-from { opacity: 0; transform: scale(1.03); }
 </style>

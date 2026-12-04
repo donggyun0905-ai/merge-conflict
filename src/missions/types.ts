@@ -1,4 +1,5 @@
-import type { BossId } from '../data/messages'
+import type { BossId, Line } from '../data/messages'
+import type { ReplyOption } from '../data/replies'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 
@@ -15,6 +16,18 @@ export interface SolutionStep {
   title: string
   commands?: string[]
   text: string
+}
+
+/** What the bosses say around a mission at work (not in practice). */
+export interface MissionStory {
+  /** When the mission is handed out. */
+  assign: Line[]
+  /** After a step is done, by step id. */
+  steps?: Record<string, Line[]>
+  /** When the whole mission is done. */
+  complete: Line[]
+  /** Reply choices the lines above refer to, by prompt id. */
+  prompts?: Record<string, ReplyOption[]>
 }
 
 export interface MissionDef {
@@ -34,4 +47,5 @@ export interface MissionDef {
   setup(disk: Disk): Promise<void>
   steps: MissionStep[]
   solution: SolutionStep[]
+  story: MissionStory
 }

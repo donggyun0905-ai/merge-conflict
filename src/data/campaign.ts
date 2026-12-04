@@ -1,0 +1,41 @@
+import type { Line } from './messages'
+
+/** What happens on one working day. */
+export interface DayPlan {
+  day: number
+  /** Messages already waiting when the player sits down. */
+  morning: Line[]
+  /** Missions handed out today, in order (ids from src/missions). */
+  missions: string[]
+}
+
+/** The story so far, day by day. Days not listed here are quiet days. */
+export const campaign: DayPlan[] = [
+  {
+    day: 1,
+    morning: [{ from: 'angel', at: '09:02', text: '입사 축하해요! 오늘은 천천히 사내 위키에서 Git 문서부터 읽어봐요.' }],
+    missions: ['commute-dust-grade'],
+  },
+]
+
+/** A day with nothing new planned yet. */
+export function quietDay(day: number): DayPlan {
+  return {
+    day,
+    morning: [
+      {
+        from: 'angel',
+        at: '09:03',
+        text: '좋은 아침이에요! 오늘은 새로 배정된 업무가 없어요. `업무 기록실`에서 지난 업무를 복습하거나 사내 위키를 읽어 두세요.',
+      },
+    ],
+    missions: [],
+  }
+}
+
+/** Said on a quiet morning when yesterday's work is still open. */
+export const carryOverMorning: Line[] = [
+  { from: 'angel', at: '09:03', text: '좋은 아침이에요! 어제 업무가 아직 남아 있어요. 포털에서 진행 상황 확인하고 마저 끝내 봐요.' },
+]
+
+export const planFor = (day: number): DayPlan => campaign.find((p) => p.day === day) ?? quietDay(day)

@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
-import { firstDayMessages } from '../data/messages'
-import type { BossId, Message } from '../data/messages'
+import { bosses } from '../data/messages'
+import type { BossId, Line, Message } from '../data/messages'
+import type { RankId } from '../data/ranks'
 import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
 import type { PushRecord } from '../terminal/workspace'
@@ -21,18 +22,28 @@ export interface MissionRecord {
   bestCommands: number | null
 }
 
+export const DAY_START = 9 * 60
+
 /** Everything about the player's progress that goes into a save game. */
 export function initialProgress() {
   return {
-    messages: [...firstDayMessages] as Message[],
+    career: { day: 1, rank: 'intern' as RankId },
+    /** The mission at work right now, and what is queued after it. */
+    work: {
+      current: null as string | null,
+      done: [] as boolean[],
+      completed: false,
+      queue: [] as string[],
+    },
+    messages: [] as Message[],
     cwd: HOME,
     openFilePath: null as string | null,
     pushes: [] as PushRecord[],
-    clock: 9 * 60 + 6, // in-game minutes since midnight
+    clock: DAY_START, // in-game minutes since midnight
     flags: { warnedMain: false },
     seenByRoom: { angel: 0, devil: 0 } as Record<BossId, number>, // messages read per chat room
     affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
-    pending: { devil: 'd1-start', angel: 'a1-start' } as Record<BossId, string | null>, // reply prompt id per room
+    pending: { devil: null, angel: null } as Record<BossId, string | null>, // reply prompt id per room
     records: {} as Record<string, MissionRecord>, // finished missions, by mission id
   }
 }
@@ -41,6 +52,7 @@ export type Progress = ReturnType<typeof initialProgress>
 export const store = reactive({
   view: 'office' as View, // every visit starts at the desk
   typing: null as BossId | null, // boss currently typing a reply
+  banner: null as string | null, // full-screen notice, e.g. a new day
   ...initialProgress(),
 })
 
@@ -50,11 +62,27 @@ export function stamp(): string {
   return `${hh}:${mm}`
 }
 
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
 /** A boss sends a message; `prompt` offers the player reply choices. */
 export function say(from: BossId, text: string, prompt?: string) {
   store.clock += 4 + Math.floor(Math.random() * 6)
   store.messages.push({ from, time: stamp(), text })
   if (prompt) store.pending[from] = prompt
+}
+
+/** Post a content line; lines with a fixed time move the clock there. */
+export function post(line: Line) {
+  if (line.at) {
+    store.clock = Math.max(store.clock, toMinutes(line.at))
+    store.messages.push({ from: line.from, time: stamp(), text: line.text })
+    if (line.prompt) store.pending[line.from] = line.prompt
+  } else {
+    say(line.from, line.text, line.prompt)
+  }
 }
 
 /** The player sends a message in a boss's room. */
@@ -68,13 +96,25 @@ export function note(room: BossId, text: string) {
   store.messages.push({ from: room, time: stamp(), text, system: true })
 }
 
+/** Change a boss's affinity (kept within 0 ~ 100) and show it as a note in `room`. */
+export function adjustAffinity(boss: BossId, delta: number, room: BossId = boss) {
+  if (!delta) return
+  store.affinity[boss] = Math.min(100, Math.max(0, store.affinity[boss] + delta))
+  const b = bosses[boss]
+  note(room, `${b.emoji} ${b.name} ${b.title} 호감도 ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`)
+}
+
 export function openInEditor(path: string) {
   store.openFilePath = path
   openApp('editor')
 }
 
+/** Boss messages in a room the player has not read yet (notes and own replies don't count). */
 export function unreadIn(room: BossId): number {
-  return Math.max(0, store.messages.filter((m) => m.from === room).length - store.seenByRoom[room])
+  return store.messages
+    .filter((m) => m.from === room)
+    .slice(store.seenByRoom[room])
+    .filter((m) => !m.mine && !m.system).length
 }
 
 export function totalUnread(): number {

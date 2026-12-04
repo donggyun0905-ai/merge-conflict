@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { bosses } from '../../data/messages'
 import { missions, missionById } from '../../missions'
 import type { MissionDef } from '../../missions'
-import { mission as work } from '../../game/mission'
 import { store } from '../../game/store'
 import {
   leavePractice,
@@ -25,7 +24,7 @@ const skills = computed(() => ['전체', ...new Set(missions.map((m) => m.skill)
 const shown = computed(() => missions.filter((m) => skill.value === '전체' || m.skill === skill.value))
 const doneCount = computed(() => missions.filter((m) => store.records[m.id]).length)
 
-const isCurrentWork = (m: MissionDef) => m.id === work.id && !work.completed
+const isCurrentWork = (m: MissionDef) => m.id === store.work.current && !store.work.completed
 
 // ── review (walkthrough) ────────────────────────────
 const reviewId = ref<string | null>(null)

@@ -13,12 +13,15 @@ import { bosses } from '../../data/messages'
 import type { BossId } from '../../data/messages'
 import { store, totalUnread } from '../../game/store'
 import { saveInfo, startNewGame } from '../../game/save'
+import { endDay, rankName } from '../../game/career'
+import { hasOpenWork } from '../../game/work'
 import {
   apps,
   desktop,
   dismissToast,
   focusedApp,
   isOpen,
+  logOut,
   openApp,
   pushToast,
   taskbarClick,
@@ -83,6 +86,15 @@ function confirmNewGame() {
   }
 }
 
+/** Clock out: confirm if work is left, then sign out and start the next day. */
+function goHome() {
+  if (hasOpenWork() && !confirm('아직 끝내지 않은 업무가 있어요. 내일로 미루고 퇴근할까요?')) return
+  emit('standUp')
+  logOut()
+  endDay()
+  store.banner = `Day ${store.career.day}`
+}
+
 function leaveDesk() {
   desktop.startOpen = false
   emit('standUp')
@@ -144,8 +156,8 @@ function clickDesktop() {
           <div class="profile">
             <span class="me">👤</span>
             <div>
-              <strong>신입 인턴</strong>
-              <span>intern@dativus.example</span>
+              <strong>{{ rankName }}</strong>
+              <span>intern@dativus.example · Day {{ store.career.day }}</span>
             </div>
           </div>
           <p class="section">앱</p>
@@ -157,7 +169,8 @@ function clickDesktop() {
           </div>
           <div class="start-foot">
             <button class="danger" @click="confirmNewGame">새로 시작</button>
-            <button class="primary" @click="leaveDesk">자리에서 일어나기</button>
+            <button @click="leaveDesk">자리로</button>
+            <button class="primary" @click="goHome">퇴근하기</button>
           </div>
         </div>
       </Transition>
@@ -189,7 +202,7 @@ function clickDesktop() {
       </button>
       <div class="tray clock" :title="savedTitle">
         <span>{{ clockText }}</span>
-        <small>Day 1</small>
+        <small>Day {{ store.career.day }}</small>
       </div>
       <button class="tray leave" title="자리에서 일어나기" @click="leaveDesk">🪑 자리로</button>
     </footer>
@@ -349,7 +362,7 @@ function clickDesktop() {
 .start-apps button:hover { background: var(--sky-soft); }
 .start-foot {
   display: flex;
-  justify-content: space-between;
+  gap: 6px;
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
@@ -363,7 +376,8 @@ function clickDesktop() {
   cursor: pointer;
 }
 .start-foot .primary { background: var(--accent); color: #fff; }
-.start-foot .danger { background: none; color: var(--devil); }
+.start-foot .danger { margin-right: auto; background: none; color: var(--devil); }
+.start-foot button:not(.primary):not(.danger) { background: var(--surface-2); }
 .start-foot .danger:hover { background: var(--devil-soft); }
 
 /* Taskbar */

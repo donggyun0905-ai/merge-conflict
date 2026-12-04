@@ -113,6 +113,14 @@ export function taskbarClick(app: AppId) {
   else focusApp(app)
 }
 
+/** Sign out of the PC: every window closes, like a real end of day. */
+export function logOut() {
+  desktop.loggedIn = false
+  desktop.startOpen = false
+  desktop.windows = []
+  desktop.toasts = []
+}
+
 export function isOpen(app: AppId) {
   return !!findWin(app)
 }
