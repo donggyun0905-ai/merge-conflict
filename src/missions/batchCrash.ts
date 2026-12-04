@@ -171,6 +171,7 @@ export const batchCrash: MissionDef = {
   service: '맑은 출근길',
   from: 'angel',
   chapter: 'python-traceback',
+  names: ['batch/daily-stats'],
   parSeconds: 420,
   parCommands: 10,
 
@@ -190,7 +191,7 @@ export const batchCrash: MissionDef = {
     {
       id: 'push',
       label: '고친 코드를 fix: 커밋으로 브랜치에 올리기',
-      hint: '`git switch -c fix/daily-stats-blank-delay` → `git add daily_stats.py` → `git commit -m "fix: …"` → `git push origin fix/daily-stats-blank-delay`',
+      hint: '새 브랜치 이름은 자유예요. 예) `git switch -c fix/daily-stats-blank-delay` → `git add daily_stats.py` → `git commit -m "fix: …"` → `git push origin fix/daily-stats-blank-delay`',
       check: fixPushed,
     },
   ],

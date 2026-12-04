@@ -152,6 +152,7 @@ export const chatbotRunbook: MissionDef = {
   service: 'Dativus',
   from: 'devil',
   chapter: 'incident-runbook',
+  names: ['~/dativus-chatbot/RUNBOOK.md'],
   parSeconds: 600,
   parCommands: 8,
 

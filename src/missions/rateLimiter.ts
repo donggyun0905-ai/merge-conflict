@@ -187,6 +187,7 @@ export const rateLimiter: MissionDef = {
   service: 'Dativus',
   from: 'devil',
   chapter: 'python-rate-limit',
+  names: ['~/limiter-report.csv'],
   parSeconds: 600,
   parCommands: 8,
 

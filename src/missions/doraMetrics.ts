@@ -244,6 +244,7 @@ export const doraMetrics: MissionDef = {
   service: 'Dativus',
   from: 'devil',
   chapter: 'lead-metrics',
+  names: ['~/team-metrics/REPORT.md'],
   parSeconds: 720,
   parCommands: 9,
 

@@ -100,6 +100,7 @@ export const cherryPickHotfix: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'collab-cherry-pick',
+  names: ['release/2.1', 'feat/weather-retry'],
   parSeconds: 240,
   parCommands: 6,
 

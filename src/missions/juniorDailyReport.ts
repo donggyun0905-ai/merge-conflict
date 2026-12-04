@@ -14,6 +14,7 @@ export const juniorDailyReport: MissionDef = {
   service: '맑은 출근길',
   from: 'angel',
   chapter: 'sql-group',
+  names: ['daily_air_report'],
   tool: 'sql',
   parSeconds: 360,
   parCommands: 5,

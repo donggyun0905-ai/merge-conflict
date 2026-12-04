@@ -16,6 +16,7 @@ import type { BossId } from '../../data/messages'
 import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
 import StepHint from './StepHint.vue'
+import NamingNote from './NamingNote.vue'
 import CapstoneCard from './CapstoneCard.vue'
 import { missionById } from '../../missions'
 import { learnedCount } from '../../game/textbook'
@@ -144,6 +145,7 @@ const services = computed(() => [
         <div class="progress">
           <div class="fill" :style="{ width: `${(doneCount / ticket.steps.length) * 100}%` }" />
         </div>
+        <NamingNote v-if="missionById[ticket.id]" :mission="missionById[ticket.id]!" />
         <ol class="steps">
           <li v-for="step in ticket.steps" :key="step.id" :class="{ done: step.done }">
             <span class="check">{{ step.done ? '✓' : '' }}</span>{{ step.label }}

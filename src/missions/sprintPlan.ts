@@ -261,6 +261,7 @@ export const sprintPlan: MissionDef = {
   service: 'Dativus',
   from: 'devil',
   chapter: 'lead-planning',
+  names: ['~/sprint-48/REPLY.md'],
   parSeconds: 720,
   parCommands: 10,
 

@@ -128,6 +128,7 @@ export const slowPostmortem: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'incident-postmortem',
+  names: ['~/slow.txt', 'docs/postmortem-1204.md'],
   parSeconds: 600,
   parCommands: 14,
 
@@ -170,7 +171,7 @@ export const slowPostmortem: MissionDef = {
     {
       id: 'postmortem',
       label: '회고 문서를 docs 브랜치에 커밋해 올리기',
-      hint: '`git switch -c docs/postmortem-1204` → `mkdir -p docs` → `cp ~/templates/postmortem.md docs/postmortem-1204.md` → `code` 로 네 칸(요약 · 원인 · 조치 · 재발 방지)을 채우고(member_id, 인덱스 언급) → `git add` · `git commit -m "docs: …"` · `git push origin docs/postmortem-1204`',
+      hint: '브랜치 이름은 자유, 문서 경로는 `docs/postmortem-1204.md` 그대로. 예) `git switch -c docs/postmortem-1204` → `mkdir -p docs` → `cp ~/templates/postmortem.md docs/postmortem-1204.md` → `code` 로 네 칸(요약 · 원인 · 조치 · 재발 방지)을 채우고(member_id, 인덱스 언급) → `git add` · `git commit -m "docs: …"` · `git push origin docs/postmortem-1204`',
       check: postmortemPushed,
     },
   ],

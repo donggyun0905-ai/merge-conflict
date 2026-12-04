@@ -208,6 +208,7 @@ export const ctoAdr: MissionDef = {
   service: 'Dativus',
   from: 'devil',
   chapter: 'cto-adr',
+  names: ['~/adr/ADR-007-llm.md'],
   parSeconds: 720,
   parCommands: 8,
 

@@ -8,6 +8,7 @@ import { bosses } from '../../data/messages'
 import { missions, missionById } from '../../missions'
 import type { MissionDef } from '../../missions'
 import { store } from '../../game/store'
+import NamingNote from './NamingNote.vue'
 import {
   leavePractice,
   practice,
@@ -110,6 +111,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
       <div class="run-body">
         <aside class="side">
           <template v-if="!peekOpen">
+            <NamingNote :mission="def" />
             <p class="side-label">진행 단계</p>
             <ol class="steps">
               <li v-for="(s, i) in practice.steps" :key="s.id" :class="{ done: s.done, current: i === currentStep }">

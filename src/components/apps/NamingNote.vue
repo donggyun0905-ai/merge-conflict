@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { MissionDef } from '../../missions'
+import { namingNote } from '../../game/naming'
+
+/** Which names on this ticket must be typed exactly, and which are the player's to choose. */
+const props = defineProps<{ mission: MissionDef }>()
+const note = computed(() => namingNote(props.mission))
+</script>
+
+<template>
+  <div v-if="note.fixed.length || note.free" class="naming">
+    <p v-if="note.fixed.length">
+      <span class="label">그대로 쓸 이름</span>
+      <code v-for="n in note.fixed" :key="n">{{ n }}</code>
+    </p>
+    <p v-if="note.free" class="free">{{ note.free }}</p>
+  </div>
+</template>
+
+<style scoped>
+.naming {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+  font-size: 12px;
+}
+.naming p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.label {
+  font-weight: 600;
+  color: var(--muted);
+}
+code {
+  padding: 1px 6px;
+  border: 1px solid var(--sky);
+  border-radius: 6px;
+  background: var(--sky-soft);
+  color: var(--text);
+  font-size: 12px;
+}
+.free {
+  color: var(--muted);
+}
+</style>

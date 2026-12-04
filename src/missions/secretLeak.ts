@@ -60,6 +60,7 @@ export const secretLeak: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'collab-secret',
+  names: ['feat/push-alert'],
   parSeconds: 240,
   parCommands: 7,
 

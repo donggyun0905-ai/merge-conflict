@@ -61,6 +61,7 @@ export const apiTimeoutLogs: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'linux-logs',
+  names: ['~/errors.txt'],
   parSeconds: 300,
   parCommands: 7,
 

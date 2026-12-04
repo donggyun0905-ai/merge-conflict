@@ -5,6 +5,7 @@ import { emit } from './events'
 import { mainWorkspace } from './workspaces'
 import type { MissionDef as Def } from '../missions'
 import { store } from './store'
+import { explainStuck } from './naming'
 
 /** The mission currently assigned at work, if any. */
 export const currentMission = computed<MissionDef | null>(() =>
@@ -81,7 +82,10 @@ export function checkWork(): Promise<void> {
     if (!def || store.work.completed) return
     for (const [i, step] of def.steps.entries()) {
       if (store.work.done[i]) continue
-      if (!(await step.check(mainWorkspace))) break
+      if (!(await step.check(mainWorkspace))) {
+        await explainStuck(def, i)
+        break
+      }
       markStep(i)
     }
     finishIfDone()

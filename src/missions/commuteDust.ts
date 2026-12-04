@@ -46,7 +46,7 @@ export const commuteDust: MissionDef = {
     {
       id: 'branch',
       label: '작업 브랜치 만들기',
-      hint: 'main에서 바로 고치면 안 돼요. `git switch -c fix/dust-grade`',
+      hint: 'main에서 바로 고치면 안 돼요. 작업 브랜치를 만들어요. 이름은 자유예요. 예) `git switch -c fix/dust-grade`',
       check: async (ws) => !!(await workBranch(ws)),
     },
     {

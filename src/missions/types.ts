@@ -11,6 +11,11 @@ export interface MissionStep {
   hint: string
   /** Judged from the real state of the workspace, so any valid approach passes. */
   check(ws: Workspace): Promise<boolean>
+  /**
+   * When the step is not passing, a reason the player could not see on their own (e.g. a branch cut
+   * from the wrong place). Said once by the mission's boss at work.
+   */
+  stuck?(ws: Workspace): Promise<string | null>
 }
 
 export interface SolutionStep {
@@ -45,6 +50,12 @@ export interface MissionDef {
   from: BossId
   /** Textbook chapter (data/textbook.ts) that teaches it; learning it opens step hints at work. */
   chapter: string
+  /**
+   * Names the player must use exactly: things that already exist (a release branch) or that
+   * someone else will look for (a report file, a view). Told when the work is handed out and kept
+   * on the ticket. Anything else the player names (a new work branch, a commit's wording) is free.
+   */
+  names?: string[]
   /** Targets for ★★★ in practice. */
   parSeconds: number
   parCommands: number

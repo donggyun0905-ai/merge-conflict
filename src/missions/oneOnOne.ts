@@ -222,6 +222,7 @@ export const oneOnOne: MissionDef = {
   service: 'Dativus',
   from: 'angel',
   chapter: 'lead-one-on-one',
+  names: ['~/team/AGENDA.md'],
   parSeconds: 600,
   parCommands: 8,
 

@@ -176,6 +176,7 @@ export const slowReport: MissionDef = {
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'python-text',
+  names: ['~/slow-endpoints.csv'],
   parSeconds: 480,
   parCommands: 8,
 
