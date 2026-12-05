@@ -8,6 +8,8 @@ import { HOME, REPO_DIR, createDisk } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import { createDb } from '../sql/db'
 import type { Db } from '../sql/db'
+import { runSql } from '../sql/console'
+import { formatSql } from '../sql/format'
 import type { PushRecord, PythonRun, Workspace } from '../terminal/workspace'
 import { store } from './store'
 
@@ -48,9 +50,20 @@ export function showEntry(id: string) {
 /** The folder an example starts in. */
 export const exampleCwd = (ex: RefExample) => (ex.cwd === 'repo' ? REPO_DIR : HOME)
 
-/** Missions whose walkthrough uses this command (the first words of a typed line). */
+/**
+ * Missions whose walkthrough uses this entry: a command by the first words of a typed line, or
+ * an entry with a `pattern` by its SQL, commands and code edits.
+ */
 export function missionsUsing(entry: RefEntry): MissionDef[] {
   const name = entry.name
+  const pattern = entry.pattern
+  if (pattern) {
+    return missions.filter((m) =>
+      m.solution.some((s) =>
+        [...(s.sql ?? []), ...(s.commands ?? []), s.edit?.replace ?? ''].some((t) => pattern.test(t)),
+      ),
+    )
+  }
   const uses = (line: string) =>
     line
       .split('|')
@@ -120,13 +133,32 @@ export function sandboxWorkspace(): Workspace {
  * Put a workspace in the state an example starts from: a fresh sandbox, its folder and its
  * hidden setup lines run. `run` runs one command line on that workspace's shell.
  */
-export async function prepareExample(ws: Workspace, ex: RefExample, run: (line: string) => Promise<void>) {
+export async function prepareExample(
+  ws: Workspace,
+  ex: RefExample,
+  run: (line: string) => Promise<void>,
+  book: RefBookId = 'linux',
+) {
+  if (book === 'sql') {
+    // A fresh company database; the setup statements run on it.
+    await ws.db.wipe()
+    ws.sqlHistory.splice(0)
+    for (const sql of ex.setup ?? []) await ws.db.exec(sql)
+    return
+  }
   ws.disk.wipe()
   await prepareSandbox(ws.disk)
+  for (const [name, text] of Object.entries(ex.files ?? {})) await ws.disk.writeText(`${HOME}/${name}`, text)
   ws.cwd = exampleCwd(ex)
   ws.openFilePath = null
   ws.pushes.splice(0)
   for (const line of ex.setup ?? []) await run(line)
+}
+
+/** Run one SQL example statement as the console does and give back what the book prints. */
+export async function sqlStep(ws: Workspace, sql: string): Promise<string> {
+  const { results, error } = await runSql(ws, sql)
+  return formatSql(results, error)
 }
 
 /** Start an example in the reader's terminal. */

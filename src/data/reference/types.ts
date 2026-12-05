@@ -7,9 +7,12 @@
 export type RefBookId = 'linux' | 'git' | 'sql' | 'python'
 
 export interface RefStep {
-  /** What is typed at the prompt. */
+  /** What is typed at the prompt (in the SQL book: one statement run in the SQL console). */
   cmd: string
-  /** What it prints (empty when it prints nothing). Commit hashes and dates may differ when run. */
+  /**
+   * What it prints (empty when it prints nothing). Commit hashes and dates may differ when run.
+   * SQL: the console's result as `formatSql` writes it (`col | col`, rows, `(N행)`).
+   */
   out: string
 }
 
@@ -21,8 +24,13 @@ export interface RefExample {
    * things outside the sandbox. The output is what real Git prints.
    */
   readOnly?: boolean
-  /** Typed before the example runs and not shown (to set the scene, e.g. make a change). */
+  /**
+   * Typed before the example runs (to set the scene, e.g. make a change); shown as "미리 해 둔 것".
+   * SQL: statements run on the practice database first.
+   */
   setup?: string[]
+  /** Files made in the sandbox home folder before it runs, shown above the example (Python programs). */
+  files?: Record<string, string>
   /** The folder the example starts in (default: the sandbox home). */
   cwd?: 'home' | 'repo'
 }
@@ -43,6 +51,11 @@ export interface RefEntry {
   chapters: string[]
   /** Other entries worth reading next (ids). */
   seeAlso: string[]
+  /**
+   * How to spot it in mission walkthroughs when it is not a command word (SQL keywords, Python
+   * syntax): matched against their SQL, commands and code edits.
+   */
+  pattern?: RegExp
 }
 
 export interface RefBook {
