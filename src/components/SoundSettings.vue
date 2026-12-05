@@ -1,55 +1,54 @@
 <script setup lang="ts">
 import { sfx, soundSettings, unlockAudio } from '../game/sound'
+import { voiceLine } from '../game/voice'
 
-/** Volume sliders and the mute switch. Kept on this device for every save slot. */
+/** Volume sliders, the mute switch and reading aloud. Kept on this device for every save slot. */
+type Level = 'master' | 'music' | 'sfx' | 'voice'
+const sliders: { key: Level; label: string; aria: string }[] = [
+  { key: 'master', label: '전체 음량', aria: '전체 음량' },
+  { key: 'music', label: '브금', aria: '브금 음량' },
+  { key: 'sfx', label: '효과음', aria: '효과음 음량' },
+  { key: 'voice', label: '목소리', aria: '목소리 음량' },
+]
 const percent = (v: number) => `${Math.round(v * 100)}%`
+const canRead = typeof speechSynthesis !== 'undefined'
 
-function set(key: 'master' | 'sfx', e: Event) {
+function set(key: Level, e: Event) {
   soundSettings[key] = Number((e.target as HTMLInputElement).value) / 100
 }
-/** Let go of a slider: play a sample so the level can be heard. */
-function sample() {
+/** Let go of a slider: play a sample so the level can be heard (the music is already playing). */
+function sample(key: Level) {
   unlockAudio()
-  sfx('message')
+  if (key === 'voice') voiceLine('angel', '이 정도 크기면 괜찮아요?')
+  else if (key !== 'music') sfx('message')
 }
 </script>
 
 <template>
   <fieldset class="sound">
     <legend>소리</legend>
-    <label class="row">
-      <span>전체 음량</span>
+    <label v-for="s in sliders" :key="s.key" class="row">
+      <span>{{ s.label }}</span>
       <input
         type="range"
         min="0"
         max="100"
         step="5"
-        :value="Math.round(soundSettings.master * 100)"
+        :value="Math.round(soundSettings[s.key] * 100)"
         :disabled="soundSettings.muted"
-        aria-label="전체 음량"
-        @input="set('master', $event)"
-        @change="sample"
+        :aria-label="s.aria"
+        @input="set(s.key, $event)"
+        @change="sample(s.key)"
       />
-      <output>{{ percent(soundSettings.master) }}</output>
-    </label>
-    <label class="row">
-      <span>효과음</span>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        step="5"
-        :value="Math.round(soundSettings.sfx * 100)"
-        :disabled="soundSettings.muted"
-        aria-label="효과음 음량"
-        @input="set('sfx', $event)"
-        @change="sample"
-      />
-      <output>{{ percent(soundSettings.sfx) }}</output>
+      <output>{{ percent(soundSettings[s.key]) }}</output>
     </label>
     <label class="mute">
       <input v-model="soundSettings.muted" type="checkbox" />
       <span>소리 모두 끄기</span>
+    </label>
+    <label v-if="canRead" class="mute">
+      <input v-model="soundSettings.readAloud" type="checkbox" />
+      <span>대사 읽어 주기 <small>(브라우저 음성, 브라우저마다 목소리가 달라요)</small></span>
     </label>
   </fieldset>
 </template>
@@ -100,5 +99,9 @@ output {
 }
 .mute input {
   accent-color: var(--text);
+}
+.mute small {
+  font-size: 11.5px;
+  color: var(--muted);
 }
 </style>

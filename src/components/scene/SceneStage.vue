@@ -7,6 +7,7 @@ import { playerLook } from '../../game/look'
 import { advance, choose, prefersReducedMotion, skipScene, stage } from '../../game/scene'
 import type { ActorId, Spot } from '../../game/scene'
 import { store } from '../../game/store'
+import { readLine, stopReading, voiceLetter, voiceLine } from '../../game/voice'
 import BossAvatar from '../BossAvatar.vue'
 import FaceAvatar from '../FaceAvatar.vue'
 import PersonFigure from './PersonFigure.vue'
@@ -39,8 +40,13 @@ watch(
   (line) => {
     clearInterval(typer)
     shown.value = reduced ? (line?.text.length ?? 0) : 0
-    if (!line || reduced) return
+    if (!line) return
+    if (reduced) return voiceLine(line.who, line.text)
+    readLine(line.who, line.text)
+    const letters = [...line.text]
     typer = setInterval(() => {
+      // The person talks while their line types out.
+      voiceLetter(line.who, letters[shown.value] ?? '', shown.value)
       shown.value += 1
       if (shown.value >= line.text.length) clearInterval(typer)
     }, 28)
@@ -102,6 +108,10 @@ function onKey(e: KeyboardEvent) {
   }
 }
 onMounted(() => window.addEventListener('keydown', onKey, true))
+watch(
+  () => stage.scene,
+  (s) => !s && stopReading(),
+)
 onUnmounted(() => {
   window.removeEventListener('keydown', onKey, true)
   clearInterval(typer)

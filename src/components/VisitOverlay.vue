@@ -1,16 +1,28 @@
 <script setup lang="ts">
 import BossAvatar from './BossAvatar.vue'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { bosses } from '../data/messages'
 import { visitById } from '../data/visits'
 import { store } from '../game/store'
 import { chooseVisit, closeVisit, visitLines } from '../game/visits'
+import { stopReading, voiceLine } from '../game/voice'
 
 const def = computed(() => (store.visit ? visitById[store.visit.id] : undefined))
 const boss = computed(() => (def.value ? bosses[def.value.boss] : undefined))
 const lines = computed(() => visitLines())
 const answered = computed(() => store.visit?.reply != null)
 const atPc = computed(() => store.view === 'computer')
+
+// Each new line is spoken as it appears; leaving the visit stops any reading.
+watch(
+  () => lines.value.length,
+  (n, before) => {
+    if (!def.value) return stopReading()
+    const l = lines.value[n - 1]
+    if (n > (before ?? 0) && l) voiceLine(l.from, l.text)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
