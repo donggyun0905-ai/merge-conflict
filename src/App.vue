@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { store, totalUnread } from './game/store'
 import { rankName } from './game/career'
 import OfficeScene from './components/OfficeScene.vue'
@@ -22,6 +22,8 @@ import PhoneNotice from './components/PhoneNotice.vue'
 import CrashScreen from './components/CrashScreen.vue'
 import SceneStage from './components/scene/SceneStage.vue'
 import LetterForm from './components/LetterForm.vue'
+import FxLayer from './components/FxLayer.vue'
+import { fx } from './game/fx'
 import { reader } from './game/reference'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
@@ -34,6 +36,17 @@ const unread = computed(() => totalUnread())
 void gameReady.then(startClock)
 
 // A banner shows for a moment, then fades.
+// The screen shakes once when an emergency breaks out (FxLayer draws the rest).
+const shakeOn = ref(false)
+watch(
+  () => fx.shake,
+  () => {
+    shakeOn.value = false
+    requestAnimationFrame(() => (shakeOn.value = true))
+    setTimeout(() => (shakeOn.value = false), 600)
+  },
+)
+
 let bannerTimer: ReturnType<typeof setTimeout> | undefined
 watch(
   () => store.banner,
@@ -45,7 +58,7 @@ watch(
 </script>
 
 <template>
-  <div class="root">
+  <div class="root" :class="{ shaking: shakeOn }">
     <OfficeScene
       v-show="store.view === 'office'"
       class="layer"
@@ -74,6 +87,7 @@ watch(
     <VisitOverlay />
     <SceneStage />
     <LetterForm />
+    <FxLayer />
     <PauseOverlay />
     <IntroOverlay />
     <LookEditor />
@@ -96,6 +110,32 @@ watch(
   position: relative;
   height: 100vh;
   overflow: hidden;
+}
+.root.shaking {
+  animation: shake 0.45s ease-in-out;
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-6px, 2px);
+  }
+  40% {
+    transform: translate(5px, -2px);
+  }
+  60% {
+    transform: translate(-4px, 1px);
+  }
+  80% {
+    transform: translate(3px, -1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root.shaking {
+    animation: none;
+  }
 }
 .layer {
   position: absolute;

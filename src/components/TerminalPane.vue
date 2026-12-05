@@ -25,6 +25,18 @@ const ws = props.workspace ?? mainWorkspace
 const host = ref<HTMLDivElement>()
 
 let term: Terminal | null = null
+
+/** A merge conflict just showed up: the markers flash over the terminal (a new number replays it). */
+const conflict = ref(0)
+let conflictTimer: ReturnType<typeof setTimeout> | undefined
+function flashConflict() {
+  conflict.value += 1
+  clearTimeout(conflictTimer)
+  const n = conflict.value
+  conflictTimer = setTimeout(() => {
+    if (conflict.value === n) conflict.value = 0
+  }, 1300)
+}
 let fit: FitAddon | null = null
 let observer: ResizeObserver | null = null
 
@@ -136,6 +148,7 @@ onMounted(async () => {
       // Examples typed by themselves in the reference books stay quiet.
       const sound = props.script?.length ? null : commandSound(cmd, printed)
       if (sound) sfx(sound)
+      if (sound === 'conflict') flashConflict()
     }
     historyIndex = history.length
     await showPrompt()
@@ -239,11 +252,15 @@ onBeforeUnmount(() => {
 <template>
   <div class="frame" @mouseup="term?.focus()">
     <div ref="host" class="terminal" />
+    <div v-if="conflict" :key="conflict" class="conflict" aria-hidden="true">
+      <span>&lt;&lt;&lt;&lt;&lt;&lt;&lt; CONFLICT &gt;&gt;&gt;&gt;&gt;&gt;&gt;</span>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .frame {
+  position: relative;
   height: 100%;
   padding: 14px 6px 8px 16px;
   background: var(--term-bg);
@@ -251,5 +268,36 @@ onBeforeUnmount(() => {
 }
 .terminal {
   height: 100%;
+}
+/* A merge conflict: the markers flash once over the terminal (the game's own name). */
+.conflict {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border: 3px solid #f2c14e;
+  animation: conflict-flash 1.2s ease-out forwards;
+}
+.conflict span {
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: #f2c14e;
+  color: #111418;
+  font-family: var(--mono, monospace);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+@keyframes conflict-flash {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 </style>
