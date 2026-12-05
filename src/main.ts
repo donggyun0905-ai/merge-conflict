@@ -7,10 +7,12 @@ import { openTitle } from './game/title'
 import { setupCrashReporting } from './game/crash'
 import { setupDeviceNotice } from './game/device'
 import { setupPwa } from './game/pwa'
+import { setupSound } from './game/sound'
 
 const app = createApp(App)
 setupCrashReporting(app)
 setupPwa()
 openTitle()
 setupDeviceNotice()
+setupSound()
 app.mount('#app')

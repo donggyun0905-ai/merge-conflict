@@ -9,6 +9,8 @@ import { charWidth, color, plainText, println } from '../terminal/io'
 import type { TermIO } from '../terminal/io'
 import type { Workspace } from '../terminal/workspace'
 import { mainWorkspace } from '../game/workspaces'
+import { sfx } from '../game/sound'
+import { commandSound } from '../audio/terminalSound'
 
 const props = defineProps<{
   active: boolean
@@ -58,7 +60,15 @@ onMounted(async () => {
   observer = new ResizeObserver(refit)
   observer.observe(host.value!)
 
-  const io: TermIO = { write: (s) => t.write(s), clear: () => t.clear() }
+  /** What the running command printed, to pick its sound. */
+  let printed = ''
+  const io: TermIO = {
+    write: (s) => {
+      printed += s
+      t.write(s)
+    },
+    clear: () => t.clear(),
+  }
   const shell = createShell(io, ws)
 
   if (props.intro) {
@@ -117,11 +127,15 @@ onMounted(async () => {
     line = ''
     if (cmd.trim()) {
       history.push(cmd)
+      printed = ''
       try {
         await shell.run(cmd)
       } catch (e) {
         println(io, color.red(String(e)))
       }
+      // Examples typed by themselves in the reference books stay quiet.
+      const sound = props.script?.length ? null : commandSound(cmd, printed)
+      if (sound) sfx(sound)
     }
     historyIndex = history.length
     await showPrompt()
@@ -140,6 +154,9 @@ onMounted(async () => {
   // Handle keystrokes strictly in order, even while a command is still running.
   let queue: Promise<void> = Promise.resolve()
   t.onData((data) => {
+    // Keys the player presses click (a paste clicks once).
+    if (data === '\r') sfx('enter')
+    else if (!data.startsWith('\x1b')) sfx('key')
     queue = queue.then(() => handleInput(data)).catch((e) => println(io, color.red(String(e))))
   })
 
