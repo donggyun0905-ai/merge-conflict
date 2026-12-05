@@ -99,12 +99,18 @@ async function inPlace(req: Parameters<typeof execute>[1]): Promise<PyResult> {
   return execute(await local, req)
 }
 
+/** The browser's Python numbers OS errors its own way (Emscripten); show the numbers Linux uses. */
+const LINUX_ERRNO: Record<string, number> = { 2: 13, 20: 17, 31: 21, 44: 2, 54: 20, 55: 39 }
+export const linuxErrno = (text: string) =>
+  text.replace(/\[Errno (\d+)\]/g, (m, n: string) => (LINUX_ERRNO[n] ? `[Errno ${LINUX_ERRNO[n]}]` : m))
+
 /** Run a Python program against a disk: files go in, what it wrote comes back onto the disk. */
 export async function runPython(disk: Disk, opts: RunOptions): Promise<PyResult> {
   const files: PyFile[] = []
   for (const m of MOUNTS) await collect(disk, m, files)
   const req = { argv: opts.argv, cwd: opts.cwd, files: [...files, ...(opts.extraFiles ?? [])], stdin: opts.stdin ?? '' }
   const result = typeof Worker === 'undefined' ? await inPlace(req) : await inWorker(req, opts)
+  result.stderr = linuxErrno(result.stderr)
   for (const f of result.changed) {
     if (!mounted(f.path)) continue
     await disk.mkdirp(f.path.slice(0, f.path.lastIndexOf('/')))

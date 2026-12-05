@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { chapterById } from '../data/textbook'
 import { refBooks, refEntries, refEntryById } from '../data/reference'
-import { missionsUsing, prepareExample, searchEntries } from '../game/reference'
+import { missionsUsing, prepareExample, searchEntries, sqlStep } from '../game/reference'
+import { formatSql, parseSqlTable } from '../sql/format'
+import { linuxErrno } from '../python/runner'
 import { plainText } from '../terminal/io'
 import { freshDisk, testWorkspace } from './helpers'
 
@@ -13,12 +15,12 @@ const normalize = (s: string) =>
     .replace(/^((?:\|\s*)*)Date: .*$/gm, '$1Date: <date>')
 
 describe('레퍼런스 책 구성', () => {
-  it('1단계: Linux · Git 핵심 15개씩, SQL · Python 은 준비 중', () => {
+  it('1단계: 네 권 모두 핵심 15개씩', () => {
     expect(refBooks.map((b) => [b.id, b.entries.length, !!b.soon])).toEqual([
       ['linux', 15, false],
       ['git', 15, false],
-      ['sql', 0, true],
-      ['python', 0, true],
+      ['sql', 15, false],
+      ['python', 15, false],
     ])
   })
 
@@ -37,12 +39,47 @@ describe('레퍼런스 책 구성', () => {
     expect(missionsUsing(refEntryById['grep']!).map((m) => m.id)).toContain('api-timeout-logs')
     // `git` 은 `git status` 가 아니고, 파이프 뒤의 명령도 센다
     expect(missionsUsing(refEntryById['wc']!).length).toBeGreaterThan(0)
+    // SQL · Python 은 풀이의 SQL · 코드에서 찾는다
+    expect(missionsUsing(refEntryById['sql-group-by']!).length).toBeGreaterThan(1)
+    expect(missionsUsing(refEntryById['sql-transaction']!).length).toBeGreaterThan(0)
+    expect(missionsUsing(refEntryById['sql-select']!).length).toBeGreaterThan(
+      missionsUsing(refEntryById['sql-join']!).length,
+    )
   })
 
   it('검색은 이름 · 한 줄 설명 · 본문에서', () => {
     expect(searchEntries('linux', '정렬').map((e) => e.id)).toContain('sort')
     expect(searchEntries('git', 'STASH').map((e) => e.id)).toEqual(['git-stash'])
     expect(searchEntries('linux', '').length).toBe(15)
+    expect(searchEntries('sql', 'having').map((e) => e.id)).toEqual(['sql-having'])
+    expect(searchEntries('python', '파일').map((e) => e.id)).toContain('py-open-read')
+  })
+})
+
+describe('SQL 결과 글자', () => {
+  it('콘솔처럼: 표 · 영향받은 행 · 에러', () => {
+    const table = {
+      columns: ['grade', 'n'],
+      rows: [
+        { grade: 'VIP', n: 12 },
+        { grade: null, n: 0 },
+      ],
+      affected: 0,
+    }
+    expect(formatSql([table], null)).toBe(['grade | n', 'VIP | 12', 'NULL | 0', '(2행)'].join('\n'))
+    expect(formatSql([{ columns: [], rows: [], affected: 3 }], null)).toBe('완료 · 3행 영향')
+    expect(formatSql([], 'syntax error')).toBe('ERROR: syntax error')
+    expect(parseSqlTable(['grade | n', 'VIP | 12', '(1행)'].join('\n'))).toEqual({
+      columns: ['grade', 'n'],
+      rows: [['VIP', '12']],
+      footer: '(1행)',
+    })
+    expect(parseSqlTable('완료 · 3행 영향')).toBeNull()
+  })
+
+  it('파이썬 OS 에러 번호는 리눅스 번호로', () => {
+    expect(linuxErrno('FileNotFoundError: [Errno 44] No such file')).toBe('FileNotFoundError: [Errno 2] No such file')
+    expect(linuxErrno('[Errno 999] x')).toBe('[Errno 999] x')
   })
 })
 
@@ -52,9 +89,13 @@ describe('예시는 실제로 실행해서 책과 같은 결과가 나온다', (
       if (ex.readOnly) continue
       it(`${e.name} — ${ex.title}`, async () => {
         const t = testWorkspace(freshDisk())
-        await prepareExample(t.ws, ex, (l) => t.shell.run(l))
+        await prepareExample(t.ws, ex, (l) => t.shell.run(l), e.book)
         for (const step of ex.steps) {
           const from = t.output.length
+          if (e.book === 'sql') {
+            expect(await sqlStep(t.ws, step.cmd), `${e.id} 예시 ${i + 1}: ${step.cmd}`).toBe(step.out)
+            continue
+          }
           await t.shell.run(step.cmd)
           const got = plainText(t.output.slice(from).join('')).trimEnd()
           expect(normalize(got), `${e.id} 예시 ${i + 1}: ${step.cmd}`).toBe(normalize(step.out))

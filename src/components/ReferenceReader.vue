@@ -19,6 +19,8 @@ import { store } from '../game/store'
 import { createShell } from '../terminal/shell'
 import RichText from './RichText.vue'
 import TerminalPane from './TerminalPane.vue'
+import SqlApp from './apps/SqlApp.vue'
+import { parseSqlTable } from '../sql/format'
 
 /**
  * The reference books from the bookshelf: a command dictionary per stack. Runnable examples are
@@ -51,7 +53,7 @@ const quiet = createShell({ write: () => {}, clear: () => {} }, ws)
 const running = computed(() => {
   const r = reader.run
   const e = r && refEntryById[r.entryId]
-  return e && r ? { entry: e, example: e.examples[r.index]!, runId: r.runId } : null
+  return e && r ? { entry: e, book: e.book, example: e.examples[r.index]!, runId: r.runId } : null
 })
 /** The sandbox is set up before the terminal is shown (its id changes with every run). */
 const readyRun = ref<number | null>(null)
@@ -63,7 +65,7 @@ watch(
     readyRun.value = null
     const r = running.value
     if (!r) return
-    await prepareExample(ws, r.example, (line) => quiet.run(line))
+    await prepareExample(ws, r.example, (line) => quiet.run(line), r.book)
     if (reader.run?.runId === r.runId) {
       typing.value = true
       readyRun.value = r.runId
@@ -74,6 +76,7 @@ watch(
 const introFor = (ex: RefExample) => [
   `연습용 PC — "${ex.title}" 예시를 실행해요. 여기서 한 일은 본 업무에 영향을 주지 않아요.`,
   ...(ex.setup?.length ? [`미리 해 둔 것: ${ex.setup.join(' ; ')}`] : []),
+  ...(ex.files ? [`미리 만들어 둔 파일: ${Object.keys(ex.files).join(', ')} (cat 으로 볼 수 있어요)`] : []),
   '예시가 끝나면 직접 이어서 입력해 보세요.',
 ]
 
@@ -83,6 +86,9 @@ function openWiki(id: string) {
   openChapter(id)
 }
 const canOpenWiki = computed(() => !store.home.at)
+
+/** The prompt shown before each typed line of an example. */
+const promptOf = (ex: RefExample) => (reader.book === 'sql' ? 'SQL>' : ex.cwd === 'repo' ? '~/commute-app$' : '~$')
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || e.repeat) return
@@ -168,9 +174,37 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
               미리 해 둔 것: <code v-for="s in ex.setup" :key="s">{{ s }}</code>
             </p>
             <p v-if="ex.readOnly" class="setup">이 PC의 Git 으로는 실행되지 않아요. 실제 Git 에서 나오는 결과예요.</p>
+            <div v-for="(text, name) in ex.files" :key="name" class="file">
+              <p class="file-name">{{ name }}</p>
+              <pre>{{ text }}</pre>
+            </div>
+            <div v-if="reader.book === 'sql'" class="transcript sql">
+              <template v-for="(s, k) in ex.steps" :key="k">
+                <p class="line">
+                  <span class="prompt">SQL&gt;</span> <b>{{ s.cmd }}</b>
+                </p>
+                <template v-if="parseSqlTable(s.out)">
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th v-for="c in parseSqlTable(s.out)!.columns" :key="c">{{ c }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="(row, j) in parseSqlTable(s.out)!.rows" :key="j">
+                        <td v-for="(v, m) in row" :key="m" :class="{ null: v === 'NULL' }">{{ v }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p class="footer">{{ parseSqlTable(s.out)!.footer }}</p>
+                </template>
+                <p v-else-if="s.out" class="msg" :class="{ err: s.out.startsWith('ERROR') }">{{ s.out }}</p>
+              </template>
+            </div>
             <pre
+              v-else
               class="transcript"
-            ><template v-for="(s, k) in ex.steps" :key="k"><span class="prompt">{{ ex.cwd === 'repo' ? '~/commute-app$' : '~$' }}</span> <b>{{ s.cmd }}</b>
+            ><template v-for="(s, k) in ex.steps" :key="k"><span class="prompt">{{ promptOf(ex) }}</span> <b>{{ s.cmd }}</b>
 <template v-if="s.out">{{ s.out }}
 </template></template></pre>
           </div>
@@ -222,6 +256,15 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         </header>
         <div class="term">
           <p v-if="readyRun !== running.runId" class="loading">연습용 PC 준비 중…</p>
+          <SqlApp
+            v-else-if="running.book === 'sql'"
+            :key="`sql-${running.runId}`"
+            class="sql-sandbox"
+            :workspace="ws"
+            db-label="연습용 DB"
+            :script="running.example.steps.map((s) => s.cmd)"
+            @script-done="typing = false"
+          />
           <TerminalPane
             v-else
             :key="running.runId"
@@ -511,6 +554,65 @@ h3 {
   white-space: pre-wrap;
   overflow-x: auto;
 }
+.file {
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.file-name {
+  margin: 0;
+  padding: 5px 12px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.file pre {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.transcript.sql {
+  white-space: normal;
+}
+.transcript.sql .line {
+  margin: 0 0 6px;
+}
+.transcript.sql .line:not(:first-child) {
+  margin-top: 12px;
+}
+.result {
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.result th,
+.result td {
+  padding: 3px 10px;
+  border: 1px solid #2c3742;
+  text-align: left;
+  white-space: nowrap;
+}
+.result th {
+  background: #1b2530;
+  color: var(--sky);
+}
+.result td.null {
+  color: #7f8e9b;
+  font-style: italic;
+}
+.transcript.sql .footer,
+.transcript.sql .msg {
+  margin: 4px 0 0;
+  color: #9fb0bf;
+}
+.transcript.sql .msg.err {
+  color: #ff9b8f;
+}
 .transcript .prompt {
   color: #8cc085;
 }
@@ -594,6 +696,10 @@ h3 {
 .term {
   flex: 1;
   min-height: 0;
+}
+.sql-sandbox {
+  background: var(--surface);
+  color: var(--text);
 }
 .loading {
   padding: 16px;

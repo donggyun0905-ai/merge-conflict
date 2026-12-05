@@ -1,5 +1,7 @@
 import { gitEntries } from './git'
 import { linuxEntries } from './linux'
+import { pythonEntries } from './python'
+import { sqlEntries } from './sql'
 import type { RefBook, RefBookId, RefEntry } from './types'
 
 export type { RefBook, RefBookId, RefEntry, RefExample, RefStep } from './types'
@@ -27,8 +29,7 @@ export const refBooks: RefBook[] = [
     subtitle: 'PostgreSQL 로 데이터 다루기',
     color: '#8fcdf0',
     ink: '#121417',
-    entries: [],
-    soon: true,
+    entries: sqlEntries,
   },
   {
     id: 'python',
@@ -36,8 +37,7 @@ export const refBooks: RefBook[] = [
     subtitle: '문법 · 내장 함수 · 표준 모듈',
     color: '#ffffff',
     ink: '#121417',
-    entries: [],
-    soon: true,
+    entries: pythonEntries,
   },
 ]
 

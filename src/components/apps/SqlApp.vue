@@ -5,16 +5,24 @@ import { store } from '../../game/store'
 import { mainWorkspace } from '../../game/workspaces'
 import { runSql } from '../../sql/console'
 import type { SqlResult } from '../../sql/db'
+import { cell, shownResult } from '../../sql/format'
 import type { Workspace } from '../../terminal/workspace'
 
-const props = defineProps<{ workspace?: Workspace }>()
+const props = defineProps<{
+  workspace?: Workspace
+  /** Statements typed and run one after another when it opens (the reference books' examples). */
+  script?: string[]
+  /** The name in the table list. */
+  dbLabel?: string
+}>()
+const emit = defineEmits<{ scriptDone: [] }>()
 const ws = props.workspace ?? mainWorkspace
 /** The company DB needs permission; practice copies are always open. */
 const unlocked = computed(() => !!props.workspace || store.flags.dbAccess)
 
 const MAX_ROWS = 200
 
-const sql = ref('SELECT count(*) FROM members;')
+const sql = ref(props.script?.length ? '' : 'SELECT count(*) FROM members;')
 const busy = ref(false)
 const error = ref<string | null>(null)
 const result = ref<SqlResult | null>(null)
@@ -48,7 +56,7 @@ async function run() {
   historyAt.value = -1
   error.value = out.error
   // Show the last statement that returned columns, else the last one.
-  result.value = [...out.results].reverse().find((r) => r.columns.length) ?? out.results.at(-1) ?? null
+  result.value = shownResult(out.results)
   await loadTables()
 }
 
@@ -73,15 +81,22 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
-const cell = (v: unknown) => {
-  if (v === null || v === undefined) return 'NULL'
-  if (v instanceof Date) return v.toISOString().replace('T', ' ').slice(0, 19)
-  if (typeof v === 'object') return JSON.stringify(v)
-  return String(v)
-}
-
-onMounted(() => {
-  if (unlocked.value) void loadTables()
+onMounted(async () => {
+  if (unlocked.value) await loadTables()
+  if (!props.script?.length) return
+  // Type each statement as a person would, then run it and leave the result up for a moment.
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  for (const [i, statement] of props.script.entries()) {
+    if (i) await pause(1400)
+    sql.value = ''
+    for (const ch of statement) {
+      sql.value += ch
+      await pause(12)
+    }
+    await pause(250)
+    await run()
+  }
+  emit('scriptDone')
 })
 </script>
 
@@ -96,7 +111,7 @@ onMounted(() => {
   <div v-else class="sql">
     <aside class="side">
       <p class="side-title">
-        {{ props.workspace ? '연습용 DB' : 'dativus-prod' }}
+        {{ props.dbLabel ?? (props.workspace ? '연습용 DB' : 'dativus-prod') }}
         <button class="refresh" title="새로고침" @click="loadTables">↻</button>
       </p>
       <ul>
