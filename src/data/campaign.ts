@@ -40,6 +40,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
   ],
   senior: ['engram-outbox', 'gateway-rate-limit', 'support-agent-graph', 'analytics-masked-view'],
   lead: ['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt'],
+  /** After the ending: the decisions only a CTO makes. */
+  cto: ['cto-error-budget', 'cto-cloud-cost', 'cto-roadmap'],
 }
 
 /** A day with nothing new planned yet. */

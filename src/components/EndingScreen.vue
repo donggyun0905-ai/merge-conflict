@@ -7,6 +7,9 @@ import { closeEnding, ending, retrospective, routes } from '../game/ending'
 import { store } from '../game/store'
 import { won } from '../game/wallet'
 
+// The first time each look back opens, it leads back to work.
+const firstLook = computed(() => (ending.mode === 'epilogue' ? !store.ending.epilogue : !store.ending.seen))
+
 // Recomputed each time the screen opens.
 const r = computed(() => (ending.open ? retrospective() : null))
 const route = computed(() => (r.value ? routes[r.value.route] : null))
@@ -35,9 +38,15 @@ const stats = computed(() => {
     <div v-if="ending.open && r && route" class="veil">
       <section class="paper" role="dialog" aria-label="CTO 엔딩 · 커리어 회고">
         <header class="hero">
-          <p class="kicker">(주)다티부스 · 커리어 회고</p>
+          <p class="kicker">(주)다티부스 · {{ ending.mode === 'epilogue' ? 'CTO 1년 차 회고' : '커리어 회고' }}</p>
           <h2>{{ route.title }}</h2>
-          <p class="desc">{{ route.desc }}</p>
+          <p class="desc">
+            {{
+              ending.mode === 'epilogue'
+                ? '코드 대신 결정을 남긴 한 해. 무엇을 멈추고, 무엇을 아끼고, 무엇을 하지 않을지 정했어요.'
+                : route.desc
+            }}
+          </p>
         </header>
 
         <div class="body">
@@ -58,6 +67,15 @@ const stats = computed(() => {
             </div>
           </dl>
 
+          <section v-if="r.decisions.length" class="decisions" aria-label="CTO 로서 내린 결정">
+            <h3>CTO 로서 내린 결정</h3>
+            <ol>
+              <li v-for="d in r.decisions" :key="d.title">
+                <span>{{ d.title }}</span><small>{{ d.doneAt }}</small>
+              </li>
+            </ol>
+          </section>
+
           <div class="letters">
             <article v-for="l in r.letters" :key="l.from" :class="['letter', l.from]">
               <span class="avatar"><BossAvatar :boss="l.from" size="100%" /></span>
@@ -72,7 +90,7 @@ const stats = computed(() => {
 
         <footer>
           <p class="hint">회고는 업무 포털에서 다시 볼 수 있어요.</p>
-          <button class="primary" @click="closeEnding">{{ store.ending.seen ? '닫기' : '계속 근무하기' }}</button>
+          <button class="primary" @click="closeEnding">{{ firstLook ? '계속 근무하기' : '닫기' }}</button>
         </footer>
       </section>
     </div>
@@ -193,6 +211,31 @@ dd small {
   display: block;
   margin-top: 2px;
   font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.decisions {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--sky-strong);
+  border-radius: var(--radius-sm);
+  background: var(--sky-soft);
+}
+.decisions h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.decisions ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.decisions small {
+  margin-left: 8px;
   font-weight: 400;
   color: var(--muted);
 }

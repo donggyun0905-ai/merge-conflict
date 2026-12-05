@@ -13,6 +13,9 @@ const usesGit = (def: MissionDef) => /Git/.test(def.skill)
 export function namingLine(def: MissionDef): string | null {
   if (!def.names?.length) return null
   const list = def.names.map((n) => `\`${n}\``).join(', ')
+  // The player outranks him once they are CTO.
+  if (def.from === 'devil' && store.career.rank === 'cto')
+    return `이름은 이대로 써 주십쇼: ${list}. 다들 이 이름으로 찾습니다.`
   if (def.from === 'devil') {
     const free = usesGit(def) ? ' 새로 따는 작업 브랜치 이름은 알아서 지어.' : ''
     return `이름은 이대로 써: ${list}. 다들 이 이름으로 찾는다.${free}`
