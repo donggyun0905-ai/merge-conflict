@@ -3,6 +3,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import TitleScene from './TitleScene.vue'
 import SlotCard from './SlotCard.vue'
 import NameForm from './NameForm.vue'
+import GalleryScreen from './GalleryScreen.vue'
 import { store } from '../../game/store'
 import { cloud } from '../../game/cloud'
 import { activeSlot, continueIn, eraseSlot, newGameIn } from '../../game/save'
@@ -14,7 +15,7 @@ import { firstTitleVisit } from '../../game/title'
  * The title screen: the night office, the name of the game, and the way in.
  * Game start lists the three save slots; each can be continued, restarted or erased.
  */
-const page = ref<'menu' | 'slots'>('menu')
+const page = ref<'menu' | 'slots' | 'gallery'>('menu')
 const slots = ref<SlotSummary[]>(slotSummaries())
 const naming = ref<{ slot: SlotId; fresh: boolean } | null>(null)
 const busy = ref(false)
@@ -37,7 +38,7 @@ const slotList = ref<HTMLElement | null>(null)
 async function focusPage() {
   await nextTick()
   if (page.value === 'menu') startButton.value?.focus()
-  else slotList.value?.querySelector<HTMLButtonElement>('button')?.focus()
+  else if (page.value === 'slots') slotList.value?.querySelector<HTMLButtonElement>('button')?.focus()
 }
 
 function openSlots() {
@@ -145,6 +146,7 @@ onUnmounted(() => {
 
         <nav v-if="reveal === 'done' && page === 'menu'" class="menu" aria-label="메뉴">
           <button ref="startButton" class="primary" @click="openSlots">게임 시작</button>
+          <button class="quiet" @click="page = 'gallery'">갤러리</button>
           <a class="quiet" href="/about.html" target="_blank" rel="noopener">이 게임에 대해</a>
         </nav>
 
@@ -169,6 +171,8 @@ onUnmounted(() => {
           <button class="back" @click="page = 'menu'">뒤로</button>
         </section>
       </main>
+
+      <GalleryScreen v-if="page === 'gallery'" @close="page = 'menu'" />
 
       <NameForm
         v-if="naming"

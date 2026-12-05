@@ -11,6 +11,7 @@ import { SAVE_VERSION, migrate } from './saveMigrations'
 import type { OldSave, SaveData } from './saveMigrations'
 import { active, activeSlot, chooseSlot, deleteSlot, requestEnter, setPendingName, takePendingName } from './slots'
 import type { SlotId } from './slots'
+import { collect } from './gallery'
 
 /** The save of the slot in play (see slots.ts). */
 const SAVE_KEY = active.save
@@ -50,6 +51,8 @@ let currentDiskId = ''
 let flushSave = () => {}
 let autosaveOn = true
 
+let collectedMessages = 0
+
 function startAutosave(diskId: string) {
   let timer: ReturnType<typeof setTimeout> | undefined
   const write = () => {
@@ -59,6 +62,11 @@ function startAutosave(diskId: string) {
     const data = snapshot(diskId)
     localStorage.setItem(SAVE_KEY, JSON.stringify(data))
     saveInfo.savedAt = data.savedAt
+    // The gallery opens what this slot has seen; only messages new since the last save are read.
+    const { messages } = data.progress
+    if (messages.length < collectedMessages) collectedMessages = 0
+    collect({ ...data.progress, messages: messages.slice(collectedMessages) })
+    collectedMessages = messages.length
   }
   watch(
     () => JSON.stringify(currentProgress()),
@@ -117,6 +125,12 @@ export async function enterGame() {
 
 /** The save slot in play. */
 export { activeSlot }
+
+/** Save now and go back to the title screen (the game reloads behind it). */
+export function backToTitle() {
+  flushSave()
+  reloadWithoutSaving(false)
+}
 
 /**
  * Erase the slot in play: its save, cloud code, disk and database (the latter two on the reload).
