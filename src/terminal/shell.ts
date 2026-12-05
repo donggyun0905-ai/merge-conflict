@@ -7,6 +7,8 @@ import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, sto
 import type { Workspace } from './workspace'
 import { PLAYER } from './account'
 import { HOME } from './fs'
+import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
+import { globToRegExp, newSession } from '../redis/engine'
 import {
   ToolError,
   cutLines,
@@ -45,6 +47,7 @@ const HELP = `사내 PC 명령어
   mv <원본> <대상>      옮기기 · 이름 바꾸기
   code <파일>           코드 에디터로 열기
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드" 도 가능)
+  redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   df -h · du -sh <경로>  디스크 사용량
   systemctl status|restart <서비스>  서버 프로그램 관리
   git ...               Git 명령 (git help 로 목록 보기)
@@ -675,6 +678,50 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
   }
   commands.python = commands.python3
+
+  /** redis-cli with a command on the line (no interactive mode: that is the Redis console app). */
+  commands['redis-cli'] = async (args, io) => {
+    let host = '127.0.0.1'
+    let port = '6379'
+    let raw = io !== screen // like the real one: plain output when piped
+    let scan = false
+    let pattern = '*'
+    let i = 0
+    for (; i < args.length; i++) {
+      const a = args[i]!
+      if (a === '-h' || a === '-p' || a === '-n' || a === '--pattern') {
+        const v = args[++i]
+        if (v === undefined) return println(io, `redis-cli: ${a} 뒤에 값을 넣으세요`)
+        if (a === '-h') host = v
+        else if (a === '-p') port = v
+        else if (a === '--pattern') pattern = v
+        else if (v !== '0') return println(io, '(error) ERR DB index is out of range')
+      } else if (a === '--raw') raw = true
+      else if (a === '--no-raw') raw = false
+      else if (a === '--scan') scan = true
+      else if (a.startsWith('-')) return println(io, `redis-cli: ${a} 옵션은 지원하지 않아요`)
+      else break
+    }
+    if (!['127.0.0.1', 'localhost'].includes(host) || port !== '6379')
+      return println(io, `Could not connect to Redis at ${host}:${port}: Connection refused`)
+    const argv = args.slice(i)
+    if (scan) {
+      const re = globToRegExp(pattern)
+      const keys = await withRedis(ws.disk, (r) => r.keys().filter((k) => re.test(k)))
+      return keys.forEach((k) => println(io, k))
+    }
+    if (!argv.length)
+      return println(
+        io,
+        '대화형 모드는 지원하지 않아요. `redis-cli GET 키` 처럼 명령을 붙여 쓰거나, 바탕화면의 Redis 콘솔을 여세요.',
+      )
+    const lines = await withRedis(ws.disk, (r) => {
+      const reply = r.run(argv, newSession())
+      const hint = reply.t === 'error' && reply.v.startsWith('ERR unknown command') ? unsupportedHint(argv[0]!) : null
+      return [...formatReply(reply, raw), ...(hint ? [color.dim(hint)] : [])]
+    })
+    for (const l of lines) println(io, l)
+  }
 
   /** Unquoted words with * or ? become the files they match (or stay as typed if none). */
   async function expand(words: Word[]): Promise<string[]> {
