@@ -1,0 +1,111 @@
+import { migrate } from './saveMigrations'
+import type { OldSave } from './saveMigrations'
+
+/**
+ * Three save slots. Each slot has its own progress, PC disk, company database and cloud save
+ * code, kept under its own names in the browser. Slot 1 uses the names the game had before
+ * slots, so an existing game simply becomes slot 1.
+ *
+ * The slot in play is chosen when the page loads; switching slots reloads the page.
+ * This module touches only localStorage and IndexedDB, so the disk and database modules can
+ * import it without starting the game.
+ */
+
+export const SLOTS = [1, 2, 3] as const
+export type SlotId = (typeof SLOTS)[number]
+
+const ACTIVE_KEY = 'merge-conflict:slot'
+
+/** Where one slot keeps its things. */
+export interface SlotStorage {
+  /** localStorage: the save game. */
+  save: string
+  /** localStorage: the cloud save code and ranking name. */
+  cloud: string
+  /** localStorage: wipe the disk on the next load (a new game was started). */
+  wipeFlag: string
+  /** IndexedDB: the PC disk (LightningFS). */
+  disk: string
+  /** IndexedDB: the company database (PGlite stores it as `/pglite/<name>`). */
+  db: string
+}
+
+export function slotStorage(slot: SlotId): SlotStorage {
+  const key = (base: string) => (slot === 1 ? base : `${base}:${slot}`)
+  const name = (base: string) => (slot === 1 ? base : `${base}-${slot}`)
+  return {
+    save: key('merge-conflict:save'),
+    cloud: key('merge-conflict:cloud'),
+    wipeFlag: key('merge-conflict:wipe-disk'),
+    disk: name('merge-conflict-disk'),
+    db: name('merge-conflict-db'),
+  }
+}
+
+const isSlot = (n: unknown): n is SlotId => SLOTS.includes(n as SlotId)
+
+function readActive(): SlotId {
+  const n = Number(localStorage.getItem(ACTIVE_KEY))
+  return isSlot(n) ? n : 1
+}
+
+/** The slot this page is playing (fixed until the next load). */
+export const activeSlot: SlotId = readActive()
+/** Storage names of the slot in play. */
+export const active: SlotStorage = slotStorage(activeSlot)
+
+/** Make `slot` the one played after the next reload. */
+export function chooseSlot(slot: SlotId) {
+  localStorage.setItem(ACTIVE_KEY, String(slot))
+}
+
+/** What a slot card shows, read straight from storage without loading the game. */
+export interface SlotSummary {
+  slot: SlotId
+  /** Nothing saved in this slot yet. */
+  empty: boolean
+  name: string | null
+  rank: string | null
+  day: number | null
+  savedAt: number | null
+}
+
+export function slotSummary(slot: SlotId): SlotSummary {
+  const none: SlotSummary = { slot, empty: true, name: null, rank: null, day: null, savedAt: null }
+  try {
+    const raw = JSON.parse(localStorage.getItem(slotStorage(slot).save) ?? 'null') as OldSave | null
+    const data = raw && migrate(raw)
+    if (!data) return none
+    const { profile, career } = data.progress
+    return { slot, empty: false, name: profile.name, rank: career.rank, day: career.day, savedAt: data.savedAt }
+  } catch {
+    return none
+  }
+}
+
+export const slotSummaries = (): SlotSummary[] => SLOTS.map(slotSummary)
+
+/** Delete one IndexedDB database. False if that failed or it is open somewhere (another tab; it goes once that closes). */
+function deleteIdb(name: string): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(name)
+    req.onsuccess = () => resolve(true)
+    req.onerror = req.onblocked = () => resolve(false)
+  })
+}
+
+/**
+ * Erase a slot that is not being played: its save, cloud code, disk and database.
+ * The slot in play is restarted with `startNewGame` instead, since its disk and database are open.
+ * (A save already uploaded stays on the server; the code to fetch it is what goes.)
+ * Resolves false when another tab still has the slot open: its disk or database is erased once
+ * that tab closes, so the player should close it.
+ */
+export async function deleteSlot(slot: SlotId): Promise<boolean> {
+  if (slot === activeSlot) throw new Error('The slot in play cannot be deleted while it is open.')
+  const s = slotStorage(slot)
+  for (const key of [s.save, s.cloud, s.wipeFlag]) localStorage.removeItem(key)
+  const done = await Promise.all([s.disk, `${s.disk}_lock`, `/pglite/${s.db}`].map(deleteIdb))
+  return done.every(Boolean)
+}

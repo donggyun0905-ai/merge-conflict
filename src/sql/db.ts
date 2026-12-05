@@ -1,5 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { prepareCompanyDb } from './seed'
+import { active } from '../game/slots'
 
 /** One statement's outcome, as the SQL console shows it. */
 export interface SqlResult {
@@ -71,8 +72,8 @@ export function createDb(name: string, persist: boolean): Db {
   }
 }
 
-/** The company's production database (saved in the browser). */
-export const mainDb = createDb('merge-conflict-db', true)
+/** The company's production database of the save slot in play (saved in the browser). */
+export const mainDb = createDb(active.db, true)
 /** A throwaway in-memory database for practice runs in the archive. */
 export const practiceDb = createDb('merge-conflict-practice-db', false)
 

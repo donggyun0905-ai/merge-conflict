@@ -9,8 +9,11 @@ import { installCloudRules } from './cloud'
 import { startDay } from './career'
 import { SAVE_VERSION, migrate } from './saveMigrations'
 import type { OldSave, SaveData } from './saveMigrations'
+import { active, activeSlot, chooseSlot } from './slots'
+import type { SlotId } from './slots'
 
-const SAVE_KEY = 'merge-conflict:save'
+/** The save of the slot in play (see slots.ts). */
+const SAVE_KEY = active.save
 
 export const saveInfo = reactive({
   resumed: false,
@@ -43,6 +46,8 @@ function apply(data: SaveData) {
 }
 
 let currentDiskId = ''
+/** Write the pending autosave right away (before leaving the page). */
+let flushSave = () => {}
 let autosaveOn = true
 
 function startAutosave(diskId: string) {
@@ -62,7 +67,8 @@ function startAutosave(diskId: string) {
       timer = setTimeout(write, 300)
     },
   )
-  window.addEventListener('pagehide', () => timer !== undefined && write())
+  flushSave = () => timer !== undefined && write()
+  window.addEventListener('pagehide', flushSave)
   write()
 }
 
@@ -88,12 +94,23 @@ export const gameReady: Promise<void> = (async () => {
   startAutosave(diskId)
 })()
 
-/** Throw away the save and the disk, then start a fresh first day. */
+/** Throw away this slot's save, disk and database, then start a fresh first day in it. */
 export function startNewGame() {
   autosaveOn = false
   localStorage.removeItem(SAVE_KEY)
   wipeDiskOnNextLoad()
   void mainDb.wipe().finally(reloadWithoutSaving)
+}
+
+/** The save slot in play. */
+export { activeSlot }
+
+/** Save this slot as it is, then reload into another slot. */
+export function switchSlot(slot: SlotId) {
+  if (slot === activeSlot) return
+  flushSave()
+  chooseSlot(slot)
+  reloadWithoutSaving()
 }
 
 /** The save game as it is now (uploaded to the cloud). */

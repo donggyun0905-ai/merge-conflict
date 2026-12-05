@@ -1,6 +1,6 @@
 import type { Progress } from './store'
 
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 
 export interface SaveData {
   version: number
@@ -49,6 +49,8 @@ const migrations: Record<number, (save: OldSave) => OldSave> = {
   }),
   // v4 shows a short introduction on the very first visit; players with an older save have played already.
   3: (save) => ({ ...save, version: 4, progress: { ...save.progress, introSeen: true } }),
+  // v5 has save slots, each with the player's name. Older saves become slot 1 and have no name yet.
+  4: (save) => ({ ...save, version: 5, progress: { profile: { name: null }, ...save.progress } }),
 }
 
 /** Remove emoji from a line of text, tidying the spaces around them. */

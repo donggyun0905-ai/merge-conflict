@@ -1,11 +1,10 @@
 import LightningFS from '@isomorphic-git/lightning-fs'
+import { active } from '../game/slots'
 
 export const HOME = '/home/intern'
 export const REPO_DIR = `${HOME}/commute-app`
 
-const DISK_NAME = 'merge-conflict-disk'
 const PRACTICE_DISK_NAME = 'merge-conflict-practice'
-const WIPE_FLAG = 'merge-conflict:wipe-disk'
 
 /** A browser disk (IndexedDB) with the few file helpers the game needs. */
 export interface Disk {
@@ -63,12 +62,12 @@ export function createDisk(name: string, wipe = false): Disk {
   }
 }
 
-// The in-game PC disk, kept in IndexedDB between visits.
+// The in-game PC disk of the save slot in play, kept in IndexedDB between visits.
 // It is only wiped when a new game was requested before the last reload.
-const wipeRequested = localStorage.getItem(WIPE_FLAG) === '1'
-localStorage.removeItem(WIPE_FLAG)
+const wipeRequested = localStorage.getItem(active.wipeFlag) === '1'
+localStorage.removeItem(active.wipeFlag)
 
-export const mainDisk = createDisk(DISK_NAME, wipeRequested)
+export const mainDisk = createDisk(active.disk, wipeRequested)
 
 /** A separate disk for replaying missions; wiped at the start of every practice run. */
 export const practiceDisk = createDisk(PRACTICE_DISK_NAME)
@@ -77,7 +76,7 @@ export const { fs, pfs, exists, isDir, mkdirp, readText, writeText } = mainDisk
 
 /** Erase the main disk the next time the page loads. */
 export function wipeDiskOnNextLoad() {
-  localStorage.setItem(WIPE_FLAG, '1')
+  localStorage.setItem(active.wipeFlag, '1')
 }
 
 /** Erase the main disk right now (used when a previous seed was interrupted). */
