@@ -21,14 +21,38 @@ import {
 import TerminalPane from '../TerminalPane.vue'
 import EditorPane from '../EditorPane.vue'
 import SqlApp from './SqlApp.vue'
+import { gallery as galleryData, isIncidentMission, missionOpen } from '../../game/gallery'
 
-const props = defineProps<{ active: boolean }>()
+/**
+ * Finished work, replayed on a practice PC. In the PC it lists the slot's own records; with
+ * `gallery` (the title screen) it lists what any slot has seen, and runs keep their results there.
+ */
+const props = defineProps<{ active: boolean; gallery?: boolean }>()
+
+interface CardRecord {
+  stars: number
+  bestSeconds: number | null
+  /** Slot records only. */
+  runs: number | null
+  doneAt: string | null
+}
+function recordOf(id: string): CardRecord | null {
+  if (!props.gallery) return store.records[id] ?? null
+  if (!missionOpen(id)) return null
+  const g = galleryData.missions[id]
+  return { stars: g?.stars ?? 0, bestSeconds: g?.bestSeconds ?? null, runs: null, doneAt: null }
+}
+const backLabel = computed(() => (props.gallery ? '← 업무 도감' : '← 기록실'))
 
 // ── list ────────────────────────────────────────────
 const skill = ref('전체')
 const skills = computed(() => ['전체', ...new Set(missions.map((m) => m.skill))])
 const shown = computed(() => missions.filter((m) => skill.value === '전체' || m.skill === skill.value))
-const doneCount = computed(() => missions.filter((m) => store.records[m.id]).length)
+const doneCount = computed(() =>
+  props.gallery
+    ? missions.filter((m) => galleryData.missions[m.id]).length
+    : missions.filter((m) => store.records[m.id]).length,
+)
 
 const isCurrentWork = (m: MissionDef) => m.id === store.work.current && !store.work.completed
 
@@ -50,7 +74,7 @@ const currentStep = computed(() => practice.steps.findIndex((s) => !s.done))
 async function start(id: string) {
   reviewId.value = null
   peekOpen.value = false
-  await startPractice(id)
+  await startPractice(id, { gallery: props.gallery })
 }
 
 function exitPractice() {
@@ -97,7 +121,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
     <!-- ── practice run ── -->
     <div v-if="def && practice.status !== 'idle'" class="practice">
       <header class="run-bar">
-        <button class="ghost" @click="exitPractice">← 기록실</button>
+        <button class="ghost" @click="exitPractice">{{ backLabel }}</button>
         <div class="run-title">
           <span class="chip">연습</span>
           <strong>{{ def.title }}</strong>
@@ -219,7 +243,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
     <!-- ── walkthrough ── -->
     <div v-else-if="review" class="review">
       <header class="review-head">
-        <button class="ghost" @click="reviewId = null">← 기록실</button>
+        <button class="ghost" @click="reviewId = null">{{ backLabel }}</button>
         <div>
           <p class="meta">{{ review.rank }} · {{ review.skill }} · {{ review.service }}</p>
           <h1>{{ review.title }}</h1>
@@ -242,7 +266,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
         </li>
       </ol>
       <footer class="review-foot">
-        <button class="soft" @click="openChapter(review.chapter)">
+        <button v-if="!gallery" class="soft" @click="openChapter(review.chapter)">
           <GameIcon name="book" /> 사내 위키: {{ chapterById[review.chapter]?.title }}
         </button>
         <button class="primary" @click="start(review.id)">직접 다시 해보기</button>
@@ -253,12 +277,18 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
     <div v-else class="list">
       <header class="list-head">
         <div>
-          <h1>업무 기록실</h1>
-          <p>끝낸 업무를 연습용 PC에서 다시 하거나 풀이로 복습할 수 있어요. 연습은 본 업무에 영향을 주지 않아요.</p>
+          <template v-if="gallery">
+            <h1>업무 도감</h1>
+            <p>어느 슬롯에서든 받아 본 업무를 게임을 시작하지 않고 연습할 수 있어요. 연습 기록은 도감에만 남아요.</p>
+          </template>
+          <template v-else>
+            <h1>업무 기록실</h1>
+            <p>끝낸 업무를 연습용 PC에서 다시 하거나 풀이로 복습할 수 있어요. 연습은 본 업무에 영향을 주지 않아요.</p>
+          </template>
         </div>
         <div class="count">
           <strong>{{ doneCount }}</strong>
-          <span>/ {{ missions.length }} 완료</span>
+          <span>/ {{ missions.length }} {{ gallery ? '발견' : '완료' }}</span>
         </div>
       </header>
 
@@ -267,30 +297,39 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
       </nav>
 
       <ul class="cards">
-        <li v-for="m in shown" :key="m.id" :class="['card', { locked: !store.records[m.id] }]">
+        <li v-for="m in shown" :key="m.id" :class="['card', { locked: !recordOf(m.id) }]">
           <div class="card-top">
             <span class="chip">{{ m.skill }}</span>
+            <span v-if="isIncidentMission(m.id)" class="chip urgent">긴급 장애</span>
             <span class="meta">{{ m.rank }} · {{ m.service }}</span>
-            <span :class="['from', m.from]"><BossAvatar :boss="m.from" /> {{ bosses[m.from].name }}</span>
+            <span v-if="!gallery || recordOf(m.id)" :class="['from', m.from]">
+              <BossAvatar :boss="m.from" /> {{ bosses[m.from].name }}
+            </span>
           </div>
-          <h2>{{ m.title }}</h2>
-          <p class="summary">{{ m.summary }}</p>
+          <template v-if="gallery && !recordOf(m.id)">
+            <h2 class="unknown">???</h2>
+            <p class="summary">아직 어느 슬롯에서도 받지 않은 업무예요.</p>
+          </template>
+          <template v-else>
+            <h2>{{ m.title }}</h2>
+            <p class="summary">{{ m.summary }}</p>
+          </template>
 
-          <template v-if="store.records[m.id]">
+          <template v-if="recordOf(m.id)">
             <div class="record">
               <div class="stars">
-                <span v-for="(on, i) in starRow(store.records[m.id].stars)" :key="i" :class="{ on }">★</span>
+                <span v-for="(on, i) in starRow(recordOf(m.id)!.stars)" :key="i" :class="{ on }">★</span>
               </div>
-              <span>최고 {{ clock(store.records[m.id].bestSeconds) }}</span>
-              <span>연습 {{ store.records[m.id].runs }}회</span>
-              <span class="done-at">{{ store.records[m.id].doneAt }} 완료</span>
+              <span>최고 {{ clock(recordOf(m.id)!.bestSeconds) }}</span>
+              <span v-if="recordOf(m.id)!.runs !== null">연습 {{ recordOf(m.id)!.runs }}회</span>
+              <span v-if="recordOf(m.id)!.doneAt" class="done-at">{{ recordOf(m.id)!.doneAt }} 완료</span>
             </div>
             <div class="card-actions">
               <button class="soft" @click="reviewId = m.id">풀이 복습</button>
               <button class="primary" @click="start(m.id)">다시 하기</button>
             </div>
           </template>
-          <p v-else class="lock-note">
+          <p v-else-if="!gallery" class="lock-note">
             <GameIcon name="lock" />
             {{
               isCurrentWork(m)
@@ -357,6 +396,14 @@ button {
   color: var(--code);
   font-size: 11px;
   font-weight: 700;
+}
+.chip.urgent {
+  background: var(--devil-soft);
+  color: var(--devil);
+}
+.card h2.unknown {
+  color: var(--faint);
+  letter-spacing: 0.1em;
 }
 .meta {
   margin: 0;
@@ -436,11 +483,13 @@ pre code {
 }
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 14px;
 }
 .filters button {
   padding: 6px 12px;
+  white-space: nowrap;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--line);

@@ -5,6 +5,7 @@ import { HOME, practiceDisk } from '../terminal/fs'
 import { practiceDb } from '../sql/db'
 import type { PushRecord, PythonRun, Workspace } from '../terminal/workspace'
 import { store } from './store'
+import { recordGalleryRun } from './gallery'
 
 export interface PracticeResult {
   seconds: number
@@ -33,6 +34,8 @@ export const practice = reactive({
   peeked: false,
   tab: 'terminal' as 'terminal' | 'editor' | 'sql',
   result: null as PracticeResult | null,
+  /** Started from the gallery on the title screen (results go to the gallery, not the slot). */
+  gallery: false,
 })
 
 /** The mission needs the DB client: an SQL mission, or one whose walkthrough runs SQL along the way. */
@@ -67,6 +70,13 @@ function finish(def: MissionDef) {
   const seconds = Math.round((Date.now() - practice.startedAt) / 1000)
   const clean = practice.hints.length === 0 && !practice.peeked
   const stars = starsFor(def, seconds, practice.commands, clean)
+  // A run from the gallery keeps its result in the gallery; the slot's records stay as they were.
+  if (practice.gallery) {
+    const newBest = recordGalleryRun(def.id, stars, seconds)
+    practice.result = { seconds, commands: practice.commands, stars, newBest }
+    practice.status = 'done'
+    return
+  }
   const rec = store.records[def.id]
   let newBest = false
   if (rec) {
@@ -117,11 +127,15 @@ export const practiceWorkspace: Workspace = {
   },
 }
 
-/** Wipe the practice disk, lay out the mission's starting files and start the clock. */
-export async function startPractice(missionId: string) {
+/**
+ * Wipe the practice disk, lay out the mission's starting files and start the clock.
+ * `gallery`: a run from the title screen's gallery.
+ */
+export async function startPractice(missionId: string, { gallery = false } = {}) {
   const def = missionById[missionId]
   if (!def) return
   Object.assign(practice, {
+    gallery,
     missionId,
     runId: practice.runId + 1,
     status: 'loading',
@@ -152,4 +166,5 @@ export function showHint(stepId: string) {
 export function leavePractice() {
   practice.status = 'idle'
   practice.missionId = null
+  practice.gallery = false
 }

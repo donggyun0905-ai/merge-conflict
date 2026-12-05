@@ -1,0 +1,174 @@
+import { reactive } from 'vue'
+import { missions } from '../missions'
+import { incidents } from '../data/incidents'
+import { outfits } from '../data/looks'
+import { ranks } from '../data/ranks'
+import type { RankId } from '../data/ranks'
+import { staff } from '../data/staff'
+import type { StaffId } from '../data/staff'
+import { migrate } from './saveMigrations'
+import type { OldSave } from './saveMigrations'
+import { SLOTS, slotStorage } from './slots'
+import type { Progress } from './store'
+
+/**
+ * The gallery: everything the player has come across, in any save slot. It is kept apart from
+ * the slots, so erasing a slot does not close what it opened.
+ *
+ * Something is open once a slot has seen it: a mission handed out, a coworker who wrote in the
+ * messenger, an outfit the player's rank reached. Practice runs from the gallery keep their own
+ * best results here and never touch a slot.
+ */
+
+const KEY = 'merge-conflict:gallery'
+/** Lines kept per person (newest last), so the storage stays small. */
+export const LINES_KEPT = 60
+
+export interface GalleryMission {
+  stars: number
+  bestSeconds: number | null
+}
+
+export interface GalleryPerson {
+  /** Highest affinity reached (the two bosses only). */
+  affinity: number | null
+  /** Things they said, in the order first heard. */
+  lines: string[]
+}
+
+export interface GalleryData {
+  missions: Record<string, GalleryMission>
+  people: Partial<Record<StaffId, GalleryPerson>>
+  topRank: RankId
+  /** Show everything, opened or not (a setting, for players who do not mind spoilers). */
+  openAll: boolean
+}
+
+const empty = (): GalleryData => ({ missions: {}, people: {}, topRank: 'intern', openAll: false })
+
+function read(): GalleryData {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<GalleryData> | null
+    return { ...empty(), ...(raw ?? {}) }
+  } catch {
+    return empty()
+  }
+}
+
+export const gallery = reactive<GalleryData>(read())
+
+function write() {
+  localStorage.setItem(KEY, JSON.stringify(gallery))
+}
+
+const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
+const isRank = (r: unknown): r is RankId => ranks.some((x) => x.id === r)
+const isStaff = (id: unknown): id is StaffId => staff.some((s) => s.id === id)
+
+/** Fold one slot's progress into the gallery. Returns whether anything new opened or improved. */
+export function collect(progress: Partial<Progress>): boolean {
+  let changed = false
+  const seen = (id: string) => {
+    if (!gallery.missions[id]) {
+      gallery.missions[id] = { stars: 0, bestSeconds: null }
+      changed = true
+    }
+    return gallery.missions[id]
+  }
+
+  for (const [id, rec] of Object.entries(progress.records ?? {})) {
+    const g = seen(id)
+    if (rec.stars > g.stars) {
+      g.stars = rec.stars
+      changed = true
+    }
+    if (rec.bestSeconds !== null && (g.bestSeconds === null || rec.bestSeconds < g.bestSeconds)) {
+      g.bestSeconds = rec.bestSeconds
+      changed = true
+    }
+  }
+  if (progress.work?.current) seen(progress.work.current)
+
+  const rank = progress.career?.rank
+  if (isRank(rank) && rankIndex(rank) > rankIndex(gallery.topRank)) {
+    gallery.topRank = rank
+    changed = true
+  }
+
+  for (const m of progress.messages ?? []) {
+    if (m.mine || m.system || !isStaff(m.from)) continue
+    const person = (gallery.people[m.from] ??= { affinity: null, lines: [] })
+    if (!person.lines.includes(m.text)) {
+      person.lines.push(m.text)
+      if (person.lines.length > LINES_KEPT) person.lines.splice(0, person.lines.length - LINES_KEPT)
+      changed = true
+    }
+  }
+  for (const [id, value] of Object.entries(progress.affinity ?? {})) {
+    if (!isStaff(id)) continue
+    const person = (gallery.people[id] ??= { affinity: null, lines: [] })
+    if (person.affinity === null || value > person.affinity) {
+      person.affinity = value
+      changed = true
+    }
+  }
+
+  if (changed) write()
+  return changed
+}
+
+/** Read every slot's save into the gallery (when the title screen opens). */
+export function collectAllSlots() {
+  for (const slot of SLOTS) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(slotStorage(slot).save) ?? 'null') as OldSave | null
+      const data = raw && migrate(raw)
+      if (data) collect(data.progress)
+    } catch {
+      // a broken save opens nothing
+    }
+  }
+}
+
+/** A practice run from the gallery finished. Returns whether it beat the gallery's best time. */
+export function recordGalleryRun(missionId: string, stars: number, seconds: number): boolean {
+  const g = (gallery.missions[missionId] ??= { stars: 0, bestSeconds: null })
+  g.stars = Math.max(g.stars, stars)
+  const best = g.bestSeconds === null || seconds < g.bestSeconds
+  if (best) g.bestSeconds = seconds
+  write()
+  return best
+}
+
+export function setOpenAll(on: boolean) {
+  gallery.openAll = on
+  write()
+}
+
+// ── What is open ──
+
+export const missionOpen = (id: string) => gallery.openAll || !!gallery.missions[id]
+export const personMet = (id: StaffId) => gallery.openAll || !!gallery.people[id]
+export const outfitOpen = (from: RankId) => gallery.openAll || rankIndex(from) <= rankIndex(gallery.topRank)
+
+const incidentMissions = new Set(incidents.map((i) => i.missionId))
+export const isIncidentMission = (id: string) => incidentMissions.has(id)
+
+/** How much of each part is open (ignores "open all": this is what the player really found). */
+export function collection() {
+  const found = {
+    missions: missions.filter((m) => gallery.missions[m.id]).length,
+    people: staff.filter((s) => gallery.people[s.id]).length,
+    outfits: outfits.filter((o) => rankIndex(o.from) <= rankIndex(gallery.topRank)).length,
+  }
+  const total = { missions: missions.length, people: staff.length, outfits: outfits.length }
+  const all = found.missions + found.people + found.outfits
+  const max = total.missions + total.people + total.outfits
+  return { found, total, percent: Math.floor((all / max) * 100) }
+}
+
+/** Forget everything (tests). */
+export function resetGallery() {
+  Object.assign(gallery, empty())
+  localStorage.removeItem(KEY)
+}
