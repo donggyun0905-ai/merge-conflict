@@ -16,6 +16,7 @@ export type AppId =
   | 'kafka'
   | 'redis'
   | 'mongo'
+  | 'duck'
   | 'cloud'
 
 export interface AppMeta {
@@ -81,6 +82,17 @@ export const apps: AppMeta[] = [
     ink: '#8fcdf0',
     w: 920,
     h: 580,
+    minRank: 'junior',
+  },
+  {
+    id: 'duck',
+    name: '분석 SQL',
+    glyph: '',
+    icon: 'chart',
+    tile: '#8fcdf0',
+    ink: '#111418',
+    w: 1060,
+    h: 620,
     minRank: 'junior',
   },
   { id: 'cloud', name: '클라우드 · 랭킹', glyph: '', icon: 'cloud', tile: '#ffffff', ink: '#2f8fd0', w: 760, h: 560 },
