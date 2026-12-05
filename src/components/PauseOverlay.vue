@@ -47,6 +47,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <p class="sub">회사 시계가 멈췄어요. 진행 상황은 자동 저장돼 있어요.</p>
         <button ref="resume" class="resume" @click="togglePause">계속하기</button>
         <p class="hint"><kbd>Esc</kbd> 를 다시 눌러도 이어서 해요</p>
+        <a class="about" href="/about.html" target="_blank" rel="noopener">이 게임에 대해</a>
       </div>
     </div>
   </Transition>
@@ -97,6 +98,11 @@ strong {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+.about {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--sky-strong);
 }
 .hint {
   margin: 6px 0 0;
