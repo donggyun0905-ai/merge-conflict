@@ -10,6 +10,7 @@ import { activeSlot, continueIn, eraseSlot, newGameIn } from '../../game/save'
 import { slotSummaries } from '../../game/slots'
 import type { SlotId, SlotSummary } from '../../game/slots'
 import { firstTitleVisit } from '../../game/title'
+import { installApp, pwa } from '../../game/pwa'
 
 /**
  * The title screen: the night office, the name of the game, and the way in.
@@ -147,6 +148,7 @@ onUnmounted(() => {
         <nav v-if="reveal === 'done' && page === 'menu'" class="menu" aria-label="메뉴">
           <button ref="startButton" class="primary" @click="openSlots">게임 시작</button>
           <button class="quiet" @click="page = 'gallery'">갤러리</button>
+          <button v-if="pwa.canInstall" class="quiet" @click="installApp">앱으로 설치</button>
           <a class="quiet" href="/about.html" target="_blank" rel="noopener">이 게임에 대해</a>
         </nav>
 

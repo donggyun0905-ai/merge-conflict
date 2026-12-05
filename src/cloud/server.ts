@@ -1,5 +1,6 @@
 /**
- * Cloud save and the ranking, behind the Cloudflare Pages Functions in functions/api/{save,load,rank}.ts.
+ * Cloud save, the ranking and error reports, behind the Cloudflare Pages Functions in
+ * functions/api/{save,load,rank,report}.ts.
  * Data lives in a Cloudflare D1 database bound as DB. Without it every route answers 503 and the game
  * keeps playing on its local save.
  *
@@ -116,6 +117,11 @@ async function tables(db: D1Like) {
       `CREATE TABLE IF NOT EXISTS ranks (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, rank TEXT NOT NULL, rank_index INTEGER NOT NULL,
         day INTEGER NOT NULL, stars INTEGER NOT NULL, missions INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+    )
+    .run()
+  await db
+    .prepare(
+      'CREATE TABLE IF NOT EXISTS reports (at INTEGER NOT NULL, build TEXT NOT NULL, place TEXT NOT NULL, message TEXT NOT NULL, stack TEXT NOT NULL)',
     )
     .run()
   ready.add(db)
@@ -264,4 +270,48 @@ export async function handleJoin(request: Request, env: CloudEnv): Promise<Respo
     .bind(id, name, st.rank, st.rankIndex, st.day, st.stars, st.missions, now())
     .run()
   return json({ name, place: await placeOf(db, id) })
+}
+
+// ── Error reports ──
+
+/** How much of a report is kept (characters). */
+export const REPORT_LIMITS = { message: 300, stack: 3000, build: 20, place: 40 }
+
+/**
+ * Error text with anything personal taken out: e-mail addresses, long numbers, and the site
+ * address (only the file path matters). Cut to `max` characters.
+ */
+export function scrub(input: unknown, max: number): string {
+  if (typeof input !== 'string') return ''
+  return input
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '<email>')
+    .replace(/\b(https?:\/\/|chrome-extension:\/\/|moz-extension:\/\/)[^/\s)]+/g, '')
+    .replace(/(\.\w+)\?[^\s):]*/g, '$1')
+    .replace(/\d{6,}/g, '<number>')
+    .slice(0, max)
+}
+
+/**
+ * POST /api/report { message, stack, build, place } — keep an error report. Only the error, the
+ * game build and which screen it was on: no save, no code, no address.
+ */
+export async function handleReport(request: Request, env: CloudEnv): Promise<Response> {
+  if (!env.DB) return json({ error: 'off' }, 503)
+  if (!allow(request.headers.get('cf-connecting-ip') ?? 'local')) return json({ error: 'slow' }, 429)
+  const b = await body(request, 8000)
+  const message = scrub(b?.message, REPORT_LIMITS.message)
+  if (!b || !message) return json({ error: 'bad' }, 400)
+  const db = env.DB
+  await tables(db)
+  await db
+    .prepare('INSERT INTO reports (at, build, place, message, stack) VALUES (?, ?, ?, ?, ?)')
+    .bind(
+      now(),
+      scrub(b.build, REPORT_LIMITS.build) || 'unknown',
+      scrub(b.place, REPORT_LIMITS.place),
+      message,
+      scrub(b.stack, REPORT_LIMITS.stack),
+    )
+    .run()
+  return json({ ok: true })
 }

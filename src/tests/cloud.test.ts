@@ -8,10 +8,12 @@ import {
   codeId,
   handleJoin,
   handleLoad,
+  handleReport,
   handleSave,
   handleTop,
   normalizeCode,
   resetRate,
+  scrub,
   standingOf,
 } from '../cloud/server'
 
@@ -201,5 +203,46 @@ describe('게임에서', () => {
     expect(await upload()).toBe(false)
     expect(cloud.off).toBe(true)
     expect(cloud.message).toContain('꺼져')
+  })
+})
+
+describe('/api/report 오류 보고', { timeout: 30_000 }, () => {
+  it('개인 정보처럼 보이는 것은 지운다', () => {
+    expect(scrub('user7@mail.example 로그인 실패', 100)).toBe('<email> 로그인 실패')
+    expect(scrub('at f (https://merge-conflict.pages.dev/assets/index-abc.js?v=1:12:5)', 200)).toBe(
+      'at f (/assets/index-abc.js:12:5)',
+    )
+    expect(scrub('chrome-extension://abcdef/x.js', 100)).toBe('/x.js')
+    expect(scrub('주문 1234567890 실패, 뭐지? 다시', 100)).toBe('주문 <number> 실패, 뭐지? 다시')
+    expect(scrub('x'.repeat(50), 10)).toBe('x'.repeat(10))
+    expect(scrub(42, 10)).toBe('')
+  })
+
+  it('오류 · 버전 · 화면만 저장하고, 내용이 없으면 400 · DB 가 없으면 503', async () => {
+    const db = fakeD1()
+    const env = { DB: db }
+    const ok = await handleReport(
+      post('report', {
+        message: 'TypeError: x is undefined',
+        stack: 'at a (/assets/i.js:1:2)',
+        build: 'abc1234',
+        place: 'office',
+        save: { secret: 1 },
+      }),
+      env,
+    )
+    expect(ok.status).toBe(200)
+    const { results } = await db.prepare('SELECT build, place, message, stack FROM reports').all()
+    expect(results).toEqual([
+      { build: 'abc1234', place: 'office', message: 'TypeError: x is undefined', stack: 'at a (/assets/i.js:1:2)' },
+    ])
+    expect((await handleReport(post('report', { stack: 'x' }), env)).status).toBe(400)
+    expect((await handleReport(post('report', { message: 'x' }), {})).status).toBe(503)
+  })
+
+  it('너무 잦으면 429', async () => {
+    const env = { DB: fakeD1() }
+    for (let i = 0; i < RATE.max; i++) await handleReport(post('report', { message: 'e' }, '9.9.9.9'), env)
+    expect((await handleReport(post('report', { message: 'e' }, '9.9.9.9'), env)).status).toBe(429)
   })
 })
