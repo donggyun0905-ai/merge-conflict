@@ -2,13 +2,15 @@ import { reactive } from 'vue'
 import { CODE_ALPHABET, CODE_LENGTH, cleanName, normalizeCode } from '../cloud/server'
 import { on } from './events'
 import { currentSave, importSave } from './save'
+import { active } from './slots'
 
 /**
  * Cloud save and the ranking, from the game's side. The save code lives only in this browser
  * (and wherever the player writes it down); /api/* keeps the save under its hash.
  */
 
-const KEY = 'merge-conflict:cloud'
+/** Each save slot has its own code. */
+const KEY = active.cloud
 
 interface Kept {
   code: string | null

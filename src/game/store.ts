@@ -95,6 +95,8 @@ export const DAY_START = 9 * 60
 /** Everything about the player's progress that goes into a save game. */
 export function initialProgress() {
   return {
+    /** Who plays this save slot. The name is asked when a new game starts (null in older saves). */
+    profile: { name: null as string | null },
     career: { day: 1, rank: 'intern' as RankId },
     /** The first-visit introduction was read (the clock waits until then). */
     introSeen: false,

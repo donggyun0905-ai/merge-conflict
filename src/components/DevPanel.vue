@@ -33,7 +33,9 @@ import { won } from '../game/wallet'
 import { allPrompts } from '../game/replies'
 import { visits } from '../data/visits'
 import { startVisit } from '../game/visits'
-import { exportSave, importSave, startNewGame } from '../game/save'
+import { activeSlot, exportSave, importSave, startNewGame, switchSlot } from '../game/save'
+import { deleteSlot, slotSummaries } from '../game/slots'
+import type { SlotId } from '../game/slots'
 import { stamp, store } from '../game/store'
 import { ticket } from '../game/work'
 
@@ -48,6 +50,7 @@ const visitPick = ref(visits[0]?.id ?? '')
 const incidentPick = ref(incidents[0]?.id ?? '')
 const saveText = ref('')
 const saveNote = ref('')
+const slots = ref(slotSummaries())
 
 const stepText = computed(() => {
   const t = ticket.value
@@ -71,6 +74,13 @@ function doImport() {
 
 function doNewGame() {
   if (confirm('세이브와 디스크를 지우고 처음부터 시작할까요?')) startNewGame()
+}
+
+async function doDeleteSlot(slot: SlotId) {
+  if (!confirm(`${slot}번 슬롯을 지울까요?`)) return
+  const all = await deleteSlot(slot)
+  slots.value = slotSummaries()
+  saveNote.value = all ? `${slot}번 슬롯을 지웠어요.` : `${slot}번 슬롯을 연 다른 탭을 닫아야 디스크까지 지워져요.`
 }
 </script>
 
@@ -261,6 +271,19 @@ function doNewGame() {
       </div>
 
       <div class="group">
+        <p class="label">
+          세이브 슬롯 <span class="muted">지금 {{ activeSlot }}번</span>
+        </p>
+        <div v-for="s in slots" :key="s.slot" class="row">
+          <span class="who">
+            {{ s.slot }}번 ·
+            {{ s.empty ? '비어 있음' : `${s.name ?? '이름 없음'} · ${s.rank} · Day ${s.day}` }}
+          </span>
+          <button :disabled="s.slot === activeSlot" @click="switchSlot(s.slot)">이 슬롯으로</button>
+          <button class="danger" :disabled="s.slot === activeSlot || s.empty" @click="doDeleteSlot(s.slot)">
+            지우기
+          </button>
+        </div>
         <p class="label">세이브</p>
         <div class="row">
           <button @click="doExport">내보내기</button>
