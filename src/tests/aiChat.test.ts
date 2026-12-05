@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CHAT_IDS, LIMITS, cleanReply, parseRequest, systemPrompt } from '../ai/persona'
+import { CHAT_IDS, LIMITS, cleanReply, parseRequest, samples, systemPrompt } from '../ai/persona'
 import { DEFAULT_MODEL, RATE, handleChat, resetRate } from '../ai/server'
 import { balance } from '../config/balance'
 import { staff } from '../data/staff'
@@ -66,6 +66,12 @@ describe('대화 요청 정리 (서버가 받는 것)', () => {
     expect(prompt).not.toContain('해적')
     expect(cleanReply('## 제목\n**굵게** 말해요')).toBe('제목 굵게 말해요')
     expect(cleanReply('<think>음… 짧게</think>네, 로그부터요.')).toBe('네, 로그부터요.')
+    expect(cleanReply('도움이 필요하신가요? 😊👍🏻')).toBe('도움이 필요하신가요?')
+    // Every coworker gets a sample line in 해요체, and the prompt asks to answer the last message first.
+    for (const id of CHAT_IDS)
+      expect(systemPrompt({ who: id, messages: hello.messages as never })).toContain(samples[id])
+    expect(prompt).toContain('해요체')
+    expect(prompt).toContain('LAST message')
   })
 })
 
