@@ -4,7 +4,8 @@ import type { RoomId } from '../data/messages'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 
-export type AppId = 'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'archive' | 'sql' | 'directory' | 'kafka'
+export type AppId =
+  'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'archive' | 'sql' | 'directory' | 'kafka' | 'cloud'
 
 export interface AppMeta {
   id: AppId
@@ -50,6 +51,7 @@ export const apps: AppMeta[] = [
     h: 600,
     minRank: 'senior',
   },
+  { id: 'cloud', name: '클라우드 · 랭킹', glyph: '', icon: 'cloud', tile: '#ffffff', ink: '#2f8fd0', w: 760, h: 560 },
 ]
 
 /** The apps installed for a rank (some arrive with a promotion). */

@@ -15,6 +15,7 @@ import DirectoryApp from '../apps/DirectoryApp.vue'
 import SqlApp from '../apps/SqlApp.vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
 import KafkaApp from '../apps/KafkaApp.vue'
+import CloudApp from '../apps/CloudApp.vue'
 import type { RoomId } from '../../data/messages'
 import { roomName, roomOrder } from '../../data/staff'
 import { store, totalUnread } from '../../game/store'
@@ -249,6 +250,7 @@ const appDesc: Record<string, string> = {
         <SqlApp v-else-if="win.app === 'sql'" />
         <DirectoryApp v-else-if="win.app === 'directory'" />
         <KafkaApp v-else-if="win.app === 'kafka'" :active="active && !win.minimized" />
+        <CloudApp v-else-if="win.app === 'cloud'" />
       </AppWindow>
 
       <TransitionGroup name="toast" tag="div" class="toasts">

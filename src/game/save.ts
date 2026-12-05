@@ -5,6 +5,7 @@ import { mainDb } from '../sql/db'
 import { initialProgress, store } from './store'
 import type { Progress } from './store'
 import { installRules } from './rules'
+import { installCloudRules } from './cloud'
 import { startDay } from './career'
 import { SAVE_VERSION, migrate } from './saveMigrations'
 import type { OldSave, SaveData } from './saveMigrations'
@@ -74,6 +75,7 @@ function reloadWithoutSaving() {
 /** Resolves once the disk is ready and the game is restored or freshly started. */
 export const gameReady: Promise<void> = (async () => {
   installRules()
+  installCloudRules()
   const { diskId } = await prepareMainDisk()
   currentDiskId = diskId
   const data = load(diskId)
@@ -93,6 +95,9 @@ export function startNewGame() {
   wipeDiskOnNextLoad()
   void mainDb.wipe().finally(reloadWithoutSaving)
 }
+
+/** The save game as it is now (uploaded to the cloud). */
+export const currentSave = (): SaveData => snapshot(currentDiskId)
 
 /** The save game as JSON text (for the dev panel). */
 export function exportSave(): string {
