@@ -12,6 +12,8 @@ import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
 import type { PushRecord, PythonRun } from '../terminal/workspace'
 import type { AccidentKind } from '../data/accidents'
+import type { ScoldKind } from '../data/discipline'
+import type { Call, LetterRecord } from './discipline'
 
 export type View = 'office' | 'computer' | 'home'
 
@@ -141,6 +143,17 @@ export function initialProgress() {
       /** The player's last commit already looked at. */
       checkedCommit: null as string | null,
     },
+    /**
+     * What came of accidents and good work (game/discipline.ts): scenes waiting to be played, times
+     * called to the 실장's office, 시말서 handed in and one still due, and when the emergency began.
+     */
+    discipline: {
+      queue: [] as Call[],
+      scolds: 0,
+      letters: [] as LetterRecord[],
+      letterDue: null as { kind: ScoldKind; target: string } | null,
+      incidentAt: null as { id: string; at: number } | null,
+    },
     /** Hints and failed tries at work: the step being tried ("mission#index"), tries there, hints asked, answers given. */
     help: { at: null as string | null, fails: 0, hinted: [] as string[], revealed: [] as string[] },
     /** Small personal settings: desktop wallpaper … */
@@ -173,7 +186,7 @@ export function initialProgress() {
       /** Today is review day and the exam has not been taken yet. */
       due: false,
       /** What the player did since the last review. */
-      quarter: { startDay: 1, missions: 0, incidentsResolved: 0, incidentsFailed: 0, studyAtStart: 0 },
+      quarter: { startDay: 1, missions: 0, incidentsResolved: 0, incidentsFailed: 0, studyAtStart: 0, letters: 0 },
       history: [] as ReviewRecord[],
     },
     /** In-house coding contests taken part in. */

@@ -1,0 +1,180 @@
+import { reactive, watch } from 'vue'
+import { balance } from '../config/balance'
+import { accidentDefs } from '../data/accidents'
+import type { AccidentKind } from '../data/accidents'
+import {
+  LETTER_FROM,
+  LETTER_MIN,
+  PRAISE_EFFECT,
+  letterFields,
+  praiseScene,
+  scoldEffect,
+  scoldScene,
+  scoldTexts,
+} from '../data/discipline'
+import type { LetterFieldId, ScoldKind } from '../data/discipline'
+import { incidentById } from '../data/incidents'
+import { missionById } from '../missions'
+import { ending } from './ending'
+import { on } from './events'
+import { playScene, stage } from './scene'
+import type { SceneResult } from './scene'
+import { adjustAffinity, say, stamp, store } from './store'
+
+/**
+ * What follows an accident or a job well done: a big accident (or the same medium one again) gets
+ * the player called to the 실장's office; from the third big one a 시말서 is due as well. An
+ * emergency fixed in half its time brings the 팀장 to the desk. Scenes wait for a quiet moment
+ * (not during an emergency, a visit, an exam or at home) and are remembered in the save.
+ */
+
+/** A scene waiting to be played. */
+export type Call =
+  | { type: 'scold'; kind: ScoldKind; target: string; again: boolean; letter: boolean }
+  | { type: 'praise'; work: string; minutes: number }
+
+/** A finished 시말서. */
+export interface LetterRecord {
+  day: number
+  at: string
+  kind: AccidentKind
+  target: string
+  text: Record<LetterFieldId, string>
+}
+
+/** The 시말서 form on screen (the clock stops while it is open). */
+export const letter = reactive({
+  open: false,
+  text: { what: '', why: '', fix: '', prevent: '' } as Record<LetterFieldId, string>,
+})
+
+const isScoldKind = (kind: AccidentKind): kind is ScoldKind => kind in scoldTexts
+
+/** Nothing else is on screen or going on: a scene can start. */
+export function quietMoment(): boolean {
+  return (
+    !store.title &&
+    store.introSeen &&
+    !store.paused &&
+    !store.visit &&
+    !store.banner &&
+    !store.examOpen &&
+    !store.bookOpen &&
+    !store.incident &&
+    !store.home.at &&
+    store.view !== 'home' &&
+    !stage.scene &&
+    !letter.open &&
+    !ending.open
+  )
+}
+
+/** Open the 시말서 form if one is due. */
+export function openLetterIfDue() {
+  if (!store.discipline.letterDue || letter.open) return
+  letter.text = { what: '', why: '', fix: '', prevent: '' }
+  letter.open = true
+}
+
+/** The sections still too short to hand in. */
+export const shortFields = () =>
+  letterFields.filter((f) => letter.text[f.id].trim().length < LETTER_MIN).map((f) => f.id)
+
+/** Hand in the 시말서: it goes in the record and costs points in this quarter's review. */
+export function submitLetter(): boolean {
+  const due = store.discipline.letterDue
+  if (!due || shortFields().length) return false
+  const text = { ...letter.text }
+  for (const k of Object.keys(text) as LetterFieldId[]) text[k] = text[k].trim()
+  store.discipline.letters.push({
+    day: store.career.day,
+    at: `Day ${store.career.day} ${stamp()}`,
+    kind: due.kind,
+    target: due.target,
+    text,
+  })
+  store.review.quarter.letters = (store.review.quarter.letters ?? 0) + 1
+  store.discipline.letterDue = null
+  letter.open = false
+  say('devil', '시말서 받았어요. 쓴 대로 하는지 지켜볼게요. 이번 분기 평가에 반영돼요.')
+  return true
+}
+
+/** After a scold scene: the 실장's mood, the time it took, and the 시말서 if one is due. */
+function afterScold(call: Extract<Call, { type: 'scold' }>, result: SceneResult) {
+  store.discipline.scolds += 1
+  adjustAffinity('devil', scoldEffect(result.picked, call.again))
+  store.clock = Math.min(balance.lastMinute, store.clock + 20)
+  if (call.letter) {
+    store.discipline.letterDue = { kind: call.kind, target: call.target }
+    openLetterIfDue()
+  }
+}
+
+/** Play the next waiting scene if this is a quiet moment. Returns whether one was played. */
+export async function playNextCall(opts?: Parameters<typeof playScene>[1]): Promise<boolean> {
+  if (!quietMoment()) return false
+  const call = store.discipline.queue.shift()
+  if (!call) return false
+  if (call.type === 'scold') {
+    const result = await playScene(scoldScene(call.kind, call.target, call), opts)
+    afterScold(call, result)
+  } else {
+    await playScene(praiseScene(call.work, call.minutes), opts)
+    adjustAffinity('angel', PRAISE_EFFECT)
+  }
+  return true
+}
+
+/** Big accidents so far (the one just reported included). */
+const bigAccidents = () => store.accidents.log.filter((r) => accidentDefs[r.kind].weight === 'big').length
+
+export function installDisciplineRules() {
+  on('accident.happened', ({ kind, target, weight, count }) => {
+    if (!isScoldKind(kind) || weight === 'small') return
+    // A medium one is a quiet word the first time; the office the second.
+    if (weight === 'medium' && count < 2) return
+    const letter = weight === 'big' && bigAccidents() >= LETTER_FROM
+    store.discipline.queue.push({ type: 'scold', kind, target, again: count >= 2, letter })
+  })
+
+  on('incident.started', ({ incidentId }) => {
+    store.discipline.incidentAt = { id: incidentId, at: store.clock }
+  })
+  on('incident.resolved', ({ incidentId }) => {
+    const start = store.discipline.incidentAt
+    store.discipline.incidentAt = null
+    const def = incidentById[incidentId]
+    if (!def || start?.id !== incidentId) return
+    const minutes = Math.max(1, store.clock - start.at)
+    if (minutes > def.limitMinutes / 2) return
+    store.discipline.queue.push({ type: 'praise', work: missionById[def.missionId]?.title ?? '장애', minutes })
+  })
+  on('incident.failed', () => {
+    store.discipline.incidentAt = null
+  })
+}
+
+/** In the running game: play waiting scenes when things calm down, and reopen a 시말서 left unwritten. */
+export function setupDiscipline() {
+  let busy = false
+  const tryNext = async () => {
+    if (busy) return
+    busy = true
+    try {
+      // A moment for the messenger lines to land before the call.
+      await new Promise((r) => setTimeout(r, 1500))
+      while (await playNextCall());
+      if (quietMoment()) openLetterIfDue()
+    } finally {
+      busy = false
+    }
+  }
+  watch(
+    () => [store.discipline.queue.length, store.discipline.letterDue, quietMoment()] as const,
+    ([n, due, quiet]) => {
+      if (quiet && (n || due)) void tryNext()
+    },
+    { immediate: true },
+  )
+}
