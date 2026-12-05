@@ -48,6 +48,7 @@ const HELP = `사내 PC 명령어
   code <파일>           코드 에디터로 열기
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드" 도 가능)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
+  mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   df -h · du -sh <경로>  디스크 사용량
   systemctl status|restart <서비스>  서버 프로그램 관리
   git ...               Git 명령 (git help 로 목록 보기)
@@ -680,6 +681,36 @@ export function createShell(io: TermIO, ws: Workspace) {
   commands.python = commands.python3
 
   /** redis-cli with a command on the line (no interactive mode: that is the Redis console app). */
+  /** mongosh with --eval (no interactive mode: that is the Mongo shell app). */
+  commands.mongosh = async (args, io) => {
+    let db = 'test'
+    let code: string | null = null
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!
+      if (a === '--eval') {
+        code = args[++i] ?? null
+        if (code === null) return println(io, 'MongoshInvalidInputError: --eval 뒤에 실행할 코드를 넣으세요')
+      } else if (a === '--quiet' || a === '--norc') continue
+      else if (a.startsWith('-')) return println(io, `mongosh: ${a} 옵션은 지원하지 않아요`)
+      else {
+        const m = /^(?:mongodb:\/\/(?:localhost|127\.0\.0\.1)(?::27017)?\/?)?([\w-]*)$/.exec(a)
+        if (!m) return println(io, `MongoNetworkError: connect ECONNREFUSED ${a}`)
+        if (m[1]) db = m[1]
+      }
+    }
+    if (code === null)
+      return println(
+        io,
+        '대화형 모드는 지원하지 않아요. `mongosh --eval "db.users.find()"` 처럼 쓰거나, 바탕화면의 Mongo 셸을 여세요.',
+      )
+    // The query engine loads the first time it is used (it is not part of the first screen).
+    const [{ newMongoSession }, { runMongoLine }] = await Promise.all([
+      import('../mongo/engine'),
+      import('../mongo/shell'),
+    ])
+    for (const l of await runMongoLine(ws.disk, code, newMongoSession(db))) println(io, l)
+  }
+
   commands['redis-cli'] = async (args, io) => {
     let host = '127.0.0.1'
     let port = '6379'

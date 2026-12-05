@@ -3,7 +3,7 @@ import GameIcon from '../GameIcon.vue'
 import PersonAvatar from '../PersonAvatar.vue'
 import LogoMark from '../LogoMark.vue'
 import type { IconName } from '../../data/icons'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import AppWindow from './AppWindow.vue'
 import TerminalPane from '../TerminalPane.vue'
@@ -35,6 +35,9 @@ import { rankById } from '../../data/ranks'
 import { requestClockOut } from '../../game/visits'
 import { appsFor, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
 import type { AppId } from '../../os/windows'
+
+/** The Mongo shell brings a query engine: loaded the first time it opens. */
+const MongoApp = defineAsyncComponent(() => import('../apps/MongoApp.vue'))
 
 const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ standUp: [] }>()
@@ -209,6 +212,7 @@ const appDesc: Record<string, string> = {
   sql: '회사 DB에 쿼리 날리기',
   kafka: 'Kafka 토픽 · 파티션 · 컨슈머 Lag 보기',
   redis: '캐시 서버에 Redis 명령 날리기',
+  mongo: '문서 DB 에 mongosh 명령 날리기',
 }
 </script>
 
@@ -253,6 +257,7 @@ const appDesc: Record<string, string> = {
         <DirectoryApp v-else-if="win.app === 'directory'" />
         <KafkaApp v-else-if="win.app === 'kafka'" :active="active && !win.minimized" />
         <RedisApp v-else-if="win.app === 'redis'" :active="active && focusedApp === 'redis'" />
+        <MongoApp v-else-if="win.app === 'mongo'" :active="active && focusedApp === 'mongo'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
       </AppWindow>
 

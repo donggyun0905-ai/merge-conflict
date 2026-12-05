@@ -15,6 +15,7 @@ export type AppId =
   | 'directory'
   | 'kafka'
   | 'redis'
+  | 'mongo'
   | 'cloud'
 
 export interface AppMeta {
@@ -70,6 +71,16 @@ export const apps: AppMeta[] = [
     ink: '#111418',
     w: 900,
     h: 560,
+    minRank: 'junior',
+  },
+  {
+    id: 'mongo',
+    name: 'Mongo 셸',
+    glyph: '{ }',
+    tile: '#111418',
+    ink: '#8fcdf0',
+    w: 920,
+    h: 580,
     minRank: 'junior',
   },
   { id: 'cloud', name: '클라우드 · 랭킹', glyph: '', icon: 'cloud', tile: '#ffffff', ink: '#2f8fd0', w: 760, h: 560 },

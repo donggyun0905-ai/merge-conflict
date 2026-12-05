@@ -33,7 +33,7 @@ export interface Workspace {
   /** Called after every command and every editor save. */
   afterChange(): Promise<void>
   /** Called once per command line (terminal) or statement batch (SQL console) that was run. */
-  onCommand?(input: string, kind: 'shell' | 'sql' | 'redis'): void
+  onCommand?(input: string, kind: 'shell' | 'sql' | 'redis' | 'mongo'): void
   /** Called around each SQL batch run in the console (the work PC watches for accidents). */
   beforeSql?(): Promise<void>
   afterSql?(): Promise<void>
