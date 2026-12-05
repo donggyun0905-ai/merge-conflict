@@ -15,6 +15,7 @@ import DirectoryApp from '../apps/DirectoryApp.vue'
 import SqlApp from '../apps/SqlApp.vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
 import KafkaApp from '../apps/KafkaApp.vue'
+import RedisApp from '../apps/RedisApp.vue'
 import CloudApp from '../apps/CloudApp.vue'
 import type { RoomId } from '../../data/messages'
 import { roomName, roomOrder } from '../../data/staff'
@@ -207,6 +208,7 @@ const appDesc: Record<string, string> = {
   archive: '지난 업무 다시 풀어 보기',
   sql: '회사 DB에 쿼리 날리기',
   kafka: 'Kafka 토픽 · 파티션 · 컨슈머 Lag 보기',
+  redis: '캐시 서버에 Redis 명령 날리기',
 }
 </script>
 
@@ -250,6 +252,7 @@ const appDesc: Record<string, string> = {
         <SqlApp v-else-if="win.app === 'sql'" />
         <DirectoryApp v-else-if="win.app === 'directory'" />
         <KafkaApp v-else-if="win.app === 'kafka'" :active="active && !win.minimized" />
+        <RedisApp v-else-if="win.app === 'redis'" :active="active && focusedApp === 'redis'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
       </AppWindow>
 

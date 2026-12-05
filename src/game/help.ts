@@ -41,10 +41,12 @@ export const revealed = (missionId: string) => store.help.revealed.includes(miss
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Commands that try to change something (reading and looking around do not count as a wrong try). */
-export function isAttempt(input: string, kind: 'shell' | 'sql' | 'save'): boolean {
+export function isAttempt(input: string, kind: 'shell' | 'sql' | 'redis' | 'save'): boolean {
   if (kind === 'save') return true
   const text = input.trim()
   if (kind === 'sql') return !/^(select|explain|show|with)\b/i.test(text)
+  // No work is done in Redis yet (the data platform missions come later), so Redis is never a wrong try.
+  if (kind === 'redis') return false
   if (/(^|[^>])>{1,2}[^>]/.test(text)) return true // writing to a file
   const [cmd, sub] = text.split(/\s+/)
   if (cmd === 'git')

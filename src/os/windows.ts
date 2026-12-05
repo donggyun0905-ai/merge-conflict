@@ -5,7 +5,17 @@ import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 
 export type AppId =
-  'portal' | 'messenger' | 'terminal' | 'editor' | 'wiki' | 'archive' | 'sql' | 'directory' | 'kafka' | 'cloud'
+  | 'portal'
+  | 'messenger'
+  | 'terminal'
+  | 'editor'
+  | 'wiki'
+  | 'archive'
+  | 'sql'
+  | 'directory'
+  | 'kafka'
+  | 'redis'
+  | 'cloud'
 
 export interface AppMeta {
   id: AppId
@@ -50,6 +60,17 @@ export const apps: AppMeta[] = [
     w: 940,
     h: 600,
     minRank: 'senior',
+  },
+  {
+    id: 'redis',
+    name: 'Redis 콘솔',
+    glyph: '',
+    icon: 'layers',
+    tile: '#e4f2fb',
+    ink: '#111418',
+    w: 900,
+    h: 560,
+    minRank: 'junior',
   },
   { id: 'cloud', name: '클라우드 · 랭킹', glyph: '', icon: 'cloud', tile: '#ffffff', ink: '#2f8fd0', w: 760, h: 560 },
 ]
