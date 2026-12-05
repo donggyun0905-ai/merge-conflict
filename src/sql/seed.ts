@@ -51,6 +51,16 @@ SELECT 1 + (i * 13) % ${MEMBER_COUNT},
 FROM generate_series(1, 300) AS i;
 `
 
+/** The service's own tables: breaking one at work is an accident (game/accidents.ts). */
+export const PROTECTED_TABLES = ['members', 'signup_log', 'commute_reports'] as const
+
+/** The CREATE TABLE statement of one company table (to rebuild it from a backup after a DROP). */
+export function tableDdl(table: string): string | null {
+  const start = SCHEMA.indexOf(`CREATE TABLE ${table} (`)
+  if (start < 0) return null
+  return SCHEMA.slice(start, SCHEMA.indexOf('\n);', start) + 3)
+}
+
 /** Create the company tables and data unless they are already there (a marker table remembers it). */
 export async function prepareCompanyDb(pg: PGlite) {
   const { rows } = await pg.query<{ t: string | null }>(`SELECT to_regclass('public._seeded')::text AS t`)

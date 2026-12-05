@@ -1,3 +1,4 @@
+import type { AccidentKind, Weight } from '../data/accidents'
 import type { BossId } from '../data/messages'
 
 /**
@@ -15,6 +16,8 @@ export interface GameEvents {
   'mission.step': { missionId: string; stepId: string }
   'mission.completed': { missionId: string }
   'push.rejected': { branch: string }
+  /** Something broke at work because of the player (game/accidents.ts); `count`: times this kind happened. */
+  'accident.happened': { kind: AccidentKind; target: string; weight: Weight; count: number }
   'reply.sent': { room: BossId; promptId: string; index: number }
   /** One in-game minute passed (the clock runs while the game is open). */
   'clock.tick': { minute: number }

@@ -1,4 +1,5 @@
 import type { BossId } from '../data/messages'
+import { accidentPrompts } from '../data/accidents'
 import { generalPrompts } from '../data/replies'
 import type { ReplyOption } from '../data/replies'
 import { missions } from '../missions'
@@ -11,6 +12,7 @@ const TYPING_MS = 1100
 export const allPrompts: Record<string, ReplyOption[]> = Object.assign(
   {},
   generalPrompts,
+  accidentPrompts,
   ...missions.map((m) => m.story.prompts ?? {}),
 )
 

@@ -386,6 +386,8 @@ export const sqlEntries: RefEntry[] = [
   },
   {
     id: 'sql-update',
+    danger:
+      'WHERE 를 빼면 테이블 전체가 바뀌어요. 운영 DB 에서는 먼저 같은 조건으로 SELECT 해 보고, BEGIN 안에서 실행해요.',
     name: 'UPDATE',
     summary: '이미 있는 행의 값 바꾸기',
     syntax: ['UPDATE 테이블 SET 컬럼 = 값, … WHERE 조건;'],
@@ -413,6 +415,7 @@ export const sqlEntries: RefEntry[] = [
   },
   {
     id: 'sql-delete',
+    danger: 'WHERE 없는 DELETE, DROP TABLE 은 서비스를 바로 멈춰요. 지우기 전에 BEGIN, 지운 행 수 확인, 그다음 COMMIT.',
     name: 'DELETE',
     summary: '행 지우기',
     syntax: ['DELETE FROM 테이블 WHERE 조건;'],
