@@ -1,0 +1,477 @@
+import type { RefEntry } from './types'
+
+/** Linux shell, first batch: the 15 commands used every day. */
+export const linuxEntries: RefEntry[] = [
+  {
+    id: 'pwd',
+    name: 'pwd',
+    summary: '지금 있는 폴더의 전체 경로',
+    syntax: ['pwd'],
+    body: '터미널은 항상 어떤 폴더 "안"에서 명령을 실행해요. `pwd`(print working directory)는 그 폴더가 어디인지 처음(`/`)부터 적어 보여 줘요. 길을 잃었다 싶으면 먼저 `pwd`.',
+    options: [],
+    examples: [
+      {
+        title: '홈과 저장소에서',
+        steps: [
+          { cmd: 'pwd', out: '/home/intern' },
+          { cmd: 'cd commute-app', out: '' },
+          { cmd: 'pwd', out: '/home/intern/commute-app' },
+        ],
+      },
+    ],
+    cautions: ['프롬프트의 `~` 는 내 홈 폴더(`/home/intern`)를 줄여 쓴 것이에요.'],
+    chapters: ['term-move'],
+    seeAlso: ['cd', 'ls'],
+  },
+  {
+    id: 'ls',
+    name: 'ls',
+    summary: '폴더 안의 파일 목록',
+    syntax: ['ls [-a] [-l] [경로]'],
+    body: '폴더 안에 무엇이 있는지 보여 줘요. 경로를 안 주면 지금 폴더. 폴더 이름 뒤에는 `/` 가 붙어서 파일과 구분돼요.',
+    options: [
+      ['-a', '`.` 으로 시작하는 숨은 파일 · 폴더까지 (`.git` 같은 것)'],
+      ['-l', '한 줄에 하나씩, 크기와 함께'],
+      ['-la', '둘을 함께'],
+    ],
+    examples: [
+      {
+        title: '지금 폴더와 다른 폴더',
+        steps: [
+          { cmd: 'ls', out: 'commute-app/  data/  logs/  notes.txt' },
+          { cmd: 'ls logs', out: 'access.log  app.log  old/' },
+        ],
+      },
+      {
+        title: '숨은 폴더 보기',
+        cwd: 'repo',
+        steps: [
+          { cmd: 'ls', out: 'README.md  src/' },
+          { cmd: 'ls -a', out: '.git/  README.md  src/' },
+        ],
+      },
+    ],
+    cautions: ['`ls *.log` 처럼 패턴을 쓰면 셸이 먼저 맞는 파일 이름들로 바꾼 뒤 `ls` 에 넘겨요.'],
+    chapters: ['term-move'],
+    seeAlso: ['cd', 'find'],
+  },
+  {
+    id: 'cd',
+    name: 'cd',
+    summary: '다른 폴더로 이동',
+    syntax: ['cd <폴더>', 'cd ..', 'cd ~'],
+    body: '작업할 폴더로 들어가요. 경로는 지금 폴더 기준(상대 경로)으로도, `/` 부터(절대 경로)도 쓸 수 있어요.',
+    options: [
+      ['cd ..', '한 칸 위 폴더로'],
+      ['cd ~ · cd', '내 홈 폴더로'],
+      ['cd -', '(실제 셸) 바로 전 폴더로 — 이 PC에서는 지원하지 않아요'],
+    ],
+    examples: [
+      {
+        title: '들어갔다 나오기',
+        steps: [
+          { cmd: 'cd logs/old', out: '' },
+          { cmd: 'pwd', out: '/home/intern/logs/old' },
+          { cmd: 'cd ../..', out: '' },
+          { cmd: 'pwd', out: '/home/intern' },
+        ],
+      },
+      {
+        title: '없는 폴더',
+        steps: [{ cmd: 'cd nowhere', out: 'cd: nowhere: 그런 디렉터리가 없습니다' }],
+      },
+    ],
+    cautions: [
+      '저장소 안에서 `git` 명령을 쓰려면 먼저 `cd` 로 저장소 폴더에 들어가야 해요.',
+      '폴더 이름은 **Tab** 키로 자동 완성돼요. 오타가 줄어요.',
+    ],
+    chapters: ['term-move'],
+    seeAlso: ['pwd', 'ls'],
+  },
+  {
+    id: 'cat',
+    name: 'cat',
+    summary: '파일 내용을 한 번에 출력',
+    syntax: ['cat <파일...>'],
+    body: '파일 내용을 화면에 그대로 출력해요. 파일을 여러 개 주면 이어 붙여서(concatenate) 보여 줘요. 짧은 파일을 볼 때 써요.',
+    options: [],
+    examples: [
+      {
+        title: '파일 보기',
+        steps: [{ cmd: 'cat notes.txt', out: '오늘 할 일\n- 미세먼지 등급 버그 확인\n- 로그 정리' }],
+      },
+      {
+        title: '여러 파일 이어 보기',
+        steps: [
+          {
+            cmd: 'cat logs/old/app-0301.log notes.txt',
+            out: '2026-03-01 23:59:58 INFO  GET /api/bus 200 28ms\n2026-03-01 23:59:59 INFO  shutdown\n오늘 할 일\n- 미세먼지 등급 버그 확인\n- 로그 정리',
+          },
+        ],
+      },
+    ],
+    cautions: ['긴 파일은 화면이 넘쳐요. 앞뒤만 볼 때는 `head` · `tail`, 찾을 때는 `grep`.'],
+    chapters: ['term-move'],
+    seeAlso: ['less', 'head', 'grep'],
+  },
+  {
+    id: 'less',
+    name: 'less',
+    summary: '긴 파일을 넘겨 가며 보기',
+    syntax: ['less <파일>'],
+    body: '실제 서버에서는 화면 한 장씩 넘겨 보는 뷰어가 열려요(`Space` 다음 장, `b` 앞 장, `/글자` 찾기, `q` 끝). 이 PC의 터미널은 내용을 한 번에 보여 주고, 위로 스크롤해서 읽어요.',
+    options: [
+      ['Space · b', '(실제 less) 다음 장 · 앞 장'],
+      ['/글자 · n', '(실제 less) 찾기 · 다음 찾기'],
+      ['q', '(실제 less) 닫기'],
+    ],
+    examples: [
+      {
+        title: '로그 보기',
+        steps: [
+          {
+            cmd: 'less logs/old/app-0301.log',
+            out: '2026-03-01 23:59:58 INFO  GET /api/bus 200 28ms\n2026-03-01 23:59:59 INFO  shutdown\n(이 터미널의 less 는 내용을 한 번에 보여 줘요. 위로 스크롤해서 읽어요)',
+          },
+        ],
+      },
+    ],
+    cautions: ['실제 서버에서 `less` 를 열면 `q` 를 눌러야 프롬프트로 돌아와요.'],
+    chapters: ['linux-logs'],
+    seeAlso: ['cat', 'tail'],
+  },
+  {
+    id: 'head',
+    name: 'head',
+    summary: '파일 앞부분만',
+    syntax: ['head [-n 줄수] [파일]'],
+    body: '앞에서부터 몇 줄만 보여 줘요(기본 10줄). CSV 의 머리줄이나 로그의 시작을 볼 때 좋아요. 파이프(`|`) 뒤에 두면 앞 명령 결과의 앞부분만 남겨요.',
+    options: [['-n 3 · -3', '앞 3줄']],
+    examples: [
+      {
+        title: '앞 몇 줄',
+        steps: [
+          {
+            cmd: 'head -n 3 logs/app.log',
+            out: '2026-03-02 09:00:01 INFO  server started port=8080\n2026-03-02 09:00:05 INFO  GET /api/dust 200 12ms\n2026-03-02 09:01:10 WARN  slow query 840ms',
+          },
+        ],
+      },
+      {
+        title: '결과를 줄이는 데 쓰기',
+        steps: [
+          {
+            cmd: 'grep INFO logs/app.log | head -2',
+            out: '2026-03-02 09:00:01 INFO  server started port=8080\n2026-03-02 09:00:05 INFO  GET /api/dust 200 12ms',
+          },
+        ],
+      },
+    ],
+    cautions: [],
+    chapters: ['term-files'],
+    seeAlso: ['tail', 'cat'],
+  },
+  {
+    id: 'tail',
+    name: 'tail',
+    summary: '파일 끝부분만 (최근 로그)',
+    syntax: ['tail [-n 줄수] [파일]'],
+    body: '끝에서부터 몇 줄만 보여 줘요(기본 10줄). 로그는 새 줄이 아래에 쌓이니 "방금 무슨 일이 있었나" 볼 때 가장 먼저 쓰는 명령이에요.',
+    options: [
+      ['-n 3 · -3', '끝 3줄'],
+      ['-f', '(실제 서버) 새로 쌓이는 줄을 계속 보여 주기 — 이 PC에서는 지원하지 않아요'],
+    ],
+    examples: [
+      {
+        title: '최근 로그',
+        steps: [
+          {
+            cmd: 'tail -n 2 logs/app.log',
+            out: '2026-03-02 09:04:20 INFO  GET /api/dust 200 9ms\n2026-03-02 09:05:00 WARN  disk 85% used',
+          },
+        ],
+      },
+    ],
+    cautions: ['실제 장애 대응에서는 `tail -f app.log | grep ERROR` 처럼 실시간으로 걸러 보기도 해요.'],
+    chapters: ['linux-logs'],
+    seeAlso: ['head', 'grep'],
+  },
+  {
+    id: 'grep',
+    name: 'grep',
+    summary: '글자(패턴)가 든 줄 찾기',
+    syntax: ['grep [옵션] <패턴> [파일...]', '명령 | grep <패턴>'],
+    body: '파일이나 앞 명령의 결과에서 패턴이 든 줄만 골라요. 패턴은 정규식이라 `^ERROR`(줄 처음), `500$`(줄 끝), `[0-9]+` 같은 것도 돼요. 로그 분석의 기본 도구.',
+    options: [
+      ['-i', '대소문자 무시'],
+      ['-v', '패턴이 **없는** 줄'],
+      ['-n', '줄 번호 함께'],
+      ['-c', '맞는 줄 수만'],
+      ['-o', '줄 전체 대신 맞은 부분만'],
+      ['-w', '낱말 전체가 같을 때만'],
+      ['-l', '맞는 줄이 있는 파일 이름만'],
+      ['-r', '폴더 안 모든 파일에서'],
+    ],
+    examples: [
+      {
+        title: '에러 줄 찾기 · 세기',
+        steps: [
+          {
+            cmd: 'grep ERROR logs/app.log',
+            out: '2026-03-02 09:02:44 ERROR GET /api/dust 500 timeout\n2026-03-02 09:03:15 ERROR GET /api/weather 502 bad gateway',
+          },
+          { cmd: 'grep -c ERROR logs/app.log', out: '2' },
+        ],
+      },
+      {
+        title: '줄 번호 · 제외',
+        steps: [
+          {
+            cmd: 'grep -n WARN logs/app.log',
+            out: '3:2026-03-02 09:01:10 WARN  slow query 840ms\n8:2026-03-02 09:05:00 WARN  disk 85% used',
+          },
+          {
+            cmd: 'grep -v INFO logs/app.log',
+            out: '2026-03-02 09:01:10 WARN  slow query 840ms\n2026-03-02 09:02:44 ERROR GET /api/dust 500 timeout\n2026-03-02 09:03:15 ERROR GET /api/weather 502 bad gateway\n2026-03-02 09:05:00 WARN  disk 85% used',
+          },
+        ],
+      },
+      {
+        title: '맞은 부분만 뽑아 세기',
+        steps: [
+          {
+            cmd: "grep -o '/api/[a-z]*' logs/access.log | sort | uniq -c",
+            out: '      1 /api/bus\n      3 /api/dust\n      1 /api/login\n      1 /api/weather',
+          },
+        ],
+      },
+      {
+        title: '폴더 전체에서',
+        steps: [{ cmd: 'grep -rn shutdown logs', out: 'logs/old/app-0301.log:2:2026-03-01 23:59:59 INFO  shutdown' }],
+      },
+    ],
+    cautions: [
+      '패턴에 공백이나 `*` `|` 같은 글자가 있으면 따옴표로 감싸요: `grep "slow query" app.log`.',
+      '파일을 여러 개 주면 줄 앞에 `파일이름:` 이 붙어요.',
+    ],
+    chapters: ['term-files', 'linux-logs'],
+    seeAlso: ['wc', 'sort', 'find'],
+  },
+  {
+    id: 'wc',
+    name: 'wc',
+    summary: '줄 · 단어 · 바이트 수 세기',
+    syntax: ['wc [-l -w -c] [파일...]'],
+    body: '파일이나 앞 명령 결과의 줄(lines) · 단어(words) · 바이트(bytes) 수를 세요. 실무에서는 거의 `-l` 로 "몇 건인가"를 셀 때 써요.',
+    options: [
+      ['-l', '줄 수'],
+      ['-w', '단어 수'],
+      ['-c', '바이트 수'],
+    ],
+    examples: [
+      {
+        title: '몇 줄인가',
+        steps: [
+          { cmd: 'wc -l logs/app.log', out: '8 logs/app.log' },
+          { cmd: 'grep ERROR logs/app.log | wc -l', out: '2' },
+        ],
+      },
+      {
+        title: '파일 여럿',
+        steps: [{ cmd: 'wc -l logs/app.log logs/access.log', out: '8 logs/app.log\n6 logs/access.log\n14 total' }],
+      },
+    ],
+    cautions: ['한글은 글자 하나가 3바이트(UTF-8)라 `-c` 값이 글자 수보다 커요.'],
+    chapters: ['term-files'],
+    seeAlso: ['grep'],
+  },
+  {
+    id: 'sort',
+    name: 'sort',
+    summary: '줄 정렬',
+    syntax: ['sort [-r -n -u] [-k 열] [-t 구분자] [파일]'],
+    body: '줄을 정렬해요. 기본은 **글자 순서**라 `10` 이 `9` 보다 앞에 와요. 숫자로 정렬하려면 `-n`. `uniq` 앞에 두는 짝꿍이에요.',
+    options: [
+      ['-n', '숫자 크기로'],
+      ['-r', '거꾸로 (큰 것부터)'],
+      ['-u', '같은 줄은 하나만'],
+      ['-k 2', '두 번째 열을 기준으로'],
+      ['-t ,', '열 구분자 (기본은 공백)'],
+    ],
+    examples: [
+      {
+        title: '글자 순서와 숫자 순서',
+        steps: [
+          { cmd: "awk '{print $5}' logs/access.log | sort", out: '12\n3\n30\n340\n45\n9' },
+          { cmd: "awk '{print $5}' logs/access.log | sort -n", out: '3\n9\n12\n30\n45\n340' },
+        ],
+      },
+      {
+        title: '열을 기준으로 · 거꾸로',
+        steps: [
+          {
+            cmd: 'sort -k5 -rn logs/access.log | head -2',
+            out: '10.0.0.2 GET /api/dust 500 340\n10.0.0.1 POST /api/login 200 45',
+          },
+        ],
+      },
+      {
+        title: 'CSV 를 팀 이름으로',
+        steps: [
+          {
+            cmd: 'tail -n +2 data/users.csv | sort -t, -k3',
+            out: '1,kim,data\n3,park,data\n5,jung,data\n2,lee,infra\n4,choi,security',
+          },
+        ],
+      },
+    ],
+    cautions: ['`-k5` 는 "5번째 열부터 줄 끝까지"가 기준이에요. 정확히 한 열만이면 `-k5,5`(실제 sort).'],
+    chapters: ['linux-logs'],
+    seeAlso: ['uniq'],
+  },
+  {
+    id: 'uniq',
+    name: 'uniq',
+    summary: '이웃한 같은 줄을 하나로 (개수 세기)',
+    syntax: ['sort | uniq [-c -d -u]'],
+    body: '**바로 이웃한** 같은 줄만 하나로 합쳐요. 그래서 거의 항상 `sort` 다음에 써요. `-c` 로 몇 번 나왔는지 세면 "가장 많이 나온 것" 순위를 만들 수 있어요.',
+    options: [
+      ['-c', '몇 번 나왔는지 앞에 붙이기'],
+      ['-d', '두 번 이상 나온 줄만'],
+      ['-u', '한 번만 나온 줄만'],
+    ],
+    examples: [
+      {
+        title: 'sort 없이 / 있이',
+        steps: [
+          { cmd: 'uniq data/visitors.txt', out: 'kim\nlee\nkim\npark\nlee\nkim' },
+          { cmd: 'sort data/visitors.txt | uniq', out: 'kim\nlee\npark' },
+        ],
+      },
+      {
+        title: '많이 나온 순서 (실무 단골)',
+        steps: [
+          {
+            cmd: "awk '{print $1}' logs/access.log | sort | uniq -c | sort -rn",
+            out: '      3 10.0.0.2\n      2 10.0.0.1\n      1 10.0.0.3',
+          },
+        ],
+      },
+    ],
+    cautions: ['`sort -u` 는 `sort | uniq` 와 같은 결과예요. 개수가 필요하면 `uniq -c`.'],
+    chapters: ['linux-logs'],
+    seeAlso: ['sort', 'grep'],
+  },
+  {
+    id: 'find',
+    name: 'find',
+    summary: '이름 · 종류로 파일 찾기',
+    syntax: ['find [경로] [-name 패턴] [-type f|d]'],
+    body: '폴더 안(하위 폴더까지)을 뒤져서 조건에 맞는 파일 경로를 줄마다 하나씩 출력해요. 출력이 경로 목록이라 `| xargs 명령` 으로 넘겨 한꺼번에 처리하기 좋아요.',
+    options: [
+      ['-name "*.log"', '이름 패턴 (따옴표로 감싸요)'],
+      ['-iname', '대소문자 무시하고 이름 패턴'],
+      ['-type f · -type d', '파일만 · 폴더만'],
+    ],
+    examples: [
+      {
+        title: '로그 파일 전부',
+        steps: [{ cmd: 'find . -name "*.log"', out: './logs/access.log\n./logs/app.log\n./logs/old/app-0301.log' }],
+      },
+      {
+        title: '폴더만 · 저장소 안에서',
+        steps: [
+          { cmd: 'find logs -type d', out: 'logs\nlogs/old' },
+          {
+            cmd: 'find commute-app -name "*.java"',
+            out: 'commute-app/src/BusService.java\ncommute-app/src/DustGrade.java\ncommute-app/src/DustService.java\ncommute-app/src/WeatherService.java',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '패턴은 따옴표로 감싸요. 안 감싸면 셸이 지금 폴더의 파일 이름으로 먼저 바꿔 버려요.',
+      '이 PC의 find 는 저장소의 `.git` 속은 보여 주지 않아요(실제 find 는 보여 줘요).',
+    ],
+    chapters: ['linux-disk'],
+    seeAlso: ['ls', 'grep'],
+  },
+  {
+    id: 'mkdir',
+    name: 'mkdir',
+    summary: '폴더 만들기',
+    syntax: ['mkdir [-p] <폴더...>'],
+    body: '새 폴더를 만들어요. 중간 폴더까지 한 번에 만들려면 `-p`.',
+    options: [['-p', '중간 폴더도 만들고, 이미 있어도 오류 없이 넘어가기']],
+    examples: [
+      {
+        title: '한 번에 여러 단계',
+        steps: [
+          {
+            cmd: 'mkdir backup/2026/03',
+            out: "mkdir: 'backup/2026/03' 디렉터리를 만들 수 없습니다: 그런 파일이나 디렉터리가 없습니다 (중간 폴더까지 만들려면 mkdir -p)",
+          },
+          { cmd: 'mkdir -p backup/2026/03', out: '' },
+          { cmd: 'ls backup/2026', out: '03/' },
+        ],
+      },
+    ],
+    cautions: [],
+    chapters: ['term-files'],
+    seeAlso: ['cp', 'mv'],
+  },
+  {
+    id: 'cp',
+    name: 'cp',
+    summary: '파일 복사',
+    syntax: ['cp <원본> <대상 파일|폴더>'],
+    body: '파일을 복사해요. 대상이 폴더면 같은 이름으로 그 안에 복사돼요. 고치기 전에 원본을 남겨 둘 때 써요.',
+    options: [],
+    examples: [
+      {
+        title: '백업 만들기',
+        steps: [
+          { cmd: 'cp notes.txt notes.bak', out: '' },
+          { cmd: 'mkdir -p backup', out: '' },
+          { cmd: 'cp logs/app.log backup', out: '' },
+          { cmd: 'ls backup', out: 'app.log' },
+        ],
+      },
+    ],
+    cautions: [
+      '대상에 같은 이름의 파일이 있으면 묻지 않고 덮어써요.',
+      '폴더째 복사하는 `cp -r` 은 이 PC에서 지원하지 않아요.',
+    ],
+    chapters: ['term-files'],
+    seeAlso: ['mv', 'mkdir'],
+  },
+  {
+    id: 'mv',
+    name: 'mv',
+    summary: '옮기기 · 이름 바꾸기',
+    syntax: ['mv <원본...> <대상>'],
+    body: '파일이나 폴더를 옮겨요. 같은 폴더 안에서 옮기면 곧 이름 바꾸기예요. 여러 개를 한 폴더로 옮길 수도 있어요.',
+    options: [],
+    examples: [
+      {
+        title: '이름 바꾸기 · 폴더로 옮기기',
+        steps: [
+          { cmd: 'mv notes.txt todo.txt', out: '' },
+          { cmd: 'mv todo.txt data', out: '' },
+          { cmd: 'ls data', out: 'todo.txt  users.csv  visitors.txt' },
+        ],
+      },
+      {
+        title: '오래된 로그 정리',
+        steps: [
+          { cmd: 'mkdir -p archive', out: '' },
+          { cmd: 'mv logs/old/app-0301.log archive', out: '' },
+          { cmd: 'find archive logs/old', out: 'archive\narchive/app-0301.log\nlogs/old' },
+        ],
+      },
+    ],
+    cautions: ['대상에 같은 이름의 파일이 있으면 묻지 않고 덮어써요.'],
+    chapters: ['term-files'],
+    seeAlso: ['cp'],
+  },
+]

@@ -165,6 +165,14 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
 
     async tail(args, io, stdin) {
+      // tail -n +2: from line 2 to the end (skips a header line).
+      const plus = args.findIndex((a, i) => /^\+\d+$/.test(a) && args[i - 1] === '-n')
+      if (plus >= 0) {
+        const from = Number(args[plus]!.slice(1))
+        const lines = await input('tail', [...args.slice(0, plus - 1), ...args.slice(plus + 1)], stdin, io)
+        if (lines) println(io, lines.slice(Math.max(0, from - 1)).join('\n'))
+        return
+      }
       const { n, rest } = count(args, 10)
       const lines = await input('tail', rest, stdin, io)
       if (lines) println(io, lines.slice(-n).join('\n'))
@@ -292,6 +300,11 @@ export function createShell(io: TermIO, ws: Workspace) {
         const path = resolvePath(d, ws.cwd)
         if (await exists(path)) {
           if (!args.includes('-p')) println(io, `mkdir: '${d}' 디렉터리를 만들 수 없습니다: 이미 있습니다`)
+        } else if (!args.includes('-p') && !(await isDir(parentOf(path)))) {
+          println(
+            io,
+            `mkdir: '${d}' 디렉터리를 만들 수 없습니다: 그런 파일이나 디렉터리가 없습니다 (중간 폴더까지 만들려면 mkdir -p)`,
+          )
         } else await ws.disk.mkdirp(path)
       }
     },

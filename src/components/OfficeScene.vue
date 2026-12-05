@@ -12,6 +12,8 @@ import { officeReactions, timeOfDay } from '../data/reactions'
 import { react, sceneState } from '../game/reactions'
 import { playerLook } from '../game/look'
 import { shade } from '../data/looks'
+import { openReference } from '../game/reference'
+import type { RefBookId } from '../data/reference'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
 const emit = defineEmits<{ enter: [] }>()
@@ -98,6 +100,14 @@ function poke(id: string, e: MouseEvent, anim = id) {
   } else react('office', id, officeReactions, e, scene.value)
 }
 
+/** A reference book: it slides out a little, then opens. */
+function openBook(id: RefBookId, i: number) {
+  if (zoomed.value) return
+  poked.value = ''
+  requestAnimationFrame(() => (poked.value = `book${i}`))
+  setTimeout(() => openReference(id), 260)
+}
+
 // ── The sky follows the game clock ──
 const skies = {
   dawn: ['#1d2b45', '#55688a'],
@@ -113,11 +123,12 @@ const lit = computed(() => tod.value !== 'morning' && tod.value !== 'day')
 /** Sun (day) or moon (night) moves across the window over the day. */
 const sunX = computed(() => 180 + Math.min(1, Math.max(0, (store.clock - 7 * 60) / (13 * 60))) * 380)
 
-const books = [
-  { x: 800, h: 70, c: '#121417' },
-  { x: 822, h: 60, c: '#8fcdf0' },
-  { x: 842, h: 76, c: '#2f8fd0' },
-  { x: 866, h: 56, c: '#ffffff' },
+/** The first four spines are the reference books (they open on click); the rest are just books. */
+const books: { x: number; h: number; c: string; ref?: RefBookId; label?: string; ink?: string }[] = [
+  { x: 800, h: 70, c: '#121417', ref: 'linux', label: 'Linux', ink: '#8fcdf0' },
+  { x: 822, h: 60, c: '#8fcdf0', ref: 'sql', label: 'SQL', ink: '#121417' },
+  { x: 842, h: 76, c: '#2f8fd0', ref: 'git', label: 'Git', ink: '#ffffff' },
+  { x: 866, h: 56, c: '#ffffff', ref: 'python', label: 'Py', ink: '#121417' },
   { x: 884, h: 66, c: '#121417' },
   { x: 906, h: 72, c: '#8fcdf0' },
 ]
@@ -274,8 +285,23 @@ const buildings = [
           :fill="b.c"
           stroke="#121417"
           stroke-width="2"
-          @click="poke('books', $event, `book${i}`)"
-        />
+          @click="b.ref ? openBook(b.ref, i) : poke('books', $event, `book${i}`)"
+        >
+          <title v-if="b.ref">{{ b.label }} 레퍼런스 책 열기</title>
+        </rect>
+        <text
+          v-for="(b, i) in books.filter((x) => x.label)"
+          :key="'bt' + i"
+          class="spine-label"
+          :x="b.x + 9"
+          :y="300 - b.h / 2"
+          :fill="b.ink"
+          :transform="`rotate(-90 ${b.x + 9} ${300 - b.h / 2})`"
+          text-anchor="middle"
+          dominant-baseline="central"
+        >
+          {{ b.label }}
+        </text>
         <g class="obj leaves" :class="{ poked: poked === 'shelfPlant' }" @click="poke('shelfPlant', $event)">
           <rect x="1010" y="272" width="30" height="28" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
           <path d="M1025 272 C1012 250 1016 236 1025 230 C1034 236 1038 250 1025 272 Z" fill="#5fae7e" />
@@ -591,6 +617,12 @@ svg.scene {
 }
 .book.poked {
   animation: pull 0.7s ease;
+}
+.spine-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
 }
 .leaves.poked,
 .plant.poked {

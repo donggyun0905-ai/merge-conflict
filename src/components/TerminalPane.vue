@@ -10,7 +10,15 @@ import type { TermIO } from '../terminal/io'
 import type { Workspace } from '../terminal/workspace'
 import { mainWorkspace } from '../game/workspaces'
 
-const props = defineProps<{ active: boolean; workspace?: Workspace }>()
+const props = defineProps<{
+  active: boolean
+  workspace?: Workspace
+  /** Lines shown before the first prompt (in place of the usual greeting). */
+  intro?: string[]
+  /** Command lines typed in by themselves once the terminal is ready (reference examples). */
+  script?: string[]
+}>()
+const emit = defineEmits<{ scriptDone: [] }>()
 const ws = props.workspace ?? mainWorkspace
 const host = ref<HTMLDivElement>()
 
@@ -53,7 +61,9 @@ onMounted(async () => {
   const io: TermIO = { write: (s) => t.write(s), clear: () => t.clear() }
   const shell = createShell(io, ws)
 
-  if (ws.practice) {
+  if (props.intro) {
+    for (const l of props.intro) println(io, color.dim(l))
+  } else if (ws.practice) {
     println(io, color.dim('연습용 PC — 여기서 한 일은 본 업무에 영향을 주지 않아요.'))
     println(io, `${color.bold('help')} 로 명령어를 볼 수 있어요.`)
   } else {
@@ -174,6 +184,22 @@ onMounted(async () => {
 
   await showPrompt()
   if (props.active) t.focus()
+
+  // Type the script as a person would, one key at a time, through the same input path.
+  if (props.script?.length) {
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    for (const cmd of props.script) {
+      await pause(350)
+      for (const ch of cmd) {
+        queue = queue.then(() => handleInput(ch))
+        await queue
+        await pause(18)
+      }
+      queue = queue.then(() => handleInput('\r'))
+      await queue
+    }
+    emit('scriptDone')
+  }
 })
 
 watch(

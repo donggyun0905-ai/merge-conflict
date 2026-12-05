@@ -4,6 +4,8 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { books, chapterById, chapters, chapterText } from '../data/textbook'
 import { answerCheck, isLearned, isRead, learnedCount, markRead, wiki } from '../game/textbook'
 import RichText from './RichText.vue'
+import { refEntries } from '../data/reference'
+import { openReference } from '../game/reference'
 
 const query = ref('')
 const chapter = computed(() => chapterById[wiki.chapter] ?? chapters[0]!)
@@ -42,6 +44,8 @@ const go = (id: string) => {
   wiki.chapter = id
   query.value = ''
 }
+/** Reference book entries that this chapter teaches. */
+const related = computed(() => refEntries.filter((e) => e.chapters.includes(chapter.value.id)))
 const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
 </script>
 
@@ -102,6 +106,15 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
           </tbody>
         </table>
       </template>
+
+      <section v-if="related.length" class="related">
+        <h3>레퍼런스 책에서 명령 찾아보기</h3>
+        <p>
+          <button v-for="e in related" :key="e.id" class="ref-link" @click="openReference(e.book, e.id)">
+            <code>{{ e.name }}</code>
+          </button>
+        </p>
+      </section>
 
       <section class="check" :class="{ done: isLearned(chapter.id) }">
         <h3><GameIcon name="pencil" /> 확인 문제 <span v-if="isLearned(chapter.id)" class="badge">익힘</span></h3>
@@ -363,5 +376,34 @@ ol {
   font: inherit;
   font-size: 13px;
   cursor: pointer;
+}
+.related {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--sky-soft);
+}
+.related h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.related p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.ref-link {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--code);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ref-link code {
+  font-family: var(--mono);
 }
 </style>
