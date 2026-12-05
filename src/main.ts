@@ -9,6 +9,7 @@ import { setupDeviceNotice } from './game/device'
 import { setupPwa } from './game/pwa'
 import { setupSound } from './game/sound'
 import { setupMusic } from './game/music'
+import { setupDiscipline } from './game/discipline'
 
 const app = createApp(App)
 setupCrashReporting(app)
@@ -17,4 +18,5 @@ openTitle()
 setupDeviceNotice()
 setupSound()
 setupMusic()
+setupDiscipline()
 app.mount('#app')

@@ -2,6 +2,7 @@ import { balance } from '../config/balance'
 import { emit } from './events'
 import { crash } from './crash'
 import { deviceNotice } from './device'
+import { letter } from './discipline'
 import { stage } from './scene'
 import { store } from './store'
 
@@ -14,7 +15,7 @@ export function tickMinute() {
 
 /**
  * Whether game time should pass right now: not on the title screen, before the intro is read,
- * nor during visits, banners, exams, a pause, a scene, the phone notice or the error screen.
+ * nor during visits, banners, exams, a pause, a scene, a 시말서, the phone notice or the error screen.
  */
 export function clockRunning(): boolean {
   return (
@@ -27,7 +28,8 @@ export function clockRunning(): boolean {
     !store.bookOpen &&
     !stage.scene &&
     !deviceNotice.open &&
-    !crash.open
+    !crash.open &&
+    !letter.open
   )
 }
 

@@ -1,4 +1,5 @@
 import { learnedQuestions, questionById } from './textbook'
+import { LETTER_PENALTY } from '../data/discipline'
 import { reactive } from 'vue'
 import { balance } from '../config/balance'
 import { examQuestions } from '../data/exam'
@@ -26,6 +27,8 @@ export interface Performance {
   missions: number
   incidents: number
   study: number
+  /** Points lost for 시말서 handed in this quarter (0 or less). */
+  letters: number
   total: number
 }
 
@@ -37,8 +40,10 @@ export function performance(): Performance {
   const missions = Math.min(q.missions, 5) * 6
   const incidents = clamp((q.incidentsResolved - q.incidentsFailed) * 15, -30, 30)
   const study = Math.min(store.stats.study - q.studyAtStart, 5) * 2
-  const parts = { affinity: Math.round(affinity), missions, incidents, study }
-  return { ...parts, total: clamp(affinity + missions + incidents + study) }
+  // Saves from before 시말서 have no count yet.
+  const letters = 0 - Math.min(q.letters ?? 0, 3) * LETTER_PENALTY
+  const parts = { affinity: Math.round(affinity), missions, incidents, study, letters }
+  return { ...parts, total: clamp(affinity + missions + incidents + study + letters) }
 }
 
 export function gradeFor(total: number) {
@@ -202,6 +207,7 @@ function applyReview(result: ReviewResult, raise: number) {
     incidentsResolved: 0,
     incidentsFailed: 0,
     studyAtStart: store.stats.study,
+    letters: 0,
   }
   const sign = raise > 0 ? `+${raise}` : `${raise}`
   post({ from: 'angel', text: `분기 평가 결과: ${result.grade}등급 · 연봉 ${sign}% → ${won(after)}` })

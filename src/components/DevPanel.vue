@@ -40,6 +40,7 @@ import { stamp, store } from '../game/store'
 import { ticket } from '../game/work'
 import { scenes } from '../data/scenes'
 import { playScene, stage } from '../game/scene'
+import { report } from '../game/accidents'
 import { sfxNames } from '../audio/recipes'
 import type { SfxName } from '../audio/recipes'
 import { sfx, unlockAudio } from '../game/sound'
@@ -68,6 +69,17 @@ const trackPick = ref<TrackId>('morning')
 function playTrack() {
   unlockAudio()
   music.cue = { id: trackPick.value, until: Date.now() + 10 * 60_000 }
+}
+
+/** A big accident as if the player caused it (messenger, then the call to the office once it is quiet). */
+function fakeAccident() {
+  open.value = false
+  report('db-wipe', 'members', `dev:${Date.now()}`)
+}
+/** The 팀장's praise, as after an emergency fixed fast. */
+function fakePraise() {
+  open.value = false
+  store.discipline.queue.push({ type: 'praise', work: '회원 DB 복구', minutes: 12 })
 }
 
 /** Play a scene with the panel closed, then show which choices were taken. */
@@ -191,6 +203,13 @@ async function doDeleteSlot(slot: SlotId) {
           <button :disabled="!!stage.scene" @click="previewScene">연출 재생</button>
         </div>
         <p v-if="sceneNote" class="muted">{{ sceneNote }}</p>
+        <div class="row">
+          <button :disabled="!!stage.scene" @click="fakeAccident">큰 사고 일으키기</button>
+          <button :disabled="!!stage.scene" @click="fakePraise">칭찬 받기</button>
+          <span class="muted"
+            >시말서 {{ store.discipline.letters.length }}장 · 꾸중 {{ store.discipline.scolds }}번</span
+          >
+        </div>
         <div class="row">
           <select v-model="sfxPick" aria-label="효과음">
             <option v-for="n in sfxNames" :key="n" :value="n">{{ n }}</option>

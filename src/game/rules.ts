@@ -10,6 +10,7 @@ import { installConditionRules } from './condition'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
 import { installAccidentRules } from './accidents'
+import { installDisciplineRules } from './discipline'
 import { installReviewRules } from './review'
 import { eligible, installPromotionRules, nextPromotion, requirementStatus } from './promotion'
 import { rankById } from '../data/ranks'
@@ -35,6 +36,7 @@ export function installRules() {
   installHomeRules()
   // Accidents before incidents: walking out on an emergency is noticed before it is closed.
   installAccidentRules()
+  installDisciplineRules()
   installIncidentRules()
   installReviewRules()
   installPromotionRules()

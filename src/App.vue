@@ -21,6 +21,7 @@ import ReferenceReader from './components/ReferenceReader.vue'
 import PhoneNotice from './components/PhoneNotice.vue'
 import CrashScreen from './components/CrashScreen.vue'
 import SceneStage from './components/scene/SceneStage.vue'
+import LetterForm from './components/LetterForm.vue'
 import { reader } from './game/reference'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
@@ -72,6 +73,7 @@ watch(
     <EndingScreen />
     <VisitOverlay />
     <SceneStage />
+    <LetterForm />
     <PauseOverlay />
     <IntroOverlay />
     <LookEditor />
