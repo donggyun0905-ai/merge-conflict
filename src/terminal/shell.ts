@@ -49,6 +49,7 @@ const HELP = `사내 PC 명령어
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드" 도 가능)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
+  duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
   df -h · du -sh <경로>  디스크 사용량
   systemctl status|restart <서비스>  서버 프로그램 관리
   git ...               Git 명령 (git help 로 목록 보기)
@@ -752,6 +753,45 @@ export function createShell(io: TermIO, ws: Workspace) {
       return [...formatReply(reply, raw), ...(hint ? [color.dim(hint)] : [])]
     })
     for (const l of lines) println(io, l)
+  }
+
+  /** duckdb with -c or piped SQL; each run is a fresh in-memory database (no interactive mode: that is the 분석 SQL app). */
+  commands.duckdb = async (args, io, stdin) => {
+    let mode: string | null = null
+    let sql: string | null = null
+    let dbFile: string | null = null
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!
+      if (a === '-c') {
+        sql = args[++i] ?? null
+        if (sql === null) return println(io, 'Error: missing argument to -c')
+      } else if (a === '-version' || a === '--version') {
+        const { duckBackend } = await import('../duck/backend')
+        return println(io, (await duckBackend()).version)
+      } else if (/^-(csv|json|markdown|line|list|box|duckbox)$/.test(a)) mode = a.slice(1)
+      else if (a.startsWith('-'))
+        return println(io, `duckdb: ${a} 옵션은 지원하지 않아요 (-c, -csv, -json, -markdown, -line, -box)`)
+      else dbFile = a
+    }
+    if (dbFile && dbFile !== ':memory:')
+      println(screen, color.dim(`(데이터베이스 파일은 지원하지 않아요: ${dbFile} 대신 메모리에서 실행해요)`))
+    sql ??= stdin && stdin.trim() ? stdin : null
+    if (sql === null)
+      return println(
+        io,
+        '대화형 모드는 지원하지 않아요. `duckdb -c "SELECT …"` 처럼 쓰거나, 바탕화면의 분석 SQL 을 여세요.',
+      )
+    const [{ DuckSession }, { duckLoaded }] = await Promise.all([import('../duck/session'), import('../duck/backend')])
+    if (!duckLoaded()) println(screen, color.dim('DuckDB 불러오는 중… (처음 한 번만 조금 걸려요)'))
+    const s = await DuckSession.open(ws.disk, ws.cwd, true)
+    if (mode) s.mode = mode as typeof s.mode
+    try {
+      for (const l of await s.run(sql)) println(io, l)
+    } finally {
+      await s.close()
+    }
+    ws.onCommand?.(sql, 'duck')
+    await ws.afterChange()
   }
 
   /** Unquoted words with * or ? become the files they match (or stay as typed if none). */

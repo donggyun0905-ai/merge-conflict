@@ -38,6 +38,7 @@ import type { AppId } from '../../os/windows'
 
 /** The Mongo shell brings a query engine: loaded the first time it opens. */
 const MongoApp = defineAsyncComponent(() => import('../apps/MongoApp.vue'))
+const DuckApp = defineAsyncComponent(() => import('../apps/DuckApp.vue'))
 
 const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ standUp: [] }>()
@@ -211,8 +212,9 @@ const appDesc: Record<string, string> = {
   archive: '지난 업무 다시 풀어 보기',
   sql: '회사 DB에 쿼리 날리기',
   kafka: 'Kafka 토픽 · 파티션 · 컨슈머 Lag 보기',
-  redis: '캐시 서버에 Redis 명령 날리기',
-  mongo: '문서 DB 에 mongosh 명령 날리기',
+  redis: '캐시 서버의 키 둘러보기 · redis-cli',
+  mongo: '문서 DB 컬렉션 둘러보기 · mongosh',
+  duck: '파일째 SQL 로 분석하기 (DuckDB)',
 }
 </script>
 
@@ -258,6 +260,7 @@ const appDesc: Record<string, string> = {
         <KafkaApp v-else-if="win.app === 'kafka'" :active="active && !win.minimized" />
         <RedisApp v-else-if="win.app === 'redis'" :active="active && focusedApp === 'redis'" />
         <MongoApp v-else-if="win.app === 'mongo'" :active="active && focusedApp === 'mongo'" />
+        <DuckApp v-else-if="win.app === 'duck'" :active="active && focusedApp === 'duck'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
       </AppWindow>
 
