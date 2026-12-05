@@ -78,7 +78,7 @@ describe('CTO 엔딩 · 회고', () => {
     closeEnding()
     expect(ending.open).toBe(false)
     expect(store.examOpen).toBe(false)
-    expect(store.ending).toEqual({ seen: true, day: 250 })
+    expect(store.ending).toEqual({ seen: true, day: 250, epilogue: false })
     expect(store.messages.at(-1)?.from).toBe('cto')
 
     // Seen once: opening it again from the portal is only a look back.

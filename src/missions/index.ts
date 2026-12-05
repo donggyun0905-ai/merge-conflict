@@ -33,6 +33,9 @@ import { rateLimiter } from './rateLimiter'
 import { maskedView } from './maskedView'
 import { doraMetrics } from './doraMetrics'
 import { techDebt } from './techDebt'
+import { ctoSlo } from './ctoSlo'
+import { ctoCloudCost } from './ctoCloudCost'
+import { ctoRoadmap } from './ctoRoadmap'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -72,6 +75,9 @@ export const missions: MissionDef[] = [
   oneOnOne,
   techDebt,
   ctoAdr,
+  ctoSlo,
+  ctoCloudCost,
+  ctoRoadmap,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>

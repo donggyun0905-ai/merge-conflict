@@ -1,4 +1,7 @@
 import { reactive, watchEffect } from 'vue'
+import { rankTrack } from '../data/campaign'
+import { missionById } from '../missions'
+import { on } from './events'
 import type { BossId } from '../data/messages'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -57,6 +60,8 @@ export interface Retrospective {
   timeline: { day: number; rank: RankId }[]
   route: Route
   letters: { from: BossId; text: string }[]
+  /** Decisions made as CTO (the work handed out after the ending), oldest first. */
+  decisions: { title: string; doneAt: string }[]
 }
 
 function best<T>(list: T[], key: (t: T) => number): number | null {
@@ -104,16 +109,33 @@ export function retrospective(): Retrospective {
     timeline: [{ day: 1, rank: 'intern' }, ...passed.map((p) => ({ day: p.day, rank: p.to }))],
     route,
     letters: (['angel', 'devil'] as BossId[]).map((b) => ({ from: b, text: letter(b, store.affinity[b], route) })),
+    decisions: ctoTrack()
+      .filter((id) => store.records[id])
+      .map((id) => ({ title: missionById[id]!.title.replace(/^\[CTO\]\s*/, ''), doneAt: store.records[id]!.doneAt })),
   }
 }
 
 // ── The ending screen ──
 
-export const ending = reactive({ open: false })
+/** `epilogue`: the second look back, after the CTO's first year of decisions. */
+export const ending = reactive({ open: false, mode: 'cto' as 'cto' | 'epilogue' })
+
+const ctoTrack = () => rankTrack.cto ?? []
+
+/** Every CTO decision is made and the look back at that year has not been shown yet. */
+export function epilogueDue(): boolean {
+  return (
+    store.career.rank === 'cto' &&
+    store.ending.seen &&
+    !store.ending.epilogue &&
+    ctoTrack().every((id) => store.records[id])
+  )
+}
 
 /** Show the ending (or, later, the retrospective again). */
 export function openEnding() {
   if (store.career.rank !== 'cto') return
+  ending.mode = store.ending.epilogue || epilogueDue() ? 'epilogue' : 'cto'
   ending.open = true
   store.examOpen = true
 }
@@ -122,6 +144,15 @@ export function closeEnding() {
   if (!ending.open) return
   ending.open = false
   store.examOpen = false
+  if (ending.mode === 'epilogue') {
+    if (store.ending.epilogue) return
+    store.ending.epilogue = true
+    say(
+      'cto',
+      '1년 동안 내린 결정들, 이사회에서 그대로 읽었어요. 멈출 곳은 멈추고, 아낄 곳은 아끼고, 제 아이디어는 정중히 미뤘죠. 다티부스의 기술은 이제 당신 이름으로 기억될 거예요. 고마워요.',
+    )
+    return
+  }
   if (store.ending.seen) return
   store.ending.seen = true
   store.ending.day = store.career.day
@@ -141,6 +172,10 @@ export function maybeShowEnding() {
 const before = { ...staffById.cto }
 
 export function installEndingRules() {
+  // The morning after the last CTO decision: look back at the year once more.
+  on('day.started', () => {
+    if (epilogueDue()) openEnding()
+  })
   watchEffect(
     () => {
       const cto = staffById.cto

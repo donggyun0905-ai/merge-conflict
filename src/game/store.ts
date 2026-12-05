@@ -168,8 +168,8 @@ export function initialProgress() {
     stats: { study: 0, portfolio: 0 } as Record<StatId, number>,
     /** Wiki chapters opened / passed (check question), by chapter id → day. */
     textbook: { read: {} as Record<string, number>, learned: {} as Record<string, number> },
-    /** The CTO ending was shown (and on which day). */
-    ending: { seen: false, day: null as number | null },
+    /** The CTO ending was shown (and on which day); `epilogue`: the look back after the CTO decisions. */
+    ending: { seen: false, day: null as number | null, epilogue: false },
   }
 }
 export type Progress = ReturnType<typeof initialProgress>
