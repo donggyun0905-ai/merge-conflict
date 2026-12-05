@@ -19,6 +19,10 @@ export interface GameEvents {
   /** Something broke at work because of the player (game/accidents.ts); `count`: times this kind happened. */
   'accident.happened': { kind: AccidentKind; target: string; weight: Weight; count: number }
   'reply.sent': { room: BossId; promptId: string; index: number }
+  /** An achievement was earned (data/achievements.ts). */
+  'achievement.unlocked': { id: string }
+  /** A merge stopped on a conflict in the work PC's terminal. */
+  'git.conflict': Record<string, never>
   /** A boss's affinity changed by `delta` (after keeping it within 0 ~ 100 it may have moved less). */
   'affinity.changed': { boss: BossId; delta: number }
   /** One in-game minute passed (the clock runs while the game is open). */

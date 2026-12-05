@@ -23,6 +23,7 @@ import CrashScreen from './components/CrashScreen.vue'
 import SceneStage from './components/scene/SceneStage.vue'
 import LetterForm from './components/LetterForm.vue'
 import FxLayer from './components/FxLayer.vue'
+import WeekendScreen from './components/WeekendScreen.vue'
 import { fx } from './game/fx'
 import { reader } from './game/reference'
 import { gameReady } from './game/save'
@@ -85,6 +86,7 @@ watch(
     <CapstoneScreen />
     <EndingScreen />
     <VisitOverlay />
+    <WeekendScreen />
     <SceneStage />
     <LetterForm />
     <FxLayer />

@@ -29,7 +29,8 @@ export function clockRunning(): boolean {
     !stage.scene &&
     !deviceNotice.open &&
     !crash.open &&
-    !letter.open
+    !letter.open &&
+    !store.calendar.weekend
   )
 }
 

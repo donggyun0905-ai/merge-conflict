@@ -41,6 +41,7 @@ import { ticket } from '../game/work'
 import { scenes } from '../data/scenes'
 import { playScene, stage } from '../game/scene'
 import { report } from '../game/accidents'
+import { companyEvents } from '../data/calendar'
 import { addFx, floatText, shakeScreen } from '../game/fx'
 import { sfxNames } from '../audio/recipes'
 import type { SfxName } from '../audio/recipes'
@@ -86,6 +87,19 @@ function fxPreview(kind: 'stars' | 'float' | 'promotion' | 'shake') {
     floatText('마도진 실장 호감도 −2', 'down')
   } else if (kind === 'promotion') addFx({ kind: 'promotion', from: '인턴', to: '주니어' })
   else shakeScreen()
+}
+/** The weekend screen, as if today were a Monday. */
+function openWeekend() {
+  open.value = false
+  store.calendar.weekend = { day: Math.max(6, store.career.day), picks: [] }
+}
+/** The next company event not held yet, played now. */
+function nextEvent() {
+  const ev = companyEvents.find((e) => !store.calendar.events[e.id])
+  if (!ev) return
+  open.value = false
+  store.calendar.events[ev.id] = store.career.day
+  store.discipline.queue.push({ type: 'event', id: ev.id })
 }
 /** The 팀장's praise, as after an emergency fixed fast. */
 function fakePraise() {
@@ -217,6 +231,8 @@ async function doDeleteSlot(slot: SlotId) {
         <div class="row">
           <button :disabled="!!stage.scene" @click="fakeAccident">큰 사고 일으키기</button>
           <button :disabled="!!stage.scene" @click="fakePraise">칭찬 받기</button>
+          <button :disabled="!!store.calendar.weekend" @click="openWeekend">주말 보내기</button>
+          <button :disabled="!!stage.scene" @click="nextEvent">다음 회사 행사</button>
           <span class="muted"
             >시말서 {{ store.discipline.letters.length }}장 · 꾸중 {{ store.discipline.scolds }}번</span
           >

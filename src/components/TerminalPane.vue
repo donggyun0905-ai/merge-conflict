@@ -9,6 +9,7 @@ import { charWidth, color, plainText, println } from '../terminal/io'
 import type { TermIO } from '../terminal/io'
 import type { Workspace } from '../terminal/workspace'
 import { mainWorkspace } from '../game/workspaces'
+import { emit as emitGame } from '../game/events'
 import { sfx } from '../game/sound'
 import { commandSound } from '../audio/terminalSound'
 
@@ -148,7 +149,10 @@ onMounted(async () => {
       // Examples typed by themselves in the reference books stay quiet.
       const sound = props.script?.length ? null : commandSound(cmd, printed)
       if (sound) sfx(sound)
-      if (sound === 'conflict') flashConflict()
+      if (sound === 'conflict') {
+        flashConflict()
+        if (!ws.practice) emitGame('git.conflict', {})
+      }
     }
     historyIndex = history.length
     await showPrompt()

@@ -14,6 +14,8 @@ import {
 } from '../data/discipline'
 import type { LetterFieldId, ScoldKind } from '../data/discipline'
 import { incidentById } from '../data/incidents'
+import { companyEventById } from '../data/calendar'
+import { applyEvent } from './calendar'
 import { missionById } from '../missions'
 import { ending } from './ending'
 import { on } from './events'
@@ -32,6 +34,7 @@ import { adjustAffinity, say, stamp, store } from './store'
 export type Call =
   | { type: 'scold'; kind: ScoldKind; target: string; again: boolean; letter: boolean }
   | { type: 'praise'; work: string; minutes: number }
+  | { type: 'event'; id: string }
 
 /** A finished 시말서. */
 export interface LetterRecord {
@@ -61,6 +64,7 @@ export function quietMoment(): boolean {
     !store.examOpen &&
     !store.bookOpen &&
     !store.incident &&
+    !store.calendar.weekend &&
     !store.home.at &&
     store.view !== 'home' &&
     !stage.scene &&
@@ -119,9 +123,16 @@ export async function playNextCall(opts?: Parameters<typeof playScene>[1]): Prom
   if (call.type === 'scold') {
     const result = await playScene(scoldScene(call.kind, call.target, call), opts)
     afterScold(call, result)
-  } else {
+  } else if (call.type === 'praise') {
     await playScene(praiseScene(call.work, call.minutes), opts)
+    store.discipline.praised = (store.discipline.praised ?? 0) + 1
     adjustAffinity('angel', PRAISE_EFFECT)
+  } else {
+    const ev = companyEventById[call.id]
+    if (ev) {
+      await playScene(ev.scene, opts)
+      applyEvent(call.id)
+    }
   }
   return true
 }

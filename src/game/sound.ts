@@ -183,6 +183,7 @@ export function setupSound() {
   on('money.changed', ({ amount }) => amount > 0 && sfx('money'))
   on('visit.started', () => sfx('door'))
   on('career.promoted', () => sfx('star'))
+  on('achievement.unlocked', () => sfx('star'))
   on('review.finished', () => sfx('star'))
 
   // Someone writes to the player (not the player's own lines, not notes, not a save being loaded).

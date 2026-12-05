@@ -1,4 +1,5 @@
 import { reactive, watch } from 'vue'
+import { checkAchievements } from './achievements'
 import { prepareMainDisk } from '../terminal/seed'
 import { wipeDiskOnNextLoad } from '../terminal/fs'
 import { mainDb } from '../sql/db'
@@ -104,6 +105,8 @@ export const gameReady: Promise<void> = (async () => {
   if (data) {
     apply(data)
     saveInfo.resumed = true
+    // Achievements already deserved in an older save, without a toast for each.
+    checkAchievements(true)
   } else {
     startDay(1)
   }

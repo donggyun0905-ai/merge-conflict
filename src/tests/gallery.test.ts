@@ -19,6 +19,7 @@ import type { MissionRecord, Progress } from '../game/store'
 import { missions } from '../missions'
 import { outfits } from '../data/looks'
 import { staff } from '../data/staff'
+import { achievements } from '../data/achievements'
 
 const [first, second] = missions
 
@@ -115,9 +116,14 @@ describe('갤러리 수집', () => {
     expect(collection()).toEqual(before)
   })
 
-  it('수집률은 업무 · 인물 · 옷을 모두 센다', () => {
+  it('수집률은 업무 · 인물 · 옷 · 업적을 모두 센다', () => {
     const c0 = collection()
-    expect(c0.total).toEqual({ missions: missions.length, people: staff.length, outfits: outfits.length })
+    expect(c0.total).toEqual({
+      missions: missions.length,
+      people: staff.length,
+      outfits: outfits.length,
+      achievements: achievements.length,
+    })
     expect(c0.found.missions).toBe(0)
     collect({
       records: { [first.id]: rec(1, 10) },

@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { missions } from '../missions'
 import { incidents } from '../data/incidents'
+import { achievements } from '../data/achievements'
 import { outfits } from '../data/looks'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -40,11 +41,13 @@ export interface GalleryData {
   missions: Record<string, GalleryMission>
   people: Partial<Record<StaffId, GalleryPerson>>
   topRank: RankId
+  /** Achievements earned in any slot (id → first "Day N"). */
+  achievements: Record<string, string>
   /** Show everything, opened or not (a setting, for players who do not mind spoilers). */
   openAll: boolean
 }
 
-const empty = (): GalleryData => ({ missions: {}, people: {}, topRank: 'intern', openAll: false })
+const empty = (): GalleryData => ({ missions: {}, people: {}, topRank: 'intern', achievements: {}, openAll: false })
 
 function read(): GalleryData {
   try {
@@ -113,6 +116,12 @@ export function collect(progress: Partial<Progress>): boolean {
     }
   }
 
+  for (const [id, at] of Object.entries(progress.achievements ?? {})) {
+    if (gallery.achievements[id]) continue
+    gallery.achievements[id] = at
+    changed = true
+  }
+
   if (changed) write()
   return changed
 }
@@ -160,10 +169,16 @@ export function collection() {
     missions: missions.filter((m) => gallery.missions[m.id]).length,
     people: staff.filter((s) => gallery.people[s.id]).length,
     outfits: outfits.filter((o) => rankIndex(o.from) <= rankIndex(gallery.topRank)).length,
+    achievements: achievements.filter((a) => gallery.achievements[a.id]).length,
   }
-  const total = { missions: missions.length, people: staff.length, outfits: outfits.length }
-  const all = found.missions + found.people + found.outfits
-  const max = total.missions + total.people + total.outfits
+  const total = {
+    missions: missions.length,
+    people: staff.length,
+    outfits: outfits.length,
+    achievements: achievements.length,
+  }
+  const all = found.missions + found.people + found.outfits + found.achievements
+  const max = total.missions + total.people + total.outfits + total.achievements
   return { found, total, percent: Math.floor((all / max) * 100) }
 }
 
