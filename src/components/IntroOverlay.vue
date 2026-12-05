@@ -5,6 +5,8 @@ import { store } from '../game/store'
 import BossAvatar from './BossAvatar.vue'
 import GameIcon from './GameIcon.vue'
 import LogoMark from './LogoMark.vue'
+import PlayerAvatar from './PlayerAvatar.vue'
+import { openLook } from '../game/look'
 
 /** The first visit: what this game is, in a few lines, before the company clock starts. */
 const start = ref<HTMLButtonElement | null>(null)
@@ -57,6 +59,12 @@ watch(
             </p>
           </li>
         </ul>
+
+        <div class="me">
+          <PlayerAvatar :size="52" />
+          <p><b>첫 출근 모습</b>을 골라 볼까요? 나중에 집 거울 앞에서도 바꿀 수 있어요.</p>
+          <button class="look" @click="openLook">꾸미기</button>
+        </div>
 
         <p class="first">
           <GameIcon name="laptop" />
@@ -147,6 +155,32 @@ h1 {
   width: 54px;
   height: 26px;
   color: var(--accent);
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.me p {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.me .look {
+  padding: 7px 14px;
+  border: 1px solid #121417;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: #121417;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
 }
 .first {
   display: flex;

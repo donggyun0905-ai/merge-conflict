@@ -11,6 +11,7 @@ import StatusChips from './StatusChips.vue'
 import ThoughtBubble from './ThoughtBubble.vue'
 import { homeReactions } from '../data/reactions'
 import { react, sceneState } from '../game/reactions'
+import { openLook } from '../game/look'
 
 const activities = computed(() => availableActivities())
 const recovery = computed(() => sleepRecovery())
@@ -129,6 +130,21 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
         <rect x="80" y="476" width="130" height="60" rx="22" fill="#fff" />
         <rect x="40" y="440" width="24" height="200" rx="8" fill="#121417" />
         <rect x="60" y="626" width="460" height="16" rx="6" fill="#121417" />
+      </g>
+
+      <!-- Wall mirror between the window and the lamp: change how you look -->
+      <g class="obj mirror" @click="openLook">
+        <title>거울: 외형 바꾸기</title>
+        <rect x="442" y="318" width="60" height="140" rx="30" fill="#121417" />
+        <rect x="449" y="325" width="46" height="126" rx="23" fill="#cfe6f5" />
+        <path
+          d="M460 346 L470 336 M460 362 L480 342"
+          stroke="#ffffff"
+          stroke-width="4"
+          stroke-linecap="round"
+          opacity="0.7"
+        />
+        <rect x="466" y="306" width="12" height="14" rx="3" fill="#5a6672" />
       </g>
 
       <!-- Lamp -->
