@@ -10,6 +10,8 @@ import StatusChips from './StatusChips.vue'
 import ThoughtBubble from './ThoughtBubble.vue'
 import { officeReactions, timeOfDay } from '../data/reactions'
 import { react, sceneState } from '../game/reactions'
+import { playerLook } from '../game/look'
+import { shade } from '../data/looks'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
 const emit = defineEmits<{ enter: [] }>()
@@ -394,18 +396,77 @@ const buildings = [
 
         <!-- Player, seen from behind -->
         <g class="obj player" :class="{ poked: poked === 'player' }" @click="poke('player', $event)">
-          <path d="M560 530 Q560 476 602 466 L678 466 Q720 476 720 530 Z" fill="#7fbde6" />
-          <line x1="572" y1="492" x2="598" y2="464" stroke="#7fbde6" stroke-width="18" stroke-linecap="round" />
-          <line x1="708" y1="492" x2="682" y2="464" stroke="#7fbde6" stroke-width="18" stroke-linecap="round" />
-          <circle cx="600" cy="461" r="8" fill="#f1c9a5" />
-          <circle cx="680" cy="461" r="8" fill="#f1c9a5" />
-          <rect x="628" y="436" width="24" height="30" fill="#f1c9a5" />
-          <ellipse cx="605" cy="424" rx="6" ry="9" fill="#f1c9a5" />
-          <ellipse cx="675" cy="424" rx="6" ry="9" fill="#f1c9a5" />
-          <circle cx="640" cy="416" r="34" fill="#121417" />
-          <path d="M604 414 A36 36 0 0 1 676 414" fill="none" stroke="#2f8fd0" stroke-width="6" />
-          <rect x="596" y="408" width="12" height="24" rx="5" fill="#2f8fd0" />
-          <rect x="672" y="408" width="12" height="24" rx="5" fill="#2f8fd0" />
+          <path d="M560 530 Q560 476 602 466 L678 466 Q720 476 720 530 Z" :fill="playerLook.outfitColor" />
+          <line
+            x1="572"
+            y1="492"
+            x2="598"
+            y2="464"
+            :stroke="playerLook.outfitColor"
+            stroke-width="18"
+            stroke-linecap="round"
+          />
+          <line
+            x1="708"
+            y1="492"
+            x2="682"
+            y2="464"
+            :stroke="playerLook.outfitColor"
+            stroke-width="18"
+            stroke-linecap="round"
+          />
+          <circle cx="600" cy="461" r="8" :fill="playerLook.skin" />
+          <circle cx="680" cy="461" r="8" :fill="playerLook.skin" />
+          <rect x="628" y="436" width="24" height="30" :fill="playerLook.skin" />
+          <path
+            v-if="playerLook.outfit === 'hoodie'"
+            d="M610 472 Q640 490 670 472 Q662 460 640 460 Q618 460 610 472 Z"
+            :fill="shade(playerLook.outfitColor, 0.15)"
+          />
+          <rect
+            v-else-if="playerLook.outfit === 'turtleneck'"
+            x="624"
+            y="444"
+            width="32"
+            height="24"
+            rx="8"
+            :fill="shade(playerLook.outfitColor, 0.1)"
+          />
+          <path
+            v-if="playerLook.hair === 'long'"
+            d="M608 420 L603 478 Q640 488 677 478 L672 420 Z"
+            :fill="playerLook.hairColor"
+          />
+          <path
+            v-else-if="playerLook.hair === 'bob'"
+            d="M607 420 L606 456 Q640 464 674 456 L673 420 Z"
+            :fill="playerLook.hairColor"
+          />
+          <g v-else-if="playerLook.hair === 'ponytail'">
+            <ellipse cx="640" cy="462" rx="9" ry="20" :fill="playerLook.hairColor" />
+            <rect x="632" y="440" width="16" height="6" rx="3" fill="#2f8fd0" />
+          </g>
+          <ellipse cx="605" cy="424" rx="6" ry="9" :fill="playerLook.skin" />
+          <ellipse cx="675" cy="424" rx="6" ry="9" :fill="playerLook.skin" />
+          <circle cx="640" cy="416" r="34" :fill="playerLook.hairColor" />
+          <g v-if="playerLook.hair === 'curly'" :fill="playerLook.hairColor">
+            <circle cx="612" cy="398" r="12" />
+            <circle cx="640" cy="384" r="13" />
+            <circle cx="668" cy="398" r="12" />
+          </g>
+          <g v-if="playerLook.accessory === 'headphones'">
+            <path d="M604 414 A36 36 0 0 1 676 414" fill="none" stroke="#2f8fd0" stroke-width="6" />
+            <rect x="596" y="408" width="12" height="24" rx="5" fill="#2f8fd0" />
+            <rect x="672" y="408" width="12" height="24" rx="5" fill="#2f8fd0" />
+          </g>
+          <g v-else-if="playerLook.accessory === 'cap'">
+            <path d="M604 410 A36 36 0 0 1 676 410 Z" fill="#121417" />
+            <rect x="628" y="400" width="24" height="7" rx="3" fill="#2a3038" />
+          </g>
+          <g v-else-if="playerLook.accessory === 'glasses'" stroke="#121417" stroke-width="3" stroke-linecap="round">
+            <line x1="604" y1="420" x2="611" y2="418" />
+            <line x1="676" y1="420" x2="669" y2="418" />
+          </g>
         </g>
 
         <!-- Chair -->

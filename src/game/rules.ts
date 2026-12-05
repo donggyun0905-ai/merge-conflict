@@ -16,6 +16,7 @@ import { installContestRules } from './contest'
 import { installCapstoneRules } from './capstone'
 import { installTextbookRules } from './textbook'
 import { installEndingRules } from './ending'
+import { installLookRules } from './look'
 import { namingLine } from './naming'
 
 const rooms: BossId[] = ['devil', 'angel']
@@ -38,6 +39,7 @@ export function installRules() {
   installCapstoneRules()
   installTextbookRules()
   installEndingRules()
+  installLookRules()
 
   // Leaving with unfinished work is handled in person (visits.ts: devil-leave-unfinished).
   on('day.ended', ({ unfinished }) => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import GameIcon from '../GameIcon.vue'
+import PlayerAvatar from '../PlayerAvatar.vue'
 import LogoMark from '../LogoMark.vue'
 import { watch } from 'vue'
 import DesktopScreen from './DesktopScreen.vue'
@@ -38,7 +38,7 @@ function logIn() {
 
       <div v-else-if="!desktop.loggedIn" key="login" class="login">
         <div class="login-card">
-          <span class="login-avatar"><GameIcon name="user" :size="30" /></span>
+          <span class="login-avatar"><PlayerAvatar :size="84" /></span>
           <strong>{{ rankById[store.career.rank].name }} 개발자</strong>
           <span class="login-mail">intern@dativus.example</span>
           <button @click="logIn">로그인</button>

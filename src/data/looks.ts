@@ -1,0 +1,172 @@
+import { ranks } from './ranks'
+import type { RankId } from './ranks'
+import type { StaffId } from './staff'
+
+/** How a person looks: drawn from these parts by FaceAvatar (and the player's back view at the desk). */
+
+export type HairStyle = 'short' | 'buzz' | 'curly' | 'bob' | 'long' | 'ponytail'
+export type Outfit = 'hoodie' | 'tee' | 'shirt' | 'knit' | 'jacket' | 'blazer' | 'turtleneck'
+export type Accessory = 'none' | 'glasses' | 'headphones' | 'cap'
+
+export interface Look {
+  skin: string
+  hair: HairStyle
+  hairColor: string
+  outfit: Outfit
+  outfitColor: string
+  accessory: Accessory
+}
+
+export const skins = ['#ffe3cc', '#f1c9a5', '#d9a47c', '#a8714f']
+
+export const hairStyles: { id: HairStyle; name: string }[] = [
+  { id: 'short', name: '짧은 머리' },
+  { id: 'buzz', name: '스포츠' },
+  { id: 'curly', name: '곱슬' },
+  { id: 'bob', name: '단발' },
+  { id: 'long', name: '긴 머리' },
+  { id: 'ponytail', name: '묶은 머리' },
+]
+
+export const hairColors = ['#121417', '#3b2a20', '#7a4a2a', '#c99a5b', '#9aa4ae', '#2f8fd0']
+
+/** Outfits open up as the player is promoted: what people wear as they move up. */
+export const outfits: { id: Outfit; name: string; from: RankId }[] = [
+  { id: 'hoodie', name: '후드티', from: 'intern' },
+  { id: 'tee', name: '티셔츠', from: 'intern' },
+  { id: 'shirt', name: '셔츠', from: 'junior' },
+  { id: 'knit', name: '니트', from: 'mid' },
+  { id: 'jacket', name: '재킷', from: 'senior' },
+  { id: 'blazer', name: '블레이저', from: 'lead' },
+  { id: 'turtleneck', name: '터틀넥', from: 'cto' },
+]
+
+export const outfitColors = ['#7fbde6', '#2f8fd0', '#121417', '#5a6672', '#f7f9fb', '#e4f2fb']
+
+export const accessories: { id: Accessory; name: string }[] = [
+  { id: 'none', name: '없음' },
+  { id: 'glasses', name: '안경' },
+  { id: 'headphones', name: '헤드폰' },
+  { id: 'cap', name: '모자' },
+]
+
+/** The new hire on day one (what the desk scene always showed). */
+export const defaultLook: Look = {
+  skin: '#f1c9a5',
+  hair: 'short',
+  hairColor: '#121417',
+  outfit: 'hoodie',
+  outfitColor: '#7fbde6',
+  accessory: 'headphones',
+}
+
+const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
+
+export const outfitUnlocked = (outfit: Outfit, rank: RankId) =>
+  rankIndex(outfits.find((o) => o.id === outfit)!.from) <= rankIndex(rank)
+
+/** Outfits that open exactly at this rank (said on promotion). */
+export const outfitsFrom = (rank: RankId) => outfits.filter((o) => o.from === rank)
+
+/** A look made only of known parts and an outfit the rank allows; anything else falls back to the default part. */
+export function validLook(look: Partial<Look> | undefined, rank: RankId): Look {
+  const l = { ...defaultLook, ...look }
+  return {
+    skin: skins.includes(l.skin) ? l.skin : defaultLook.skin,
+    hair: hairStyles.some((h) => h.id === l.hair) ? l.hair : defaultLook.hair,
+    hairColor: hairColors.includes(l.hairColor) ? l.hairColor : defaultLook.hairColor,
+    outfit: outfits.some((o) => o.id === l.outfit) && outfitUnlocked(l.outfit, rank) ? l.outfit : defaultLook.outfit,
+    outfitColor: outfitColors.includes(l.outfitColor) ? l.outfitColor : defaultLook.outfitColor,
+    accessory: accessories.some((a) => a.id === l.accessory) ? l.accessory : defaultLook.accessory,
+  }
+}
+
+/** Coworkers, drawn to match who they are (the bosses keep their own faces). */
+export const staffLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
+  cto: {
+    skin: '#f1c9a5',
+    hair: 'short',
+    hairColor: '#9aa4ae',
+    outfit: 'turtleneck',
+    outfitColor: '#5a6672',
+    accessory: 'glasses',
+  },
+  park: {
+    skin: '#f1c9a5',
+    hair: 'curly',
+    hairColor: '#3b2a20',
+    outfit: 'shirt',
+    outfitColor: '#f7f9fb',
+    accessory: 'none',
+  },
+  seojun: {
+    skin: '#ffe3cc',
+    hair: 'short',
+    hairColor: '#7a4a2a',
+    outfit: 'hoodie',
+    outfitColor: '#f7f9fb',
+    accessory: 'none',
+  },
+  yuna: {
+    skin: '#ffe3cc',
+    hair: 'bob',
+    hairColor: '#121417',
+    outfit: 'knit',
+    outfitColor: '#e4f2fb',
+    accessory: 'glasses',
+  },
+  sungho: {
+    skin: '#d9a47c',
+    hair: 'buzz',
+    hairColor: '#3b2a20',
+    outfit: 'shirt',
+    outfitColor: '#7fbde6',
+    accessory: 'glasses',
+  },
+  haneul: {
+    skin: '#ffe3cc',
+    hair: 'ponytail',
+    hairColor: '#c99a5b',
+    outfit: 'tee',
+    outfitColor: '#7fbde6',
+    accessory: 'none',
+  },
+  taesik: {
+    skin: '#a8714f',
+    hair: 'buzz',
+    hairColor: '#121417',
+    outfit: 'tee',
+    outfitColor: '#5a6672',
+    accessory: 'cap',
+  },
+  bora: {
+    skin: '#f1c9a5',
+    hair: 'long',
+    hairColor: '#121417',
+    outfit: 'jacket',
+    outfitColor: '#121417',
+    accessory: 'none',
+  },
+  eunbi: {
+    skin: '#ffe3cc',
+    hair: 'long',
+    hairColor: '#7a4a2a',
+    outfit: 'blazer',
+    outfitColor: '#f7f9fb',
+    accessory: 'none',
+  },
+}
+
+/** A color mixed toward black by `amount` (0–1), for shading parts. */
+export function shade(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - amount)))
+  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+
+/** Light outfits need a darker detail line; dark ones a lighter one. */
+export function detail(hex: string): string {
+  const n = parseInt(hex.slice(1), 16)
+  const light = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140
+  return light ? shade(hex, 0.25) : '#3a4450'
+}

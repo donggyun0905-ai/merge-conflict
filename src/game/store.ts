@@ -5,6 +5,8 @@ import { isBossRoom, roomOrder } from '../data/staff'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 import type { StatId } from '../data/home'
+import { defaultLook } from '../data/looks'
+import type { Look } from '../data/looks'
 import { balance } from '../config/balance'
 import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
@@ -96,6 +98,8 @@ export function initialProgress() {
     career: { day: 1, rank: 'intern' as RankId },
     /** The first-visit introduction was read (the clock waits until then). */
     introSeen: false,
+    /** How the player looks (chosen in the mirror; outfits open up with rank). */
+    look: { ...defaultLook } as Look,
     /** The mission at work right now, and what is queued after it. */
     work: {
       current: null as string | null,

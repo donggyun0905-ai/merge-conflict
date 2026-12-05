@@ -1,0 +1,39 @@
+import { computed, reactive } from 'vue'
+import { outfitUnlocked, outfitsFrom, validLook } from '../data/looks'
+import type { Look } from '../data/looks'
+import type { RankId } from '../data/ranks'
+import { on } from './events'
+import { say, store } from './store'
+
+/** The player's look as drawn: always made of known parts and an outfit their rank allows. */
+export const playerLook = computed(() => validLook(store.look, store.career.rank))
+
+/** The mirror (at home, or on the first day): pick how you look. */
+export const lookEditor = reactive({ open: false })
+
+export function openLook() {
+  lookEditor.open = true
+  store.examOpen = true
+}
+
+export function closeLook() {
+  if (!lookEditor.open) return
+  lookEditor.open = false
+  store.examOpen = false
+}
+
+/** Change part of the look. An outfit the rank has not opened yet is refused. */
+export function setLook(part: Partial<Look>): boolean {
+  if (part.outfit && !outfitUnlocked(part.outfit, store.career.rank)) return false
+  store.look = validLook({ ...store.look, ...part }, store.career.rank)
+  return true
+}
+
+export function installLookRules() {
+  // A promotion opens new clothes.
+  on('career.promoted', ({ to }) => {
+    const opened = outfitsFrom(to as RankId)
+    if (!opened.length) return
+    say('angel', `새 옷도 열렸어요: ${opened.map((o) => o.name).join(', ')}. 집에 있는 거울 앞에서 갈아입을 수 있어요.`)
+  })
+}
