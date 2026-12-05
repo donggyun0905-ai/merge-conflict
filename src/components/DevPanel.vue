@@ -41,6 +41,7 @@ import { ticket } from '../game/work'
 import { scenes } from '../data/scenes'
 import { playScene, stage } from '../game/scene'
 import { report } from '../game/accidents'
+import { addFx, floatText, shakeScreen } from '../game/fx'
 import { sfxNames } from '../audio/recipes'
 import type { SfxName } from '../audio/recipes'
 import { sfx, unlockAudio } from '../game/sound'
@@ -75,6 +76,16 @@ function playTrack() {
 function fakeAccident() {
   open.value = false
   report('db-wipe', 'members', `dev:${Date.now()}`)
+}
+/** Screen effects, one of each. */
+function fxPreview(kind: 'stars' | 'float' | 'promotion' | 'shake') {
+  open.value = false
+  if (kind === 'stars') addFx({ kind: 'stars', count: 3, title: '미세먼지 등급 기준 수정' })
+  else if (kind === 'float') {
+    floatText('+30,000원', 'up')
+    floatText('마도진 실장 호감도 −2', 'down')
+  } else if (kind === 'promotion') addFx({ kind: 'promotion', from: '인턴', to: '주니어' })
+  else shakeScreen()
 }
 /** The 팀장's praise, as after an emergency fixed fast. */
 function fakePraise() {
@@ -209,6 +220,12 @@ async function doDeleteSlot(slot: SlotId) {
           <span class="muted"
             >시말서 {{ store.discipline.letters.length }}장 · 꾸중 {{ store.discipline.scolds }}번</span
           >
+        </div>
+        <div class="row">
+          <button @click="fxPreview('stars')">완료 효과</button>
+          <button @click="fxPreview('float')">숫자</button>
+          <button @click="fxPreview('promotion')">진급 카드</button>
+          <button @click="fxPreview('shake')">흔들림</button>
         </div>
         <div class="row">
           <select v-model="sfxPick" aria-label="효과음">

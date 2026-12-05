@@ -10,6 +10,7 @@ import type { Look } from '../data/looks'
 import { balance } from '../config/balance'
 import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
+import { emit } from './events'
 import type { PushRecord, PythonRun } from '../terminal/workspace'
 import type { AccidentKind } from '../data/accidents'
 import type { ScoldKind } from '../data/discipline'
@@ -276,6 +277,7 @@ export function adjustAffinity(boss: BossId, delta: number, room: RoomId = boss)
   store.affinity[boss] = Math.min(100, Math.max(0, store.affinity[boss] + delta))
   const b = bosses[boss]
   note(room, `${b.name} ${b.title} 호감도 ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`)
+  emit('affinity.changed', { boss, delta })
 }
 
 export function openInEditor(path: string) {

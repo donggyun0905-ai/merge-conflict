@@ -10,6 +10,7 @@ import { setupPwa } from './game/pwa'
 import { setupSound } from './game/sound'
 import { setupMusic } from './game/music'
 import { setupDiscipline } from './game/discipline'
+import { installFxRules } from './game/fx'
 
 const app = createApp(App)
 setupCrashReporting(app)
@@ -19,4 +20,5 @@ setupDeviceNotice()
 setupSound()
 setupMusic()
 setupDiscipline()
+installFxRules()
 app.mount('#app')
