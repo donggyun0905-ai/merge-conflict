@@ -170,3 +170,32 @@ export function detail(hex: string): string {
   const light = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140
   return light ? shade(hex, 0.25) : '#3a4450'
 }
+
+/** A face's expression (scenes, and wherever a face reacts). */
+export type Mood = 'neutral' | 'smile' | 'angry' | 'sigh' | 'surprised'
+export const moods: Mood[] = ['neutral', 'smile', 'angry', 'sigh', 'surprised']
+
+/** What marks a boss in a drawing: 한결's halo, 마도진's horns. */
+export type Mark = 'halo' | 'horns'
+
+/** The two bosses drawn like everyone else (in scenes), with their mark. */
+export const bossLooks: Record<'angel' | 'devil', Look & { mark: Mark }> = {
+  angel: {
+    skin: '#ffe3cc',
+    hair: 'short',
+    hairColor: '#3b2a20',
+    outfit: 'shirt',
+    outfitColor: '#7fbde6',
+    accessory: 'none',
+    mark: 'halo',
+  },
+  devil: {
+    skin: '#f1c9a5',
+    hair: 'short',
+    hairColor: '#121417',
+    outfit: 'blazer',
+    outfitColor: '#121417',
+    accessory: 'none',
+    mark: 'horns',
+  },
+}

@@ -20,6 +20,7 @@ import TitleScreen from './components/title/TitleScreen.vue'
 import ReferenceReader from './components/ReferenceReader.vue'
 import PhoneNotice from './components/PhoneNotice.vue'
 import CrashScreen from './components/CrashScreen.vue'
+import SceneStage from './components/scene/SceneStage.vue'
 import { reader } from './game/reference'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
@@ -70,6 +71,7 @@ watch(
     <CapstoneScreen />
     <EndingScreen />
     <VisitOverlay />
+    <SceneStage />
     <PauseOverlay />
     <IntroOverlay />
     <LookEditor />

@@ -38,6 +38,8 @@ import { deleteSlot, slotSummaries } from '../game/slots'
 import type { SlotId } from '../game/slots'
 import { stamp, store } from '../game/store'
 import { ticket } from '../game/work'
+import { scenes } from '../data/scenes'
+import { playScene, stage } from '../game/scene'
 
 const open = ref(false)
 const bossIds: BossId[] = ['angel', 'devil']
@@ -48,6 +50,17 @@ const missionPick = ref(missions[0]?.id ?? '')
 const promptPick = ref<Record<BossId, string>>({ angel: promptIds[0] ?? '', devil: promptIds[0] ?? '' })
 const visitPick = ref(visits[0]?.id ?? '')
 const incidentPick = ref(incidents[0]?.id ?? '')
+const scenePick = ref(scenes[0]?.id ?? '')
+const sceneNote = ref('')
+
+/** Play a scene with the panel closed, then show which choices were taken. */
+async function previewScene() {
+  const def = scenes.find((s) => s.id === scenePick.value)
+  if (!def) return
+  open.value = false
+  const r = await playScene(def)
+  sceneNote.value = `${r.id}: ${r.picked.join(', ') || '선택 없음'}${r.skipped ? ' (건너뜀)' : ''}`
+}
 const saveText = ref('')
 const saveNote = ref('')
 const slots = ref(slotSummaries())
@@ -154,6 +167,13 @@ async function doDeleteSlot(slot: SlotId) {
           </select>
           <button :disabled="!!store.visit" @click="startVisit(visitPick, true)">방문 발생</button>
         </div>
+        <div class="row">
+          <select v-model="scenePick">
+            <option v-for="s in scenes" :key="s.id" :value="s.id">{{ s.title }}</option>
+          </select>
+          <button :disabled="!!stage.scene" @click="previewScene">연출 재생</button>
+        </div>
+        <p v-if="sceneNote" class="muted">{{ sceneNote }}</p>
         <div class="row">
           <button @click="markAllRead">메시지 모두 읽음</button>
         </div>
