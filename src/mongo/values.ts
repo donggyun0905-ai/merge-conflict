@@ -129,3 +129,6 @@ export function bsonSize(v: unknown): number {
   if (Array.isArray(v)) return 5 + v.reduce((n: number, x, i) => n + 2 + String(i).length + bsonSize(x), 0)
   return 5 + Object.entries(v as Doc).reduce((n, [k, x]) => n + 2 + k.length + bsonSize(x), 0)
 }
+
+/** A value on one line (the mongosh command a GUI action stands for). */
+export const inspectLine = (v: unknown): string => flat(v)
