@@ -14,6 +14,8 @@ import { playerLook } from '../game/look'
 import { shade } from '../data/looks'
 import { openReference } from '../game/reference'
 import type { RefBookId } from '../data/reference'
+import { dateLabel } from '../data/calendar'
+import { season, today } from '../game/calendar'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
 const emit = defineEmits<{ enter: [] }>()
@@ -132,6 +134,30 @@ const books: { x: number; h: number; c: string; ref?: RefBookId; label?: string;
   { x: 884, h: 66, c: '#121417' },
   { x: 906, h: 72, c: '#8fcdf0' },
 ]
+// ── The season outside the window: blossoms, leaves or snow (fixed spots, no motion) ──
+const blossoms = [
+  [178, 102, 5],
+  [196, 98, 4],
+  [212, 104, 5],
+  [228, 97, 4],
+  [242, 94, 5],
+  [186, 112, 3],
+  [220, 112, 3],
+  [300, 180, 2.5],
+  [350, 240, 2.5],
+  [430, 200, 2.5],
+  [520, 150, 2.5],
+]
+const leaves = [
+  [200, 130, 20],
+  [260, 200, -30],
+  [330, 160, 45],
+  [400, 230, -10],
+  [470, 140, 60],
+  [530, 210, -40],
+  [560, 120, 15],
+]
+const snow = Array.from({ length: 26 }, (_, i) => [170 + ((i * 61) % 400), 92 + ((i * 37) % 250), 1.6 + (i % 3) * 0.6])
 const buildings = [
   [162, 300, 40],
   [204, 270, 36],
@@ -199,8 +225,33 @@ const buildings = [
             <ellipse cx="470" cy="180" rx="52" ry="15" />
             <ellipse cx="500" cy="168" rx="28" ry="14" />
           </g>
+          <!-- The season outside -->
+          <g v-if="season === 'spring'" class="season" fill="#f6c6d4">
+            <path d="M162 96 Q210 104 248 92" stroke="#6b4a3a" stroke-width="4" fill="none" />
+            <circle v-for="(p, i) in blossoms" :key="'b' + i" :cx="p[0]" :cy="p[1]" :r="p[2]" />
+          </g>
+          <g v-else-if="season === 'autumn'" class="season" fill="#e39a4a">
+            <ellipse
+              v-for="(p, i) in leaves"
+              :key="'l' + i"
+              :cx="p[0]"
+              :cy="p[1]"
+              rx="5"
+              ry="3"
+              :transform="`rotate(${p[2]} ${p[0]} ${p[1]})`"
+            />
+          </g>
+          <g v-else-if="season === 'winter'" class="season" fill="#ffffff">
+            <circle v-for="(p, i) in snow" :key="'s' + i" :cx="p[0]" :cy="p[1]" :r="p[2]" opacity="0.9" />
+          </g>
           <g :fill="dark ? '#2a3a4e' : tod === 'evening' ? '#c9a891' : '#b6d6ec'">
             <rect v-for="(b, i) in buildings" :key="i" :x="b[0]" :y="b[1]" :width="b[2]" :height="358 - b[1]" />
+          </g>
+          <g v-if="season === 'winter'" fill="#ffffff">
+            <rect v-for="(b, i) in buildings" :key="'r' + i" :x="b[0]" :y="b[1] - 3" :width="b[2]" height="5" rx="2" />
+          </g>
+          <g v-else-if="season === 'summer'" fill="#5fae6e">
+            <circle v-for="x in [190, 250, 330, 410, 470, 540]" :key="'t' + x" :cx="x" cy="352" r="16" />
           </g>
           <g :fill="lit ? '#f3d98b' : '#e6f3fc'" opacity="0.85">
             <template v-for="(b, i) in buildings" :key="'w' + i">
@@ -536,7 +587,7 @@ const buildings = [
       </div>
       <div class="hud-info">
         <span class="pill">{{ rank }}</span>
-        <span class="pill">Day {{ day }}</span>
+        <span class="pill">Day {{ day }} · {{ dateLabel(today) }}</span>
         <span class="pill time">{{ clockText }}</span>
       </div>
     </header>

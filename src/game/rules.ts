@@ -11,6 +11,8 @@ import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
 import { installAccidentRules } from './accidents'
 import { installDisciplineRules } from './discipline'
+import { installCalendarRules } from './calendar'
+import { installAchievementRules } from './achievements'
 import { installReviewRules } from './review'
 import { eligible, installPromotionRules, nextPromotion, requirementStatus } from './promotion'
 import { rankById } from '../data/ranks'
@@ -37,6 +39,7 @@ export function installRules() {
   // Accidents before incidents: walking out on an emergency is noticed before it is closed.
   installAccidentRules()
   installDisciplineRules()
+  installCalendarRules()
   installIncidentRules()
   installReviewRules()
   installPromotionRules()
@@ -45,6 +48,8 @@ export function installRules() {
   installTextbookRules()
   installEndingRules()
   installLookRules()
+  // Last: achievements look at the save after every other rule has had its say.
+  installAchievementRules()
 
   // Leaving with unfinished work is handled in person (visits.ts: devil-leave-unfinished).
   on('day.ended', ({ unfinished }) => {

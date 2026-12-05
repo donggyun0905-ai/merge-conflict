@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { achievementById } from '../data/achievements'
 import { bosses } from '../data/messages'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -72,6 +73,10 @@ export function installFxRules() {
   on('affinity.changed', ({ boss, delta }) => {
     const b = bosses[boss]
     floatText(`${b.name} ${b.title} 호감도 ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`, delta > 0 ? 'up' : 'down')
+  })
+  on('achievement.unlocked', ({ id }) => {
+    const a = achievementById[id]
+    if (a) floatText(`업적 · ${a.name}`, 'up')
   })
   on('incident.started', () => shakeScreen())
   on('career.promoted', ({ from, to }) => addFx({ kind: 'promotion', from: rankName(from), to: rankName(to) }))

@@ -8,6 +8,8 @@ import type { StaffId } from '../../data/staff'
 import { deptById, staff } from '../../data/staff'
 import { defaultLook, outfits } from '../../data/looks'
 import { rankById } from '../../data/ranks'
+import { achievements, groupNames } from '../../data/achievements'
+import type { AchievementGroup } from '../../data/achievements'
 import { leavePractice } from '../../game/practice'
 
 /**
@@ -16,7 +18,7 @@ import { leavePractice } from '../../game/practice'
  */
 const emit = defineEmits<{ close: [] }>()
 
-type Tab = 'missions' | 'people' | 'outfits'
+type Tab = 'missions' | 'people' | 'outfits' | 'achievements'
 const tab = ref<Tab>('missions')
 const opened = ref<StaffId | null>(null)
 
@@ -33,7 +35,28 @@ const tabs = computed(() => [
   },
   { id: 'people' as const, name: '인물 도감', found: counts.value.found.people, total: counts.value.total.people },
   { id: 'outfits' as const, name: '옷장', found: counts.value.found.outfits, total: counts.value.total.outfits },
+  {
+    id: 'achievements' as const,
+    name: '업적',
+    found: counts.value.found.achievements,
+    total: counts.value.total.achievements,
+  },
 ])
+
+/** Achievements by group; a secret one stays hidden until earned (or everything is shown). */
+const achievementGroups = computed(() =>
+  (Object.keys(groupNames) as AchievementGroup[]).map((g) => ({
+    id: g,
+    name: groupNames[g],
+    items: achievements
+      .filter((a) => a.group === g)
+      .map((a) => {
+        const at = gallery.achievements[a.id] ?? null
+        const shown = !!at || !a.secret || gallery.openAll
+        return { id: a.id, at, name: shown ? a.name : '???', desc: shown ? a.desc : '숨은 업적' }
+      }),
+  })),
+)
 
 const openAll = computed({
   get: () => gallery.openAll,
@@ -116,6 +139,27 @@ const bestAffinity = (id: StaffId) => gallery.people[id]?.affinity ?? null
             </template>
           </li>
         </ul>
+      </section>
+
+      <section v-else-if="tab === 'achievements'" class="grid-wrap" aria-label="업적">
+        <p class="note">어느 슬롯에서든 한 번 얻은 업적은 남아요. 숨은 업적은 얻기 전까지 이름이 가려져 있어요.</p>
+        <div v-for="g in achievementGroups" :key="g.id" class="ach-group">
+          <h2 class="ach-head">{{ g.name }}</h2>
+          <ul class="ach-list">
+            <li v-for="a in g.items" :key="a.id" class="ach" :class="{ got: a.at }">
+              <span class="medal" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
+                </svg>
+              </span>
+              <span class="ach-text">
+                <strong>{{ a.name }}</strong>
+                <small>{{ a.desc }}</small>
+              </span>
+              <span class="ach-at">{{ a.at ?? '' }}</span>
+            </li>
+          </ul>
+        </div>
       </section>
 
       <section v-else class="grid-wrap" aria-label="옷장">
@@ -364,6 +408,72 @@ h2.unknown {
 .outfit {
   align-items: center;
   text-align: center;
+}
+.ach-group + .ach-group {
+  margin-top: 20px;
+}
+.ach-head {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.ach-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ach {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+.ach.got {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: inherit;
+}
+.medal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e9edf1;
+}
+.medal svg {
+  width: 18px;
+  height: 18px;
+  fill: #b7c0c9;
+}
+.ach.got .medal {
+  background: #111418;
+}
+.ach.got .medal svg {
+  fill: #7cc4f0;
+}
+.ach-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.ach-text small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ach-at {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 .silhouette {
   filter: grayscale(1) brightness(0.35) opacity(0.35);

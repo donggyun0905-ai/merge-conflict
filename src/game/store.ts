@@ -154,7 +154,22 @@ export function initialProgress() {
       letters: [] as LetterRecord[],
       letterDue: null as { kind: ScoldKind; target: string } | null,
       incidentAt: null as { id: string; at: number } | null,
+      /** Times the 팀장 came to praise. */
+      praised: 0,
     },
+    /**
+     * The calendar (game/calendar.ts): the weekend being spent (before Monday `day`), weekends
+     * spent, company events held (id → day), working days in a row left on time.
+     */
+    calendar: {
+      weekend: null as { day: number; picks: string[] } | null,
+      weekends: 0,
+      events: {} as Record<string, number>,
+      onTimeStreak: 0,
+    },
+    /** Achievements earned (id → "Day N"), and what they count that the save keeps nowhere else. */
+    achievements: {} as Record<string, string>,
+    achievementsData: { conflicts: 0, remoteDone: false },
     /** Hints and failed tries at work: the step being tried ("mission#index"), tries there, hints asked, answers given. */
     help: { at: null as string | null, fails: 0, hinted: [] as string[], revealed: [] as string[] },
     /** Small personal settings: desktop wallpaper … */
