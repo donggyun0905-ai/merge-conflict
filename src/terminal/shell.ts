@@ -6,19 +6,43 @@ import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
 import type { Workspace } from './workspace'
 import { PLAYER } from './account'
+import { HOME } from './fs'
+import {
+  ToolError,
+  cutLines,
+  normalDiff,
+  options,
+  runAwk,
+  runSed,
+  sortLines,
+  unifiedDiff,
+  uniqLines,
+} from './textTools'
 
 const HELP = `사내 PC 명령어
   ls [-a] [-l] [경로]   파일 목록 (-l: 크기까지)
   cd <경로>             디렉터리 이동 (cd .. 은 상위로)
   pwd                   현재 위치
   cat <파일>            파일 내용 보기
+  less <파일>           긴 파일 보기
   head / tail [-n 숫자] <파일>   앞 / 뒤 몇 줄만 보기
-  grep [-i -n -c -v] <글자> <파일>  글자가 든 줄 찾기
-  wc -l <파일>          줄 수 세기
+  grep [-i -n -c -v -o -w -l -r] <글자> <파일>  글자가 든 줄 찾기 (-r: 폴더 전체)
+  wc [-l -w -c] <파일>  줄 · 단어 · 바이트 수 세기
+  sort [-r -n -u -k 열 -t 구분자]  줄 정렬
+  uniq [-c -d]          이웃한 같은 줄 하나로 (보통 sort 다음에)
+  cut -d 구분자 -f 열   열만 잘라 내기 (-c 3-5: 글자 위치)
+  sed 's/찾을것/바꿀것/g' [파일]  바꿔서 출력 (-i: 파일 자체를 고치기)
+  awk '{print $1}' [파일]  열 뽑기 · 조건 · 합계 (-F 구분자)
+  diff [-u] <파일1> <파일2>  두 파일 비교
+  find [경로] -name "*.log" [-type f|d]  파일 찾기
+  tree [경로]           폴더 구조 보기
+  xargs <명령>          앞 결과를 명령의 인자로 넘기기
   echo <글>             글 출력
-  rm <파일...>          파일 지우기 (*.log 같은 패턴 가능)
-  mkdir [-p] <폴더>     폴더 만들기
+  touch <파일>          빈 파일 만들기
+  rm [-r] <파일...>     파일 지우기 (*.log 같은 패턴 가능, -r: 폴더째)
+  mkdir [-p] <폴더>     폴더 만들기 (rmdir: 빈 폴더 지우기)
   cp <원본> <대상>      파일 복사
+  mv <원본> <대상>      옮기기 · 이름 바꾸기
   code <파일>           코드 에디터로 열기
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드" 도 가능)
   df -h · du -sh <경로>  디스크 사용량
@@ -71,6 +95,8 @@ export function createShell(io: TermIO, ws: Workspace) {
     }
     return { n: Number.isFinite(n) ? n : fallback, rest }
   }
+
+  const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
 
   const sizeOf = async (path: string) => ((await isDir(path)) ? usage(ws.disk, path) : (await pfs.stat(path)).size)
 
@@ -146,41 +172,116 @@ export function createShell(io: TermIO, ws: Workspace) {
 
     async grep(args, io, stdin) {
       const flags = args.filter((a) => /^-[a-zA-Z]+$/.test(a)).join('')
-      const [pattern, ...files] = args.filter((a) => !/^-[a-zA-Z]+$/.test(a))
-      if (pattern === undefined) return println(io, 'usage: grep [-i -n -c -v] <글자> [파일]')
-      const lines = await input('grep', files, stdin, io)
-      if (!lines) return
-      let re: RegExp
+      const [pattern, ...named] = args.filter((a) => !/^-[a-zA-Z]+$/.test(a))
+      if (pattern === undefined) return println(io, 'usage: grep [-i -n -c -v -o -w -l -r] <글자> [파일]')
+      const has = (f: string) => flags.includes(f)
+      let source = pattern
       try {
-        re = new RegExp(pattern, flags.includes('i') ? 'i' : '')
+        new RegExp(pattern)
       } catch {
-        re = new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags.includes('i') ? 'i' : '')
+        source = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       }
-      const hits = lines.map((l, i) => ({ l, i })).filter(({ l }) => re.test(l) !== flags.includes('v'))
-      if (flags.includes('c')) return println(io, String(hits.length))
-      if (hits.length)
-        println(io, hits.map(({ l, i }) => (flags.includes('n') ? `${color.green(String(i + 1))}:${l}` : l)).join('\n'))
+      if (has('w')) source = `(?<![\\w가-힣])(?:${source})(?![\\w가-힣])`
+      const re = new RegExp(source, has('i') ? 'i' : '')
+
+      // -r: every file under the folders named (the current folder when none), without .git.
+      let files = named
+      if (has('r') || has('R')) {
+        files = []
+        const walk = async (abs: string, shown: string) => {
+          if (!(await isDir(abs))) return void files.push(shown)
+          for (const child of (await pfs.readdir(abs)).sort()) {
+            if (child !== '.git') await walk(`${abs}/${child}`.replace('//', '/'), shown ? `${shown}/${child}` : child)
+          }
+        }
+        for (const n of named.length ? named : ['.']) {
+          const abs = resolvePath(n, ws.cwd)
+          if (!(await exists(abs))) println(io, `grep: ${n}: 그런 파일이나 디렉터리가 없습니다`)
+          else await walk(abs, n === '.' && !named.length ? '' : n.replace(/\/+$/, ''))
+        }
+        if (!files.length) return
+      }
+
+      // Several files: every line says which file it came from, as grep does.
+      const label = files.length > 1
+      const sources: (string | null)[] = files.length ? files : [null]
+      for (const f of sources) {
+        const lines = await input('grep', f === null ? [] : [f], f === null ? stdin : null, io)
+        if (!lines) continue
+        const hits = lines.map((l, i) => ({ l, i })).filter(({ l }) => re.test(l) !== has('v'))
+        const prefix = label && f ? `${color.cyan(f)}:` : ''
+        if (has('l')) {
+          if (hits.length && f) println(io, color.cyan(f))
+          continue
+        }
+        if (has('c')) {
+          println(io, `${prefix}${hits.length}`)
+          continue
+        }
+        const out: string[] = []
+        for (const { l, i } of hits) {
+          const at = has('n') ? `${color.green(String(i + 1))}:` : ''
+          if (has('o') && !has('v')) {
+            const all = new RegExp(re.source, re.flags + 'g')
+            for (const m of l.matchAll(all)) if (m[0]) out.push(`${prefix}${at}${color.red(m[0])}`)
+          } else out.push(`${prefix}${at}${l}`)
+        }
+        if (out.length) println(io, out.join('\n'))
+      }
     },
 
     async wc(args, io, stdin) {
-      const files = args.filter((a) => !a.startsWith('-'))
-      const lines = await input('wc', files, stdin, io)
-      if (!lines) return
-      const n = lines.length === 1 && lines[0] === '' ? 0 : lines.length
-      if (args.includes('-l')) return println(io, files[0] ? `${n} ${files[0]}` : String(n))
-      const words = lines.join(' ').split(/\s+/).filter(Boolean).length
-      const bytes = new TextEncoder().encode(lines.join('\n')).length
-      println(io, `${n} ${words} ${bytes}${files[0] ? ` ${files[0]}` : ''}`)
+      const o = options(args)
+      const picked = (['l', 'w', 'c'] as const).filter((f) => o.flags.has(f))
+      const counts = (lines: string[]) => {
+        const l = lines.length === 1 && lines[0] === '' ? 0 : lines.length
+        return {
+          l,
+          w: lines.join(' ').split(/\s+/).filter(Boolean).length,
+          c: l ? new TextEncoder().encode(lines.join('\n') + '\n').length : 0,
+        }
+      }
+      const row = (c: { l: number; w: number; c: number }, label?: string) =>
+        (picked.length ? picked : (['l', 'w', 'c'] as const)).map((f) => c[f]).join(' ') + (label ? ` ${label}` : '')
+      if (!o.rest.length) {
+        const lines = await input('wc', [], stdin, io)
+        if (lines) println(io, row(counts(lines)))
+        return
+      }
+      // Several files: one row each, then the total (as wc does).
+      const total = { l: 0, w: 0, c: 0 }
+      for (const f of o.rest) {
+        const lines = await input('wc', [f], null, io)
+        if (!lines) continue
+        const c = counts(lines)
+        total.l += c.l
+        total.w += c.w
+        total.c += c.c
+        println(io, row(c, f))
+      }
+      if (o.rest.length > 1) println(io, row(total, 'total'))
     },
 
     async rm(args, io) {
-      const files = args.filter((a) => !a.startsWith('-'))
-      if (!files.length) return println(io, 'rm: 지울 파일을 입력하세요')
-      for (const arg of files) {
+      const o = options(args)
+      const recursive = o.flags.has('r') || o.flags.has('R')
+      const force = o.flags.has('f')
+      if (!o.rest.length) return println(io, 'rm: 지울 파일을 입력하세요')
+      const removeTree = async (path: string): Promise<void> => {
+        if (!(await isDir(path))) return pfs.unlink(path)
+        for (const child of await pfs.readdir(path)) await removeTree(`${path}/${child}`)
+        await pfs.rmdir(path)
+      }
+      for (const arg of o.rest) {
         const path = resolvePath(arg, ws.cwd)
-        if (!(await exists(path))) println(io, `rm: '${arg}'를 지울 수 없음: 그런 파일이나 디렉터리가 없습니다`)
-        else if (await isDir(path)) println(io, `rm: '${arg}'를 지울 수 없음: 디렉터리입니다`)
-        else await pfs.unlink(path)
+        if (!(await exists(path))) {
+          if (!force) println(io, `rm: '${arg}'를 지울 수 없음: 그런 파일이나 디렉터리가 없습니다`)
+        } else if (await isDir(path)) {
+          if (!recursive) println(io, `rm: '${arg}'를 지울 수 없음: 디렉터리입니다 (폴더째 지우려면 rm -r)`)
+          else if (path === '/' || path === HOME || ws.cwd === path || ws.cwd.startsWith(path + '/'))
+            println(io, `rm: '${arg}'는 지금 쓰고 있는 폴더라 지울 수 없어요`)
+          else await removeTree(path)
+        } else await pfs.unlink(path)
       }
     },
 
@@ -205,6 +306,265 @@ export function createShell(io: TermIO, ws: Workspace) {
       const parent = dest.slice(0, dest.lastIndexOf('/')) || '/'
       if (!(await isDir(parent))) return println(io, `cp: '${to}': 그런 디렉터리가 없습니다 (먼저 mkdir -p)`)
       await ws.disk.writeText(dest, await readText(src))
+    },
+
+    async sort(args, io, stdin) {
+      const o = options(args, 'kt')
+      const lines = await input('sort', o.rest, stdin, io)
+      if (!lines) return
+      const key = o.values.has('k') ? Number.parseInt(o.values.get('k')!, 10) : undefined
+      if (key !== undefined && !(key >= 1))
+        throw new ToolError(`invalid number at field start: invalid count at start of '${o.values.get('k')}'`)
+      const out = sortLines(lines, {
+        reverse: o.flags.has('r'),
+        numeric: o.flags.has('n'),
+        unique: o.flags.has('u'),
+        key,
+        sep: o.values.get('t'),
+      })
+      if (out.length) println(io, out.join('\n'))
+    },
+
+    async uniq(args, io, stdin) {
+      const o = options(args)
+      const lines = await input('uniq', o.rest, stdin, io)
+      if (!lines) return
+      const out = uniqLines(lines, { count: o.flags.has('c'), repeated: o.flags.has('d'), unique: o.flags.has('u') })
+      if (out.length) println(io, out.join('\n'))
+    },
+
+    async cut(args, io, stdin) {
+      const o = options(args, 'dfc')
+      const lines = await input('cut', o.rest, stdin, io)
+      if (!lines) return
+      println(
+        io,
+        cutLines(lines, { fields: o.values.get('f'), chars: o.values.get('c'), delim: o.values.get('d') }).join('\n'),
+      )
+    },
+
+    async sed(args, io, stdin) {
+      const o = options(args, 'e')
+      const script = o.values.get('e') ?? o.rest.shift()
+      if (script === undefined) return println(io, "usage: sed [-n] [-i] 's/찾을것/바꿀것/g' [파일]")
+      if (o.flags.has('i')) {
+        if (!o.rest.length) throw new ToolError('no input files')
+        for (const f of o.rest) {
+          const path = resolvePath(f, ws.cwd)
+          if (!(await exists(path)) || (await isDir(path)))
+            throw new ToolError(`can't read ${f}: No such file or directory`)
+          const text = await readText(path)
+          const out = runSed(text.replace(/\n$/, '').split('\n'), script, o.flags.has('n'))
+          await ws.disk.writeText(path, out.join('\n') + (text.endsWith('\n') ? '\n' : ''))
+        }
+        return
+      }
+      const lines = await input('sed', o.rest, stdin, io)
+      if (!lines) return
+      const out = runSed(lines, script, o.flags.has('n'))
+      if (out.length) println(io, out.join('\n'))
+    },
+
+    async awk(args, io, stdin) {
+      const o = options(args, 'F')
+      const program = o.rest.shift()
+      if (program === undefined) return println(io, "usage: awk [-F 구분자] '{print $1}' [파일]")
+      const lines = await input('awk', o.rest, stdin, io)
+      if (!lines) return
+      const sep = o.values.get('F')
+      const out = runAwk(lines, program, sep === '\\t' ? '\t' : sep)
+      if (out.length) println(io, out.join('\n'))
+    },
+
+    async less(args, io, stdin) {
+      const lines = await input(
+        'less',
+        args.filter((a) => !a.startsWith('-')),
+        stdin,
+        io,
+      )
+      if (!lines) return
+      println(io, lines.join('\n'))
+      println(screen, color.dim('(이 터미널의 less 는 내용을 한 번에 보여 줘요. 위로 스크롤해서 읽어요)'))
+    },
+
+    async touch(args, io) {
+      const files = args.filter((a) => !a.startsWith('-'))
+      if (!files.length) return println(io, 'touch: 파일 이름을 입력하세요')
+      for (const f of files) {
+        const path = resolvePath(f, ws.cwd)
+        if (await exists(path)) continue
+        if (!(await isDir(parentOf(path)))) {
+          println(io, `touch: '${f}'를 만들 수 없음: 그런 디렉터리가 없습니다`)
+          continue
+        }
+        await ws.disk.writeText(path, '')
+      }
+    },
+
+    async mv(args, io) {
+      const names = args.filter((a) => !a.startsWith('-'))
+      if (names.length < 2) return println(io, 'usage: mv <원본...> <대상>')
+      const to = names.pop()!
+      const dest = resolvePath(to, ws.cwd)
+      const intoDir = await isDir(dest)
+      if (names.length > 1 && !intoDir) return println(io, `mv: 대상 '${to}'은 디렉터리가 아닙니다`)
+      for (const from of names) {
+        const src = resolvePath(from, ws.cwd)
+        if (!(await exists(src))) {
+          println(io, `mv: '${from}'를 옮길 수 없음: 그런 파일이나 디렉터리가 없습니다`)
+          continue
+        }
+        const target = intoDir ? `${dest}/${src.split('/').pop()}`.replace('//', '/') : dest
+        if (target === src) continue
+        if (target.startsWith(src + '/')) {
+          println(io, `mv: '${from}'를 자기 안의 '${to}'로 옮길 수 없습니다`)
+          continue
+        }
+        if (!(await isDir(parentOf(target)))) {
+          println(io, `mv: '${to}': 그런 디렉터리가 없습니다`)
+          continue
+        }
+        if (await isDir(target)) {
+          println(io, `mv: 디렉터리 '${to}'를 덮어쓸 수 없습니다`)
+          continue
+        }
+        if (await exists(target)) await pfs.unlink(target)
+        await pfs.rename(src, target)
+      }
+    },
+
+    async rmdir(args, io) {
+      for (const d of args.filter((a) => !a.startsWith('-'))) {
+        const path = resolvePath(d, ws.cwd)
+        if (!(await isDir(path))) println(io, `rmdir: '${d}' 삭제 실패: 그런 디렉터리가 없습니다`)
+        else if ((await pfs.readdir(path)).length) println(io, `rmdir: '${d}' 삭제 실패: 디렉터리가 비어 있지 않습니다`)
+        else await pfs.rmdir(path)
+      }
+    },
+
+    async find(args, io) {
+      const roots: string[] = []
+      let name: RegExp | null = null
+      let type: string | null = null
+      for (let i = 0; i < args.length; i++) {
+        const a = args[i]!
+        if (a === '-name' || a === '-iname') {
+          const p = args[++i]
+          if (p === undefined) throw new ToolError(`missing argument to \`${a}'`)
+
+          name = new RegExp(globRegex(p).source, a === '-iname' ? 'i' : '')
+        } else if (a === '-type') {
+          type = args[++i] ?? ''
+          if (type !== 'f' && type !== 'd') throw new ToolError(`Unknown argument to -type: ${type}`)
+        } else if (a.startsWith('-')) throw new ToolError(`unknown predicate \`${a}'`)
+        else roots.push(a)
+      }
+      const out: string[] = []
+      const visit = async (abs: string, shown: string) => {
+        const dir = await isDir(abs)
+        const base = shown.split('/').pop()!
+        if ((!type || (type === 'd') === dir) && (!name || name.test(base === '.' ? abs.split('/').pop()! : base)))
+          out.push(shown)
+        if (!dir) return
+        for (const child of (await pfs.readdir(abs)).sort()) {
+          if (child === '.git') continue // the repository's own files would bury everything else
+          await visit(`${abs}/${child}`.replace('//', '/'), `${shown}/${child}`.replace(/^\.\/\.\//, './'))
+        }
+      }
+      for (const r of roots.length ? roots : ['.']) {
+        const abs = resolvePath(r, ws.cwd)
+        if (!(await exists(abs))) {
+          println(io, `find: '${r}': 그런 파일이나 디렉터리가 없습니다`)
+          continue
+        }
+        await visit(abs, r.replace(/(.)\/+$/, '$1'))
+      }
+      if (out.length) println(io, out.join('\n'))
+    },
+
+    async tree(args, io) {
+      const all = args.includes('-a')
+      const target = args.find((a) => !a.startsWith('-')) ?? '.'
+      const root = resolvePath(target, ws.cwd)
+      if (!(await isDir(root))) return println(io, `${target} [error opening dir]`)
+      let dirs = 0
+      let files = 0
+      const out = [color.blue(target)]
+      const walk = async (abs: string, indent: string) => {
+        const names = (await pfs.readdir(abs)).filter((n) => n !== '.git' && (all || !n.startsWith('.'))).sort()
+        for (const [i, n] of names.entries()) {
+          const last = i === names.length - 1
+          const full = `${abs}/${n}`.replace('//', '/')
+          const dir = await isDir(full)
+          out.push(`${indent}${last ? '└── ' : '├── '}${dir ? color.blue(n) : n}`)
+          if (dir) {
+            dirs++
+            await walk(full, indent + (last ? '    ' : '│   '))
+          } else files++
+        }
+      }
+      await walk(root, '')
+      out.push('', `${dirs} ${dirs === 1 ? 'directory' : 'directories'}, ${files} ${files === 1 ? 'file' : 'files'}`)
+      println(io, out.join('\n'))
+    },
+
+    async diff(args, io) {
+      const unified = args.includes('-u')
+      const files = args.filter((a) => !a.startsWith('-'))
+      if (files.length !== 2) return println(io, 'usage: diff [-u] <파일1> <파일2>')
+      const texts: string[] = []
+      for (const f of files) {
+        const path = resolvePath(f, ws.cwd)
+        if (!(await exists(path)) || (await isDir(path))) return println(io, `diff: ${f}: 그런 파일이 없습니다`)
+        texts.push(await readText(path))
+      }
+      const [a, b] = texts.map((t) => (t === '' ? [] : t.replace(/\n$/, '').split('\n'))) as [string[], string[]]
+      const out = unified ? unifiedDiff(a, b) : normalDiff(a, b)
+      if (!out.length) return
+      if (unified) {
+        println(io, color.bold(`--- ${files[0]}`))
+        println(io, color.bold(`+++ ${files[1]}`))
+      }
+      const paint = (l: string) =>
+        unified
+          ? l[0] === '@'
+            ? color.cyan(l)
+            : l[0] === '-'
+              ? color.red(l)
+              : l[0] === '+'
+                ? color.green(l)
+                : l
+          : l[0] === '<'
+            ? color.red(l)
+            : l[0] === '>'
+              ? color.green(l)
+              : l
+      println(io, out.map(paint).join('\n'))
+    },
+
+    async xargs(args, io, stdin) {
+      const o = options(args, 'nI', true)
+      const [name = 'echo', ...base] = o.rest
+      const cmd = commands[name]
+      if (!cmd) return println(io, `xargs: ${name}: 명령을 찾을 수 없습니다`)
+      if (name === 'xargs') throw new ToolError('xargs 안에서 xargs 는 쓸 수 없어요')
+      const text = stdin ?? ''
+      const replace = o.values.get('I')
+      if (replace !== undefined) {
+        for (const line of text.split('\n').filter((l) => l.trim()))
+          await cmd(
+            base.map((b) => b.split(replace).join(line.trim())),
+            io,
+            null,
+          )
+        return
+      }
+      const items = text.split(/\s+/).filter(Boolean)
+      const per = o.values.has('n') ? Number(o.values.get('n')) : items.length || 1
+      if (!(per >= 1)) throw new ToolError(`invalid number "${o.values.get('n')}" for -n option`)
+      for (let i = 0; i < Math.max(items.length, 1); i += per)
+        await cmd([...base, ...items.slice(i, i + per)], io, null)
     },
 
     async df(_, io) {
@@ -336,8 +696,15 @@ export function createShell(io: TermIO, ws: Workspace) {
       const capture: TermIO = { write: (t) => (captured += t), clear: () => {} }
       const out = last && !redirect ? io : capture
       const cmd = commands[name]
-      if (cmd) await cmd(args, out, stdin)
-      else println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
+      if (!cmd) println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
+      else {
+        try {
+          await cmd(args, out, stdin)
+        } catch (e) {
+          if (!(e instanceof ToolError)) throw e
+          println(io, `${name}: ${e.message}`)
+        }
+      }
       stdin = plainText(captured)
     }
     if (redirect) {

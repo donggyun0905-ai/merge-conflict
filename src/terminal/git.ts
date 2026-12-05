@@ -4,6 +4,7 @@ import { color, println, resolvePath } from './io'
 import type { TermIO } from './io'
 import type { Workspace } from './workspace'
 import { author } from './account'
+import { unifiedDiff } from './textTools'
 
 const REMOTE_URL = 'https://git.dativus.example/dativus/commute-app.git'
 
@@ -42,45 +43,15 @@ export async function readAtRef(fs: LightningFS, dir: string, ref: string, filep
   }
 }
 
-function lineDiff(a: string[], b: string[]) {
-  const n = a.length
-  const m = b.length
-  const dp = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0))
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--)
-      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
-  const out: { t: ' ' | '-' | '+'; s: string }[] = []
-  let i = 0
-  let j = 0
-  while (i < n && j < m) {
-    if (a[i] === b[j]) {
-      out.push({ t: ' ', s: a[i++] })
-      j++
-    } else if (dp[i + 1][j] >= dp[i][j + 1]) out.push({ t: '-', s: a[i++] })
-    else out.push({ t: '+', s: b[j++] })
-  }
-  while (i < n) out.push({ t: '-', s: a[i++] })
-  while (j < m) out.push({ t: '+', s: b[j++] })
-  return out
-}
-
-function printDiff(io: TermIO, file: string, before: string, after: string) {
-  const lines = lineDiff(before.split('\n'), after.split('\n'))
-  const near = (k: number) => lines.slice(Math.max(0, k - 2), k + 3).some((l) => l.t !== ' ')
+function printDiff(io: TermIO, file: string, before: string | null, after: string | null) {
   println(io, color.bold(`diff --git a/${file} b/${file}`))
-  println(io, color.bold(`--- a/${file}`))
-  println(io, color.bold(`+++ b/${file}`))
-  let skipped = false
-  lines.forEach((l, k) => {
-    if (!near(k)) {
-      if (!skipped) println(io, color.cyan('@@ ... @@'))
-      skipped = true
-      return
-    }
-    skipped = false
-    const text = `${l.t}${l.s}`
-    println(io, l.t === '-' ? color.red(text) : l.t === '+' ? color.green(text) : text)
-  })
+  println(io, color.bold(before === null ? '--- /dev/null' : `--- a/${file}`))
+  println(io, color.bold(after === null ? '+++ /dev/null' : `+++ b/${file}`))
+  const lines = (t: string | null) => (t === null || t === '' ? [] : t.replace(/\n$/, '').split('\n'))
+  for (const line of unifiedDiff(lines(before), lines(after))) {
+    const t = line[0]
+    println(io, t === '@' ? color.cyan(line) : t === '-' ? color.red(line) : t === '+' ? color.green(line) : line)
+  }
 }
 
 const HELP = `사용 가능한 git 명령:
@@ -90,7 +61,11 @@ const HELP = `사용 가능한 git 명령:
   git restore <파일>           변경 되돌리기
   git rm [--cached] <파일>     파일 지우고 스테이징 (--cached: 내 PC엔 남기고 저장소에서만 빼기)
   git commit -m "메시지"       커밋 (--amend: 마지막 커밋 메시지 · 내용 고치기)
-  git log [--oneline] [브랜치]  커밋 기록
+  git log [--oneline] [--graph] [-n 숫자] [브랜치]  커밋 기록
+  git show [커밋]              커밋 하나의 내용과 변경 (커밋:파일 은 그때의 파일)
+  git stash [list|pop|apply|drop]  하던 변경을 잠시 치워 두기 / 다시 꺼내기
+  git tag [이름] [-a -m "설명"]  버전 표시 붙이기 · 목록 (-d 이름: 지우기)
+  git config [user.name [값]]   설정 보기 · 바꾸기 (--list: 전체)
   git merge <브랜치>           다른 브랜치 합치기 (--abort: 합치기 취소)
   git revert <커밋>            커밋을 되돌리는 새 커밋 만들기
   git cherry-pick <커밋>       다른 브랜치의 커밋 하나를 지금 브랜치로 옮기기
@@ -139,12 +114,15 @@ export function createGit(ws: Workspace) {
         case 'commit':
           return await commit(io, dir, rest)
         case 'log':
-          return await log(
-            io,
-            dir,
-            rest.includes('--oneline'),
-            rest.find((a) => !a.startsWith('-')),
-          )
+          return await log(io, dir, rest)
+        case 'show':
+          return await show(io, dir, rest)
+        case 'stash':
+          return await stash(io, dir, rest)
+        case 'tag':
+          return await tag(io, dir, rest)
+        case 'config':
+          return await config(io, dir, rest)
         case 'merge':
           return await merge(io, dir, rest)
         case 'revert':
@@ -327,7 +305,7 @@ export function createGit(ws: Workspace) {
         dir,
         amend: true,
         message: message.trim() ? message : last.commit.message,
-        author: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
       })
       println(
         io,
@@ -348,7 +326,7 @@ export function createGit(ws: Workspace) {
         dir,
         message,
         parent: [head, merging],
-        author: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
       })
       await fs.promises.unlink(mergeHeadPath(dir))
       return println(io, `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${message}`)
@@ -363,31 +341,306 @@ export function createGit(ws: Workspace) {
       fs,
       dir,
       message,
-      author: { ...author(), timestamp: now, timezoneOffset: -540 },
+      author: { ...(await who(dir)), timestamp: now, timezoneOffset: -540 },
     })
     println(io, `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${message}`)
     println(io, ` ${staged.length} file${staged.length > 1 ? 's' : ''} changed`)
   }
 
-  async function log(io: TermIO, dir: string, oneline: boolean, ref?: string) {
-    if (ref && !(await git.listBranches({ fs, dir })).includes(ref)) {
-      return println(io, `fatal: ambiguous argument '${ref}': unknown revision`)
+  /** Who commits: the repository's `git config user.name / user.email`, else the player. */
+  async function who(dir: string): Promise<{ name: string; email: string }> {
+    const fallback = author()
+    const name = (await git.getConfig({ fs, dir, path: 'user.name' })) as string | undefined
+    const email = (await git.getConfig({ fs, dir, path: 'user.email' })) as string | undefined
+    return { name: name || fallback.name, email: email || fallback.email }
+  }
+
+  /** A commit from a branch, tag (annotated ones too), hash or `HEAD~2`. */
+  async function commitOf(dir: string, ref: string): Promise<string | null> {
+    const oid = await resolveCommit(dir, ref)
+    if (!oid) return null
+    try {
+      const { tag: t } = await git.readTag({ fs, dir, oid })
+      return t.object
+    } catch {
+      return oid
     }
-    const commits = await git.log({ fs, dir, depth: 30, ref })
+  }
+
+  /** Files that differ between two commits (`from` null: the first commit, all its files). */
+  async function changedFiles(dir: string, from: string | null, to: string): Promise<string[]> {
+    const out: string[] = []
+    await git.walk({
+      fs,
+      dir,
+      trees: from ? [git.TREE({ ref: from }), git.TREE({ ref: to })] : [git.TREE({ ref: to })],
+      map: async (path, entries) => {
+        if (path === '.') return
+        const [a, b] = from ? entries : [null, entries[0]]
+        if ((await a?.type()) === 'tree' || (await b?.type()) === 'tree') return
+        if ((await a?.oid()) !== (await b?.oid())) out.push(path)
+      },
+    })
+    return out
+  }
+
+  function printCommit(io: TermIO, oid: string, c: Awaited<ReturnType<typeof git.readCommit>>['commit']) {
+    println(io, color.yellow(`commit ${oid}`))
+    if (c.parent.length > 1) println(io, `Merge: ${c.parent.map((p) => p.slice(0, 7)).join(' ')}`)
+    println(io, `Author: ${c.author.name} <${c.author.email}>`)
+    println(io, `Date:   ${new Date(c.author.timestamp * 1000).toLocaleString('ko-KR')}`)
+    println(io)
+    for (const line of c.message.trim().split('\n')) println(io, line ? `    ${line}` : '')
+  }
+
+  async function log(io: TermIO, dir: string, args: string[]) {
+    let oneline = false
+    let graph = false
+    let max = 200
+    let ref: string | undefined
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!
+      if (a === '--oneline') oneline = true
+      else if (a === '--graph') graph = true
+      else if (a === '-n' || a === '--max-count') max = Number(args[++i])
+      else if (/^-\d+$/.test(a)) max = Number(a.slice(1))
+      else if (/^--max-count=\d+$/.test(a)) max = Number(a.split('=')[1])
+      else if (a.startsWith('-')) return println(io, `fatal: unrecognized argument: ${a}`)
+      else ref = a
+    }
+    if (!Number.isInteger(max) || max < 0)
+      return println(io, 'fatal: -n 뒤에는 보여 줄 커밋 수를 적어요. 예) git log -n 3')
+    const oid = await commitOf(dir, ref ?? 'HEAD')
+    if (!oid)
+      return println(io, `fatal: ambiguous argument '${ref}': unknown revision or path not in the working tree.`)
+    const commits = (await git.log({ fs, dir, ref: oid })).slice(0, max)
+
+    // --graph: one lane per line of history still to be drawn.
+    const lanes: (string | null)[] = []
     for (const c of commits) {
-      const msg = c.commit.message.trim()
-      if (oneline) {
-        println(io, `${color.yellow(c.oid.slice(0, 7))} ${msg.split('\n')[0]}`)
-        continue
+      let col = lanes.indexOf(c.oid)
+      if (col < 0) {
+        col = lanes.indexOf(null)
+        if (col < 0) col = lanes.push(c.oid) - 1
+        else lanes[col] = c.oid
       }
-      const date = new Date(c.commit.author.timestamp * 1000).toLocaleString('ko-KR')
-      println(io, color.yellow(`commit ${c.oid}`))
-      println(io, `Author: ${c.commit.author.name} <${c.commit.author.email}>`)
-      println(io, `Date:   ${date}`)
-      println(io)
-      for (const line of msg.split('\n')) println(io, line ? `    ${line}` : '')
-      println(io)
+      const prefix = graph ? lanes.map((l, i) => (i === col ? '*' : l ? '|' : ' ')).join(' ') + ' ' : ''
+      if (oneline) println(io, `${prefix}${color.yellow(c.oid.slice(0, 7))} ${c.commit.message.trim().split('\n')[0]}`)
+      else {
+        if (graph) println(io, `${prefix}${color.yellow(`commit ${c.oid}`)}`)
+        else printCommit(io, c.oid, c.commit)
+      }
+      if (graph) {
+        // Lanes sit at even columns; the slanted joins go in the odd columns between them.
+        const draw = (marks: [number, string][]) => {
+          const row = new Array<string>(lanes.length * 2).fill(' ')
+          for (const [at, ch] of marks) row[at] = ch
+          println(io, row.join('').trimEnd())
+        }
+        const [first, ...others] = c.commit.parent
+        lanes[col] = first ?? null
+        for (const p of others) {
+          if (lanes.includes(p)) continue
+          // A merge: a new line branches off to the right ("|\").
+          lanes.splice(col + 1, 0, p)
+          draw([
+            ...lanes.slice(0, col + 1).map((l, i): [number, string] => [i * 2, l ? '|' : ' ']),
+            [col * 2 + 1, '\\'],
+            ...lanes.slice(col + 2).map((l, i): [number, string] => [(col + 2 + i) * 2 - 1, l ? '\\' : ' ']),
+          ])
+        }
+        // Two lines now wait for the same commit: the right one joins the left ("|/").
+        for (let j = lanes.length - 1; j > 0; j--) {
+          if (!lanes[j] || lanes.indexOf(lanes[j]!) === j) continue
+          draw([
+            ...lanes.slice(0, j).map((l, i): [number, string] => [i * 2, l ? '|' : ' ']),
+            [j * 2 - 1, '/'],
+            ...lanes.slice(j + 1).map((l, i): [number, string] => [(j + 1 + i) * 2 - 1, l ? '/' : ' ']),
+          ])
+          lanes.splice(j, 1)
+        }
+        while (lanes.length && lanes.at(-1) === null) lanes.pop()
+        if (!oneline) {
+          const bar = lanes.map((l) => (l ? '|' : ' ')).join(' ')
+          println(io, bar.trimEnd())
+          for (const line of [
+            `Author: ${c.commit.author.name} <${c.commit.author.email}>`,
+            `Date:   ${new Date(c.commit.author.timestamp * 1000).toLocaleString('ko-KR')}`,
+            '',
+            ...c.commit.message
+              .trim()
+              .split('\n')
+              .map((l) => (l ? `    ${l}` : '')),
+            '',
+          ])
+            println(io, `${bar} ${line}`.trimEnd())
+        }
+      } else if (!oneline) println(io)
     }
+  }
+
+  async function show(io: TermIO, dir: string, args: string[]) {
+    const target = args.find((a) => !a.startsWith('-')) ?? 'HEAD'
+    const colon = target.indexOf(':')
+    if (colon >= 0) {
+      // git show <커밋>:<파일> — the file as it was then.
+      const ref = target.slice(0, colon) || 'HEAD'
+      const file = target.slice(colon + 1)
+      const oid = await commitOf(dir, ref)
+      if (!oid) return println(io, `fatal: invalid object name '${ref}'.`)
+      const text = await readAt(dir, oid, file)
+      if (text === null) return println(io, `fatal: path '${file}' does not exist in '${ref}'`)
+      return println(io, text.replace(/\n$/, ''))
+    }
+    const raw = await resolveCommit(dir, target)
+    if (!raw)
+      return println(io, `fatal: ambiguous argument '${target}': unknown revision or path not in the working tree.`)
+    try {
+      const { tag: t } = await git.readTag({ fs, dir, oid: raw })
+      println(io, color.yellow(`tag ${t.tag}`))
+      println(io, `Tagger: ${t.tagger.name} <${t.tagger.email}>`)
+      println(io, `Date:   ${new Date(t.tagger.timestamp * 1000).toLocaleString('ko-KR')}`)
+      println(io)
+      println(io, t.message.trim())
+      println(io)
+    } catch {
+      /* a commit, not a tag object */
+    }
+    const oid = (await commitOf(dir, target))!
+    const { commit: c } = await git.readCommit({ fs, dir, oid })
+    printCommit(io, oid, c)
+    if (c.parent.length > 1) return // git show leaves merge diffs out by default
+    const parent = c.parent[0] ?? null
+    const files = await changedFiles(dir, parent, oid)
+    if (files.length) println(io)
+    for (const f of files) {
+      const before = parent ? await readAt(dir, parent, f) : null
+      const after = await readAt(dir, oid, f)
+      printDiff(io, f, before, after)
+    }
+  }
+
+  async function stash(io: TermIO, dir: string, args: string[]) {
+    const op = args[0] ?? 'push'
+    const index = (() => {
+      const m = /^stash@\{(\d+)\}$/.exec(args[1] ?? '') ?? /^(\d+)$/.exec(args[1] ?? '')
+      return m ? Number(m[1]) : 0
+    })()
+    const list = (await git.stash({ fs, dir, op: 'list' })) as unknown as string[]
+    // A stash saved with -m reads "On main: 메모" as in git (isomorphic-git adds the commit after it).
+    if (op === 'list')
+      return list.forEach((l) => println(io, l.replace(/^(stash@\{\d+\}: On .*): [0-9a-f]{7} .*$/, '$1')))
+    if (op === 'push' || op === 'save' || op === '-m') {
+      const mIdx = args.indexOf('-m')
+      const message = mIdx >= 0 ? args[mIdx + 1] : undefined
+      if (mIdx >= 0 && !message) return println(io, 'error: -m 뒤에 메모를 적어요. 예) git stash -m "로그인 작업 중"')
+      const rows = (await git.statusMatrix({ fs, dir })) as Row[]
+      if (!rows.some(([, h, w, s]) => h === 1 && (w !== 1 || s !== 1))) return println(io, 'No local changes to save')
+      const branch = await branchOf(dir)
+      // isomorphic-git signs the stash with user.name from the repository config.
+      const { name, email } = await who(dir)
+      const hadName = await git.getConfig({ fs, dir, path: 'user.name' })
+      const hadEmail = await git.getConfig({ fs, dir, path: 'user.email' })
+      await git.setConfig({ fs, dir, path: 'user.name', value: name })
+      await git.setConfig({ fs, dir, path: 'user.email', value: email })
+      try {
+        await git.stash({ fs, dir, op: 'push', message: message && `On ${branch}: ${message}` })
+      } finally {
+        await git.setConfig({ fs, dir, path: 'user.name', value: hadName })
+        await git.setConfig({ fs, dir, path: 'user.email', value: hadEmail })
+      }
+      const [head] = await git.log({ fs, dir, depth: 1 })
+      const title =
+        message ?? `WIP on ${branch}: ${head!.oid.slice(0, 7)} ${head!.commit.message.trim().split('\n')[0]}`
+      return println(io, `Saved working directory and index state ${message ? `On ${branch}: ${message}` : title}`)
+    }
+    if (!['pop', 'apply', 'drop', 'clear'].includes(op))
+      return println(
+        io,
+        `error: unknown subcommand: ${op}\nusage: git stash [push [-m <메시지>] | list | pop | apply | drop | clear]`,
+      )
+    if (op === 'clear') return void (await git.stash({ fs, dir, op: 'clear' }))
+    if (index >= list.length)
+      return println(io, list.length ? `error: stash@{${index}} is not a valid reference` : 'No stash entries found.')
+    if (op === 'drop') {
+      await git.stash({ fs, dir, op: 'drop', refIdx: index })
+      return println(io, `Dropped stash@{${index}}`)
+    }
+    if (op === 'pop' && index !== 0)
+      return println(io, 'error: 이 PC의 git stash pop 은 가장 최근 것(stash@{0})만 꺼낼 수 있어요.')
+    if (op === 'apply' && index !== 0)
+      return println(io, 'error: 이 PC의 git stash apply 는 가장 최근 것(stash@{0})만 꺼낼 수 있어요.')
+    await git.stash({ fs, dir, op: op as 'pop' | 'apply' })
+    await status(io, dir)
+    if (op === 'pop') println(io, `Dropped refs/stash@{0}`)
+  }
+
+  async function tag(io: TermIO, dir: string, args: string[]) {
+    const del = args.includes('-d') || args.includes('--delete')
+    const annotated = args.includes('-a')
+    const mIdx = args.indexOf('-m')
+    const message = mIdx >= 0 ? args[mIdx + 1] : undefined
+    const words = args.filter((a, i) => !a.startsWith('-') && !(mIdx >= 0 && i === mIdx + 1))
+    const [name, target] = words
+    if (del) {
+      if (!name) return println(io, 'fatal: tag name required')
+      if (!(await git.listTags({ fs, dir })).includes(name)) return println(io, `error: tag '${name}' not found.`)
+      const oid = await git.resolveRef({ fs, dir, ref: `refs/tags/${name}` })
+      await git.deleteTag({ fs, dir, ref: name })
+      return println(io, `Deleted tag '${name}' (was ${oid.slice(0, 7)})`)
+    }
+    if (!name) {
+      for (const t of (await git.listTags({ fs, dir })).sort()) println(io, t)
+      return
+    }
+    if (!/^[\w./-]+$/.test(name) || name.startsWith('-') || name.endsWith('.'))
+      return println(io, `fatal: '${name}' is not a valid tag name.`)
+    if ((await git.listTags({ fs, dir })).includes(name)) return println(io, `fatal: tag '${name}' already exists`)
+    const object = await commitOf(dir, target ?? 'HEAD')
+    if (!object) return println(io, `fatal: Failed to resolve '${target}' as a valid ref.`)
+    if (annotated || message !== undefined) {
+      if (!message) return println(io, 'fatal: 태그 설명이 필요해요. 예) git tag -a v1.0 -m "첫 배포"')
+      await git.annotatedTag({
+        fs,
+        dir,
+        ref: name,
+        object,
+        message,
+        tagger: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      })
+    } else await git.tag({ fs, dir, ref: name, object })
+  }
+
+  async function config(io: TermIO, dir: string, args: string[]) {
+    const words = args.filter((a) => !a.startsWith('-'))
+    const KNOWN = ['user.name', 'user.email', 'core.editor', 'init.defaultbranch', 'pull.rebase', 'color.ui']
+    if (args.includes('--list') || args.includes('-l')) {
+      const { name, email } = await who(dir)
+      println(io, `user.name=${name}`)
+      println(io, `user.email=${email}`)
+      for (const key of KNOWN.slice(2)) {
+        const v = await git.getConfig({ fs, dir, path: key })
+        if (v !== undefined) println(io, `${key}=${v}`)
+      }
+      println(io, `remote.origin.url=${REMOTE_URL}`)
+      return
+    }
+    const [key, ...value] = words
+    if (!key) return println(io, 'usage: git config [--list] <이름> [값]')
+    const path = key.toLowerCase() === 'init.defaultbranch' ? 'init.defaultBranch' : key
+    if (!KNOWN.includes(key.toLowerCase()) && key !== 'remote.origin.url')
+      return println(io, `error: 이 PC에서는 ${KNOWN.join(' · ')} 만 바꿀 수 있어요.`)
+    if (args.includes('--unset')) return void (await git.setConfig({ fs, dir, path, value: undefined }))
+    if (!value.length) {
+      if (key === 'remote.origin.url') return println(io, REMOTE_URL)
+      const v = key.startsWith('user.')
+        ? (await who(dir))[key.slice(5) as 'name' | 'email']
+        : await git.getConfig({ fs, dir, path })
+      if (v !== undefined) println(io, String(v))
+      return
+    }
+    if (key === 'remote.origin.url') return println(io, 'error: 원격 저장소 주소는 회사가 정해 둬서 바꿀 수 없어요.')
+    await git.setConfig({ fs, dir, path, value: value.join(' ') })
   }
 
   async function branch(io: TermIO, dir: string, args: string[]) {
@@ -472,7 +725,7 @@ export function createGit(ws: Workspace) {
         theirs,
         abortOnConflict: false,
         message: `Merge branch '${theirs}' into ${ours}`,
-        author: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
       })
       if (result.alreadyMerged) return println(io, 'Already up to date.')
       await git.checkout({ fs, dir, ref: ours, force: true })
@@ -559,7 +812,7 @@ export function createGit(ws: Workspace) {
       fs,
       dir,
       message,
-      author: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      author: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
     })
     println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] Revert "${title}"`)
     println(io, ` ${changed.length} file${changed.length > 1 ? 's' : ''} changed`)
@@ -647,7 +900,7 @@ export function createGit(ws: Workspace) {
       message,
       // The change is still theirs; the player only moved it.
       author: picked.author,
-      committer: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      committer: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
     })
     const title = picked.message.trim().split('\n')[0]
     println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] ${title}`)
