@@ -188,6 +188,7 @@ export const store = reactive({
   examOpen: false, // the review exam is on screen (the clock stops)
   paused: false, // the player pressed Esc (the clock stops, the screen is covered)
   title: false, // the title screen covers the game (opened on every page load; the clock waits)
+  bookOpen: false, // a reference book from the shelf is open (the clock stops)
   ...initialProgress(),
 })
 

@@ -717,6 +717,7 @@ export function createGit(ws: Workspace) {
     }
     const ours = await branchOf(dir)
     const theirsOid = await git.resolveRef({ fs, dir, ref: theirs })
+    const oursOid = await git.resolveRef({ fs, dir, ref: ours })
     try {
       const result = await git.merge({
         fs,
@@ -730,7 +731,7 @@ export function createGit(ws: Workspace) {
       if (result.alreadyMerged) return println(io, 'Already up to date.')
       await git.checkout({ fs, dir, ref: ours, force: true })
       if (result.fastForward) {
-        println(io, `Updating ..${theirsOid.slice(0, 7)}`)
+        println(io, `Updating ${oursOid.slice(0, 7)}..${theirsOid.slice(0, 7)}`)
         return println(io, 'Fast-forward')
       }
       return println(io, "Merge made by the 'ort' strategy.")

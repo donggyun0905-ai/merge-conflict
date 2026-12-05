@@ -12,6 +12,7 @@ import ThoughtBubble from './ThoughtBubble.vue'
 import { homeReactions } from '../data/reactions'
 import { react, sceneState } from '../game/reactions'
 import { openLook } from '../game/look'
+import { openReference } from '../game/reference'
 
 const activities = computed(() => availableActivities())
 const recovery = computed(() => sleepRecovery())
@@ -41,6 +42,9 @@ function poke(id: string, e: MouseEvent) {
     sceneState.homeLamp = !sceneState.homeLamp
     const on = sceneState.homeLamp
     react('home', 'lamp', { lamp: () => [on ? '딸깍. 방이 따뜻해졌다.' : '딸깍. 달빛만 남았다.'] }, e, room.value)
+  } else if (id === 'shelf') {
+    // The reference books are on the shelf at home too.
+    setTimeout(() => openReference(), 260)
   } else react('home', id, homeReactions, e, room.value)
   poked.value = ''
   requestAnimationFrame(() => (poked.value = id))

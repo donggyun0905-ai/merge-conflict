@@ -6,6 +6,9 @@ export const REPO_DIR = `${HOME}/commute-app`
 
 const PRACTICE_DISK_NAME = 'merge-conflict-practice'
 
+/** When the last file write on any disk finished (ms). */
+let lastWrite = 0
+
 /** A browser disk (IndexedDB) with the few file helpers the game needs. */
 export interface Disk {
   name: string
@@ -23,6 +26,20 @@ export interface Disk {
 export function createDisk(name: string, wipe = false): Disk {
   const fs = new LightningFS(name, { wipe })
   const pfs = fs.promises
+
+  // Racy git: the disk stamps files with Date.now() in whole milliseconds, and
+  // isomorphic-git skips hashing a file whose size and time match the index.
+  // Two same-size edits in one millisecond (fast machines, scripted setups)
+  // would look unchanged, so never let two writes share a millisecond.
+  const write = pfs.writeFile.bind(pfs)
+  pfs.writeFile = async (...args: Parameters<typeof write>) => {
+    while (Date.now() <= lastWrite) await new Promise((r) => setTimeout(r, 1))
+    try {
+      return await write(...args)
+    } finally {
+      lastWrite = Date.now()
+    }
+  }
 
   async function exists(path: string) {
     try {

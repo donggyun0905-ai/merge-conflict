@@ -1,0 +1,532 @@
+import type { RefEntry } from './types'
+
+/** Git, first batch: the 15 commands of an ordinary working day. Examples run in commute-app. */
+export const gitEntries: RefEntry[] = [
+  {
+    id: 'git-status',
+    name: 'git status',
+    summary: '지금 무엇이 바뀌었고 무엇이 커밋될지',
+    syntax: ['git status'],
+    body: '가장 자주 치는 Git 명령. 지금 브랜치, 바뀐 파일, 스테이징된 파일(다음 커밋에 들어갈 것), Git 이 아직 모르는 새 파일을 보여 줘요. 무언가 하기 전후로 습관처럼 확인해요.',
+    options: [],
+    examples: [
+      {
+        title: '깨끗한 상태',
+        cwd: 'repo',
+        steps: [{ cmd: 'git status', out: 'On branch main\nnothing to commit, working tree clean' }],
+      },
+      {
+        title: '고친 파일 · 새 파일 · 스테이징',
+        cwd: 'repo',
+        setup: ['echo "// 메모" >> README.md', 'touch src/Todo.java'],
+        steps: [
+          {
+            cmd: 'git status',
+            out: 'On branch main\nChanges not staged for commit:\n  (use "git add <file>..." to update what will be committed)\n\tmodified:   README.md\n\nUntracked files:\n\tsrc/Todo.java',
+          },
+          { cmd: 'git add README.md', out: '' },
+          {
+            cmd: 'git status',
+            out: 'On branch main\nChanges to be committed:\n  (use "git restore --staged <file>..." to unstage)\n\tmodified:   README.md\n\nUntracked files:\n\tsrc/Todo.java',
+          },
+        ],
+      },
+    ],
+    cautions: ['"Changes to be committed" 에 있는 것만 다음 커밋에 들어가요.'],
+    chapters: ['git-commands'],
+    seeAlso: ['git-add', 'git-diff'],
+  },
+  {
+    id: 'git-add',
+    name: 'git add',
+    summary: '바뀐 파일을 다음 커밋에 담기 (스테이징)',
+    syntax: ['git add <파일|폴더...>', 'git add .'],
+    body: '커밋은 "스테이징된 것"만 저장해요. `git add` 로 이번 커밋에 넣을 변경을 골라 담아요. 관련 있는 변경끼리 나눠 담으면 커밋 기록이 읽기 쉬워져요.',
+    options: [
+      ['.', '지금 폴더 아래 바뀐 것 전부'],
+      ['-A', '저장소 전체의 바뀐 것 전부 (지운 파일 포함)'],
+    ],
+    examples: [
+      {
+        title: '하나만 담기',
+        cwd: 'repo',
+        setup: ['echo "// a" >> README.md', 'echo "// b" >> src/BusService.java'],
+        steps: [
+          { cmd: 'git add README.md', out: '' },
+          {
+            cmd: 'git status',
+            out: 'On branch main\nChanges to be committed:\n  (use "git restore --staged <file>..." to unstage)\n\tmodified:   README.md\n\nChanges not staged for commit:\n  (use "git add <file>..." to update what will be committed)\n\tmodified:   src/BusService.java',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '`git add .` 은 편하지만 비밀번호 파일 · 로그 같은 것까지 담길 수 있어요. 커밋 전에 `git status` 로 확인.',
+      '담은 걸 다시 빼려면 `git restore --staged <파일>`.',
+    ],
+    chapters: ['git-commands', 'collab-secret'],
+    seeAlso: ['git-status', 'git-commit', 'git-restore'],
+  },
+  {
+    id: 'git-commit',
+    name: 'git commit',
+    summary: '담아 둔 변경을 기록으로 저장',
+    syntax: ['git commit -m "메시지"', 'git commit -am "메시지"', 'git commit --amend'],
+    body: '스테이징된 변경을 하나의 커밋으로 저장해요. 메시지는 "무엇을 왜" — 팀 규칙은 `fix: …`, `feat: …` 처럼 종류를 앞에 붙여요.',
+    options: [
+      ['-m "메시지"', '커밋 메시지'],
+      ['-a', '이미 Git 이 아는 파일의 변경은 add 없이 함께 (새 파일은 안 됨)'],
+      ['--amend', '마지막 커밋을 고치기 (메시지 · 빠뜨린 파일)'],
+    ],
+    examples: [
+      {
+        title: '담고 커밋',
+        cwd: 'repo',
+        setup: ['echo "// 메모" >> README.md'],
+        steps: [
+          { cmd: 'git add README.md', out: '' },
+          {
+            cmd: 'git commit -m "docs: README 메모 추가"',
+            out: '[main 2e8dc9d] docs: README 메모 추가\n 1 file changed',
+          },
+        ],
+      },
+      {
+        title: '아무것도 안 담았을 때',
+        cwd: 'repo',
+        setup: ['echo "// 메모" >> README.md'],
+        steps: [
+          {
+            cmd: 'git commit -m "docs: 메모"',
+            out: 'On branch main\nnothing added to commit (use "git add" to track)',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '이미 push 한 커밋을 `--amend` 로 고치면 원격과 기록이 달라져요. 공유된 커밋은 고치지 말고 새 커밋으로.',
+    ],
+    chapters: ['git-commands', 'collab-message'],
+    seeAlso: ['git-add', 'git-log', 'git-push'],
+  },
+  {
+    id: 'git-log',
+    name: 'git log',
+    summary: '커밋 기록 보기',
+    syntax: ['git log [--oneline] [--graph] [-n 수] [브랜치|태그]'],
+    body: '커밋을 최신부터 보여 줘요. 누가 · 언제 · 무엇을 했는지. `--oneline` 은 한 줄씩 짧게, `--graph` 는 브랜치가 갈라지고 합쳐진 모양까지.',
+    options: [
+      ['--oneline', '짧은 해시와 제목만'],
+      ['--graph', '갈라짐 · 합침을 선으로'],
+      ['-n 3 · -3', '최근 3개만'],
+    ],
+    examples: [
+      {
+        title: '짧게 · 최근 것만',
+        cwd: 'repo',
+        steps: [
+          {
+            cmd: 'git log --oneline',
+            out: 'df37d3e feat: 미세먼지 등급 표시\ncb421b8 feat: 에어코리아 미세먼지 수집 추가\n7b19bd5 feat: 출근길 앱 초기 구조',
+          },
+          {
+            cmd: 'git log -n 1',
+            out: 'commit df37d3e272b30d4d76ca3baa176c69ee79a25a62\nAuthor: 전임자 <former@dativus.example>\nDate:   2025. 6. 20. 오후 6:55:00\n\n    feat: 미세먼지 등급 표시',
+          },
+        ],
+      },
+      {
+        title: '합친 기록을 그림으로',
+        cwd: 'repo',
+        setup: [
+          'git switch -c feat/bus',
+          'echo "// 버스" >> src/BusService.java',
+          'git commit -am "feat: 버스 도착 알림"',
+          'git switch main',
+          'echo "// 메모" >> README.md',
+          'git commit -am "docs: 메모"',
+          'git merge feat/bus',
+        ],
+        steps: [
+          {
+            cmd: 'git log --oneline --graph',
+            out: "* 6b2a105 Merge branch 'feat/bus' into main\n|\\\n| * 00176e5 feat: 버스 도착 알림\n* | b178a90 docs: 메모\n|/\n* df37d3e feat: 미세먼지 등급 표시\n* cb421b8 feat: 에어코리아 미세먼지 수집 추가\n* 7b19bd5 feat: 출근길 앱 초기 구조",
+          },
+        ],
+      },
+    ],
+    cautions: [],
+    chapters: ['git-commands'],
+    seeAlso: ['git-show'],
+  },
+  {
+    id: 'git-diff',
+    name: 'git diff',
+    summary: '무엇이 바뀌었는지 줄 단위로',
+    syntax: ['git diff', 'git diff --staged'],
+    body: '마지막 커밋 이후 바뀐 내용을 보여 줘요. `-` 는 지운 줄, `+` 는 더한 줄, `@@ -11,3 +11,4 @@` 은 "원래 11번째 줄부터 3줄이, 새 파일에서는 11번째 줄부터 4줄이 됐다"는 뜻이에요.',
+    options: [
+      ['(없음)', '아직 add 하지 않은 변경'],
+      ['--staged', 'add 한 변경 (다음 커밋에 들어갈 것)'],
+    ],
+    examples: [
+      {
+        title: '고친 내용 확인',
+        cwd: 'repo',
+        setup: ['echo "## 연락처" >> README.md'],
+        steps: [
+          {
+            cmd: 'git diff',
+            out: 'diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -11,3 +11,4 @@\n ## 브랜치 규칙\n - main 브랜치에 직접 push 금지\n - 버그 수정: fix/<내용>, 기능 추가: feat/<내용>\n+## 연락처',
+          },
+        ],
+      },
+      {
+        title: 'add 하고 나면 --staged 로',
+        cwd: 'repo',
+        setup: ['echo "## 연락처" >> README.md', 'git add README.md'],
+        steps: [
+          { cmd: 'git diff', out: '' },
+          {
+            cmd: 'git diff --staged',
+            out: 'diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -11,3 +11,4 @@\n ## 브랜치 규칙\n - main 브랜치에 직접 push 금지\n - 버그 수정: fix/<내용>, 기능 추가: feat/<내용>\n+## 연락처',
+          },
+        ],
+      },
+    ],
+    cautions: ['커밋하기 전에 `git diff --staged` 로 한 번 훑어보면 실수(디버그 출력 · 비밀번호)를 잡아요.'],
+    chapters: ['git-commands', 'git-bugfix'],
+    seeAlso: ['git-status', 'git-show'],
+  },
+  {
+    id: 'git-show',
+    name: 'git show',
+    summary: '커밋 하나를 자세히',
+    syntax: ['git show [커밋|태그]', 'git show <커밋>:<파일>'],
+    body: '커밋 하나의 정보와 그 커밋이 바꾼 내용을 보여 줘요. 커밋은 해시 · 브랜치 · 태그 · `HEAD~1`(하나 전) 로 가리켜요. `커밋:파일` 은 그때의 파일 내용.',
+    options: [
+      ['HEAD', '지금 커밋 (기본)'],
+      ['HEAD~2', '두 개 전 커밋'],
+      ['커밋:경로', '그 커밋 시점의 파일'],
+    ],
+    examples: [
+      {
+        title: '하나 전 커밋이 바꾼 것',
+        cwd: 'repo',
+        steps: [
+          {
+            cmd: 'git show HEAD~1',
+            out: 'commit cb421b8db729ea33784a3ec2253867b87286813e\nAuthor: 한결 <hangyeol@dativus.example>\nDate:   2025. 5. 10. 오후 3:30:00\n\n    feat: 에어코리아 미세먼지 수집 추가\n\ndiff --git a/src/DustService.java b/src/DustService.java\n--- /dev/null\n+++ b/src/DustService.java\n@@ -0,0 +1,9 @@\n+package commute;\n+\n+public class DustService {\n+\n+    public int pm10(String station) {\n+        String xml = HttpClient.get(AirKoreaApi.URL, station);\n+        return AirKoreaParser.pm10(xml);\n+    }\n+}',
+          },
+        ],
+      },
+      {
+        title: '예전 파일 내용',
+        cwd: 'repo',
+        steps: [
+          {
+            cmd: 'git show HEAD~2:README.md | head -3',
+            out: '# 맑은 출근길 (commute-app)\n\n출근길 날씨 · 미세먼지 · 버스 도착 정보를 한 화면에 보여주는 사내 데스크톱 앱.',
+          },
+        ],
+      },
+    ],
+    cautions: [],
+    chapters: ['git-commands'],
+    seeAlso: ['git-log', 'git-diff'],
+  },
+  {
+    id: 'git-branch',
+    name: 'git branch',
+    summary: '브랜치 목록 · 만들기 · 지우기',
+    syntax: ['git branch', 'git branch <이름>', 'git branch -d <이름>'],
+    body: '브랜치는 main 을 건드리지 않고 작업하는 갈래예요. 이름 없이 치면 목록(`*` 가 지금 브랜치), 이름을 주면 지금 위치에서 새 브랜치를 만들어요(이동은 안 함).',
+    options: [['-d 이름', '브랜치 지우기 (지금 브랜치 · main 은 못 지움)']],
+    examples: [
+      {
+        title: '만들고 · 보고 · 지우기',
+        cwd: 'repo',
+        steps: [
+          { cmd: 'git branch fix/dust-grade', out: '' },
+          { cmd: 'git branch', out: '  fix/dust-grade\n* main' },
+          { cmd: 'git branch -d fix/dust-grade', out: 'Deleted branch fix/dust-grade (was df37d3e).' },
+        ],
+      },
+    ],
+    cautions: ['만들고 바로 이동하려면 `git switch -c <이름>` 이 한 번에 해요.'],
+    chapters: ['git-bugfix'],
+    seeAlso: ['git-switch', 'git-merge'],
+  },
+  {
+    id: 'git-switch',
+    name: 'git switch',
+    summary: '브랜치 이동 (-c: 만들면서)',
+    syntax: ['git switch <브랜치>', 'git switch -c <새 브랜치>'],
+    body: '다른 브랜치로 옮겨 가요. 파일들이 그 브랜치의 내용으로 바뀌어요. 새 작업은 보통 `git switch -c fix/…` 로 시작해요. 예전 명령 `git checkout` 과 같은 일을 해요.',
+    options: [['-c 이름', '새 브랜치를 만들고 바로 이동']],
+    examples: [
+      {
+        title: '작업 브랜치 시작',
+        cwd: 'repo',
+        steps: [
+          { cmd: 'git switch -c fix/dust-grade', out: "Switched to a new branch 'fix/dust-grade'" },
+          { cmd: 'git switch main', out: "Switched to branch 'main'" },
+          { cmd: 'git switch nope', out: 'fatal: invalid reference: nope' },
+        ],
+      },
+    ],
+    cautions: ['커밋하지 않은 변경이 있으면 따라가거나 막혀요. 먼저 커밋하거나 `git stash` 로 치워 두세요.'],
+    chapters: ['git-bugfix'],
+    seeAlso: ['git-branch', 'git-stash'],
+  },
+  {
+    id: 'git-merge',
+    name: 'git merge',
+    summary: '다른 브랜치를 지금 브랜치로 합치기',
+    syntax: ['git merge <브랜치>', 'git merge --abort'],
+    body: '다른 브랜치의 커밋들을 지금 브랜치로 가져와요. 지금 브랜치가 그대로면 앞으로 당기기만 하고(Fast-forward), 양쪽 다 바뀌었으면 합치는 커밋을 만들어요. 같은 줄을 둘 다 고쳤으면 충돌.',
+    options: [['--abort', '충돌 난 합치기를 취소하고 원래대로']],
+    examples: [
+      {
+        title: 'Fast-forward',
+        cwd: 'repo',
+        setup: [
+          'git switch -c feat/bus',
+          'echo "// 버스" >> src/BusService.java',
+          'git commit -am "feat: 버스 알림"',
+          'git switch main',
+        ],
+        steps: [{ cmd: 'git merge feat/bus', out: 'Updating df37d3e..78c8d01\nFast-forward' }],
+      },
+      {
+        title: '충돌',
+        cwd: 'repo',
+        setup: [
+          'git switch -c a',
+          "sed -i 's/출근길/퇴근길/' README.md",
+          'git commit -am "docs: a"',
+          'git switch main',
+          "sed -i 's/출근길/등굣길/' README.md",
+          'git commit -am "docs: main"',
+        ],
+        steps: [
+          {
+            cmd: 'git merge a',
+            out: 'Auto-merging README.md\nCONFLICT (content): Merge conflict in README.md\nAutomatic merge failed; fix conflicts and then commit the result.',
+          },
+          { cmd: 'git merge --abort', out: '합치기를 취소했습니다.' },
+        ],
+      },
+    ],
+    cautions: [
+      '충돌 난 파일에는 `<<<<<<<` `=======` `>>>>>>>` 표시가 생겨요. 원하는 내용만 남기고 표시를 지운 뒤 add · commit.',
+      '회사에서 main 으로 합치는 건 보통 직접 merge 가 아니라 PR 리뷰를 거쳐서예요.',
+    ],
+    chapters: ['collab-merge'],
+    seeAlso: ['git-branch', 'git-switch'],
+  },
+  {
+    id: 'git-push',
+    name: 'git push',
+    summary: '내 커밋을 원격 저장소로 올리기',
+    syntax: ['git push origin <브랜치>'],
+    body: '내 PC의 커밋을 회사 Git 서버(origin)로 올려요. 새 브랜치를 처음 올리면 PR 을 만들 주소가 나와요. 다른 사람은 push 된 것만 볼 수 있어요.',
+    options: [['origin', '원격 저장소 이름 (회사 서버)']],
+    examples: [
+      {
+        title: '작업 브랜치 올리기',
+        cwd: 'repo',
+        setup: [
+          'git switch -c fix/dust-grade',
+          'echo "// fix" >> src/DustGrade.java',
+          'git commit -am "fix: 등급 기준 수정"',
+        ],
+        steps: [
+          {
+            cmd: 'git push origin fix/dust-grade',
+            out: "Enumerating objects: 5, done.\nWriting objects: 100% (3/3), done.\nTo https://git.dativus.example/dativus/commute-app.git\n * [new branch]      fix/dust-grade -> fix/dust-grade\nremote:\nremote: Create a pull request for 'fix/dust-grade':\nremote:   https://git.dativus.example/dativus/commute-app/pull/new/fix/dust-grade",
+          },
+        ],
+      },
+      {
+        title: 'main 은 직접 못 올려요',
+        cwd: 'repo',
+        steps: [
+          {
+            cmd: 'git push origin main',
+            out: 'remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: main 브랜치에는 직접 push할 수 없습니다. 브랜치를 만들어 PR로 올려주세요.\nTo https://git.dativus.example/dativus/commute-app.git\n ! [remote rejected] main -> main (protected branch hook declined)',
+          },
+        ],
+      },
+    ],
+    cautions: ['push 한 커밋은 다른 사람이 이미 받았을 수 있어요. 되돌릴 때는 `reset` 이 아니라 `revert`.'],
+    chapters: ['git-bugfix'],
+    seeAlso: ['git-commit', 'git-revert'],
+  },
+  {
+    id: 'git-restore',
+    name: 'git restore',
+    summary: '고친 것 되돌리기 · 담은 것 빼기',
+    syntax: ['git restore <파일>', 'git restore --staged <파일>'],
+    body: '아직 커밋하지 않은 변경을 되돌려요. 옵션 없이는 파일을 마지막 커밋 상태로(고친 내용이 사라져요), `--staged` 는 add 한 것만 다시 빼요(내용은 그대로).',
+    options: [['--staged', '스테이징만 취소 (파일 내용은 유지)']],
+    examples: [
+      {
+        title: '담은 것 빼기',
+        cwd: 'repo',
+        setup: ['echo "// 메모" >> README.md', 'git add README.md'],
+        steps: [
+          { cmd: 'git restore --staged README.md', out: '' },
+          {
+            cmd: 'git status',
+            out: 'On branch main\nChanges not staged for commit:\n  (use "git add <file>..." to update what will be committed)\n\tmodified:   README.md',
+          },
+        ],
+      },
+      {
+        title: '고친 것 버리기',
+        cwd: 'repo',
+        setup: ['echo "// 실수" >> README.md'],
+        steps: [
+          { cmd: 'git restore README.md', out: '' },
+          { cmd: 'git status', out: 'On branch main\nnothing to commit, working tree clean' },
+        ],
+      },
+    ],
+    cautions: ['`git restore <파일>` 로 버린 내용은 되찾을 수 없어요.'],
+    chapters: ['collab-restore'],
+    seeAlso: ['git-status', 'git-stash'],
+  },
+  {
+    id: 'git-stash',
+    name: 'git stash',
+    summary: '하던 변경을 잠시 치워 두기',
+    syntax: ['git stash [-m "메모"]', 'git stash list', 'git stash pop'],
+    body: '급한 일로 브랜치를 옮겨야 하는데 하던 작업이 커밋할 상태가 아닐 때, 변경을 잠시 치워 두고 깨끗한 상태로 만들어요. 돌아와서 `pop` 으로 다시 꺼내요.',
+    options: [
+      ['-m "메모"', '무엇을 치웠는지 메모'],
+      ['list', '치워 둔 목록'],
+      ['pop', '가장 최근 것을 꺼내고 목록에서 지우기'],
+      ['apply', '꺼내되 목록에는 남기기'],
+      ['drop', '꺼내지 않고 버리기'],
+    ],
+    examples: [
+      {
+        title: '치웠다가 다시 꺼내기',
+        cwd: 'repo',
+        setup: ['echo "// 하던 일" >> README.md'],
+        steps: [
+          {
+            cmd: 'git stash -m "README 정리 중"',
+            out: 'Saved working directory and index state On main: README 정리 중',
+          },
+          { cmd: 'git status', out: 'On branch main\nnothing to commit, working tree clean' },
+          { cmd: 'git stash list', out: 'stash@{0}: On main: README 정리 중' },
+          {
+            cmd: 'git stash pop',
+            out: 'On branch main\nChanges not staged for commit:\n  (use "git add <file>..." to update what will be committed)\n\tmodified:   README.md\n\nDropped refs/stash@{0}',
+          },
+        ],
+      },
+    ],
+    cautions: ['Git 이 아직 모르는 새 파일(untracked)은 치워지지 않아요. 먼저 `git add` 해 두세요.'],
+    chapters: ['collab-restore'],
+    seeAlso: ['git-switch', 'git-restore'],
+  },
+  {
+    id: 'git-revert',
+    name: 'git revert',
+    summary: '커밋을 되돌리는 새 커밋 (공유된 기록에)',
+    syntax: ['git revert <커밋>'],
+    body: '지난 커밋이 바꾼 것을 정반대로 바꾸는 **새 커밋**을 만들어요. 기록을 지우지 않으니 이미 push 한 커밋을 되돌릴 때 안전한 방법이에요.',
+    options: [],
+    examples: [
+      {
+        title: '방금 커밋 되돌리기',
+        cwd: 'repo',
+        setup: ['echo "// 잘못된 수정" >> README.md', 'git commit -am "docs: 잘못된 수정"'],
+        steps: [
+          { cmd: 'git revert HEAD', out: '[main 2d749bc] Revert "docs: 잘못된 수정"\n 1 file changed' },
+          {
+            cmd: 'git log --oneline -n 3',
+            out: '2d749bc Revert "docs: 잘못된 수정"\n2933998 docs: 잘못된 수정\ndf37d3e feat: 미세먼지 등급 표시',
+          },
+        ],
+      },
+    ],
+    cautions: ['그 뒤에 같은 곳이 또 바뀌었으면 충돌이 나요. 이 PC의 revert 는 충돌 해결을 지원하지 않아요.'],
+    chapters: ['collab-revert'],
+    seeAlso: ['git-reset', 'git-push'],
+  },
+  {
+    id: 'git-reset',
+    name: 'git reset',
+    summary: '브랜치를 예전 커밋으로 되돌리기 (push 전에만)',
+    syntax: ['git reset --hard <커밋>', 'git reset --soft <커밋>'],
+    body: '브랜치가 가리키는 커밋을 예전으로 옮겨요. `--hard` 는 파일까지 그 커밋 상태로 — 그 뒤 커밋과 고친 내용이 사라져요. 아직 push 하지 않은 내 커밋을 버릴 때만 써요.',
+    options: [
+      ['--hard', '파일까지 그 커밋으로 (변경이 사라짐)'],
+      ['--soft', '커밋만 취소하고 변경은 스테이징에 남기기'],
+      ['--mixed (기본)', '커밋 · 스테이징 취소, 파일 내용은 남기기'],
+    ],
+    examples: [
+      {
+        title: '방금 커밋 버리기',
+        cwd: 'repo',
+        setup: ['echo "// 실험" >> README.md', 'git commit -am "wip: 실험"'],
+        steps: [
+          { cmd: 'git reset --hard HEAD~1', out: 'HEAD is now at df37d3e feat: 미세먼지 등급 표시' },
+          { cmd: 'git log --oneline -n 1', out: 'df37d3e feat: 미세먼지 등급 표시' },
+        ],
+      },
+      {
+        title: '커밋만 취소하고 변경은 남기기 (--soft)',
+        readOnly: true,
+        cwd: 'repo',
+        steps: [
+          { cmd: 'git reset --soft HEAD~1', out: '' },
+          {
+            cmd: 'git status',
+            out: 'On branch main\nChanges to be committed:\n  (use "git restore --staged <file>..." to unstage)\n\tmodified:   README.md',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '이미 push 한 커밋을 reset 하면 원격과 기록이 갈라져요. 공유된 커밋은 `git revert`.',
+      '이 PC에서는 `--hard` 만 실행돼요. `--soft` · `--mixed` 는 읽기 전용 예시로 보세요.',
+    ],
+    chapters: ['collab-revert'],
+    seeAlso: ['git-revert', 'git-restore'],
+  },
+  {
+    id: 'git-cherry-pick',
+    name: 'git cherry-pick',
+    summary: '다른 브랜치의 커밋 하나만 가져오기',
+    syntax: ['git cherry-pick <커밋>'],
+    body: '다른 브랜치에 있는 커밋 하나의 변경만 지금 브랜치에 새 커밋으로 옮겨요. 개발 브랜치의 급한 버그 수정 하나만 배포 브랜치로 가져올 때 써요.',
+    options: [],
+    examples: [
+      {
+        title: '수정 하나만 옮기기',
+        cwd: 'repo',
+        setup: [
+          'git switch -c develop',
+          'echo "// 새 기능" >> src/BusService.java',
+          'git commit -am "feat: 새 기능"',
+          'echo "// 급한 수정" >> src/DustService.java',
+          'git commit -am "fix: 급한 수정"',
+          'git switch main',
+        ],
+        steps: [
+          { cmd: 'git log --oneline -n 2 develop', out: '524789b fix: 급한 수정\n3575f68 feat: 새 기능' },
+          { cmd: 'git cherry-pick develop', out: '[main 2d73b86] fix: 급한 수정\n 1 file changed' },
+          { cmd: 'git log --oneline -n 2', out: '2d73b86 fix: 급한 수정\ndf37d3e feat: 미세먼지 등급 표시' },
+        ],
+      },
+    ],
+    cautions: ['가져온 커밋은 내용이 같아도 해시가 새로 생겨요. 원래 커밋과는 다른 커밋이에요.'],
+    chapters: ['collab-cherry-pick'],
+    seeAlso: ['git-revert', 'git-log'],
+  },
+]

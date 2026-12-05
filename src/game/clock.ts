@@ -14,7 +14,15 @@ export function tickMinute() {
  * nor during visits, banners, exams or a pause.
  */
 export function clockRunning(): boolean {
-  return !store.title && store.introSeen && !store.paused && !store.visit && !store.banner && !store.examOpen
+  return (
+    !store.title &&
+    store.introSeen &&
+    !store.paused &&
+    !store.visit &&
+    !store.banner &&
+    !store.examOpen &&
+    !store.bookOpen
+  )
 }
 
 /** Let time pass in real time while the game is on screen. */
@@ -30,7 +38,7 @@ export function startClock() {
  * (the game clock is already stopped while they are on screen).
  */
 export function togglePause(): boolean {
-  if (!store.paused && (store.title || store.examOpen || !store.introSeen)) return false
+  if (!store.paused && (store.title || store.examOpen || store.bookOpen || !store.introSeen)) return false
   store.paused = !store.paused
   return true
 }

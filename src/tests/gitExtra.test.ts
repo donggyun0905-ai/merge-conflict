@@ -157,3 +157,19 @@ describe('git diff 모양', () => {
     expect(out).toMatch(/^\+.*pm10 <= 30\) return "좋음"/m)
   })
 })
+
+describe('빠른 연속 수정 (racy git)', () => {
+  it('같은 밀리초 안에 같은 크기로 고쳐도 변경으로 잡힌다', async () => {
+    for (const word of ['퇴근길', '등굣길', '출근길']) {
+      await run(`sed -i 's/[가-힣]*길/${word}/' README.md`)
+      expect(await run('git status')).toContain('modified:   README.md')
+      await run(`git commit -am "docs: ${word}"`)
+      expect(await run('git status')).toContain('nothing to commit')
+    }
+    // Two writes in a row never share a time stamp.
+    await write('x.txt', '1')
+    const a = (await t.ws.disk.pfs.stat(`${REPO_DIR}/x.txt`)).mtimeMs
+    await write('x.txt', '2')
+    expect((await t.ws.disk.pfs.stat(`${REPO_DIR}/x.txt`)).mtimeMs).toBeGreaterThan(a)
+  })
+})
