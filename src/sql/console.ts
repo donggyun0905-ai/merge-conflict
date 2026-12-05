@@ -10,6 +10,7 @@ export async function runSql(ws: Workspace, sql: string): Promise<{ results: Sql
   ws.sqlHistory.push(text)
   if (ws.sqlHistory.length > HISTORY_SIZE) ws.sqlHistory.splice(0, ws.sqlHistory.length - HISTORY_SIZE)
   ws.onCommand?.(text, 'sql')
+  await ws.beforeSql?.().catch((e) => console.error(e))
   let results: SqlResult[] = []
   let error: string | null = null
   try {
@@ -17,6 +18,7 @@ export async function runSql(ws: Workspace, sql: string): Promise<{ results: Sql
   } catch (e) {
     error = e instanceof Error ? e.message : String(e)
   }
+  await ws.afterSql?.().catch((e) => console.error(e))
   await ws.afterChange()
   return { results, error }
 }

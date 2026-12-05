@@ -47,6 +47,8 @@ export interface RefEntry {
   options: [string, string][]
   examples: RefExample[]
   cautions: string[]
+  /** What breaks at work when it goes wrong (shown as a warning at the top of the page). */
+  danger?: string
   /** Company wiki chapters that teach it. */
   chapters: string[]
   /** Other entries worth reading next (ids). */

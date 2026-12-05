@@ -327,6 +327,8 @@ export const gitEntries: RefEntry[] = [
   },
   {
     id: 'git-push',
+    danger:
+      'main 에 직접 push 하지 않아요. 브랜치를 올리고 PR 로 합쳐요. 비밀값이 든 커밋은 올리는 순간 키를 바꿔야 해요.',
     name: 'git push',
     summary: '내 커밋을 원격 저장소로 올리기',
     syntax: ['git push origin <브랜치>'],
@@ -460,6 +462,7 @@ export const gitEntries: RefEntry[] = [
   },
   {
     id: 'git-reset',
+    danger: '--hard 는 커밋 안 한 변경을 되살릴 수 없게 지워요. 이미 push 한 커밋을 reset 하면 동료의 기록과 어긋나요.',
     name: 'git reset',
     summary: '브랜치를 예전 커밋으로 되돌리기 (push 전에만)',
     syntax: ['git reset --hard <커밋>', 'git reset --soft <커밋>'],

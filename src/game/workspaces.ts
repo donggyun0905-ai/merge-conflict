@@ -6,9 +6,10 @@ import { checkWork } from './work'
 import { checkIncident } from './incidents'
 import { emit } from './events'
 import { isAttempt, noteTry, stepKey } from './help'
+import { checkDb, checkDisk, snapshotDb } from './accidents'
 
 /** The action now running at work: which step it started on, and whether it tries to change something. */
-let action: { before: string | null; tried: boolean } | null = null
+let action: { before: string | null; tried: boolean; shell: string | null } | null = null
 
 /** The real workday: the main disk, saved with the game, watched by the bosses. */
 export const mainWorkspace: Workspace = {
@@ -38,17 +39,21 @@ export const mainWorkspace: Workspace = {
   },
   openFile: openInEditor,
   onCommand(input, kind) {
-    action = { before: stepKey(), tried: isAttempt(input, kind) }
+    action = { before: stepKey(), tried: isAttempt(input, kind), shell: kind === 'shell' ? input : null }
   },
   onSave() {
-    action = { before: stepKey(), tried: isAttempt('', 'save') }
+    action = { before: stepKey(), tried: isAttempt('', 'save'), shell: null }
   },
   afterChange: async () => {
     const a = action
     action = null
+    // Accidents first: they are judged against the work at hand before it may finish.
+    if (a?.shell) await checkDisk(mainWorkspace, a.shell)
     await checkWork()
     await checkIncident()
     await noteTry(a?.before ?? null, a?.tried ?? false)
   },
+  beforeSql: () => snapshotDb(mainWorkspace),
+  afterSql: () => checkDb(mainWorkspace),
   onMainPushRejected: () => emit('push.rejected', { branch: 'main' }),
 }

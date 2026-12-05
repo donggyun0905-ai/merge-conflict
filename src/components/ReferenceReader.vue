@@ -144,6 +144,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
           <code>{{ entry.name }}</code>
         </h1>
         <p class="summary">{{ entry.summary }}</p>
+        <p v-if="entry.danger" class="danger">
+          <b>회사에서 이러면 불려 가요</b>
+          <RichText :text="entry.danger" />
+        </p>
         <pre class="syntax"><code v-for="s in entry.syntax" :key="s">{{ s }}
 </code></pre>
         <p class="text"><RichText :text="entry.body" /></p>
@@ -449,6 +453,19 @@ h1 code {
   margin: 4px 0 16px;
   font-size: 16px;
   color: var(--muted);
+}
+.danger {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--warn);
+  border-radius: 6px;
+  background: var(--warn-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.danger b {
+  display: block;
+  color: var(--warn);
 }
 .syntax {
   margin: 0 0 16px;

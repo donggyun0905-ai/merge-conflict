@@ -11,6 +11,7 @@ import { balance } from '../config/balance'
 import { HOME } from '../terminal/fs'
 import { openApp } from '../os/windows'
 import type { PushRecord, PythonRun } from '../terminal/workspace'
+import type { AccidentKind } from '../data/accidents'
 
 export type View = 'office' | 'computer' | 'home'
 
@@ -21,6 +22,15 @@ export interface Banner {
 }
 
 export type { PushRecord } from '../terminal/workspace'
+
+/** One accident at work (game/accidents.ts). */
+export interface AccidentRecord {
+  kind: AccidentKind
+  /** What was hit: a table, a file, a commit message. */
+  target: string
+  day: number
+  at: string
+}
 
 /** What the mission archive remembers about one mission. */
 export interface MissionRecord {
@@ -117,6 +127,20 @@ export function initialProgress() {
     pythonRuns: [] as PythonRun[], // python3 runs at work, oldest first
     clock: DAY_START, // in-game minutes since midnight
     flags: { warnedMain: false, dbAccess: false },
+    /**
+     * Accidents at work (game/accidents.ts): what happened, keys already reacted to, broken tables or
+     * files waiting for recovery, and when each mission was handed out (to notice work left untouched).
+     */
+    accidents: {
+      log: [] as AccidentRecord[],
+      seen: [] as string[],
+      pendingDb: [] as string[],
+      pendingFiles: [] as string[],
+      assignedDay: {} as Record<string, number>,
+      badCommits: 0,
+      /** The player's last commit already looked at. */
+      checkedCommit: null as string | null,
+    },
     /** Hints and failed tries at work: the step being tried ("mission#index"), tries there, hints asked, answers given. */
     help: { at: null as string | null, fails: 0, hinted: [] as string[], revealed: [] as string[] },
     /** Small personal settings: desktop wallpaper … */

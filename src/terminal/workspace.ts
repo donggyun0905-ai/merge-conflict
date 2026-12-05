@@ -34,6 +34,9 @@ export interface Workspace {
   afterChange(): Promise<void>
   /** Called once per command line (terminal) or statement batch (SQL console) that was run. */
   onCommand?(input: string, kind: 'shell' | 'sql'): void
+  /** Called around each SQL batch run in the console (the work PC watches for accidents). */
+  beforeSql?(): Promise<void>
+  afterSql?(): Promise<void>
   /** Called when the player saves a file in the editor. */
   onSave?(): void
   /** Called when a push to the protected main branch is rejected. */

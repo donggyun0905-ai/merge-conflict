@@ -9,6 +9,7 @@ import { installWalletRules } from './wallet'
 import { installConditionRules } from './condition'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
+import { installAccidentRules } from './accidents'
 import { installReviewRules } from './review'
 import { eligible, installPromotionRules, nextPromotion, requirementStatus } from './promotion'
 import { rankById } from '../data/ranks'
@@ -32,6 +33,8 @@ export function installRules() {
   installWalletRules()
   installConditionRules()
   installHomeRules()
+  // Accidents before incidents: walking out on an emergency is noticed before it is closed.
+  installAccidentRules()
   installIncidentRules()
   installReviewRules()
   installPromotionRules()
@@ -56,12 +59,6 @@ export function installRules() {
   })
   on('mission.step', ({ missionId, stepId }) => missionById[missionId]?.story.steps?.[stepId]?.forEach(post))
   on('mission.completed', ({ missionId }) => missionById[missionId]?.story.complete.forEach(post))
-
-  on('push.rejected', () => {
-    if (store.flags.warnedMain) return
-    store.flags.warnedMain = true
-    say('devil', 'main에 직접 push? 여기 회사야. 브랜치 따서 올려.', 'd-mainpush')
-  })
 
   // ── Archive: finished work can be replayed ──
   on('mission.completed', ({ missionId }) => {
