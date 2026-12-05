@@ -32,7 +32,7 @@ export interface Synth {
   t: number
 }
 
-interface ToneOpts {
+export interface ToneOpts {
   freq: number
   /** Glide to this pitch by the end. */
   to?: number
@@ -44,7 +44,7 @@ interface ToneOpts {
 }
 
 /** One oscillator note with a quick attack and an exponential fade. */
-function tone(s: Synth, o: ToneOpts) {
+export function tone(s: Synth, o: ToneOpts) {
   const start = s.t + (o.at ?? 0)
   const end = start + o.dur
   const osc = s.ctx.createOscillator()
@@ -74,7 +74,7 @@ function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
   return b
 }
 
-interface NoiseOpts {
+export interface NoiseOpts {
   at?: number
   dur: number
   gain?: number
@@ -84,7 +84,7 @@ interface NoiseOpts {
 }
 
 /** A burst of filtered noise: clicks, knocks, footsteps, thuds. */
-function noise(s: Synth, o: NoiseOpts) {
+export function noise(s: Synth, o: NoiseOpts) {
   const start = s.t + (o.at ?? 0)
   const end = start + o.dur
   const src = s.ctx.createBufferSource()

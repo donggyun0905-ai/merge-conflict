@@ -43,6 +43,9 @@ import { playScene, stage } from '../game/scene'
 import { sfxNames } from '../audio/recipes'
 import type { SfxName } from '../audio/recipes'
 import { sfx, unlockAudio } from '../game/sound'
+import { trackIds, tracks } from '../audio/music'
+import type { TrackId } from '../audio/music'
+import { music } from '../game/music'
 
 const open = ref(false)
 const bossIds: BossId[] = ['angel', 'devil']
@@ -59,6 +62,12 @@ const sfxPick = ref<SfxName>('message')
 function playSfx() {
   unlockAudio()
   sfx(sfxPick.value)
+}
+const trackPick = ref<TrackId>('morning')
+/** Play a track over whatever the game would play, for ten minutes or until reset. */
+function playTrack() {
+  unlockAudio()
+  music.cue = { id: trackPick.value, until: Date.now() + 10 * 60_000 }
 }
 
 /** Play a scene with the panel closed, then show which choices were taken. */
@@ -188,6 +197,14 @@ async function doDeleteSlot(slot: SlotId) {
           </select>
           <button @click="playSfx">효과음 듣기</button>
         </div>
+        <div class="row">
+          <select v-model="trackPick" aria-label="브금">
+            <option v-for="t in trackIds" :key="t" :value="t">{{ tracks[t].name }}</option>
+          </select>
+          <button @click="playTrack">브금 틀기</button>
+          <button :disabled="!music.cue" @click="music.cue = null">원래대로</button>
+        </div>
+        <p class="muted">지금 브금: {{ music.track ? tracks[music.track].name : '없음' }}</p>
         <div class="row">
           <button @click="markAllRead">메시지 모두 읽음</button>
         </div>

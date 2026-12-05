@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import type { Mood } from '../data/looks'
 import type { StaffId } from '../data/staff'
+import type { TrackId } from '../audio/music'
 
 /**
  * Scenes: short staged moments (called to the 실장's office, praise at the desk, a promotion…).
@@ -46,6 +47,8 @@ export interface SceneDef {
   id: string
   /** For the skip button and previews. */
   title: string
+  /** Background music while it plays (else the music goes on as it was). */
+  music?: TrackId
   steps: SceneStep[]
 }
 

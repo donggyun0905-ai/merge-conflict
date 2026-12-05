@@ -9,6 +9,7 @@ export const scenes: SceneDef[] = [
   {
     id: 'preview-scold',
     title: '실장실 호출 (미리보기)',
+    music: 'scold',
     steps: [
       { place: 'desk' },
       { enter: 'player', at: 'center', from: 'left' },

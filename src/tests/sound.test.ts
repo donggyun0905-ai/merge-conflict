@@ -2,82 +2,35 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { recipes, sfxNames, isSfx } from '../audio/recipes'
 import { commandSound } from '../audio/terminalSound'
-import { heard, loadSoundSettings, resetSound, setupSound, sfx, soundSettings, unlockAudio } from '../game/sound'
+import {
+  SOUND_DEFAULTS,
+  heard,
+  loadSoundSettings,
+  resetSound,
+  setupSound,
+  sfx,
+  soundSettings,
+  unlockAudio,
+} from '../game/sound'
 import { emit } from '../game/events'
 import { playScene, advance, stage } from '../game/scene'
 import { initialProgress, note, say, sayMine, store } from '../game/store'
 import { REPO_DIR } from '../terminal/fs'
 import { seedCommuteApp } from '../terminal/seed'
 import { freshDisk, testWorkspace } from './helpers'
-
-// ── A stand-in for Web Audio that records what recipes schedule ──
-interface Call {
-  kind: string
-  value?: number
-  time: number
-}
-const calls: Call[] = []
-let nodes = 0
-class FakeParam {
-  value = 1
-  setValueAtTime(value: number, time: number) {
-    calls.push({ kind: 'set', value, time })
-  }
-  exponentialRampToValueAtTime(value: number, time: number) {
-    calls.push({ kind: 'exp', value, time })
-  }
-  setTargetAtTime(value: number, time: number) {
-    calls.push({ kind: 'target', value, time })
-  }
-}
-class FakeNode {
-  gain = new FakeParam()
-  frequency = new FakeParam()
-  Q = new FakeParam()
-  type = ''
-  buffer: unknown = null
-  constructor() {
-    nodes++
-  }
-  connect<T>(n: T) {
-    return n
-  }
-  start(time: number) {
-    calls.push({ kind: 'start', time })
-  }
-  stop(time: number) {
-    calls.push({ kind: 'stop', time })
-  }
-}
-class FakeContext {
-  state = 'running'
-  currentTime = 10
-  sampleRate = 8000
-  destination = new FakeNode()
-  createGain = () => new FakeNode()
-  createOscillator = () => new FakeNode()
-  createBiquadFilter = () => new FakeNode()
-  createBufferSource = () => new FakeNode()
-  createBuffer = (_c: number, length: number) => ({ getChannelData: () => new Float32Array(length) })
-  resume = async () => {}
-  suspend = async () => {}
-  close = async () => {}
-}
+import { FakeContext, FakeNode, audit, calls, clearCalls, installFakeAudio, removeFakeAudio } from './fakeAudio'
 
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
 beforeAll(() => setupSound())
 beforeEach(() => {
   localStorage.clear()
-  Object.assign(soundSettings, { master: 0.8, sfx: 0.7, muted: false })
+  Object.assign(soundSettings, SOUND_DEFAULTS)
   Object.assign(store, initialProgress(), { title: false, incident: null })
   resetSound()
-  calls.length = 0
-  nodes = 0
+  clearCalls()
 })
-afterEach(() => {
-  delete (globalThis as { AudioContext?: unknown }).AudioContext
-})
+afterEach(() => removeFakeAudio())
 
 describe('효과음 레시피', () => {
   it('이름표에 있는 소리는 모두 만드는 법이 있다', () => {
@@ -110,15 +63,15 @@ describe('소리 엔진', () => {
   })
 
   it('허락된 뒤에는 실제로 소리를 만들고, 모두 끄면 만들지 않는다', () => {
-    ;(globalThis as { AudioContext?: unknown }).AudioContext = FakeContext
+    installFakeAudio()
     unlockAudio()
-    const base = nodes
+    const base = audit.nodes
     sfx('success')
-    expect(nodes).toBeGreaterThan(base)
+    expect(audit.nodes).toBeGreaterThan(base)
     soundSettings.muted = true
-    const after = nodes
+    const after = audit.nodes
     sfx('error')
-    expect(nodes).toBe(after)
+    expect(audit.nodes).toBe(after)
     expect(heard).toEqual(['success', 'error'])
   })
 
@@ -133,11 +86,14 @@ describe('소리 엔진', () => {
     soundSettings.master = 0.3
     soundSettings.muted = true
     await nextTick()
-    expect(loadSoundSettings()).toEqual({ master: 0.3, sfx: 0.7, muted: true })
+    expect(loadSoundSettings()).toEqual({ ...SOUND_DEFAULTS, master: 0.3, muted: true })
     localStorage.setItem('merge-conflict:sound', JSON.stringify({ master: 7, sfx: 'loud', muted: 'yes' }))
-    expect(loadSoundSettings()).toEqual({ master: 1, sfx: 0.7, muted: false })
+    expect(loadSoundSettings()).toEqual({ ...SOUND_DEFAULTS, master: 1 })
     localStorage.setItem('merge-conflict:sound', '{broken')
-    expect(loadSoundSettings()).toEqual({ master: 0.8, sfx: 0.7, muted: false })
+    expect(loadSoundSettings()).toEqual(SOUND_DEFAULTS)
+    // A setting saved before music and voices existed keeps its values and gets the new defaults.
+    localStorage.setItem('merge-conflict:sound', JSON.stringify({ master: 0.5, sfx: 0.2, muted: false }))
+    expect(loadSoundSettings()).toEqual({ ...SOUND_DEFAULTS, master: 0.5, sfx: 0.2 })
   })
 })
 

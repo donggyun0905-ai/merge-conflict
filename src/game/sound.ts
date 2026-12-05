@@ -10,32 +10,51 @@ import { store } from './store'
  * audio context starts on the first one (the title screen's click). Until then, and with sound
  * off, effects are only noted in `heard`.
  *
+ * Three buses (effects, music, voices) each have their own volume under the master volume.
  * Settings belong to the device, not a save slot.
  */
 
 const KEY = 'merge-conflict:sound'
 
+export type Bus = 'sfx' | 'music' | 'voice'
+
 export interface SoundSettings {
   /** 0 ~ 1 */
   master: number
   sfx: number
+  music: number
+  voice: number
   muted: boolean
+  /** Lines read out loud by the browser's speech (off by default: voices differ a lot between browsers). */
+  readAloud: boolean
 }
 
-const DEFAULTS: SoundSettings = { master: 0.8, sfx: 0.7, muted: false }
+export const SOUND_DEFAULTS: SoundSettings = {
+  master: 0.8,
+  sfx: 0.7,
+  music: 0.45,
+  voice: 0.6,
+  muted: false,
+  readAloud: false,
+}
 const clamp01 = (v: unknown, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback
+const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
 
 export function loadSoundSettings(): SoundSettings {
+  const d = SOUND_DEFAULTS
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<SoundSettings>
     return {
-      master: clamp01(v.master, DEFAULTS.master),
-      sfx: clamp01(v.sfx, DEFAULTS.sfx),
-      muted: typeof v.muted === 'boolean' ? v.muted : DEFAULTS.muted,
+      master: clamp01(v.master, d.master),
+      sfx: clamp01(v.sfx, d.sfx),
+      music: clamp01(v.music, d.music),
+      voice: clamp01(v.voice, d.voice),
+      muted: bool(v.muted, d.muted),
+      readAloud: bool(v.readAloud, d.readAloud),
     }
   } catch {
-    return { ...DEFAULTS }
+    return { ...d }
   }
 }
 
@@ -45,17 +64,28 @@ export const soundSettings = reactive<SoundSettings>(loadSoundSettings())
 export const heard: SfxName[] = []
 
 let ctx: AudioContext | null = null
-let sfxBus: GainNode | null = null
+const buses: Partial<Record<Bus, GainNode>> = {}
+/** Music plays quieter while the game is paused. */
+let musicDuck = 1
 const lastPlayed: Partial<Record<SfxName, number>> = {}
 /** The same effect again within this many ms is dropped (fast typing, many events at once). */
 const GAP: Partial<Record<SfxName, number>> = { key: 30 }
 const DEFAULT_GAP = 80
 
-const sfxLevel = () => (soundSettings.muted ? 0 : soundSettings.master * soundSettings.sfx)
+/** The volume a bus plays at now (0 when muted). */
+export const busLevel = (bus: Bus) =>
+  soundSettings.muted ? 0 : soundSettings.master * soundSettings[bus] * (bus === 'music' ? musicDuck : 1)
 
 function applyVolumes() {
-  if (!ctx || !sfxBus) return
-  sfxBus.gain.setTargetAtTime(sfxLevel(), ctx.currentTime, 0.02)
+  if (!ctx) return
+  for (const bus of ['sfx', 'music', 'voice'] as const)
+    buses[bus]?.gain.setTargetAtTime(busLevel(bus), ctx.currentTime, 0.05)
+}
+
+/** Lower the music (paused) or bring it back. */
+export function duckMusic(on: boolean) {
+  musicDuck = on ? 0.35 : 1
+  applyVolumes()
 }
 
 /** Start the audio context (call from a click or key press). Safe to call again. */
@@ -64,15 +94,39 @@ export function unlockAudio() {
   if (!Ctx) return
   if (!ctx) {
     ctx = new Ctx()
-    sfxBus = ctx.createGain()
-    sfxBus.gain.value = sfxLevel()
-    sfxBus.connect(ctx.destination)
+    for (const bus of ['sfx', 'music', 'voice'] as const) {
+      const g = ctx.createGain()
+      g.gain.value = busLevel(bus)
+      g.connect(ctx.destination)
+      buses[bus] = g
+    }
+    for (const f of onUnlock) f()
   }
   if (ctx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)) void ctx.resume()
 }
 
+const onUnlock: (() => void)[] = []
+/** Run `f` once the audio context exists (music starts then). */
+export function whenUnlocked(f: () => void) {
+  onUnlock.push(f)
+  if (ctx) f()
+}
+
 /** Whether the audio context has started. */
 export const audioReady = () => !!ctx
+
+/** Where to play on a bus right now, or null when nothing would be heard. */
+export function audioOut(bus: Bus): { ctx: AudioContext; out: GainNode } | null {
+  const out = buses[bus]
+  if (!ctx || !out || ctx.state !== 'running' || busLevel(bus) === 0) return null
+  return { ctx, out }
+}
+
+/** A bus and its context even while it is silent (music keeps its place in the loop when muted). */
+export function busNode(bus: Bus): { ctx: AudioContext; out: GainNode } | null {
+  const out = buses[bus]
+  return ctx && out ? { ctx, out } : null
+}
 
 /** Play a sound effect by name. */
 export function sfx(name: SfxName) {
@@ -82,15 +136,16 @@ export function sfx(name: SfxName) {
   lastPlayed[name] = now
   heard.push(name)
   if (heard.length > 50) heard.shift()
-  if (!ctx || !sfxBus || sfxLevel() === 0 || ctx.state !== 'running') return
-  recipes[name]({ ctx, out: sfxBus, t: ctx.currentTime + 0.005 })
+  const a = audioOut('sfx')
+  if (a) recipes[name]({ ctx: a.ctx, out: a.out, t: a.ctx.currentTime + 0.005 })
 }
 
 /** For tests: forget the context and what was played. */
 export function resetSound() {
   void ctx?.close?.()
   ctx = null
-  sfxBus = null
+  for (const bus of ['sfx', 'music', 'voice'] as const) delete buses[bus]
+  musicDuck = 1
   heard.length = 0
   for (const k of Object.keys(lastPlayed)) delete lastPlayed[k as SfxName]
 }
