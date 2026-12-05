@@ -16,6 +16,7 @@ import EndingScreen from './components/EndingScreen.vue'
 import PauseOverlay from './components/PauseOverlay.vue'
 import IntroOverlay from './components/IntroOverlay.vue'
 import LookEditor from './components/LookEditor.vue'
+import TitleScreen from './components/title/TitleScreen.vue'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
 import { conditionLevel } from './game/condition'
@@ -68,6 +69,7 @@ watch(
     <PauseOverlay />
     <IntroOverlay />
     <LookEditor />
+    <TitleScreen />
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">
       <div v-if="store.banner" class="banner" @click="store.banner = null">

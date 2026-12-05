@@ -3,10 +3,9 @@ import type LightningFS from '@isomorphic-git/lightning-fs'
 import { color, println, resolvePath } from './io'
 import type { TermIO } from './io'
 import type { Workspace } from './workspace'
-import { PLAYER } from './account'
+import { author } from './account'
 
 const REMOTE_URL = 'https://git.dativus.example/dativus/commute-app.git'
-const AUTHOR = { name: PLAYER.name, email: PLAYER.email }
 
 type Row = [string, number, number, number] // [file, HEAD, WORKDIR, STAGE]
 
@@ -328,7 +327,7 @@ export function createGit(ws: Workspace) {
         dir,
         amend: true,
         message: message.trim() ? message : last.commit.message,
-        author: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
       })
       println(
         io,
@@ -349,7 +348,7 @@ export function createGit(ws: Workspace) {
         dir,
         message,
         parent: [head, merging],
-        author: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
       })
       await fs.promises.unlink(mergeHeadPath(dir))
       return println(io, `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${message}`)
@@ -364,7 +363,7 @@ export function createGit(ws: Workspace) {
       fs,
       dir,
       message,
-      author: { ...AUTHOR, timestamp: now, timezoneOffset: -540 },
+      author: { ...author(), timestamp: now, timezoneOffset: -540 },
     })
     println(io, `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${message}`)
     println(io, ` ${staged.length} file${staged.length > 1 ? 's' : ''} changed`)
@@ -473,7 +472,7 @@ export function createGit(ws: Workspace) {
         theirs,
         abortOnConflict: false,
         message: `Merge branch '${theirs}' into ${ours}`,
-        author: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
       })
       if (result.alreadyMerged) return println(io, 'Already up to date.')
       await git.checkout({ fs, dir, ref: ours, force: true })
@@ -560,7 +559,7 @@ export function createGit(ws: Workspace) {
       fs,
       dir,
       message,
-      author: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      author: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
     })
     println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] Revert "${title}"`)
     println(io, ` ${changed.length} file${changed.length > 1 ? 's' : ''} changed`)
@@ -648,7 +647,7 @@ export function createGit(ws: Workspace) {
       message,
       // The change is still theirs; the player only moved it.
       author: picked.author,
-      committer: { ...AUTHOR, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      committer: { ...author(), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
     })
     const title = picked.message.trim().split('\n')[0]
     println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] ${title}`)
