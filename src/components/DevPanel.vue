@@ -40,6 +40,9 @@ import { stamp, store } from '../game/store'
 import { ticket } from '../game/work'
 import { scenes } from '../data/scenes'
 import { playScene, stage } from '../game/scene'
+import { sfxNames } from '../audio/recipes'
+import type { SfxName } from '../audio/recipes'
+import { sfx, unlockAudio } from '../game/sound'
 
 const open = ref(false)
 const bossIds: BossId[] = ['angel', 'devil']
@@ -52,6 +55,11 @@ const visitPick = ref(visits[0]?.id ?? '')
 const incidentPick = ref(incidents[0]?.id ?? '')
 const scenePick = ref(scenes[0]?.id ?? '')
 const sceneNote = ref('')
+const sfxPick = ref<SfxName>('message')
+function playSfx() {
+  unlockAudio()
+  sfx(sfxPick.value)
+}
 
 /** Play a scene with the panel closed, then show which choices were taken. */
 async function previewScene() {
@@ -174,6 +182,12 @@ async function doDeleteSlot(slot: SlotId) {
           <button :disabled="!!stage.scene" @click="previewScene">연출 재생</button>
         </div>
         <p v-if="sceneNote" class="muted">{{ sceneNote }}</p>
+        <div class="row">
+          <select v-model="sfxPick" aria-label="효과음">
+            <option v-for="n in sfxNames" :key="n" :value="n">{{ n }}</option>
+          </select>
+          <button @click="playSfx">효과음 듣기</button>
+        </div>
         <div class="row">
           <button @click="markAllRead">메시지 모두 읽음</button>
         </div>

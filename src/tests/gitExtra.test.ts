@@ -44,9 +44,24 @@ describe('git log 옵션', () => {
     const graph = (await run('git log --oneline --graph')).split('\n').map((l) => l.replace(/[0-9a-f]{7} /, ''))
     expect(graph[0]).toBe("* Merge branch 'feat/a' into main")
     expect(graph[1]).toBe('|\\')
-    expect(graph.slice(2, 4).sort()).toEqual(['* | feat: b', '| * feat: a'].sort())
-    expect(graph).toContain('|/')
+    // Like real git: the merged-in branch first, then the main line.
+    expect(graph.slice(2, 5)).toEqual(['| * feat: a', '* | feat: b', '|/'])
     expect(graph.at(-1)).toBe('* feat: 출근길 앱 초기 구조')
+  })
+
+  it('--graph 순서는 커밋 시각과 상관없이 같다 (같은 초 · 브랜치 쪽이 더 늦어도)', async () => {
+    await run('git branch feat/a')
+    await write('b.txt', 'b\n')
+    await run('git add .')
+    await run('git commit -m "feat: b"')
+    await run('git switch feat/a')
+    await write('a.txt', 'a\n')
+    await run('git add .')
+    await run('git commit -m "feat: a"')
+    await run('git switch main')
+    await run('git merge feat/a')
+    const graph = (await run('git log --oneline --graph')).split('\n').map((l) => l.replace(/[0-9a-f]{7} /, ''))
+    expect(graph.slice(0, 5)).toEqual(["* Merge branch 'feat/a' into main", '|\\', '| * feat: a', '* | feat: b', '|/'])
   })
 
   it('태그 · HEAD~1 로도 기록을 본다', async () => {

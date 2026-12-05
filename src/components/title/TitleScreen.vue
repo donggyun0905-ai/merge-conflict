@@ -4,6 +4,7 @@ import TitleScene from './TitleScene.vue'
 import SlotCard from './SlotCard.vue'
 import NameForm from './NameForm.vue'
 import GalleryScreen from './GalleryScreen.vue'
+import SoundSettings from '../SoundSettings.vue'
 import { store } from '../../game/store'
 import { cloud } from '../../game/cloud'
 import { activeSlot, continueIn, eraseSlot, newGameIn } from '../../game/save'
@@ -16,7 +17,7 @@ import { installApp, pwa } from '../../game/pwa'
  * The title screen: the night office, the name of the game, and the way in.
  * Game start lists the three save slots; each can be continued, restarted or erased.
  */
-const page = ref<'menu' | 'slots' | 'gallery'>('menu')
+const page = ref<'menu' | 'slots' | 'gallery' | 'settings'>('menu')
 const slots = ref<SlotSummary[]>(slotSummaries())
 const naming = ref<{ slot: SlotId; fresh: boolean } | null>(null)
 const busy = ref(false)
@@ -96,7 +97,7 @@ function onKey(e: KeyboardEvent) {
     finishReveal()
     return
   }
-  if (e.key === 'Escape' && !naming.value && page.value === 'slots') page.value = 'menu'
+  if (e.key === 'Escape' && !naming.value && (page.value === 'slots' || page.value === 'settings')) page.value = 'menu'
 }
 
 watch(page, focusPage)
@@ -148,6 +149,7 @@ onUnmounted(() => {
         <nav v-if="reveal === 'done' && page === 'menu'" class="menu" aria-label="메뉴">
           <button ref="startButton" class="primary" @click="openSlots">게임 시작</button>
           <button class="quiet" @click="page = 'gallery'">갤러리</button>
+          <button class="quiet" @click="page = 'settings'">설정</button>
           <button v-if="pwa.canInstall" class="quiet" @click="installApp">앱으로 설치</button>
           <a class="quiet" href="/about.html" target="_blank" rel="noopener">이 게임에 대해</a>
         </nav>
@@ -170,6 +172,11 @@ onUnmounted(() => {
             />
           </div>
           <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+          <button class="back" @click="page = 'menu'">뒤로</button>
+        </section>
+
+        <section v-if="reveal === 'done' && page === 'settings'" class="settings" aria-label="설정">
+          <SoundSettings />
           <button class="back" @click="page = 'menu'">뒤로</button>
         </section>
       </main>
@@ -353,6 +360,20 @@ h1 {
   margin: 14px 0 0;
   font-size: 14px;
   color: var(--sky);
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(7, 11, 16, 0.5);
+}
+.settings .back {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
 }
 .back {
   margin-top: 18px;

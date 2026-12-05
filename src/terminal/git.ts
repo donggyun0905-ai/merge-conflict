@@ -8,6 +8,39 @@ import { unifiedDiff } from './textTools'
 
 const REMOTE_URL = 'https://git.dativus.example/dativus/commute-app.git'
 
+let lastCommitTime = 0
+/**
+ * Seconds for a new commit, a tag or a merge: never the same second twice. Git orders history by time,
+ * so two commits made within one second (scripts, quick typing) would come out in either order.
+ */
+function commitTime(): number {
+  lastCommitTime = Math.max(Math.floor(Date.now() / 1000), lastCommitTime + 1)
+  return lastCommitTime
+}
+
+/**
+ * The order `git log --graph` shows: no commit before all of its children, and one line of history
+ * at a time, the merged-in branch first, as real git does (whatever the commit times).
+ */
+function graphOrder<T extends { oid: string; commit: { parent: string[] } }>(commits: T[]): T[] {
+  const byOid = new Map(commits.map((c) => [c.oid, c]))
+  const children = new Map<string, number>()
+  for (const c of commits) for (const p of c.commit.parent) children.set(p, (children.get(p) ?? 0) + 1)
+  const stack = commits.filter((c) => !children.get(c.oid)).reverse()
+  const out: T[] = []
+  while (stack.length) {
+    const c = stack.pop()!
+    out.push(c)
+    for (const p of c.commit.parent) {
+      const left = children.get(p)! - 1
+      children.set(p, left)
+      const parent = byOid.get(p)
+      if (!left && parent) stack.push(parent)
+    }
+  }
+  return out
+}
+
 type Row = [string, number, number, number] // [file, HEAD, WORKDIR, STAGE]
 
 const isStaged = ([, h, , s]: Row) => (h === 0 && s >= 2) || (h === 1 && (s === 0 || s >= 2))
@@ -305,7 +338,7 @@ export function createGit(ws: Workspace) {
         dir,
         amend: true,
         message: message.trim() ? message : last.commit.message,
-        author: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...(await who(dir)), timestamp: commitTime(), timezoneOffset: -540 },
       })
       println(
         io,
@@ -326,7 +359,7 @@ export function createGit(ws: Workspace) {
         dir,
         message,
         parent: [head, merging],
-        author: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...(await who(dir)), timestamp: commitTime(), timezoneOffset: -540 },
       })
       await fs.promises.unlink(mergeHeadPath(dir))
       return println(io, `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${message}`)
@@ -336,7 +369,7 @@ export function createGit(ws: Workspace) {
       println(io, `On branch ${await branchOf(dir)}`)
       return println(io, 'nothing added to commit (use "git add" to track)')
     }
-    const now = Math.floor(Date.now() / 1000)
+    const now = commitTime()
     const oid = await git.commit({
       fs,
       dir,
@@ -413,7 +446,8 @@ export function createGit(ws: Workspace) {
     const oid = await commitOf(dir, ref ?? 'HEAD')
     if (!oid)
       return println(io, `fatal: ambiguous argument '${ref}': unknown revision or path not in the working tree.`)
-    const commits = (await git.log({ fs, dir, ref: oid })).slice(0, max)
+    const history = await git.log({ fs, dir, ref: oid })
+    const commits = (graph ? graphOrder(history) : history).slice(0, max)
 
     // --graph: one lane per line of history still to be drawn.
     const lanes: (string | null)[] = []
@@ -606,7 +640,7 @@ export function createGit(ws: Workspace) {
         ref: name,
         object,
         message,
-        tagger: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        tagger: { ...(await who(dir)), timestamp: commitTime(), timezoneOffset: -540 },
       })
     } else await git.tag({ fs, dir, ref: name, object })
   }
@@ -726,7 +760,7 @@ export function createGit(ws: Workspace) {
         theirs,
         abortOnConflict: false,
         message: `Merge branch '${theirs}' into ${ours}`,
-        author: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+        author: { ...(await who(dir)), timestamp: commitTime(), timezoneOffset: -540 },
       })
       if (result.alreadyMerged) return println(io, 'Already up to date.')
       await git.checkout({ fs, dir, ref: ours, force: true })
@@ -813,7 +847,7 @@ export function createGit(ws: Workspace) {
       fs,
       dir,
       message,
-      author: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      author: { ...(await who(dir)), timestamp: commitTime(), timezoneOffset: -540 },
     })
     println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] Revert "${title}"`)
     println(io, ` ${changed.length} file${changed.length > 1 ? 's' : ''} changed`)
@@ -901,7 +935,7 @@ export function createGit(ws: Workspace) {
       message,
       // The change is still theirs; the player only moved it.
       author: picked.author,
-      committer: { ...(await who(dir)), timestamp: Math.floor(Date.now() / 1000), timezoneOffset: -540 },
+      committer: { ...(await who(dir)), timestamp: commitTime(), timezoneOffset: -540 },
     })
     const title = picked.message.trim().split('\n')[0]
     println(io, `[${await branchOf(dir)} ${newOid.slice(0, 7)}] ${title}`)
