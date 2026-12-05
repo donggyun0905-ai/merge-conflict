@@ -1,0 +1,260 @@
+import { reactive } from 'vue'
+import type { Mood } from '../data/looks'
+import type { StaffId } from '../data/staff'
+
+/**
+ * Scenes: short staged moments (called to the 실장's office, praise at the desk, a promotion…).
+ * A scene is data: steps played in order. This file plays them; SceneStage.vue draws `stage`.
+ *
+ * Steps that wait for the player (`say`, `choose`) stop the scene until `advance` / `choose`.
+ * Steps that take time (walking, a place change, an effect, `wait`) are timed through `delay`,
+ * which is instant when skipping, in tests, and for walks and shakes with reduced motion.
+ */
+
+/** Who can be on stage: the player, the bosses, and coworkers. */
+export type ActorId = 'player' | StaffId
+/** Where the stage is. */
+export type Place = 'desk' | 'hallway' | 'bossRoom'
+/** Where someone stands: off stage, or one of three spots. */
+export type Spot = 'offLeft' | 'left' | 'center' | 'right' | 'offRight'
+export type Side = 'left' | 'right'
+/** What someone does with their body. */
+export type Gesture = 'none' | 'slam' | 'crossArms' | 'point' | 'bow' | 'wave'
+
+export interface SceneChoice {
+  /** Recorded in the result so the game can react (호감도, quiz…). */
+  id: string
+  label: string
+  then: SceneStep[]
+}
+
+export type SceneStep =
+  | { place: Place }
+  | { enter: ActorId; at: Exclude<Spot, 'offLeft' | 'offRight'>; from?: Side; mood?: Mood }
+  | { walk: ActorId; to: Exclude<Spot, 'offLeft' | 'offRight'> }
+  | { exit: ActorId; to: Side }
+  | { turn: ActorId; to: Side }
+  | { mood: ActorId; is: Mood }
+  | { gesture: ActorId; is: Gesture }
+  | { say: ActorId; text: string; mood?: Mood }
+  | { choose: SceneChoice[] }
+  | { effect: 'shake' | 'flash' }
+  | { sound: string }
+  | { wait: number }
+
+export interface SceneDef {
+  id: string
+  /** For the skip button and previews. */
+  title: string
+  steps: SceneStep[]
+}
+
+export interface ActorState {
+  spot: Spot
+  facing: Side
+  mood: Mood
+  gesture: Gesture
+  walking: boolean
+}
+
+export interface SceneResult {
+  id: string
+  /** Ids of the choices taken, in order. */
+  picked: string[]
+  skipped: boolean
+}
+
+/** How long timed steps take (ms). */
+export const TIMING = { walk: 900, place: 500, effect: 450, gestureHold: 650 }
+
+const SEEN_KEY = 'merge-conflict:scenes-seen'
+
+export const stage = reactive({
+  scene: null as SceneDef | null,
+  place: 'desk' as Place,
+  actors: {} as Partial<Record<ActorId, ActorState>>,
+  /** The line being said (waits for `advance`). */
+  line: null as { who: ActorId; text: string } | null,
+  /** Choices on screen (wait for `choose`). */
+  choices: null as SceneChoice[] | null,
+  /** The latest effect; `n` changes every time so the same effect can play twice. */
+  effect: null as { kind: 'shake' | 'flash'; n: number } | null,
+  /** Sounds asked for, newest last (the sound engine plays them; kept for tests). */
+  sounds: [] as string[],
+  /** The rest of the scene plays without waiting (choices still wait). */
+  skipping: false,
+  /** Whether this scene was seen before on this device (it can then be skipped). */
+  canSkip: false,
+})
+
+type Delay = (ms: number) => Promise<void>
+const realDelay: Delay = (ms) => new Promise((r) => setTimeout(r, ms))
+
+interface PlayOptions {
+  /** How time passes (tests pass an instant one). */
+  delay?: Delay
+  /** Walks and shakes happen at once (the "reduce motion" setting). */
+  reducedMotion?: boolean
+}
+
+let waiting: ((choice?: number) => void) | null = null
+let options: Required<PlayOptions> = { delay: realDelay, reducedMotion: false }
+let picked: string[] = []
+
+function seenIds(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as unknown
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+function markSeen(id: string) {
+  const seen = seenIds()
+  if (!seen.includes(id)) localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, id]))
+}
+export const sceneSeen = (id: string) => seenIds().includes(id)
+
+/** The motion preference of this device. */
+export function prefersReducedMotion(): boolean {
+  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+const pause = (ms: number) => (stage.skipping || ms <= 0 ? Promise.resolve() : options.delay(ms))
+
+function actor(id: ActorId): ActorState {
+  let a = stage.actors[id]
+  if (!a) {
+    a = { spot: 'offLeft', facing: 'right', mood: 'neutral', gesture: 'none', walking: false }
+    stage.actors[id] = a
+  }
+  return a
+}
+
+const ORDER: Spot[] = ['offLeft', 'left', 'center', 'right', 'offRight']
+/** Face the way of travel. */
+const facingFor = (from: Spot, to: Spot): Side | null =>
+  ORDER.indexOf(to) > ORDER.indexOf(from) ? 'right' : ORDER.indexOf(to) < ORDER.indexOf(from) ? 'left' : null
+
+async function walk(id: ActorId, to: Spot) {
+  const a = actor(id)
+  const facing = facingFor(a.spot, to)
+  if (facing) a.facing = facing
+  a.spot = to
+  if (options.reducedMotion) return
+  a.walking = true
+  await pause(TIMING.walk)
+  a.walking = false
+}
+
+/** Wait for the player: `advance` for a line, `choose` for choices. */
+const waitForPlayer = () => new Promise<number | undefined>((resolve) => (waiting = resolve))
+
+async function runStep(step: SceneStep, queue: SceneStep[]) {
+  if ('place' in step) {
+    stage.place = step.place
+    // Whoever was standing in the old place is not in the new one.
+    stage.actors = {}
+    await pause(TIMING.place)
+  } else if ('enter' in step) {
+    const a = actor(step.enter)
+    const from = step.from ?? (step.at === 'left' ? 'left' : 'right')
+    a.spot = from === 'left' ? 'offLeft' : 'offRight'
+    a.facing = from === 'left' ? 'right' : 'left'
+    a.mood = step.mood ?? a.mood
+    a.gesture = 'none'
+    await walk(step.enter, step.at)
+    // At a side spot, turn toward the middle of the stage.
+    if (step.at !== 'center') a.facing = step.at === 'left' ? 'right' : 'left'
+  } else if ('walk' in step) {
+    await walk(step.walk, step.to)
+  } else if ('exit' in step) {
+    await walk(step.exit, step.to === 'left' ? 'offLeft' : 'offRight')
+    delete stage.actors[step.exit]
+  } else if ('turn' in step) {
+    actor(step.turn).facing = step.to
+  } else if ('say' in step) {
+    // Before 'mood': a line can carry a mood too.
+    if (step.mood) actor(step.say).mood = step.mood
+    stage.line = { who: step.say, text: step.text }
+    if (!stage.skipping) await waitForPlayer()
+    stage.line = null
+  } else if ('mood' in step) {
+    actor(step.mood).mood = step.is
+  } else if ('gesture' in step) {
+    actor(step.gesture).gesture = step.is
+    if (step.is !== 'none') await pause(TIMING.gestureHold)
+  } else if ('choose' in step) {
+    stage.choices = step.choose
+    const i = (await waitForPlayer()) ?? 0
+    const choice = step.choose[i] ?? step.choose[0]!
+    stage.choices = null
+    picked.push(choice.id)
+    queue.unshift(...choice.then)
+  } else if ('effect' in step) {
+    stage.effect = { kind: step.effect, n: (stage.effect?.n ?? 0) + 1 }
+    await pause(options.reducedMotion ? 0 : TIMING.effect)
+  } else if ('sound' in step) {
+    stage.sounds.push(step.sound)
+  } else if ('wait' in step) {
+    await pause(step.wait)
+  }
+}
+
+let current: Promise<SceneResult> | null = null
+
+/** Play a scene to its end. Only one plays at a time: a second call waits for the first. */
+export async function playScene(def: SceneDef, opts: PlayOptions = {}): Promise<SceneResult> {
+  while (current) await current
+  current = (async () => {
+    options = { delay: opts.delay ?? realDelay, reducedMotion: opts.reducedMotion ?? prefersReducedMotion() }
+    picked = []
+    Object.assign(stage, {
+      scene: def,
+      place: 'desk',
+      actors: {},
+      line: null,
+      choices: null,
+      effect: null,
+      sounds: [],
+      skipping: false,
+      canSkip: sceneSeen(def.id),
+    })
+    const queue = [...def.steps]
+    while (queue.length) await runStep(queue.shift()!, queue)
+    const result: SceneResult = { id: def.id, picked: [...picked], skipped: stage.skipping }
+    markSeen(def.id)
+    stage.scene = null
+    stage.actors = {}
+    stage.skipping = false
+    return result
+  })()
+  try {
+    return await current
+  } finally {
+    current = null
+  }
+}
+
+/** Next line (a click, Enter or Space). */
+export function advance() {
+  if (!stage.line || !waiting) return
+  const w = waiting
+  waiting = null
+  w()
+}
+
+/** Take a choice. */
+export function choose(i: number) {
+  if (!stage.choices || !waiting || !stage.choices[i]) return
+  const w = waiting
+  waiting = null
+  w(i)
+}
+
+/** Play the rest without waiting for lines (only for a scene seen before). Choices still wait. */
+export function skipScene() {
+  if (!stage.scene || !stage.canSkip) return
+  stage.skipping = true
+  advance()
+}
