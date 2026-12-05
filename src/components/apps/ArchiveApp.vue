@@ -16,6 +16,7 @@ import {
   practiceWorkspace,
   showHint,
   startPractice,
+  usesSql,
 } from '../../game/practice'
 import TerminalPane from '../TerminalPane.vue'
 import EditorPane from '../EditorPane.vue'
@@ -159,7 +160,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
 
         <section class="work">
           <nav class="tabs">
-            <button v-if="def.tool === 'sql'" :class="{ on: practice.tab === 'sql' }" @click="practice.tab = 'sql'">
+            <button v-if="usesSql(def)" :class="{ on: practice.tab === 'sql' }" @click="practice.tab = 'sql'">
               DB 클라이언트
             </button>
             <button :class="{ on: practice.tab === 'terminal' }" @click="practice.tab = 'terminal'">터미널</button>
@@ -179,7 +180,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             <div v-show="practice.tab === 'editor'" class="pane light">
               <EditorPane :key="practice.runId" :workspace="practiceWorkspace" />
             </div>
-            <div v-if="def.tool === 'sql'" v-show="practice.tab === 'sql'" class="pane light">
+            <div v-if="usesSql(def)" v-show="practice.tab === 'sql'" class="pane light">
               <SqlApp :key="practice.runId" :workspace="practiceWorkspace" />
             </div>
           </template>

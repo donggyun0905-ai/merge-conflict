@@ -5,6 +5,7 @@ import type { TermIO, Word } from './io'
 import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
 import type { Workspace } from './workspace'
+import { PLAYER } from './account'
 
 const HELP = `사내 PC 명령어
   ls [-a] [-l] [경로]   파일 목록 (-l: 크기까지)
@@ -361,7 +362,7 @@ export function createShell(io: TermIO, ws: Workspace) {
     } catch {
       /* not inside a repository */
     }
-    return `${color.green('intern@dativus')}:${color.blue(displayPath(ws.cwd))}${branch}$ `
+    return `${color.green(`${PLAYER.user}@${PLAYER.host}`)}:${color.blue(displayPath(ws.cwd))}${branch}$ `
   }
 
   /** Complete the last word of the line against file names. */

@@ -3,9 +3,10 @@ import type LightningFS from '@isomorphic-git/lightning-fs'
 import { color, println, resolvePath } from './io'
 import type { TermIO } from './io'
 import type { Workspace } from './workspace'
+import { PLAYER } from './account'
 
 const REMOTE_URL = 'https://git.dativus.example/dativus/commute-app.git'
-const AUTHOR = { name: '신입 인턴', email: 'intern@dativus.example' }
+const AUTHOR = { name: PLAYER.name, email: PLAYER.email }
 
 type Row = [string, number, number, number] // [file, HEAD, WORKDIR, STAGE]
 
