@@ -18,6 +18,8 @@ import IntroOverlay from './components/IntroOverlay.vue'
 import LookEditor from './components/LookEditor.vue'
 import TitleScreen from './components/title/TitleScreen.vue'
 import ReferenceReader from './components/ReferenceReader.vue'
+import PhoneNotice from './components/PhoneNotice.vue'
+import CrashScreen from './components/CrashScreen.vue'
 import { reader } from './game/reference'
 import { gameReady } from './game/save'
 import { startClock } from './game/clock'
@@ -73,6 +75,8 @@ watch(
     <LookEditor />
     <ReferenceReader v-if="reader.open" />
     <TitleScreen />
+    <PhoneNotice />
+    <CrashScreen />
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">
       <div v-if="store.banner" class="banner" @click="store.banner = null">

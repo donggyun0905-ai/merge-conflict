@@ -20,6 +20,11 @@ export default tseslint.config(
       'vue/multi-word-component-names': 'off',
     },
   },
+  // The service worker is plain JavaScript run as a worker, not part of the app bundle.
+  {
+    files: ['public/sw.js'],
+    languageOptions: { globals: globals.serviceworker },
+  },
   // Formatting is Prettier's job.
   prettier,
 )

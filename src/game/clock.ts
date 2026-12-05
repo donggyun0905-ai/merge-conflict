@@ -1,5 +1,7 @@
 import { balance } from '../config/balance'
 import { emit } from './events'
+import { crash } from './crash'
+import { deviceNotice } from './device'
 import { store } from './store'
 
 /** Advance the in-game clock by one minute. */
@@ -11,7 +13,7 @@ export function tickMinute() {
 
 /**
  * Whether game time should pass right now: not on the title screen, before the intro is read,
- * nor during visits, banners, exams or a pause.
+ * nor during visits, banners, exams, a pause, the phone notice or the error screen.
  */
 export function clockRunning(): boolean {
   return (
@@ -21,7 +23,9 @@ export function clockRunning(): boolean {
     !store.visit &&
     !store.banner &&
     !store.examOpen &&
-    !store.bookOpen
+    !store.bookOpen &&
+    !deviceNotice.open &&
+    !crash.open
   )
 }
 
