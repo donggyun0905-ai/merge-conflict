@@ -26,6 +26,15 @@ export interface MongoDump {
   counter: number
 }
 
+/** The explorer's query bar: filter, project, sort, skip, limit. */
+export interface FindOptions {
+  filter?: Doc
+  projection?: Doc
+  sort?: Doc
+  skip?: number
+  limit?: number
+}
+
 /** One shell connection: the current database and the cursor `it` continues. */
 export interface MongoSession {
   db: string
@@ -237,6 +246,41 @@ export class Mongo {
       this.dirty = true
     }
     return c ?? null
+  }
+
+  // ---- for the GUI (the explorer view runs the same operations the shell does) ----
+
+  /** One value typed in a box: { a: 1 }, [ ... ], 'text'. Empty text is `fallback`. */
+  value(text: string, fallback: unknown = {}): unknown {
+    if (!text.trim()) return fallback
+    const stmts = parse(text)
+    const [first] = stmts
+    if (stmts.length !== 1 || first?.k !== 'expr') throw new MongoError('SyntaxError', 'Expected one value here.')
+    return this.eval(first.e, newMongoSession())
+  }
+
+  /** A collection method, as `db.<coll>.<name>(...args)` would run it. */
+  callColl(db: string, coll: string, name: string, args: unknown[]): unknown {
+    if (!COLL_METHODS.has(name)) throw new MongoError('TypeError', `db.${coll}.${name} is not a function`)
+    return this.collMethod(new CollRef(db, coll), name, args, newMongoSession(db))
+  }
+
+  /** find() with the explorer's options. */
+  findDocs(db: string, coll: string, q: FindOptions): Doc[] {
+    return this.runCursor(this.cursorFor(db, coll, q))
+  }
+
+  /** explain('executionStats') for the same options. */
+  explainFind(db: string, coll: string, q: FindOptions): Doc {
+    return this.explain(this.cursorFor(db, coll, q), 'executionStats')
+  }
+
+  private cursorFor(db: string, coll: string, q: FindOptions): FindCursor {
+    const cur = new FindCursor(new CollRef(db, coll), q.filter ?? {}, q.projection)
+    if (q.sort && Object.keys(q.sort).length) cur.sortSpec = q.sort
+    cur.skipN = q.skip ?? 0
+    cur.limitN = q.limit ?? 0
+    return cur
   }
 
   // ---- running a line ----

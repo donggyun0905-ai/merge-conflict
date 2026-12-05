@@ -401,3 +401,68 @@ describe('저장 · 터미널 · 앱', () => {
     expect(appsFor('junior').map((a) => a.id)).toContain('mongo')
   })
 })
+
+describe('컬렉션 탐색기(GUI)가 쓰는 API', () => {
+  const seeded = () => {
+    const m = new Mongo(() => 1_700_000_000_000)
+    m.seed(
+      'shop',
+      'orders',
+      Array.from({ length: 30 }, (_, i) => ({ _id: i + 1, status: i % 3 ? 'paid' : 'new', total: i * 10 })),
+    )
+    return m
+  }
+
+  it('입력칸의 값은 셸과 같은 문법으로 읽고, 비면 기본값', () => {
+    const m = seeded()
+    expect(m.value("{ status: 'paid', total: { $gt: 100 } }")).toEqual({ status: 'paid', total: { $gt: 100 } })
+    expect(m.value('[1, 2]')).toEqual([1, 2])
+    expect(m.value('   ')).toEqual({})
+    expect(m.value('', null)).toBeNull()
+    expect(m.value("ObjectId('65a1b2c3d4e5f60718293a4b')")).toBeInstanceOf(ObjectId)
+    expect(() => m.value('{ a: 1 }; { b: 2 }')).toThrow(/one value/)
+  })
+
+  it('쿼리바: 필터 · 프로젝션 · 정렬 · 건너뛰기 · 최대', () => {
+    const m = seeded()
+    const got = m.findDocs('shop', 'orders', {
+      filter: { status: 'new' },
+      projection: { _id: 1 },
+      sort: { total: -1 },
+      skip: 1,
+      limit: 3,
+    })
+    expect(got).toEqual([{ _id: 25 }, { _id: 22 }, { _id: 19 }])
+    expect(m.findDocs('shop', 'orders', {})).toHaveLength(30)
+  })
+
+  it('Explain: 인덱스 전에는 COLLSCAN, 후에는 IXSCAN', () => {
+    const m = seeded()
+    const before = m.explainFind('shop', 'orders', { filter: { status: 'new' } })
+    expect((before.queryPlanner as { winningPlan: { stage: string } }).winningPlan.stage).toBe('COLLSCAN')
+    expect(before.executionStats).toMatchObject({ nReturned: 10, totalDocsExamined: 30, totalKeysExamined: 0 })
+    m.callColl('shop', 'orders', 'createIndex', [{ status: 1 }])
+    const after = m.explainFind('shop', 'orders', { filter: { status: 'new' } })
+    expect(after.queryPlanner).toMatchObject({
+      winningPlan: { stage: 'FETCH', inputStage: { stage: 'IXSCAN', indexName: 'status_1' } },
+    })
+    expect(after.executionStats).toMatchObject({ nReturned: 10, totalDocsExamined: 10, totalKeysExamined: 10 })
+  })
+
+  it('수정 · 삭제 · 집계 $out 은 셸 메서드 그대로 (오류도 같음)', () => {
+    const m = seeded()
+    m.callColl('shop', 'orders', 'replaceOne', [{ _id: 1 }, { status: 'refunded', total: 0 }])
+    expect(m.findDocs('shop', 'orders', { filter: { _id: 1 } })).toEqual([{ _id: 1, status: 'refunded', total: 0 }])
+    m.callColl('shop', 'orders', 'deleteOne', [{ _id: 2 }])
+    expect(m.docs('shop', 'orders')).toHaveLength(29)
+    expect(() => m.callColl('shop', 'orders', 'insertOne', [{ _id: 3 }])).toThrow(/E11000 duplicate key/)
+    expect(() => m.callColl('shop', 'orders', 'fnd', [])).toThrow(/db.orders.fnd is not a function/)
+    m.callColl('shop', 'orders', 'aggregate', [[{ $group: { _id: '$status', n: { $sum: 1 } } }, { $out: 'by_status' }]])
+    expect(m.collections('shop')).toContain('by_status')
+    expect(m.findDocs('shop', 'by_status', { sort: { _id: 1 } })).toEqual([
+      { _id: 'new', n: 9 },
+      { _id: 'paid', n: 19 },
+      { _id: 'refunded', n: 1 },
+    ])
+  })
+})
