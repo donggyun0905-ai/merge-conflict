@@ -6,6 +6,7 @@ import DesktopScreen from './DesktopScreen.vue'
 import { desktop, openApp } from '../../os/windows'
 import { store } from '../../game/store'
 import { rankById } from '../../data/ranks'
+import { PLAYER } from '../../terminal/account'
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ standUp: [] }>()
@@ -40,7 +41,7 @@ function logIn() {
         <div class="login-card">
           <span class="login-avatar"><PlayerAvatar :size="84" /></span>
           <strong>{{ rankById[store.career.rank].name }} 개발자</strong>
-          <span class="login-mail">intern@dativus.example</span>
+          <span class="login-mail">{{ PLAYER.email }}</span>
           <button @click="logIn">로그인</button>
           <span class="login-hint">(주)다티부스 사내 PC</span>
         </div>

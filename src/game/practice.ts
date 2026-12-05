@@ -35,6 +35,9 @@ export const practice = reactive({
   result: null as PracticeResult | null,
 })
 
+/** The mission needs the DB client: an SQL mission, or one whose walkthrough runs SQL along the way. */
+export const usesSql = (def: MissionDef) => def.tool === 'sql' || def.solution.some((s) => !!s.sql?.length)
+
 export const practiceMission = (): MissionDef | null =>
   practice.missionId ? (missionById[practice.missionId] ?? null) : null
 

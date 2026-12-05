@@ -201,7 +201,8 @@ const toMinutes = (hhmm: string) => {
 
 /** Someone sends a message; `prompt` (bosses only) offers the player reply choices. */
 export function say(from: RoomId, text: string, prompt?: string) {
-  store.clock = Math.min(balance.lastMinute, store.clock + 4 + Math.floor(Math.random() * 6))
+  // Reading takes a few minutes, except in an emergency: the countdown is for the fix, not the chat.
+  if (!store.incident) store.clock = Math.min(balance.lastMinute, store.clock + 4 + Math.floor(Math.random() * 6))
   store.messages.push({ from, time: stamp(), text })
   if (prompt && isBossRoom(from)) store.pending[from] = prompt
 }
@@ -219,7 +220,7 @@ export function post(line: Line) {
 
 /** The player sends a message in a room. */
 export function sayMine(room: RoomId, text: string) {
-  store.clock = Math.min(balance.lastMinute, store.clock + 1)
+  if (!store.incident) store.clock = Math.min(balance.lastMinute, store.clock + 1)
   store.messages.push({ from: room, time: stamp(), text, mine: true })
 }
 

@@ -47,7 +47,7 @@ export const books: Book[] = [
         title: '폴더 돌아다니기',
         blocks: [
           {
-            p: '터미널은 글자로 컴퓨터에 명령하는 창이에요. 프롬프트 `intern@dativus:~/commute-app (main)$` 은 "누가 · 어느 폴더에서 · 어느 브랜치에" 있는지 알려줘요.',
+            p: '터미널은 글자로 컴퓨터에 명령하는 창이에요. 프롬프트 `dev@dativus:~/commute-app (main)$` 은 "누가 · 어느 폴더에서 · 어느 브랜치에" 있는지 알려줘요.',
           },
           {
             table: [
