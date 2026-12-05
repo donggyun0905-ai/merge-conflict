@@ -1,5 +1,6 @@
 import { migrate } from './saveMigrations'
 import type { OldSave } from './saveMigrations'
+import type { Look } from '../data/looks'
 
 /**
  * Three save slots. Each slot has its own progress, PC disk, company database and cloud save
@@ -68,16 +69,26 @@ export interface SlotSummary {
   rank: string | null
   day: number | null
   savedAt: number | null
+  /** How the player looks in this slot (for the face on the card). */
+  look: Look | null
 }
 
 export function slotSummary(slot: SlotId): SlotSummary {
-  const none: SlotSummary = { slot, empty: true, name: null, rank: null, day: null, savedAt: null }
+  const none: SlotSummary = { slot, empty: true, name: null, rank: null, day: null, savedAt: null, look: null }
   try {
     const raw = JSON.parse(localStorage.getItem(slotStorage(slot).save) ?? 'null') as OldSave | null
     const data = raw && migrate(raw)
     if (!data) return none
-    const { profile, career } = data.progress
-    return { slot, empty: false, name: profile.name, rank: career.rank, day: career.day, savedAt: data.savedAt }
+    const { profile, career, look } = data.progress
+    return {
+      slot,
+      empty: false,
+      name: profile.name,
+      rank: career.rank,
+      day: career.day,
+      savedAt: data.savedAt,
+      look: look ?? null,
+    }
   } catch {
     return none
   }
@@ -108,4 +119,37 @@ export async function deleteSlot(slot: SlotId): Promise<boolean> {
   for (const key of [s.save, s.cloud, s.wipeFlag]) localStorage.removeItem(key)
   const done = await Promise.all([s.disk, `${s.disk}_lock`, `/pglite/${s.db}`].map(deleteIdb))
   return done.every(Boolean)
+}
+
+// ── Across one reload (this tab only) ──
+// The title screen decides what happens next, then reloads the page into the chosen slot.
+
+const ENTER_KEY = 'merge-conflict:enter'
+const NAME_KEY = 'merge-conflict:new-name'
+const session = () => (typeof sessionStorage === 'undefined' ? null : sessionStorage)
+
+/** After the next reload, go straight into the game instead of the title screen. */
+export function requestEnter() {
+  session()?.setItem(ENTER_KEY, '1')
+}
+
+/** Whether this load should skip the title screen (asked once: the flag is used up). */
+export function takeEnter(): boolean {
+  const s = session()
+  const on = s?.getItem(ENTER_KEY) === '1'
+  s?.removeItem(ENTER_KEY)
+  return on
+}
+
+/** The name typed on the title screen, for the slot that opens after the reload. */
+export function setPendingName(name: string) {
+  session()?.setItem(NAME_KEY, name)
+}
+
+/** The name waiting for this load, if any (used up once read). */
+export function takePendingName(): string | null {
+  const s = session()
+  const name = s?.getItem(NAME_KEY) ?? null
+  s?.removeItem(NAME_KEY)
+  return name
 }

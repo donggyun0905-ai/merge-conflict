@@ -9,3 +9,13 @@ export const PLAYER = {
   /** Git author name on the player's own commits. */
   name: '다티부스 개발자',
 } as const
+
+let displayName: string | null = null
+
+/** The name the player chose for this save slot (null: the account's default name). */
+export function setPlayerName(name: string | null) {
+  displayName = name
+}
+
+/** Git author and committer on the player's own commits: their name, the company address. */
+export const author = () => ({ name: displayName ?? PLAYER.name, email: PLAYER.email })

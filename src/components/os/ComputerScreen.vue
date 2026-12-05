@@ -40,7 +40,8 @@ function logIn() {
       <div v-else-if="!desktop.loggedIn" key="login" class="login">
         <div class="login-card">
           <span class="login-avatar"><PlayerAvatar :size="84" /></span>
-          <strong>{{ rankById[store.career.rank].name }} 개발자</strong>
+          <strong>{{ store.profile.name ?? `${rankById[store.career.rank].name} 개발자` }}</strong>
+          <span v-if="store.profile.name" class="login-rank">{{ rankById[store.career.rank].name }}</span>
           <span class="login-mail">{{ PLAYER.email }}</span>
           <button @click="logIn">로그인</button>
           <span class="login-hint">(주)다티부스 사내 PC</span>
@@ -153,6 +154,12 @@ function logIn() {
 .login-mail {
   font-size: 13px;
   color: var(--muted);
+}
+.login-rank {
+  margin-top: -4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sky-strong);
 }
 .login-card button {
   margin-top: 14px;

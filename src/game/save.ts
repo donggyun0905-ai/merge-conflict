@@ -9,7 +9,7 @@ import { installCloudRules } from './cloud'
 import { startDay } from './career'
 import { SAVE_VERSION, migrate } from './saveMigrations'
 import type { OldSave, SaveData } from './saveMigrations'
-import { active, activeSlot, chooseSlot } from './slots'
+import { active, activeSlot, chooseSlot, deleteSlot, requestEnter, setPendingName, takePendingName } from './slots'
 import type { SlotId } from './slots'
 
 /** The save of the slot in play (see slots.ts). */
@@ -72,13 +72,21 @@ function startAutosave(diskId: string) {
   write()
 }
 
-/** Reload without the current state being written over what was just put in storage. */
-function reloadWithoutSaving() {
+/**
+ * Reload without the current state being written over what was just put in storage.
+ * `enter`: go straight into the game after the reload; otherwise the title screen shows.
+ */
+function reloadWithoutSaving(enter = true) {
   autosaveOn = false
+  if (enter) requestEnter()
   location.reload()
 }
 
-/** Resolves once the disk is ready and the game is restored or freshly started. */
+/**
+ * Resolves once the disk is ready and the game is restored or freshly started (in memory).
+ * Nothing is saved until the player enters the game from the title screen (`enterGame`),
+ * so an empty slot stays empty while the title screen is up.
+ */
 export const gameReady: Promise<void> = (async () => {
   installRules()
   installCloudRules()
@@ -91,26 +99,83 @@ export const gameReady: Promise<void> = (async () => {
   } else {
     startDay(1)
   }
-  startAutosave(diskId)
+  // The name typed on the title screen before the reload (a new game, or an older save without one).
+  const name = takePendingName()
+  if (name && !store.profile.name) store.profile.name = name
 })()
 
-/** Throw away this slot's save, disk and database, then start a fresh first day in it. */
-export function startNewGame() {
-  autosaveOn = false
-  localStorage.removeItem(SAVE_KEY)
-  wipeDiskOnNextLoad()
-  void mainDb.wipe().finally(reloadWithoutSaving)
+let entered = false
+
+/** Leave the title screen: the clock starts and the game is saved from now on. */
+export async function enterGame() {
+  await gameReady
+  store.title = false
+  if (entered) return
+  entered = true
+  startAutosave(currentDiskId)
 }
 
 /** The save slot in play. */
 export { activeSlot }
 
-/** Save this slot as it is, then reload into another slot. */
-export function switchSlot(slot: SlotId) {
+/**
+ * Erase the slot in play: its save, cloud code, disk and database (the latter two on the reload).
+ * The first day starts fresh after the reload, or the title screen shows with the slot empty.
+ */
+export function wipeThisSlot({ enter }: { enter: boolean }) {
+  autosaveOn = false
+  localStorage.removeItem(SAVE_KEY)
+  localStorage.removeItem(active.cloud)
+  wipeDiskOnNextLoad()
+  void mainDb.wipe().finally(() => reloadWithoutSaving(enter))
+}
+
+/** Throw away this slot's save, disk and database, then start a fresh first day in it. */
+export function startNewGame() {
+  wipeThisSlot({ enter: true })
+}
+
+/** Save this slot as it is, then reload into another slot (`enter`: skip the title screen). */
+export function switchSlot(slot: SlotId, enter = true) {
   if (slot === activeSlot) return
   flushSave()
   chooseSlot(slot)
-  reloadWithoutSaving()
+  reloadWithoutSaving(enter)
+}
+
+/**
+ * Start over in any slot, as `name`. Returns false if another tab has that slot open
+ * (nothing is reloaded; the player should close that tab first).
+ */
+export async function newGameIn(slot: SlotId, name: string): Promise<boolean> {
+  if (slot === activeSlot) {
+    setPendingName(name)
+    startNewGame()
+    return true
+  }
+  if (!(await deleteSlot(slot))) return false
+  setPendingName(name)
+  switchSlot(slot)
+  return true
+}
+
+/** Play a saved slot. `name`: for an older save that has none yet. */
+export async function continueIn(slot: SlotId, name?: string) {
+  if (slot !== activeSlot) {
+    if (name) setPendingName(name)
+    switchSlot(slot)
+    return
+  }
+  await gameReady
+  if (name && !store.profile.name) store.profile.name = name
+  await enterGame()
+}
+
+/** Erase a slot from the title screen. False if another tab has it open. */
+export async function eraseSlot(slot: SlotId): Promise<boolean> {
+  if (slot !== activeSlot) return deleteSlot(slot)
+  wipeThisSlot({ enter: false })
+  return true
 }
 
 /** The save game as it is now (uploaded to the cloud). */

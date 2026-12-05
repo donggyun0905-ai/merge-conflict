@@ -187,6 +187,7 @@ export const store = reactive({
   visit: null as ActiveVisit | null, // a boss standing at the desk right now
   examOpen: false, // the review exam is on screen (the clock stops)
   paused: false, // the player pressed Esc (the clock stops, the screen is covered)
+  title: false, // the title screen covers the game (opened on every page load; the clock waits)
   ...initialProgress(),
 })
 

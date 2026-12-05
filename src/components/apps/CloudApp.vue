@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { cloud, formatCode, joinBoard, leaveBoard, loadFrom, refreshTop, setAuto, upload } from '../../game/cloud'
+import { store } from '../../game/store'
 
 /** Back the game up to the cloud, carry it to another device, and see the ranking. */
 const tab = ref<'save' | 'rank'>('save')
 const showCode = ref(false)
 const typed = ref('')
-const name = ref(cloud.name ?? '')
+// The ranking name starts as the player's own name for this slot.
+const name = ref(cloud.name ?? store.profile.name ?? '')
 const confirmLoad = ref(false)
 const copied = ref(false)
 
