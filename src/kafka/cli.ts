@@ -247,7 +247,7 @@ function configs(k: Kafka, argv: string[]): string[] {
         const shown = o.has('all') ? { ...TOPIC_DEFAULTS, ...t.configs } : t.configs
         for (const [key, v] of Object.entries(shown).sort())
           out.push(
-            `  ${key}=${v} sensitive=false synonyms={${key in t.configs ? `DYNAMIC_TOPIC_CONFIG:${key}=${v}, ` : ''}DEFAULT_CONFIG:${brokerKey(key)}=${TOPIC_DEFAULTS[key]}}`,
+            `  ${key}=${v} sensitive=false synonyms={${key in t.configs ? `DYNAMIC_TOPIC_CONFIG:${key}=${v}, ` : ''}DEFAULT_CONFIG:${brokerKey(key)}=${brokerDefault(key)}}`,
           )
       }
       return out
@@ -267,6 +267,12 @@ function configs(k: Kafka, argv: string[]): string[] {
       ]
     throw e
   }
+}
+
+/** The broker default as the broker setting states it (hours for the time ones, as Kafka prints). */
+function brokerDefault(key: string) {
+  const v = TOPIC_DEFAULTS[key] ?? ''
+  return key === 'retention.ms' || key === 'segment.ms' ? String(Number(v) / 3_600_000) : v
 }
 
 /** The broker setting a topic config falls back to. */

@@ -13,6 +13,7 @@ import { react, sceneState } from '../game/reactions'
 import { playerLook } from '../game/look'
 import { shade } from '../data/looks'
 import { openReference } from '../game/reference'
+import { refBookById } from '../data/reference'
 import type { RefBookId } from '../data/reference'
 import { dateLabel } from '../data/calendar'
 import { season, today } from '../game/calendar'
@@ -125,14 +126,18 @@ const lit = computed(() => tod.value !== 'morning' && tod.value !== 'day')
 /** Sun (day) or moon (night) moves across the window over the day. */
 const sunX = computed(() => 180 + Math.min(1, Math.max(0, (store.clock - 7 * 60) / (13 * 60))) * 380)
 
-/** The first four spines are the reference books (they open on click); the rest are just books. */
+/** The first nine spines are the reference books (they open on click); the last one is just a book. */
 const books: { x: number; h: number; c: string; ref?: RefBookId; label?: string; ink?: string }[] = [
-  { x: 800, h: 70, c: '#121417', ref: 'linux', label: 'Linux', ink: '#8fcdf0' },
-  { x: 822, h: 60, c: '#8fcdf0', ref: 'sql', label: 'SQL', ink: '#121417' },
-  { x: 842, h: 76, c: '#2f8fd0', ref: 'git', label: 'Git', ink: '#ffffff' },
-  { x: 866, h: 56, c: '#ffffff', ref: 'python', label: 'Py', ink: '#121417' },
-  { x: 884, h: 66, c: '#121417' },
-  { x: 906, h: 72, c: '#8fcdf0' },
+  { x: 788, h: 70, c: '#121417', ref: 'linux', label: 'Linux', ink: '#8fcdf0' },
+  { x: 808, h: 60, c: '#8fcdf0', ref: 'sql', label: 'SQL', ink: '#121417' },
+  { x: 828, h: 76, c: '#2f8fd0', ref: 'git', label: 'Git', ink: '#ffffff' },
+  { x: 848, h: 56, c: '#ffffff', ref: 'python', label: 'Py', ink: '#121417' },
+  { x: 868, h: 68, c: '#121417', ref: 'redis', label: 'Redis', ink: '#ffffff' },
+  { x: 888, h: 72, c: '#8fcdf0', ref: 'mongo', label: 'Mongo', ink: '#121417' },
+  { x: 908, h: 64, c: '#2f8fd0', ref: 'kafka', label: 'Kafka', ink: '#121417' },
+  { x: 928, h: 74, c: '#ffffff', ref: 'duck', label: '분석', ink: '#2f8fd0' },
+  { x: 948, h: 66, c: '#121417', ref: 'pipeline', label: 'ETL', ink: '#8fcdf0' },
+  { x: 972, h: 58, c: '#8fcdf0' },
 ]
 // ── The season outside the window: blossoms, leaves or snow (fixed spots, no motion) ──
 const blossoms = [
@@ -338,7 +343,7 @@ const buildings = [
           stroke-width="2"
           @click="b.ref ? openBook(b.ref, i) : poke('books', $event, `book${i}`)"
         >
-          <title v-if="b.ref">{{ b.label }} 레퍼런스 책 열기</title>
+          <title v-if="b.ref">{{ refBookById[b.ref]?.title ?? b.label }} 레퍼런스 책 열기</title>
         </rect>
         <text
           v-for="(b, i) in books.filter((x) => x.label)"

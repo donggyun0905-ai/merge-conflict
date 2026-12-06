@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { chapterById } from '../data/textbook'
 import { refBooks, refEntries, refEntryById } from '../data/reference'
 import { missionsUsing, prepareExample, searchEntries, sqlStep } from '../game/reference'
@@ -15,12 +15,17 @@ const normalize = (s: string) =>
     .replace(/^((?:\|\s*)*)Date: .*$/gm, '$1Date: <date>')
 
 describe('레퍼런스 책 구성', () => {
-  it('1단계: 네 권 모두 핵심 15개씩', () => {
+  it('기초 네 권은 15개씩, 데이터 플랫폼 다섯 권은 10개씩', () => {
     expect(refBooks.map((b) => [b.id, b.entries.length, !!b.soon])).toEqual([
       ['linux', 15, false],
       ['git', 15, false],
       ['sql', 15, false],
       ['python', 15, false],
+      ['redis', 10, false],
+      ['mongo', 10, false],
+      ['kafka', 10, false],
+      ['duck', 10, false],
+      ['pipeline', 9, false],
     ])
   })
 
@@ -45,6 +50,9 @@ describe('레퍼런스 책 구성', () => {
     expect(missionsUsing(refEntryById['sql-select']!).length).toBeGreaterThan(
       missionsUsing(refEntryById['sql-join']!).length,
     )
+    // 데이터 플랫폼 책도 업무 풀이와 이어진다
+    expect(missionsUsing(refEntryById['duck-hive']!).length).toBeGreaterThan(0)
+    expect(missionsUsing(refEntryById['pipe-idempotent']!).map((m) => m.id)).toContain('mart-backfill-idempotent')
   })
 
   it('검색은 이름 · 한 줄 설명 · 본문에서', () => {
@@ -53,6 +61,9 @@ describe('레퍼런스 책 구성', () => {
     expect(searchEntries('linux', '').length).toBe(15)
     expect(searchEntries('sql', 'having').map((e) => e.id)).toEqual(['sql-having'])
     expect(searchEntries('python', '파일').map((e) => e.id)).toContain('py-open-read')
+    expect(searchEntries('redis', '락').map((e) => e.id)).toContain('redis-set')
+    expect(searchEntries('kafka', 'LAG').map((e) => e.id)).toContain('kafka-groups-describe')
+    expect(searchEntries('pipeline', '멱등').map((e) => e.id)).toContain('pipe-idempotent')
   })
 })
 
@@ -84,6 +95,11 @@ describe('SQL 결과 글자', () => {
 })
 
 describe('예시는 실제로 실행해서 책과 같은 결과가 나온다', () => {
+  // DuckDB loads once per run and says so the first time; load it before any example prints.
+  beforeAll(async () => {
+    await (await import('../duck/backend')).duckBackend()
+  }, 60_000)
+
   for (const e of refEntries) {
     for (const [i, ex] of e.examples.entries()) {
       if (ex.readOnly) continue

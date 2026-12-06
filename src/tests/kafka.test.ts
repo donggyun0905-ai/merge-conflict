@@ -318,7 +318,7 @@ describe('시간이 흐르면', () => {
     const desc = await kt('kafka-configs.sh --entity-type topics --entity-name clicks --describe')
     expect(desc[0]).toBe('Dynamic configs for topic clicks are:')
     expect(desc[1]).toBe(
-      '  retention.ms=60000 sensitive=false synonyms={DYNAMIC_TOPIC_CONFIG:retention.ms=60000, DEFAULT_CONFIG:log.retention.hours=604800000}',
+      '  retention.ms=60000 sensitive=false synonyms={DYNAMIC_TOPIC_CONFIG:retention.ms=60000, DEFAULT_CONFIG:log.retention.hours=168}',
     )
     const view = await withKafka(disk, (k) => k.topicView('clicks'), clock)
     expect(view.partitions.every((p) => p.start > 0)).toBe(true)

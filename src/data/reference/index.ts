@@ -2,6 +2,11 @@ import { gitEntries } from './git'
 import { linuxEntries } from './linux'
 import { pythonEntries } from './python'
 import { sqlEntries } from './sql'
+import { redisEntries } from './redis'
+import { mongoEntries } from './mongo'
+import { kafkaEntries } from './kafka'
+import { duckEntries } from './duck'
+import { pipelineEntries } from './pipeline'
 import type { RefBook, RefBookId, RefEntry } from './types'
 
 export type { RefBook, RefBookId, RefEntry, RefExample, RefStep } from './types'
@@ -38,6 +43,46 @@ export const refBooks: RefBook[] = [
     color: '#ffffff',
     ink: '#121417',
     entries: pythonEntries,
+  },
+  {
+    id: 'redis',
+    title: 'Redis',
+    subtitle: '캐시 · 랭킹 · 락 (redis-cli)',
+    color: '#121417',
+    ink: '#ffffff',
+    entries: redisEntries,
+  },
+  {
+    id: 'mongo',
+    title: 'MongoDB',
+    subtitle: '문서 DB 다루기 (mongosh)',
+    color: '#8fcdf0',
+    ink: '#ffffff',
+    entries: mongoEntries,
+  },
+  {
+    id: 'kafka',
+    title: 'Kafka',
+    subtitle: '토픽 · 컨슈머 그룹 · 설정 (kafka-*.sh)',
+    color: '#2f8fd0',
+    ink: '#121417',
+    entries: kafkaEntries,
+  },
+  {
+    id: 'duck',
+    title: '분석 SQL',
+    subtitle: '파일째 SQL 로 분석하기 (DuckDB)',
+    color: '#ffffff',
+    ink: '#2f8fd0',
+    entries: duckEntries,
+  },
+  {
+    id: 'pipeline',
+    title: '데이터 파이프라인',
+    subtitle: '레이크 · 적재 · 품질 · 다시 돌리기',
+    color: '#121417',
+    ink: '#8fcdf0',
+    entries: pipelineEntries,
   },
 ]
 
