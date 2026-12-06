@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
-import { DAILY_DIR, Rand, dailyTemplates, stackMentor } from '../data/daily'
+import { DAILY_DIR, Rand, dailyById, dailyTemplates, stackMentor } from '../data/daily'
 import type { DailyStep, DailyTemplate } from '../data/daily'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -152,12 +152,12 @@ describe('하루 흐름', () => {
     const mentors = store.messages.filter((m) => m.text.startsWith('오늘의 문제 · '))
     expect(mentors).toHaveLength(store.daily.items.length)
     for (const item of store.daily.items) {
-      const tpl = dailyTemplates.find((x) => x.id === item.id)!
+      const tpl = dailyById[item.id]!
       expect(await t.ws.disk.exists(dailyDir(tpl))).toBe(true)
     }
     // Solve the first one only.
     const first = store.daily.items[0]!
-    const tpl = dailyTemplates.find((x) => x.id === first.id)!
+    const tpl = dailyById[first.id]!
     t.ws.cwd = dailyDir(tpl)
     for (const s of await solutionOf(t.ws, first.id, first.seed)) await runStep(t, s, dailyDir(tpl))
     const cash = store.wallet.cash
@@ -181,7 +181,7 @@ describe('하루 흐름', () => {
       store.career.day = day
       await startDaily(day, t.ws)
       for (const item of store.daily.items) {
-        const tpl = dailyTemplates.find((x) => x.id === item.id)!
+        const tpl = dailyById[item.id]!
         t.ws.cwd = dailyDir(tpl)
         for (const s of await solutionOf(t.ws, item.id, item.seed)) await runStep(t, s, dailyDir(tpl))
       }

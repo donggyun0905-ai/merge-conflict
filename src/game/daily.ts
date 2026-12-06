@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { balance } from '../config/balance'
-import { DAILY_DIR, Rand, dailyById, dailyTemplates, hashSeed, stackMentor } from '../data/daily'
+import { DAILY_DIR, Rand, dailyById, dailyPool, hashSeed, stackMentor } from '../data/daily'
 import type { DailyCtx, DailyProblem, DailyStep, DailyTemplate } from '../data/daily'
 import { clearDailyData } from '../data/daily/data'
 import { dropDailyTables } from '../data/daily/sql'
@@ -29,7 +29,7 @@ const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
 /** Stacks that are part of daily work at `rank` (and have templates). */
 export function openStacks(rank: RankId): StackId[] {
   const at = rankIndex(rank)
-  const withTemplates = new Set(dailyTemplates.map((t) => t.stack))
+  const withTemplates = new Set(dailyPool.map((t) => t.stack))
   return [...withTemplates].filter((s) => rankIndex(stackById[s].opens) <= at)
 }
 
@@ -48,26 +48,31 @@ export interface PickInput {
 }
 
 /**
- * The templates for one day. A template given within `noRepeatDays` is never picked while another
- * is free; among the rest, stacks not yet picked today come first, then the level closest to the
- * stack's mastery, then chance.
+ * The problems for one day. A template given within `noRepeatDays`, or a bank problem given at
+ * all, is never picked while another is free; among the rest, stacks not yet picked today come
+ * first, then the source (bank or template, by `bankShare`), then the level closest to the stack's
+ * mastery, then chance.
  */
 export function pickDaily({ day, rank, last, mastery, seed }: PickInput): DailyTemplate[] {
   const rnd = new Rand(seed)
   const open = new Set(openStacks(rank))
-  const pool = dailyTemplates.filter((t) => open.has(t.stack))
+  const pool = dailyPool.filter((t) => open.has(t.stack))
   const count = Math.min(D.perDay[rank] ?? 3, pool.length)
   const chosen: DailyTemplate[] = []
   const lastDay = (t: DailyTemplate) => last[t.id] ?? -Infinity
   for (let k = 0; k < count; k++) {
     const left = pool.filter((t) => !chosen.includes(t))
-    let cands = left.filter((t) => lastDay(t) <= day - D.noRepeatDays)
+    const free = (t: DailyTemplate) => (t.bank ? last[t.id] === undefined : lastDay(t) <= day - D.noRepeatDays)
+    let cands = left.filter(free)
     if (!cands.length) {
       const oldest = Math.min(...left.map(lastDay))
       cands = left.filter((t) => lastDay(t) === oldest)
     }
     const newStack = cands.filter((t) => !chosen.some((c) => c.stack === t.stack))
     if (newStack.length) cands = newStack
+    const fromBank = cands.filter((t) => t.bank)
+    if (fromBank.length && fromBank.length < cands.length)
+      cands = rnd.next() < D.bankShare ? fromBank : cands.filter((t) => !t.bank)
     const miss = (t: DailyTemplate) => Math.abs(t.level - levelFor(mastery[t.stack] ?? 0))
     const best = Math.min(...cands.map(miss))
     chosen.push(rnd.pick(cands.filter((t) => miss(t) === best)))
@@ -96,9 +101,11 @@ const ctxOf = (ws: Workspace, t: DailyTemplate): DailyCtx => ({ ws, dir: dailyDi
 /** Today's problems for the portal card. */
 export const dailyToday = computed(() =>
   store.daily.day === store.career.day
-    ? store.daily.items.map((item) => {
-        const t = dailyById[item.id]!
-        return { ...item, template: t, problem: problemOf(item.id, item.seed), dir: dailyDir(t), mentor: mentorOf(t) }
+    ? store.daily.items.flatMap((item) => {
+        // A server problem this browser no longer has (cleared storage, offline): left off the card.
+        const t = dailyById[item.id]
+        if (!t) return []
+        return [{ ...item, template: t, problem: problemOf(item.id, item.seed), dir: dailyDir(t), mentor: mentorOf(t) }]
       })
     : [],
 )
@@ -179,7 +186,10 @@ export function startDaily(day: number, ws: Workspace): Promise<void> {
   preparing = preparing.then(async () => {
     try {
       await clearDaily(ws, stacks)
-      for (const i of items) await layOut(ws, dailyById[i.id]!, problemOf(i.id, i.seed))
+      for (const i of items) {
+        const t = dailyById[i.id]
+        if (t) await layOut(ws, t, problemOf(i.id, i.seed))
+      }
     } catch (e) {
       console.error('오늘의 문제 준비 실패', e)
     }
