@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { hardMissions } from '../data/hard'
 import {
   LINES_KEPT,
   collect,
@@ -123,6 +124,7 @@ describe('갤러리 수집', () => {
       people: staff.length,
       outfits: outfits.length,
       achievements: achievements.length,
+      hard: hardMissions.length,
     })
     expect(c0.found.missions).toBe(0)
     collect({

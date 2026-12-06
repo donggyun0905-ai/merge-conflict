@@ -37,8 +37,10 @@ export type BankSetup =
   | { kafka: { topic: string; partitions: number; records?: { key: string | null; value: string }[] } }
 
 export type BankCheck =
-  /** answer.txt holds this (its last line, if there is a header above). */
-  | { answer: string }
+  /** answer.txt (or `file`) holds this (its last line, if there is a header above). */
+  | { answer: string; file?: string }
+  /** A file's non-empty lines, trimmed, are exactly these in any order. */
+  | { lines: { file: string; equals: string[] } }
   /** A file: its whole text, a part of it, or whether it is there. */
   | { file: string; equals?: string; contains?: string; missing?: boolean }
   /** A query's rows, every value as text (null as null), in order. */

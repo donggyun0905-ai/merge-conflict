@@ -45,14 +45,14 @@ async function setupGit(c: DailyCtx, g: Extract<BankSetup, { git: unknown }>['gi
   for (const [path, text] of Object.entries(g.dirty ?? {})) await c.ws.disk.writeText(`${dir}/${path}`, text)
 }
 
-async function runSetup(c: DailyCtx, s: BankSetup) {
+export async function runSetup(c: DailyCtx, s: BankSetup) {
   if ('git' in s) return setupGit(c, s.git)
   if ('sql' in s) return void (await c.ws.db.exec(s.sql))
   if ('redis' in s)
     return withRedis(c.ws.disk, (r) => {
       for (const cmd of s.redis) r.run(cmd)
     })
-  if ('mongo' in s) return withMongo(c.ws.disk, (m) => m.seed(MONGO_DB, s.mongo.coll, s.mongo.docs))
+  if ('mongo' in s) return withMongo(c.ws.disk, (m) => m.seed(c.mongoDb ?? MONGO_DB, s.mongo.coll, s.mongo.docs))
   return withKafka(c.ws.disk, (k) => {
     k.createTopic(s.kafka.topic, s.kafka.partitions, 3)
     if (s.kafka.records?.length) k.produce(s.kafka.topic, s.kafka.records)
@@ -74,7 +74,17 @@ async function fileAt(c: DailyCtx, ref: string, filepath: string): Promise<strin
 }
 
 async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
-  if ('answer' in k) return answerIs(c, k.answer)
+  if ('answer' in k) return answerIs(c, k.answer, k.file)
+  if ('lines' in k) {
+    const got = await readOr(c, k.lines.file)
+    if (got === null) return false
+    const have = got
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .sort()
+    return JSON.stringify(have) === JSON.stringify([...k.lines.equals].sort())
+  }
   if ('file' in k) {
     const got = await readOr(c, k.file)
     if (k.missing) return got === null && !(await c.ws.disk.exists(`${c.dir}/${k.file}`))
@@ -135,12 +145,12 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
   if ('mongo' in k)
     return withMongo(
       c.ws.disk,
-      (m) => m.findDocs(MONGO_DB, k.mongo.coll, { filter: k.mongo.filter }).length === k.mongo.count,
+      (m) => m.findDocs(c.mongoDb ?? MONGO_DB, k.mongo.coll, { filter: k.mongo.filter }).length === k.mongo.count,
     )
   if ('mongoIndex' in k)
     return withMongo(c.ws.disk, (m) =>
       m
-        .indexes(MONGO_DB, k.mongoIndex.coll)
+        .indexes(c.mongoDb ?? MONGO_DB, k.mongoIndex.coll)
         .some((i) => i.key.map(([f]) => f).join(',') === k.mongoIndex.fields.join(',')),
     )
   if ('kafka' in k) {
@@ -158,6 +168,19 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
   return c.ws.pythonRuns.some((r) => r.script === script && r.exitCode === 0)
 }
 
+/** Every check holds. A Python test that must pass also must not have been changed from `files`. */
+export async function passes(c: DailyCtx, checks: BankCheck[], files?: Record<string, string>): Promise<boolean> {
+  for (const k of checks)
+    if (
+      'pythonPass' in k &&
+      files?.[k.pythonPass] !== undefined &&
+      (await readOr(c, k.pythonPass)) !== files[k.pythonPass]
+    )
+      return false
+  for (const k of checks) if (!(await holds(c, k))) return false
+  return true
+}
+
 export function bankProblem(p: BankProblem): DailyProblem {
   return {
     text: p.text,
@@ -166,18 +189,7 @@ export function bankProblem(p: BankProblem): DailyProblem {
     async setup(c) {
       for (const s of p.setup ?? []) await runSetup(c, s)
     },
-    async check(c) {
-      // A test file that must pass also must not have been changed.
-      for (const k of p.check)
-        if (
-          'pythonPass' in k &&
-          p.files?.[k.pythonPass] !== undefined &&
-          (await readOr(c, k.pythonPass)) !== p.files[k.pythonPass]
-        )
-          return false
-      for (const k of p.check) if (!(await holds(c, k))) return false
-      return true
-    },
+    check: (c) => passes(c, p.check, p.files),
     solve: p.solve,
   }
 }

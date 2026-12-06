@@ -5,7 +5,7 @@ import type { StaffId } from './staff'
 /** How a person looks: drawn from these parts by FaceAvatar (and the player's back view at the desk). */
 
 export type HairStyle = 'short' | 'buzz' | 'curly' | 'bob' | 'long' | 'ponytail'
-export type Outfit = 'hoodie' | 'tee' | 'shirt' | 'knit' | 'jacket' | 'blazer' | 'turtleneck'
+export type Outfit = 'hoodie' | 'tee' | 'shirt' | 'knit' | 'jacket' | 'blazer' | 'turtleneck' | 'zipup' | 'vest'
 export type Accessory = 'none' | 'glasses' | 'headphones' | 'cap'
 
 export interface Look {
@@ -30,8 +30,11 @@ export const hairStyles: { id: HairStyle; name: string }[] = [
 
 export const hairColors = ['#121417', '#3b2a20', '#7a4a2a', '#c99a5b', '#9aa4ae', '#2f8fd0']
 
-/** Outfits open up as the player is promoted: what people wear as they move up. */
-export const outfits: { id: Outfit; name: string; from: RankId }[] = [
+/**
+ * Outfits open up as the player is promoted: what people wear as they move up. Two more are
+ * earned only by clearing hard missions (`hard`: how many).
+ */
+export const outfits: { id: Outfit; name: string; from: RankId; hard?: number }[] = [
   { id: 'hoodie', name: '후드티', from: 'intern' },
   { id: 'tee', name: '티셔츠', from: 'intern' },
   { id: 'shirt', name: '셔츠', from: 'junior' },
@@ -39,6 +42,8 @@ export const outfits: { id: Outfit; name: string; from: RankId }[] = [
   { id: 'jacket', name: '재킷', from: 'senior' },
   { id: 'blazer', name: '블레이저', from: 'lead' },
   { id: 'turtleneck', name: '터틀넥', from: 'cto' },
+  { id: 'zipup', name: '하드 집업', from: 'intern', hard: 1 },
+  { id: 'vest', name: '하드 조끼', from: 'intern', hard: 3 },
 ]
 
 export const outfitColors = ['#7fbde6', '#2f8fd0', '#121417', '#5a6672', '#f7f9fb', '#e4f2fb']
@@ -62,20 +67,27 @@ export const defaultLook: Look = {
 
 const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
 
-export const outfitUnlocked = (outfit: Outfit, rank: RankId) =>
-  rankIndex(outfits.find((o) => o.id === outfit)!.from) <= rankIndex(rank)
+/** `hard`: hard missions cleared in this save. */
+export function outfitUnlocked(outfit: Outfit, rank: RankId, hard = 0): boolean {
+  const o = outfits.find((x) => x.id === outfit)!
+  return rankIndex(o.from) <= rankIndex(rank) && (o.hard ?? 0) <= hard
+}
 
 /** Outfits that open exactly at this rank (said on promotion). */
-export const outfitsFrom = (rank: RankId) => outfits.filter((o) => o.from === rank)
+export const outfitsFrom = (rank: RankId) => outfits.filter((o) => o.from === rank && !o.hard)
+
+/** Outfits that open exactly when the `hard`-th hard mission is cleared. */
+export const outfitsForHard = (hard: number) => outfits.filter((o) => o.hard === hard)
 
 /** A look made only of known parts and an outfit the rank allows; anything else falls back to the default part. */
-export function validLook(look: Partial<Look> | undefined, rank: RankId): Look {
+export function validLook(look: Partial<Look> | undefined, rank: RankId, hard = 0): Look {
   const l = { ...defaultLook, ...look }
   return {
     skin: skins.includes(l.skin) ? l.skin : defaultLook.skin,
     hair: hairStyles.some((h) => h.id === l.hair) ? l.hair : defaultLook.hair,
     hairColor: hairColors.includes(l.hairColor) ? l.hairColor : defaultLook.hairColor,
-    outfit: outfits.some((o) => o.id === l.outfit) && outfitUnlocked(l.outfit, rank) ? l.outfit : defaultLook.outfit,
+    outfit:
+      outfits.some((o) => o.id === l.outfit) && outfitUnlocked(l.outfit, rank, hard) ? l.outfit : defaultLook.outfit,
     outfitColor: outfitColors.includes(l.outfitColor) ? l.outfitColor : defaultLook.outfitColor,
     accessory: accessories.some((a) => a.id === l.accessory) ? l.accessory : defaultLook.accessory,
   }

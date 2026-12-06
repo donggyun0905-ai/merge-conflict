@@ -19,6 +19,7 @@ import StepHint from './StepHint.vue'
 import NamingNote from './NamingNote.vue'
 import CapstoneCard from './CapstoneCard.vue'
 import DailyCard from './DailyCard.vue'
+import HardCard from './HardCard.vue'
 import { missionById } from '../../missions'
 import { learnedCount } from '../../game/textbook'
 import { chapters } from '../../data/textbook'
@@ -61,6 +62,7 @@ const services = computed(() => [
       <div>
         <p class="eyebrow">(주)다티부스 업무 포털</p>
         <h1>좋은 아침이에요, {{ rankName }}님</h1>
+        <p v-if="store.hard.badge" class="badge">「{{ store.hard.badge }}」</p>
       </div>
       <div class="quick">
         <button @click="openApp('messenger')"><AppIcon app="messenger" :size="28" />메신저</button>
@@ -148,6 +150,7 @@ const services = computed(() => [
 
     <CapstoneCard />
     <DailyCard />
+    <HardCard v-if="store.career.day >= 2" />
 
     <div class="grid">
       <section v-if="ticket" class="card ticket">
@@ -445,6 +448,12 @@ const services = computed(() => [
 h1 {
   margin: 4px 0 0;
   font-size: 20px;
+}
+.badge {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
 }
 .quick {
   display: flex;

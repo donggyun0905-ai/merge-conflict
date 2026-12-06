@@ -26,7 +26,7 @@ const fold = computed(() => shade(l.value.outfitColor, 0.18))
 const line = computed(() => detail(l.value.outfitColor))
 const pants = computed(() => (l.value.outfitColor === '#121417' ? '#2a3038' : '#1d232a'))
 /** Open collars show a shirt or tee underneath. */
-const open = computed(() => ['shirt', 'jacket', 'blazer'].includes(l.value.outfit))
+const open = computed(() => ['shirt', 'jacket', 'blazer', 'vest'].includes(l.value.outfit))
 </script>
 
 <template>
@@ -70,6 +70,14 @@ const open = computed(() => ['shirt', 'jacket', 'blazer'].includes(l.value.outfi
           :stroke="line"
           stroke-width="0.8"
         />
+        <path
+          v-if="l.outfit === 'vest'"
+          d="M44 49 L50 66 L50 132 L32 132 L34 60 Z M56 49 L50 66 L50 132 L68 132 L66 60 Z"
+          :fill="fold"
+          :stroke="line"
+          stroke-width="0.8"
+        />
+        <line v-if="l.outfit === 'zipup'" x1="50" y1="52" x2="50" y2="122" :stroke="line" stroke-width="1.4" />
         <line
           v-if="l.outfit === 'hoodie'"
           x1="46"

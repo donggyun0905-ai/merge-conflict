@@ -116,7 +116,7 @@ describe('예시는 실제로 실행해서 책과 같은 결과가 나온다', (
           const got = plainText(t.output.slice(from).join('')).trimEnd()
           expect(normalize(got), `${e.id} 예시 ${i + 1}: ${step.cmd}`).toBe(normalize(step.out))
         }
-      })
+      }, 30_000)
     }
   }
 

@@ -2,12 +2,14 @@
 import { nextTick, ref, watch } from 'vue'
 import { accessories, hairColors, hairStyles, outfitColors, outfitUnlocked, outfits, skins } from '../data/looks'
 import { rankById } from '../data/ranks'
-import { closeLook, lookEditor, playerLook, setLook } from '../game/look'
+import { closeLook, hardCleared, lookEditor, playerLook, setLook } from '../game/look'
 import { store } from '../game/store'
 import PlayerAvatar from './PlayerAvatar.vue'
 
 // Focus the mirror when it opens, so Esc closes it and the keyboard can move through the parts.
 const done = ref<HTMLButtonElement | null>(null)
+const lockedWhy = (o: (typeof outfits)[number]) =>
+  o.hard ? `하드 업무를 ${o.hard}개 끝내면 입을 수 있어요` : `${rankById[o.from].name}부터 입을 수 있어요`
 watch(
   () => lookEditor.open,
   async (open) => {
@@ -99,14 +101,14 @@ const swatchNames: Record<string, string> = {
                 v-for="o in outfits"
                 :key="o.id"
                 :aria-pressed="playerLook.outfit === o.id"
-                :disabled="!outfitUnlocked(o.id, store.career.rank)"
-                :title="
-                  outfitUnlocked(o.id, store.career.rank) ? undefined : `${rankById[o.from].name}부터 입을 수 있어요`
-                "
+                :disabled="!outfitUnlocked(o.id, store.career.rank, hardCleared())"
+                :title="outfitUnlocked(o.id, store.career.rank, hardCleared()) ? undefined : lockedWhy(o)"
                 @click="setLook({ outfit: o.id })"
               >
                 {{ o.name }}
-                <small v-if="!outfitUnlocked(o.id, store.career.rank)">{{ rankById[o.from].name }}</small>
+                <small v-if="!outfitUnlocked(o.id, store.career.rank, hardCleared())">{{
+                  o.hard ? `하드 ${o.hard}` : rankById[o.from].name
+                }}</small>
               </button>
             </div>
           </div>

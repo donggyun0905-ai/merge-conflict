@@ -261,6 +261,16 @@ export function initialProgress() {
       best: 0,
       salt: Math.floor(Math.random() * 2 ** 31),
     },
+    /**
+     * Hard work (game/hard.ts): the one taken from the board, its steps done, the day each was
+     * cleared, and the title (칭호) worn.
+     */
+    hard: {
+      active: null as string | null,
+      done: [] as boolean[],
+      cleared: {} as Record<string, number>,
+      badge: null as string | null,
+    },
     /** Wiki chapters opened / passed (check question), by chapter id → day. */
     textbook: { read: {} as Record<string, number>, learned: {} as Record<string, number> },
     /** The CTO ending was shown (and on which day); `epilogue`: the look back after the CTO decisions. */

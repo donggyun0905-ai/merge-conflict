@@ -17,6 +17,8 @@ export interface GameEvents {
   'mission.completed': { missionId: string }
   /** A daily mission (오늘의 문제) was solved. */
   'daily.solved': { templateId: string }
+  /** A hard mission (하드 업무) was cleared. */
+  'hard.cleared': { id: string }
   'push.rejected': { branch: string }
   /** Something broke at work because of the player (game/accidents.ts); `count`: times this kind happened. */
   'accident.happened': { kind: AccidentKind; target: string; weight: Weight; count: number }

@@ -773,6 +773,14 @@ export function createGit(ws: Workspace) {
       if (!(e instanceof git.Errors.MergeConflictError)) throw e
       await fs.promises.writeFile(mergeHeadPath(dir), theirsOid + '\n', 'utf8')
       const files = (e.data as { filepaths?: string[] }).filepaths ?? []
+      // Like git: what merged cleanly is staged, so committing after fixing the conflicts keeps it.
+      const conflicted = new Set(files)
+      const fromTheirs = new Set(await git.listFiles({ fs, dir, ref: theirsOid }))
+      for (const [f, h, w, s] of (await git.statusMatrix({ fs, dir })) as Row[]) {
+        if (conflicted.has(f) || (h === 0 && !fromTheirs.has(f))) continue
+        if (w === 2 && s !== 2) await git.add({ fs, dir, filepath: f })
+        else if (w === 0 && s !== 0) await git.remove({ fs, dir, filepath: f })
+      }
       for (const f of files) println(io, `Auto-merging ${f}`)
       for (const f of files) println(io, color.red(`CONFLICT (content): Merge conflict in ${f}`))
       println(io, 'Automatic merge failed; fix conflicts and then commit the result.')
