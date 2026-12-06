@@ -18,6 +18,7 @@ import KafkaApp from '../apps/KafkaApp.vue'
 import RedisApp from '../apps/RedisApp.vue'
 import CloudApp from '../apps/CloudApp.vue'
 import ShopApp from '../apps/ShopApp.vue'
+import NotesApp from '../apps/NotesApp.vue'
 import { hasSideBySide } from '../../game/shop'
 import type { RoomId } from '../../data/messages'
 import { roomName, roomOrder } from '../../data/staff'
@@ -275,6 +276,7 @@ const appDesc: Record<string, string> = {
         <DuckApp v-else-if="win.app === 'duck'" :active="active && focusedApp === 'duck'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
         <ShopApp v-else-if="win.app === 'shop'" />
+        <NotesApp v-else-if="win.app === 'notes'" />
       </AppWindow>
 
       <TransitionGroup name="toast" tag="div" class="toasts">
