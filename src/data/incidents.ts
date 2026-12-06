@@ -2,6 +2,8 @@ import type { Disk } from '../terminal/fs'
 import { recoverDiskFull } from '../missions/serverDiskFull'
 import { recoverLoginAttack } from '../missions/loginAttack'
 import { recoverConsumerLag } from '../missions/consumerLag'
+import { recoverRedisOom } from '../missions/redisOom'
+import { recoverKafkaDisk } from '../missions/kafkaDisk'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 
@@ -151,6 +153,44 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'DLQ 랑 컨슈머 수만 기억하면 돼요. 기록실에서 다시 해 봐요.' },
     ],
     recover: recoverConsumerLag,
+  },
+  {
+    id: 'redis-oom',
+    missionId: 'redis-oom-sessions',
+    minDay: 30,
+    minRank: 'mid',
+    startAt: 9 * 60 + 20,
+    limitMinutes: 90,
+    reward: 450_000,
+    success: { devil: 9, angel: 3 },
+    failure: { devil: -12 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 문재현 책임이 공항에서 노트북 열고 정리했다. 그동안 로그인이 한 시간 반 막혔어. 공용 Redis 정도는 미들이 막아야지.',
+      },
+      { from: 'angel', text: 'INFO memory 랑 MEMORY USAGE 만 기억해요. 기록실에서 다시 해 봐요.' },
+    ],
+    recover: recoverRedisOom,
+  },
+  {
+    id: 'kafka-disk',
+    missionId: 'kafka-disk-retention',
+    minDay: 20,
+    minRank: 'senior',
+    startAt: 15 * 60 + 10,
+    limitMinutes: 90,
+    reward: 750_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 95% 넘어서 브로커 하나가 멈췄고, 서지윤 선임이 자기 디버깅 토픽 지우고 겨우 살렸다. 주문이 20분 밀렸어.',
+      },
+      { from: 'angel', text: '보존 기간은 kafka-configs 로 봐요. 다음엔 꼭 같이 막아요.' },
+    ],
+    recover: recoverKafkaDisk,
   },
   {
     id: 'lead-command',

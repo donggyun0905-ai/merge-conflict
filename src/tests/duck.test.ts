@@ -219,8 +219,14 @@ describe('DuckDB 분석 SQL (진짜 엔진)', () => {
     expect(await term(`duckdb -c "SELECT * FROM t"`)).toMatch(/Catalog Error/) // a fresh database each run
   })
 
-  it('DuckDB 는 헛손질로 세지 않고, 앱은 주니어부터', () => {
-    expect(isAttempt('DROP TABLE o', 'duck')).toBe(false)
+  it('DuckDB 는 만들거나 바꾸는 SQL 만 헛손질로 세고, 앱은 주니어부터', () => {
+    expect(isAttempt('DROP TABLE o', 'duck')).toBe(true)
+    expect(isAttempt("COPY (SELECT 1) TO 'a.csv'", 'duck')).toBe(true)
+    expect(isAttempt("SELECT * FROM 'orders.csv' WHERE amount > 1", 'duck')).toBe(false)
+    expect(isAttempt('.tables', 'duck')).toBe(false)
+    expect(isAttempt(`duckdb -c "SELECT count(*) FROM 'a.csv' HAVING count(*) > 1"`, 'shell')).toBe(false)
+    expect(isAttempt(`duckdb -c "COPY (SELECT 1) TO 'a.csv'"`, 'shell')).toBe(true)
+    expect(isAttempt(`duckdb -csv -c "SELECT 1" > out.txt`, 'shell')).toBe(true)
     expect(appsFor('intern').map((a) => a.id)).not.toContain('duck')
     expect(appsFor('junior').map((a) => a.id)).toContain('duck')
   })

@@ -1,6 +1,6 @@
 import type { BossId } from './messages'
 import type { RankId } from './ranks'
-import { rankTrack } from './campaign'
+import { dataPlatformMissions, rankTrack } from './campaign'
 
 /** What eligibility rules can look at. */
 export interface PromotionContext {
@@ -200,6 +200,10 @@ promotions.push({
       met: (c) => (rankTrack.mid ?? []).every((id) => c.done(id)),
     },
     { label: '긴급 장애 4건 이상 해결', met: (c) => c.incidentsResolved >= 4 },
+    {
+      label: '데이터 플랫폼 업무 4개 이상 완료',
+      met: (c) => dataPlatformMissions.filter((id) => c.done(id)).length >= 4,
+    },
     { label: '교과서 18장 이상 익힘', met: (c) => c.learned >= 18 },
     {
       label: '두 상사 모두 호감도 60 이상',

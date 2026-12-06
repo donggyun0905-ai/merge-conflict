@@ -944,7 +944,7 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
   {
     id: 'dataplatform',
     title: '데이터 플랫폼',
-    subtitle: '주니어부터: 캐시 · 문서 DB',
+    subtitle: '주니어부터: 캐시 · 문서 DB · 배치 · 파이프라인',
     skill: 'work',
     chapters: [
       {
@@ -1128,6 +1128,251 @@ db.members.updateMany(
           ],
           answer: 1,
           explain: '토큰을 비교하지 않으면, 만료 뒤 다른 서버가 잡은 락까지 지워서 세 번째 서버가 또 들어와요.',
+        },
+      },
+      {
+        id: 'data-quality',
+        title: '데이터 품질 검사',
+        blocks: [
+          {
+            p: '밖에서 온 파일은 **넣기 전에** 검사해요. 한번 레이크에 들어가면 대시보드 · 정산 · 모델까지 퍼져서 찾기 어려워요. 규칙을 정하고, 규칙마다 몇 줄이 걸리는지 세요.',
+          },
+          {
+            table: [
+              ['중복', 'count(*) - count(DISTINCT order_id)'],
+              ['범위', 'amount <= 0, 날짜가 미래'],
+              ['빈 값', 'user_id IS NULL'],
+              ['허용 값', "status NOT IN ('paid', 'refunded', 'cancelled')"],
+            ],
+          },
+          {
+            code: `SUMMARIZE SELECT * FROM 'orders_0307.csv';        -- 열마다 최솟값 · 최댓값 · NULL 비율
+SELECT 'negative_amount' AS rule, count(*) AS bad_rows
+FROM 'orders_0307.csv' WHERE amount <= 0
+UNION ALL
+SELECT 'missing_user', count(*) FROM 'orders_0307.csv' WHERE user_id IS NULL;`,
+          },
+          {
+            tip: '0 인 규칙도 보고서에 한 줄 남겨요. "검사해서 문제없음" 과 "검사 안 함" 은 달라요.',
+          },
+          {
+            warn: '걸린 줄을 조용히 지우지 마세요. 몇 줄을 왜 뺐는지 남겨야 보낸 쪽이 고칠 수 있어요.',
+          },
+        ],
+        check: {
+          question: '`count(*)` 가 125, `count(DISTINCT order_id)` 가 120 이면?',
+          choices: ['주문이 125개', '같은 order_id 가 두 번 이상 나온 줄이 5개 더 있다', 'NULL 이 5개', '알 수 없다'],
+          answer: 1,
+          explain: '서로 다른 주문은 120개인데 줄은 125개: 두 번째 이후로 나온 줄이 5개예요.',
+        },
+      },
+      {
+        id: 'batch-skew',
+        title: '데이터 쏠림과 소금 치기',
+        blocks: [
+          {
+            p: 'Spark 같은 배치는 키(user_id)로 데이터를 나눠 태스크 여러 개가 동시에 계산해요. **같은 키는 같은 태스크**로 가요. 한 사용자가 이벤트의 3분의 1이면 그 태스크 하나가 끝날 때까지 전체가 기다려요. 이게 **쏠림(skew)** 이에요.',
+          },
+          {
+            code: `-- 태스크 크기 보기 (키를 8개로 나눌 때)
+SELECT hash(user_id) % 8 AS part, count(*) FROM events GROUP BY part;
+-- 몰린 키만 event_id 로 8조각에 흩기 (소금, salt)
+SELECT CASE WHEN user_id = 7 THEN event_id % 8 ELSE hash(user_id) % 8 END AS part, count(*)
+FROM events GROUP BY part;`,
+          },
+          {
+            p: '소금을 치면 한 사용자의 이벤트가 여러 태스크에 나뉘어요. 그래서 집계를 **두 단계**로 해요: (키, 조각)별로 먼저 세고, 조각을 지운 채 다시 더해요. 답은 그대로예요.',
+          },
+          {
+            code: `SELECT dt, user_id, sum(n) AS events
+FROM (SELECT dt, user_id, event_id % 8 AS salt, count(*) AS n FROM events GROUP BY ALL)
+GROUP BY dt, user_id;`,
+          },
+          {
+            tip: '태스크 시간표에서 하나만 유독 길면 먼저 쏠림을 의심해요. 태스크 수를 늘려도 같은 키는 한 태스크에 모여서 그 하나는 줄지 않아요.',
+          },
+        ],
+        check: {
+          question: '태스크 8개 중 하나만 41분이다. 태스크를 32개로 늘리면?',
+          choices: [
+            '4분의 1 로 준다',
+            '몰린 키는 여전히 한 태스크로 가서 거의 그대로다',
+            '오히려 빨라진다',
+            '태스크가 모두 41분이 된다',
+          ],
+          answer: 1,
+          explain:
+            '나누는 기준이 키라서, 한 키에 몰린 데이터는 태스크를 늘려도 한 곳에 모여요. 키를 쪼개야(소금) 해요.',
+        },
+      },
+      {
+        id: 'backfill',
+        title: '백필과 멱등성',
+        blocks: [
+          {
+            p: '**백필(backfill)** 은 지난 기간을 다시 계산하는 일이에요. 실패한 날을 다시 돌리거나, 로직을 고친 뒤 과거를 다시 만들 때요. 그래서 배치는 **몇 번을 다시 돌려도 결과가 같아야(멱등)** 해요.',
+          },
+          {
+            table: [
+              ['덧붙이기 (append)', '다시 돌리면 같은 날이 두 번 들어간다'],
+              ['날짜 파티션 덮어쓰기', 'dt=날짜 파일(또는 파티션)을 통째로 바꾼다. 몇 번 돌려도 같다'],
+              ['지우고 넣기', "DELETE WHERE dt = '…' 후 INSERT. 한 트랜잭션으로"],
+            ],
+          },
+          {
+            code: `COPY (SELECT category, count(*) AS orders, sum(amount) AS revenue
+      FROM '/srv/lake/orders.csv'
+      WHERE status = 'paid' AND CAST(ordered_at AS DATE) = DATE '2026-03-04'
+      GROUP BY category)
+TO 'daily_sales/dt=2026-03-04/part-0.csv';   -- 다시 돌리면 이 파일만 덮어쓴다`,
+          },
+          {
+            tip: '날짜를 인자로 받는 배치를 만들어요. "오늘" 을 코드 안에서 구하면 지난날을 다시 돌릴 수 없어요.',
+          },
+        ],
+        check: {
+          question: '실패한 날을 다시 돌렸더니 그날 매출이 두 배가 됐다. 원인은?',
+          choices: [
+            '데이터가 늘었다',
+            '결과를 덮어쓰지 않고 덧붙였다(멱등하지 않다)',
+            '날짜 형식이 틀렸다',
+            'DuckDB 오류',
+          ],
+          answer: 1,
+          explain: '덧붙이는 배치는 다시 돌릴 때마다 결과가 쌓여요. 날짜 단위로 덮어쓰게 바꾸면 몇 번을 돌려도 같아요.',
+        },
+      },
+      {
+        id: 'exactly-once',
+        title: '적어도 한 번과 멱등 컨슈머',
+        blocks: [
+          {
+            p: 'Kafka 컨슈머는 처리한 뒤 오프셋을 **커밋** 해요. 처리하고 커밋하기 전에 죽으면, 다시 켰을 때 같은 메시지를 또 받아요. 이게 **적어도 한 번(at-least-once)** 이에요.',
+          },
+          {
+            table: [
+              ['처리 → 커밋', '적어도 한 번: 중복이 생길 수 있다'],
+              ['커밋 → 처리', '많아야 한 번: 죽으면 메시지가 빠진다'],
+              ['처리 + 멱등 키', '중복이 와도 결과가 같다: "정확히 한 번" 처럼 동작'],
+            ],
+          },
+          {
+            code: `def handle(msg, ledger, processed):
+    if msg['payment_id'] in processed:
+        return                    # 이미 처리한 결제: 다시 와도 아무 일도 안 함
+    ledger.append(...)
+    processed.add(msg['payment_id'])   # 실제로는 청구와 같은 DB 트랜잭션에`,
+          },
+          {
+            warn: '처리 기록(processed)을 청구와 다른 곳에 따로 쓰면, 둘 중 하나만 성공했을 때 또 어긋나요. 같은 트랜잭션에 쓰거나, payment_id 를 기본 키로 두세요.',
+          },
+        ],
+        check: {
+          question: '컨슈머가 처리한 뒤 커밋 전에 재시작됐다. 다시 켜면?',
+          choices: [
+            '그 메시지는 사라진다',
+            '같은 메시지를 다시 받는다',
+            'Kafka 가 중복을 알아서 버린다',
+            '그룹이 삭제된다',
+          ],
+          answer: 1,
+          explain: '커밋된 위치부터 다시 읽으니 같은 메시지가 또 와요. 받는 쪽이 멱등해야 해요.',
+        },
+      },
+      {
+        id: 'redis-memory',
+        title: 'Redis 메모리와 maxmemory-policy',
+        blocks: [
+          {
+            p: 'Redis 는 데이터를 전부 메모리에 둬요. `maxmemory` 에 닿으면 `maxmemory-policy` 대로 행동해요. 기본값 **noeviction** 은 아무것도 버리지 않고 **쓰기를 거절** 해요(OOM 오류).',
+          },
+          {
+            table: [
+              ['noeviction', '가득 차면 쓰기 오류. 데이터를 잃으면 안 되는 Redis'],
+              ['allkeys-lru', '모든 키 중 오래 안 쓴 것부터 버림. 캐시 전용 Redis'],
+              ['volatile-lru', 'TTL 있는 키 중 오래 안 쓴 것부터. 캐시와 영구 키가 섞인 Redis'],
+              ['volatile-ttl', 'TTL 있는 키 중 곧 만료될 것부터'],
+            ],
+          },
+          {
+            code: `INFO memory                        # used_memory, maxmemory
+CONFIG GET maxmemory-policy
+MEMORY USAGE tmp:export:2026-02:1  # 키 하나가 쓰는 바이트
+CONFIG SET maxmemory-policy volatile-lru`,
+          },
+          {
+            warn: '만료 없는 큰 키가 제일 흔한 범인이에요. 일회성 작업도 키를 쓸 땐 TTL 을 붙여요.',
+          },
+        ],
+        check: {
+          question: "`OOM command not allowed when used memory > 'maxmemory'` 오류가 난다. 지금 정책은?",
+          choices: ['allkeys-lru', 'volatile-lru', 'noeviction', 'volatile-ttl'],
+          answer: 2,
+          explain: 'noeviction 만 가득 찼을 때 쓰기를 거절해요. 나머지는 키를 버려서 자리를 만들어요.',
+        },
+      },
+      {
+        id: 'kafka-retention',
+        title: 'Kafka 보존 기간과 디스크',
+        blocks: [
+          {
+            p: 'Kafka 는 메시지를 읽어도 지우지 않아요. **보존 기간(retention.ms)** 이 지나야 오래된 세그먼트부터 지워요. 그래서 디스크 사용량은 "들어오는 양 × 보존 기간" 이에요.',
+          },
+          {
+            code: `kafka-configs.sh --bootstrap-server localhost:9092 --entity-type topics --entity-name clicks --describe
+kafka-configs.sh --bootstrap-server localhost:9092 --entity-type topics --entity-name clicks \\
+  --alter --add-config retention.ms=86400000    # 1일
+kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic clicks.debug`,
+          },
+          {
+            table: [
+              ['retention.ms=-1', '영원히 보존. 디스크가 끝없이 찬다'],
+              ['너무 짧게', '밤 배치처럼 늦게 읽는 그룹이 읽기 전에 지워진다 (오프셋이 앞으로 튐)'],
+              ['토픽마다 정하기', '"가장 늦게 읽는 사람이 언제 읽나" + 여유'],
+            ],
+          },
+          {
+            warn: '토픽을 지우기 전에 `kafka-consumer-groups.sh --describe --all-groups` 로 읽는 그룹이 없는지 봐요. 지운 토픽의 데이터는 돌아오지 않아요.',
+          },
+        ],
+        check: {
+          question: '`retention.ms=-1` 인 토픽은?',
+          choices: ['바로 지워진다', '1일 보존', '지우지 않고 영원히 쌓는다', '읽으면 지워진다'],
+          answer: 2,
+          explain: '-1 은 시간으로 지우지 않는다는 뜻이에요. 디버깅용으로 잠깐 켰다면 꼭 되돌려요.',
+        },
+      },
+      {
+        id: 'streaming-design',
+        title: '스트리밍이냐 배치냐',
+        blocks: [
+          {
+            p: '"실시간" 은 요구 사항이 아니라 느낌이에요. **누가, 몇 초 안에** 봐야 하는지로 바꿔요. 몇 초가 중요한 것만 스트리밍하고, 나머지는 싸고 다시 돌리기 쉬운 배치로 둬요.',
+          },
+          {
+            table: [
+              ['스트리밍 (Kafka + 컨슈머)', '초 단위. 상시 운영 · 당직 · 비용이 크다'],
+              ['마이크로 배치', '분 단위. 배치를 자주 돌린다'],
+              ['배치 (DuckDB · Spark)', '시간 ~ 하루. 싸고, 실패하면 다시 돌리면 된다'],
+            ],
+          },
+          {
+            p: '파티션 수는 **최대 처리량 ÷ 컨슈머 하나의 처리량** 이상으로 정해요. 같은 그룹에서 파티션 하나는 컨슈머 하나만 읽으니, 파티션보다 많은 컨슈머는 놀아요.',
+          },
+          {
+            code: `최대 초당 5,400건 ÷ 컨슈머 하나 초당 1,000건 = 5.4 → 컨슈머 6개 → 파티션 6개 이상
+kafka-topics.sh --bootstrap-server localhost:9092 --create --topic bus.delay \\
+  --partitions 6 --replication-factor 3 --config retention.ms=86400000`,
+          },
+          {
+            tip: '결정은 ADR 로 남겨요: 상황 · 결정 · 숫자 근거 · 대가 · 재검토 조건. 반년 뒤 "왜 이렇게 했냐" 에 문서가 답해요.',
+          },
+        ],
+        check: {
+          question: '최대 초당 3,500건, 컨슈머 하나가 초당 1,000건. 파티션은 최소 몇 개?',
+          choices: ['3', '4', '35', '1'],
+          answer: 1,
+          explain: '3.5 → 컨슈머 4개가 필요하고, 넷이 모두 일하려면 파티션도 4개 이상이어야 해요.',
         },
       },
     ],

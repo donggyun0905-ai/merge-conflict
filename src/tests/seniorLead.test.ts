@@ -15,8 +15,15 @@ describe('시니어 · 리드 순번 업무', () => {
       'support-agent-graph',
       'analytics-masked-view',
       'coupon-redis-lock',
+      'payment-exactly-once',
     ])
-    expect(rankTrack.lead).toEqual(['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt'])
+    expect(rankTrack.lead).toEqual([
+      'lead-sprint-plan',
+      'lead-dora-metrics',
+      'lead-one-on-one',
+      'lead-tech-debt',
+      'lead-realtime-dashboard',
+    ])
   })
 })
 

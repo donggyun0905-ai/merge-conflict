@@ -57,6 +57,21 @@ const redisWrites = (line: string) => {
 const MONGO_WRITE =
   /\.(insert(One|Many)?|update(One|Many)?|replaceOne|delete(One|Many)|remove|drop|dropIndex(es)?|createIndex(es)?|renameCollection|bulkWrite|findOneAnd\w+)\s*\(|\$out\b|\$merge\b|dropDatabase/
 
+/** DuckDB SQL that makes or changes something (COPY · CREATE · INSERT …), not a query or a dot command. */
+const duckWrites = (sql: string) =>
+  sql
+    .split(';')
+    .map((s) => s.trim())
+    .some(
+      (s) =>
+        s &&
+        !s.startsWith('.') &&
+        !/^(\(|(SELECT|WITH|FROM|VALUES|TABLE|DESCRIBE|DESC|SHOW|SUMMARIZE|EXPLAIN|PRAGMA|CALL)\b)/i.test(s),
+    )
+
+/** Kafka tool runs that change the cluster: create · delete · alter · reset offsets · produce. */
+const KAFKA_WRITE = /--(create|delete|delete-offsets|alter)\b|--reset-offsets\b.*--execute\b|kafka-console-producer/
+
 /** Commands that try to change something (reading and looking around do not count as a wrong try). */
 export function isAttempt(
   input: string,
@@ -67,10 +82,16 @@ export function isAttempt(
   if (kind === 'sql') return !/^(select|explain|show|with)\b/i.test(text)
   if (kind === 'redis') return redisWrites(text)
   if (kind === 'mongo') return MONGO_WRITE.test(text)
-  // No work is done in DuckDB or the Kafka cluster yet (those missions come later): never a wrong try.
-  if (kind === 'duck' || kind === 'kafka') return false
-  if (/(^|[^>])>{1,2}[^>]/.test(text)) return true // writing to a file
+  if (kind === 'duck') return duckWrites(text)
+  if (kind === 'kafka') return KAFKA_WRITE.test(text)
   const [cmd, sub] = text.split(/\s+/)
+  const toFile = (line: string) => /(^|[^>])>{1,2}[^>]/.test(line)
+  if (cmd === 'duckdb') {
+    const quoted = /-c\s+(["'])([\s\S]*?)\1/.exec(text)
+    return duckWrites(quoted?.[2] ?? '') || toFile(quoted ? text.replace(quoted[0], '') : text)
+  }
+  if (toFile(text)) return true // writing to a file
+  if (/^(\S*\/)?kafka-[a-z-]+(\.sh)?$/.test(cmd ?? '')) return KAFKA_WRITE.test(text)
   if (/\bredis-cli\b/.test(text)) return [...text.matchAll(/\bredis-cli\b([^|]*)/g)].some((m) => redisWrites(m[1]!))
   if (cmd === 'mongosh') return MONGO_WRITE.test(text)
   if (cmd === 'git')
