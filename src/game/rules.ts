@@ -19,6 +19,7 @@ import { rankById } from '../data/ranks'
 import { installContestRules } from './contest'
 import { installCapstoneRules } from './capstone'
 import { installTextbookRules } from './textbook'
+import { installMasteryRules } from './mastery'
 import { installEndingRules } from './ending'
 import { installLookRules } from './look'
 import { namingLine } from './naming'
@@ -46,6 +47,7 @@ export function installRules() {
   installContestRules()
   installCapstoneRules()
   installTextbookRules()
+  installMasteryRules()
   installEndingRules()
   installLookRules()
   // Last: achievements look at the save after every other rule has had its say.

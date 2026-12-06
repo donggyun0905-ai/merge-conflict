@@ -24,8 +24,22 @@ import { chapters } from '../../data/textbook'
 import { conditionLevel, levelName } from '../../game/condition'
 import { nextPayday, weeklyPay, won } from '../../game/wallet'
 import { openEnding } from '../../game/ending'
+import { intelligence } from '../../game/mastery'
+import { stacks } from '../../data/stacks'
+import { ranks } from '../../data/ranks'
 
 const bossIds: BossId[] = ['angel', 'devil']
+const rankIndex = (id: string) => ranks.findIndex((r) => r.id === id)
+/** Every stack with its mastery; the ones not yet part of daily work say from which rank. */
+const masteryRows = computed(() =>
+  stacks.map((s) => ({
+    id: s.id,
+    name: s.name,
+    value: Math.round(store.mastery.level[s.id] ?? 0),
+    open: rankIndex(store.career.rank) >= rankIndex(s.opens),
+    opens: rankById[s.opens].name,
+  })),
+)
 const rankName = computed(() => rankById[store.career.rank].name)
 const reqs = computed(() => requirementStatus())
 const nextName = computed(() => (nextPromotion.value ? rankById[nextPromotion.value.to].name : ''))
@@ -219,6 +233,19 @@ const services = computed(() => [
               >
             </li>
           </ul>
+        </section>
+        <section class="card">
+          <h2>
+            숙련도 <span class="smart">지능 {{ intelligence }}</span>
+          </h2>
+          <ul class="mastery">
+            <li v-for="m in masteryRows" :key="m.id" :class="{ closed: !m.open }">
+              <span class="m-name">{{ m.name }}</span>
+              <span class="m-bar"><span :style="{ width: `${m.value}%` }" /></span>
+              <span class="m-value">{{ m.open || m.value ? m.value : `${m.opens}부터` }}</span>
+            </li>
+          </ul>
+          <p class="m-note">업무를 끝내고 레퍼런스 책 예시를 실행하면 올라요. 같은 난이도를 반복하면 덜 올라요.</p>
         </section>
         <section v-if="nextPromotion && !store.promotion.stage" class="card">
           <h2>{{ nextName }} 진급 요건</h2>
@@ -612,6 +639,55 @@ h3 {
 .ghost-btn:hover {
   background: var(--sky-soft);
   border-color: var(--sky);
+}
+.mastery {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.mastery li {
+  display: grid;
+  grid-template-columns: 64px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+}
+.mastery .m-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.mastery .m-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sky-strong);
+}
+.mastery .m-value {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.m-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mastery .closed {
+  color: var(--faint);
+}
+.mastery .closed .m-value {
+  font-weight: 400;
+  font-size: 11.5px;
+}
+h2 .smart {
+  float: right;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sky-strong);
 }
 .relations {
   list-style: none;

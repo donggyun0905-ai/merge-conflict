@@ -151,4 +151,22 @@ export const balance = {
     /** Raise on promotion if already paid above the new rank's starting salary (%). */
     minRaise: 5,
   },
+  /** Mastery of each stack, 0 ~ 100 (game/mastery.ts). */
+  mastery: {
+    /** Points a finished mission gives its main stack, by the mission's rank; other stacks get half. */
+    missionPoints: { intern: 6, junior: 7, mid: 8, senior: 9, lead: 10, cto: 10 } as Record<string, number>,
+    /** Each earlier mission of the same stack and rank keeps this share … */
+    repeatFactor: 0.85,
+    /** … but never less than this. */
+    repeatFloor: 0.25,
+    /** A reference example run from the shelf. */
+    referencePoints: 0.5,
+    /** Reference runs that count per day (all books together). */
+    referencePerDay: 4,
+    /** Mastery at which an interview question of that stack loses one wrong answer. */
+    interviewHint: 40,
+    /** Review performance: points per 지능 gained this quarter, up to the cap. */
+    reviewPerPoint: 0.5,
+    reviewCap: 10,
+  },
 }

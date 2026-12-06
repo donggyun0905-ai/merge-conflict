@@ -13,6 +13,7 @@ import type { OldSave, SaveData } from './saveMigrations'
 import { active, activeSlot, chooseSlot, deleteSlot, requestEnter, setPendingName, takePendingName } from './slots'
 import type { SlotId } from './slots'
 import { collect } from './gallery'
+import { seedMastery } from './mastery'
 
 /** The save of the slot in play (see slots.ts). */
 const SAVE_KEY = active.save
@@ -44,6 +45,7 @@ function load(diskId: string): SaveData | null {
 
 function apply(data: SaveData) {
   Object.assign(store, { ...initialProgress(), ...data.progress })
+  seedMastery()
   if (store.home.at) store.view = 'home' // the evening goes on where it was left
 }
 

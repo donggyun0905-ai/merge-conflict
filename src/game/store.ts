@@ -5,6 +5,8 @@ import { isBossRoom, roomOrder } from '../data/staff'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 import type { StatId } from '../data/home'
+import { stackIds } from '../data/stacks'
+import type { StackId } from '../data/stacks'
 import { defaultLook } from '../data/looks'
 import type { Look } from '../data/looks'
 import { balance } from '../config/balance'
@@ -202,7 +204,15 @@ export function initialProgress() {
       /** Today is review day and the exam has not been taken yet. */
       due: false,
       /** What the player did since the last review. */
-      quarter: { startDay: 1, missions: 0, incidentsResolved: 0, incidentsFailed: 0, studyAtStart: 0, letters: 0 },
+      quarter: {
+        startDay: 1,
+        missions: 0,
+        incidentsResolved: 0,
+        incidentsFailed: 0,
+        studyAtStart: 0,
+        letters: 0,
+        intelligenceAtStart: 0,
+      },
       history: [] as ReviewRecord[],
     },
     /** In-house coding contests taken part in. */
@@ -225,6 +235,17 @@ export function initialProgress() {
     /** Evening at home, between clocking out and going to bed. */
     home: { at: false, did: [] as string[] },
     stats: { study: 0, portfolio: 0 } as Record<StatId, number>,
+    /**
+     * Mastery per stack (game/mastery.ts): 0 ~ 100 each (fractions kept), missions finished per
+     * "stack:rank" (the same kind of work gives less each time), reference runs counted today, and
+     * whether an older save had its finished missions counted.
+     */
+    mastery: {
+      level: Object.fromEntries(stackIds.map((id) => [id, 0])) as Record<StackId, number>,
+      repeats: {} as Record<string, number>,
+      reference: { day: 0, runs: 0 },
+      seeded: false,
+    },
     /** Wiki chapters opened / passed (check question), by chapter id → day. */
     textbook: { read: {} as Record<string, number>, learned: {} as Record<string, number> },
     /** The CTO ending was shown (and on which day); `epilogue`: the look back after the CTO decisions. */

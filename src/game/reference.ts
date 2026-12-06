@@ -13,6 +13,7 @@ import { runSql } from '../sql/console'
 import { formatSql } from '../sql/format'
 import type { PushRecord, PythonRun, Workspace } from '../terminal/workspace'
 import { store } from './store'
+import { gainForReference } from './mastery'
 
 /** Which book and entry the reference reader shows, and whether it is open. */
 export const reader = reactive({
@@ -167,4 +168,6 @@ export async function sqlStep(ws: Workspace, sql: string): Promise<string> {
 /** Start an example in the reader's terminal. */
 export function runExample(entryId: string, index: number) {
   reader.run = { entryId, index, runId: (reader.run?.runId ?? 0) + 1 }
+  const entry = refEntryById[entryId]
+  if (entry) gainForReference(entry.book)
 }
