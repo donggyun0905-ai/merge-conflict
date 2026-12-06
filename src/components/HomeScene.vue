@@ -7,6 +7,7 @@ import { sleep } from '../game/career'
 import { activityEffects, availableActivities, blockedReason, doActivity, sleepRecovery } from '../game/home'
 import { stamp, store } from '../game/store'
 import { hasOpenWork, ticket } from '../game/work'
+import { decor } from '../game/shop'
 import StatusChips from './StatusChips.vue'
 import ThoughtBubble from './ThoughtBubble.vue'
 import { homeReactions } from '../data/reactions'
@@ -93,6 +94,21 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
         <line x1="270" y1="122" x2="270" y2="328" stroke="#121417" stroke-width="8" />
       </g>
 
+      <!-- Rug (다티몰) -->
+      <g v-if="decor.has('rug')" class="decor">
+        <ellipse cx="610" cy="700" rx="300" ry="54" fill="#8fcdf0" />
+        <ellipse cx="610" cy="700" rx="262" ry="40" fill="none" stroke="#f7f9fb" stroke-width="6" />
+      </g>
+
+      <!-- Poster frame above the desk (다티몰) -->
+      <g v-if="decor.has('poster')" class="decor">
+        <rect x="748" y="150" width="150" height="180" rx="4" fill="#121417" />
+        <rect x="758" y="160" width="130" height="160" fill="#e4f2fb" />
+        <circle cx="823" cy="222" r="34" fill="#8fcdf0" />
+        <path d="M758 320 L808 262 L838 290 L858 270 L888 300 L888 320 Z" fill="#2f8fd0" />
+        <rect x="772" y="170" width="60" height="8" rx="4" fill="#121417" />
+      </g>
+
       <!-- Bookshelf -->
       <g class="obj" :class="{ poked: poked === 'shelf' }" @click="poke('shelf', $event)">
         <rect x="500" y="170" width="200" height="12" fill="#121417" />
@@ -125,6 +141,24 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
       <g class="obj" :class="{ poked: poked === 'mug' }" @click="poke('mug', $event)">
         <rect x="706" y="396" width="26" height="34" rx="4" fill="#fff" />
         <path d="M732 404 Q744 410 732 420" fill="none" stroke="#fff" stroke-width="4" />
+      </g>
+
+      <!-- Armchair in front of the desk (다티몰) -->
+      <g v-if="decor.has('armchair')" class="decor">
+        <rect x="734" y="566" width="150" height="72" rx="26" fill="#121417" />
+        <rect x="720" y="616" width="178" height="62" rx="20" fill="#2a3038" />
+        <rect x="746" y="610" width="126" height="32" rx="12" fill="#5a6672" />
+        <rect x="734" y="676" width="10" height="20" fill="#121417" />
+        <rect x="874" y="676" width="10" height="20" fill="#121417" />
+      </g>
+
+      <!-- Monstera between the mirror and the lamp (다티몰) -->
+      <g v-if="decor.has('plant')" class="decor">
+        <path d="M540 500 Q522 446 548 404 Q560 452 548 500 Z" fill="#2f8fd0" />
+        <path d="M546 500 Q566 444 594 432 Q584 478 552 504 Z" fill="#121417" opacity="0.85" />
+        <path d="M538 500 Q508 476 498 440 Q534 452 548 500 Z" fill="#1d6fa5" />
+        <path d="M524 500 L568 500 L562 560 L530 560 Z" fill="#121417" />
+        <rect x="518" y="494" width="56" height="10" rx="4" fill="#2a3038" />
       </g>
 
       <!-- Bed -->

@@ -7,6 +7,7 @@ import { assign, hasOpenWork } from './work'
 import { installVisitRules } from './visits'
 import { installWalletRules } from './wallet'
 import { installConditionRules } from './condition'
+import { installShopRules } from './shop'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
 import { installAccidentRules } from './accidents'
@@ -39,6 +40,7 @@ export function installRules() {
   installWalletRules()
   installConditionRules()
   installHomeRules()
+  installShopRules()
   // Accidents before incidents: walking out on an emergency is noticed before it is closed.
   installAccidentRules()
   installDisciplineRules()

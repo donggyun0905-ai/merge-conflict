@@ -10,6 +10,7 @@ import { adjustAffinity, post, say, store } from './store'
 import type { ReviewRecord } from './store'
 import { won } from './wallet'
 import { intelligence } from './mastery'
+import { certPoints } from './shop'
 
 const R = balance.review
 
@@ -32,6 +33,8 @@ export interface Performance {
   growth: number
   /** Points lost for 시말서 handed in this quarter (0 or less). */
   letters: number
+  /** Certificates bought at the mall (game/shop.ts); missing in old results. */
+  certs?: number
   total: number
 }
 
@@ -50,8 +53,9 @@ export function performance(): Performance {
   const growth = Math.round(Math.min(MA.reviewCap, Math.max(0, grown) * MA.reviewPerPoint))
   // Saves from before 시말서 have no count yet.
   const letters = 0 - Math.min(q.letters ?? 0, 3) * LETTER_PENALTY
-  const parts = { affinity: Math.round(affinity), missions, incidents, study, growth, letters }
-  return { ...parts, total: clamp(affinity + missions + incidents + study + growth + letters) }
+  const certs = certPoints()
+  const parts = { affinity: Math.round(affinity), missions, incidents, study, growth, letters, certs }
+  return { ...parts, total: clamp(affinity + missions + incidents + study + growth + letters + certs) }
 }
 
 export function gradeFor(total: number) {

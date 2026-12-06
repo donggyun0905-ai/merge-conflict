@@ -3,6 +3,25 @@ import { balance } from '../config/balance'
 import { on } from './events'
 import { post, store } from './store'
 import { spend } from './wallet'
+import { shopItems } from '../data/shop'
+
+/** Condition each piece of home decor adds to a night's sleep. */
+export const DECOR_SLEEP = 2
+/** Gear can take at most this share of the PC's wear away. */
+const MAX_FATIGUE_CUT = 0.35
+
+const owns = (id: string) => store.shop?.owned[id] !== undefined
+
+/** Share of the PC's wear taken away by gear bought at the mall. */
+export function fatigueCut(): number {
+  const cut = shopItems.reduce((sum, i) => sum + (owns(i.id) ? (i.effect.fatigueCut ?? 0) : 0), 0)
+  return Math.min(MAX_FATIGUE_CUT, cut)
+}
+
+/** Extra condition from a night's sleep in a room with decor. */
+export function decorSleepBonus(): number {
+  return shopItems.filter((i) => i.effect.decor && owns(i.id)).length * DECOR_SLEEP
+}
 
 const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)))
 
@@ -46,7 +65,7 @@ export function installConditionRules() {
   // Working at the PC wears you down, faster after hours.
   on('clock.tick', ({ minute }) => {
     if (store.view !== 'computer') return
-    strain += minute >= balance.workEnd ? 2 : 1
+    strain += (minute >= balance.workEnd ? 2 : 1) * (1 - fatigueCut())
     if (strain >= balance.fatigueMinutesPerPoint) {
       strain = 0
       adjustCondition(-1)
@@ -56,7 +75,7 @@ export function installConditionRules() {
   // A night's sleep: the later you go to bed, the less you recover.
   on('night.slept', ({ bedtime }) => {
     const lateHours = Math.max(0, bedtime - balance.bedtime) / 60
-    adjustCondition(balance.overnightRecovery - lateHours * balance.lateNightPenaltyPerHour)
+    adjustCondition(balance.overnightRecovery - lateHours * balance.lateNightPenaltyPerHour + decorSleepBonus())
     store.condition.coffeeToday = 0
     strain = 0
   })

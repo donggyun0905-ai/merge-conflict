@@ -142,6 +142,9 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`)
                   호감도 {{ exam.result.performance.affinity }} · 업무 {{ exam.result.performance.missions }} · 장애
                   대응 {{ sign(exam.result.performance.incidents) }} · 공부 {{ exam.result.performance.study }} · 성장
                   {{ exam.result.performance.growth ?? 0 }}
+                  <template v-if="exam.result.performance.certs">
+                    · 자격증 {{ exam.result.performance.certs }}</template
+                  >
                   <template v-if="exam.result.performance.letters">
                     · 시말서 {{ exam.result.performance.letters }}</template
                   >

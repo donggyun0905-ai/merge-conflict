@@ -17,6 +17,8 @@ import ArchiveApp from '../apps/ArchiveApp.vue'
 import KafkaApp from '../apps/KafkaApp.vue'
 import RedisApp from '../apps/RedisApp.vue'
 import CloudApp from '../apps/CloudApp.vue'
+import ShopApp from '../apps/ShopApp.vue'
+import { hasSideBySide } from '../../game/shop'
 import type { RoomId } from '../../data/messages'
 import { roomName, roomOrder } from '../../data/staff'
 import { store, totalUnread } from '../../game/store'
@@ -33,7 +35,17 @@ import { enteredToday, nextContestDay } from '../../game/contest'
 import { eligible as capstoneEligible, nextRound, recordFor, roundOn } from '../../game/capstone'
 import { rankById } from '../../data/ranks'
 import { requestClockOut } from '../../game/visits'
-import { appsFor, desktop, dismissToast, focusedApp, isOpen, openApp, pushToast, taskbarClick } from '../../os/windows'
+import {
+  appsFor,
+  desktop,
+  dismissToast,
+  focusedApp,
+  isOpen,
+  openApp,
+  pushToast,
+  sideBySide,
+  taskbarClick,
+} from '../../os/windows'
 import type { AppId } from '../../os/windows'
 
 /** The Mongo shell brings a query engine: loaded the first time it opens. */
@@ -262,6 +274,7 @@ const appDesc: Record<string, string> = {
         <MongoApp v-else-if="win.app === 'mongo'" :active="active && focusedApp === 'mongo'" />
         <DuckApp v-else-if="win.app === 'duck'" :active="active && focusedApp === 'duck'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
+        <ShopApp v-else-if="win.app === 'shop'" />
       </AppWindow>
 
       <TransitionGroup name="toast" tag="div" class="toasts">
@@ -351,6 +364,14 @@ const appDesc: Record<string, string> = {
         </button>
       </div>
       <span class="spacer" />
+      <button
+        v-if="hasSideBySide"
+        class="tray split"
+        title="맨 앞 창 두 개를 나란히 (듀얼 모니터)"
+        @click="sideBySide()"
+      >
+        <GameIcon name="columns" :size="20" /> 나란히
+      </button>
       <button class="tray bell" title="알림" @click="openFromBell">
         <GameIcon name="bell" :size="20" /><span v-if="unread > 0" class="bell-count">{{ unread }}</span>
       </button>
@@ -809,6 +830,9 @@ const appDesc: Record<string, string> = {
 }
 .tray:hover {
   background: rgba(17, 20, 24, 0.06);
+}
+.split {
+  white-space: nowrap;
 }
 .bell {
   position: relative;

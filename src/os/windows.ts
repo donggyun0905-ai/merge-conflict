@@ -18,6 +18,7 @@ export type AppId =
   | 'mongo'
   | 'duck'
   | 'cloud'
+  | 'shop'
 
 export interface AppMeta {
   id: AppId
@@ -95,6 +96,7 @@ export const apps: AppMeta[] = [
     h: 620,
     minRank: 'junior',
   },
+  { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },
   { id: 'cloud', name: '클라우드 · 랭킹', glyph: '', icon: 'cloud', tile: '#ffffff', ink: '#2f8fd0', w: 760, h: 560 },
 ]
 
@@ -183,6 +185,30 @@ export function minimizeApp(app: AppId) {
 export function toggleMaximize(app: AppId) {
   const win = findWin(app)
   if (win) win.maximized = !win.maximized
+}
+
+/**
+ * The dual monitor (bought at the mall): the two windows in front share the screen, half each.
+ * Returns false when fewer than two windows are showing.
+ */
+export function sideBySide(): boolean {
+  const front = desktop.windows
+    .filter((w) => !w.minimized)
+    .sort((a, b) => b.z - a.z)
+    .slice(0, 2)
+  if (front.length < 2) return false
+  const { w: bw, h: bh } = desktop.bounds
+  const gap = 8
+  const half = Math.floor((bw - gap * 3) / 2)
+  // The one in front goes left.
+  front.forEach((win, i) => {
+    win.maximized = false
+    win.x = gap + i * (half + gap)
+    win.y = gap
+    win.w = half
+    win.h = bh - gap * 2
+  })
+  return true
 }
 
 /** Taskbar click: open, bring to front, or minimize if already in front. */

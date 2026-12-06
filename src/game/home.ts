@@ -2,7 +2,7 @@ import { balance } from '../config/balance'
 import { homeActivities, homeActivityById, statNames } from '../data/home'
 import type { HomeActivity, StatId } from '../data/home'
 import { sleep } from './career'
-import { adjustCondition } from './condition'
+import { adjustCondition, decorSleepBonus } from './condition'
 import { emit, on } from './events'
 import { adjustAffinity, say, store } from './store'
 import { spend, won } from './wallet'
@@ -54,7 +54,7 @@ export function activityEffects(a: HomeActivity): string {
 /** Condition regained if the player went to bed at `bedtime`. */
 export function sleepRecovery(bedtime = store.clock): number {
   const lateHours = Math.max(0, bedtime - balance.bedtime) / 60
-  return Math.round(balance.overnightRecovery - lateHours * balance.lateNightPenaltyPerHour)
+  return Math.round(balance.overnightRecovery - lateHours * balance.lateNightPenaltyPerHour + decorSleepBonus())
 }
 
 export function installHomeRules() {

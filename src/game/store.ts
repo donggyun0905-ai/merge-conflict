@@ -271,6 +271,16 @@ export function initialProgress() {
       cleared: {} as Record<string, number>,
       badge: null as string | null,
     },
+    /**
+     * 다티몰 (game/shop.ts): the day each item was first bought, the day it was last bought (for
+     * cooldowns), how many times, and whether 한결 has pointed the mall out yet.
+     */
+    shop: {
+      owned: {} as Record<string, number>,
+      used: {} as Record<string, number>,
+      count: {} as Record<string, number>,
+      hinted: false,
+    },
     /** Wiki chapters opened / passed (check question), by chapter id → day. */
     textbook: { read: {} as Record<string, number>, learned: {} as Record<string, number> },
     /** The CTO ending was shown (and on which day); `epilogue`: the look back after the CTO decisions. */
