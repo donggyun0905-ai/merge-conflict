@@ -246,6 +246,21 @@ export function initialProgress() {
       reference: { day: 0, runs: 0 },
       seeded: false,
     },
+    /**
+     * Daily missions (game/daily.ts): today's problems (template + seed), the day each template
+     * was last given, and the run of days with every problem solved. `salt` makes each save's
+     * problems its own.
+     */
+    daily: {
+      day: 0,
+      items: [] as { id: string; seed: number; done: boolean }[],
+      last: {} as Record<string, number>,
+      prevDay: 0,
+      lastFullDay: 0,
+      streak: 0,
+      best: 0,
+      salt: Math.floor(Math.random() * 2 ** 31),
+    },
     /** Wiki chapters opened / passed (check question), by chapter id → day. */
     textbook: { read: {} as Record<string, number>, learned: {} as Record<string, number> },
     /** The CTO ending was shown (and on which day); `epilogue`: the look back after the CTO decisions. */

@@ -169,4 +169,19 @@ export const balance = {
     reviewPerPoint: 0.5,
     reviewCap: 10,
   },
+  /** Daily missions (오늘의 문제, game/daily.ts). */
+  daily: {
+    /** The first day with daily missions (Day 1 is the first day at the office). */
+    fromDay: 2,
+    perDay: { intern: 2, junior: 3, mid: 3, senior: 3, lead: 3, cto: 3 } as Record<string, number>,
+    /** A template is not given again within this many days. */
+    noRepeatDays: 7,
+    /** Mastery below the first number gets easy problems, below the second normal, above hard. */
+    levelAt: [30, 65],
+    /** Cash and mastery for one solved problem, by level (1 · 2 · 3). */
+    cash: [0, 10000, 15000, 20000],
+    mastery: [0, 1, 1.5, 2],
+    /** Bonus when every problem was solved this many workdays in a row. */
+    streakRewards: { 7: 50000, 30: 200000, 100: 1000000 } as Record<number, number>,
+  },
 }

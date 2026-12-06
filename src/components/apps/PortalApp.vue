@@ -18,6 +18,7 @@ import AppIcon from '../os/AppIcon.vue'
 import StepHint from './StepHint.vue'
 import NamingNote from './NamingNote.vue'
 import CapstoneCard from './CapstoneCard.vue'
+import DailyCard from './DailyCard.vue'
 import { missionById } from '../../missions'
 import { learnedCount } from '../../game/textbook'
 import { chapters } from '../../data/textbook'
@@ -146,6 +147,7 @@ const services = computed(() => [
     </p>
 
     <CapstoneCard />
+    <DailyCard />
 
     <div class="grid">
       <section v-if="ticket" class="card ticket">

@@ -27,7 +27,7 @@ export function missionRank(def: Pick<MissionDef, 'rank'>): RankId {
 }
 
 /** Add points to one stack, kept within 0 ~ 100. Returns what was really added. */
-function add(stack: StackId, points: number): number {
+export function addMastery(stack: StackId, points: number): number {
   const before = store.mastery.level[stack] ?? 0
   const after = Math.min(100, before + points)
   store.mastery.level[stack] = after
@@ -44,7 +44,7 @@ export function gainForMission(def: Pick<MissionDef, 'skill' | 'rank'>): Partial
     const seen = store.mastery.repeats[key] ?? 0
     store.mastery.repeats[key] = seen + 1
     const share = Math.max(M.repeatFloor, M.repeatFactor ** seen)
-    const got = add(stack, (i === 0 ? base : base / 2) * share)
+    const got = addMastery(stack, (i === 0 ? base : base / 2) * share)
     if (got > 0) gained[stack] = got
   }
   return gained
@@ -58,7 +58,7 @@ export function gainForReference(book: string): number {
   if (store.mastery.reference.day !== today) store.mastery.reference = { day: today, runs: 0 }
   if (store.mastery.reference.runs >= M.referencePerDay) return 0
   store.mastery.reference.runs++
-  return add(stack, M.referencePoints)
+  return addMastery(stack, M.referencePoints)
 }
 
 /** 지능: every stack's mastery added up (0 ~ 1000), shown on the status bar. */

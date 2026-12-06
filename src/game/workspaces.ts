@@ -7,6 +7,7 @@ import { checkIncident } from './incidents'
 import { emit } from './events'
 import { isAttempt, noteTry, stepKey } from './help'
 import { checkDb, checkDisk, snapshotDb } from './accidents'
+import { checkDaily } from './daily'
 
 /** The action now running at work: which step it started on, and whether it tries to change something. */
 let action: { before: string | null; tried: boolean; shell: string | null } | null = null
@@ -51,6 +52,7 @@ export const mainWorkspace: Workspace = {
     if (a?.shell) await checkDisk(mainWorkspace, a.shell)
     await checkWork()
     await checkIncident()
+    await checkDaily(mainWorkspace)
     await noteTry(a?.before ?? null, a?.tried ?? false)
   },
   beforeSql: () => snapshotDb(mainWorkspace),
