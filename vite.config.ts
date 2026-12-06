@@ -14,5 +14,6 @@ export default defineConfig({
     environment: 'node',
     setupFiles: ['src/tests/setup.ts'],
     include: ['src/**/*.test.ts'],
+    // The AI pipeline's daily run is a test file only so it runs in the same Node setup; it skips itself.
   },
 })

@@ -1,0 +1,65 @@
+name: AI 출제
+
+# Once a day: Groq writes a few daily problems, the game's engine plays each one in Node, and only
+# the ones that pass go into D1 (GET /api/problems hands them to players).
+# Secrets: GROQ_API_KEY, and for the upload CLOUDFLARE_API_TOKEN (D1 edit) · CLOUDFLARE_ACCOUNT_ID ·
+# D1_DATABASE_ID. Without the Cloudflare ones the run only reports what it would have added.
+
+on:
+  schedule:
+    - cron: '0 20 * * *' # 05:00 KST
+  workflow_dispatch:
+    inputs:
+      count:
+        description: '만들 문제 수 (최대 20)'
+        default: '6'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-problems
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 키 확인
+        id: keys
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "::notice::GROQ_API_KEY 비밀값이 없어서 건너뛰어요."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.keys.outputs.ready == 'true'
+      - uses: actions/setup-node@v5
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+        if: steps.keys.outputs.ready == 'true'
+      - name: 만들기 · 실행 검증 · D1 에 올리기
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          AI_PIPELINE: '1'
+          AI_COUNT: ${{ github.event.inputs.count || '6' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: npm run ai:problems
+      - name: 결과 보관
+        if: always() && steps.keys.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-problems
+          path: out/ai-problems.json
+          if-no-files-found: ignore
