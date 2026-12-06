@@ -312,7 +312,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  min-width: 132px;
+  /* Nine books share one row: each spine is as wide as its title (the row scrolls on narrow screens). */
+  flex: 0 0 auto;
+  min-width: 92px;
   padding: 10px 14px 12px;
   border: 2px solid #121417;
   border-bottom: 0;
@@ -335,9 +337,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
 .spine-title {
   font-weight: 800;
   font-size: 15px;
+  white-space: nowrap;
 }
 .spine-sub {
   font-size: 11.5px;
+  white-space: nowrap;
   opacity: 0.8;
 }
 .close {

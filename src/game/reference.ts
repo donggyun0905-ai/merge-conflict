@@ -1,3 +1,4 @@
+import { ensureLake } from '../duck/lake'
 import { reactive } from 'vue'
 import { refBooks, refEntries, refEntryById } from '../data/reference'
 import type { RefBookId, RefEntry, RefExample } from '../data/reference'
@@ -148,6 +149,8 @@ export async function prepareExample(
   }
   ws.disk.wipe()
   await prepareSandbox(ws.disk)
+  // The analysis books read the data lake; lay it out so `ls /srv/lake` works before any duckdb run.
+  if (book === 'duck' || book === 'pipeline') await ensureLake(ws.disk)
   for (const [name, text] of Object.entries(ex.files ?? {})) await ws.disk.writeText(`${HOME}/${name}`, text)
   ws.cwd = exampleCwd(ex)
   ws.openFilePath = null
