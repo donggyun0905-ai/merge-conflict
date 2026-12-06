@@ -6,6 +6,15 @@ import { rankName } from '../../game/career'
 import PersonAvatar from '../PersonAvatar.vue'
 import GameIcon from '../GameIcon.vue'
 import { desktop, openApp } from '../../os/windows'
+import { isCoworker } from '../../data/bond'
+import { bondOf } from '../../game/bond'
+import { moodOf } from '../../game/replies'
+import { store } from '../../game/store'
+import type { BossId } from '../../data/messages'
+
+/** 호감도: the bosses' affinity, or a colleague's 동료 호감도. */
+const likes = (id: StaffId) =>
+  isCoworker(id) ? bondOf(id) : id === 'angel' || id === 'devil' ? store.affinity[id as BossId] : null
 
 const pick = ref<DeptId | 'all'>('all')
 const shown = computed(() =>
@@ -42,6 +51,10 @@ const count = (id: DeptId) => staff.filter((s) => s.dept === id).length + (id ==
             <PersonAvatar :id="p.id" size="44px" />
             <div class="info">
               <strong>{{ p.name }} {{ p.title }}</strong>
+              <span v-if="likes(p.id) !== null" class="bond" :title="`호감도 ${likes(p.id)} / 100`">
+                <span class="bar"><span :style="{ width: `${likes(p.id)}%` }" /></span>
+                {{ moodOf(likes(p.id)!) }} {{ likes(p.id) }}
+              </span>
               <p>{{ p.role }}</p>
               <p class="skills">
                 <span v-for="s in p.skills" :key="s">{{ s }}</span>
@@ -64,6 +77,27 @@ const count = (id: DeptId) => staff.filter((s) => s.dept === id).length + (id ==
 </template>
 
 <style scoped>
+.bond {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.bond .bar {
+  width: 56px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.bond .bar span {
+  display: block;
+  height: 100%;
+  background: var(--sky-strong);
+}
 .directory {
   display: flex;
   height: 100%;

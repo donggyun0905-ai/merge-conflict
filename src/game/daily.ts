@@ -220,7 +220,7 @@ function solved(item: { done: boolean }, t: DailyTemplate) {
   earn(cash, `오늘의 문제 · ${t.title}`)
   const parts = [`${stackById[t.stack].name} +${gained.toFixed(1).replace(/\.0$/, '')}`, `+${won(cash)}`]
   note(mentorOf(t), `오늘의 문제 통과 · ${t.title} · ${parts.join(' · ')}`)
-  emit('daily.solved', { templateId: t.id })
+  emit('daily.solved', { templateId: t.id, stack: t.stack })
   const d = store.daily
   if (!d.items.every((i) => i.done)) return
   d.streak = d.lastFullDay > 0 && d.lastFullDay === d.prevDay ? d.streak + 1 : 1

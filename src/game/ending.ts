@@ -1,3 +1,5 @@
+import { bondOf, farewellsForEnding } from './bond'
+import type { CoworkerId } from '../data/bond'
 import { reactive, watchEffect } from 'vue'
 import { rankTrack } from '../data/campaign'
 import { missionById } from '../missions'
@@ -60,6 +62,8 @@ export interface Retrospective {
   timeline: { day: number; rank: RankId }[]
   route: Route
   letters: { from: BossId; text: string }[]
+  /** Colleagues the player got on well with, closest first (동료 호감도). */
+  farewells: { id: CoworkerId; name: string; text: string; bond: number }[]
   /** Decisions made as CTO (the work handed out after the ending), oldest first. */
   decisions: { title: string; doneAt: string }[]
 }
@@ -109,6 +113,7 @@ export function retrospective(): Retrospective {
     timeline: [{ day: 1, rank: 'intern' }, ...passed.map((p) => ({ day: p.day, rank: p.to }))],
     route,
     letters: (['angel', 'devil'] as BossId[]).map((b) => ({ from: b, text: letter(b, store.affinity[b], route) })),
+    farewells: farewellsForEnding().map((f) => ({ ...f, bond: bondOf(f.id) })),
     decisions: ctoTrack()
       .filter((id) => store.records[id])
       .map((id) => ({ title: missionById[id]!.title.replace(/^\[CTO\]\s*/, ''), doneAt: store.records[id]!.doneAt })),

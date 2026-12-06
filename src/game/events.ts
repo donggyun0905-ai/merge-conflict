@@ -1,3 +1,4 @@
+import type { StackId } from '../data/stacks'
 import type { AccidentKind, Weight } from '../data/accidents'
 import type { BossId } from '../data/messages'
 
@@ -22,7 +23,7 @@ export interface GameEvents {
   /** 마도진 spelled out the solution. */
   'mission.revealed': { missionId: string }
   /** A daily mission (오늘의 문제) was solved. */
-  'daily.solved': { templateId: string }
+  'daily.solved': { templateId: string; stack: StackId }
   /** A hard mission (하드 업무) was cleared. */
   'hard.cleared': { id: string }
   /** Something was bought at the welfare mall (game/shop.ts). */

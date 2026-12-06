@@ -12,6 +12,8 @@ import { balance } from '../../config/balance'
 import { askAngelForHint, failedTries, revealed, stuckOn } from '../../game/help'
 import GameIcon from '../GameIcon.vue'
 import { canChat, chatsLeft, talk } from '../../game/aiChat'
+import { answerRequest, bondOf, openRequest } from '../../game/bond'
+import { isCoworker } from '../../data/bond'
 
 const props = defineProps<{ active: boolean }>()
 
@@ -20,6 +22,19 @@ const colleagueRooms = roomOrder.filter((id) => !isBossRoom(id))
 const room = computed(() => desktop.messengerRoom)
 const boss = computed(() => (isBossRoom(room.value) ? room.value : null))
 const questions = computed(() => questionsFor(room.value))
+/** A colleague's room: how well you get on (동료 호감도). */
+const coworker = computed(() => (isCoworker(room.value) ? room.value : null))
+/** Their question waiting for your answer, in their room. */
+const request = computed(() => (openRequest.value?.from === room.value ? openRequest.value : null))
+async function answerHelp(index: number) {
+  if (sending.value) return
+  sending.value = true
+  try {
+    await answerRequest(index)
+  } finally {
+    sending.value = false
+  }
+}
 const roomMessages = computed(() => store.messages.filter((m) => m.from === room.value))
 const options = computed(() => (boss.value ? optionsFor(boss.value) : []))
 const sending = ref(false)
@@ -132,6 +147,11 @@ watch(
           <span class="affinity-bar"><span :style="{ width: `${store.affinity[boss]}%` }" :class="boss" /></span>
           {{ moodOf(store.affinity[boss]) }}
         </span>
+        <span v-else-if="coworker" class="affinity" :title="`동료 호감도 ${bondOf(coworker)} / 100`">
+          <span class="dept">{{ staffLabel(room) }}</span>
+          <span class="affinity-bar"><span :style="{ width: `${bondOf(coworker)}%` }" class="coworker" /></span>
+          {{ moodOf(bondOf(coworker)) }}
+        </span>
         <span v-else class="dept">{{ staffLabel(room) }}</span>
       </header>
 
@@ -159,6 +179,14 @@ watch(
           <div class="choices">
             <button v-for="(opt, i) in options" :key="i" :disabled="sending" @click="choose(i)">
               {{ opt.text }}
+            </button>
+          </div>
+        </template>
+        <template v-else-if="request">
+          <p class="composer-label">도와주기</p>
+          <div class="choices">
+            <button v-for="(c, i) in request.choices" :key="i" :disabled="sending" @click="answerHelp(i)">
+              {{ c }}
             </button>
           </div>
         </template>
@@ -337,6 +365,12 @@ watch(
 }
 .affinity-bar .devil {
   background: var(--devil);
+}
+.affinity-bar .coworker {
+  background: var(--sky-strong);
+}
+.affinity .dept {
+  margin-left: 0;
 }
 
 .messages {

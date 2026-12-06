@@ -151,6 +151,37 @@ export const balance = {
     /** Raise on promotion if already paid above the new rank's starting salary (%). */
     minRaise: 5,
   },
+  /** 동료 호감도, 0 ~ 100 for each colleague (game/bond.ts). */
+  bond: {
+    start: 40,
+    /** The expert of a finished mission's field; a daily problem; hard work cleared. */
+    mission: 3,
+    daily: 1,
+    hardCleared: 6,
+    /** Their question in the messenger, answered right / wrong (they still thank you for trying). */
+    helpRight: 6,
+    helpWrong: 2,
+    /** From this day, on a morning with this chance, someone asks. */
+    helpFromDay: 4,
+    helpChance: 0.35,
+    /** Once a day per colleague: a fixed topic / your own words. */
+    chat: 1,
+    aiChat: 2,
+    /** Everyone, at a company event and a weekend meetup; the team or everyone, at a dinner you buy. */
+    event: 2,
+    meetup: 2,
+    dinnerTeam: 4,
+    dinnerAll: 3,
+    /** The expert adds where they would start. */
+    deepHintAt: 60,
+    /** The expert gives one tip on hard work in their field. */
+    hardHelpAt: 80,
+    /** Says goodbye in the ending (closest few). */
+    farewellAt: 70,
+    farewellMax: 4,
+  },
+  /** Boss affinity rises half as fast from here (so 100 means something). */
+  bossSlowFrom: 70,
   /** Mastery of each stack, 0 ~ 100 (game/mastery.ts). */
   mastery: {
     /** Points a finished mission gives its main stack, by the mission's rank; other stacks get half. */

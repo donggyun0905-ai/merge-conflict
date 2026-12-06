@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BossAvatar from './BossAvatar.vue'
+import PersonAvatar from './PersonAvatar.vue'
 import { bosses } from '../data/messages'
 import { rankById } from '../data/ranks'
 import { closeEnding, ending, retrospective, routes } from '../game/ending'
@@ -97,6 +98,18 @@ const stats = computed(() => {
               </div>
             </article>
           </div>
+
+          <section v-if="r.farewells.length" class="farewells" aria-label="함께한 동료">
+            <h3>함께한 동료</h3>
+            <article v-for="f in r.farewells" :key="f.id" class="letter">
+              <span class="avatar"><PersonAvatar :id="f.id" size="100%" /></span>
+              <div>
+                <strong>{{ f.name }}</strong>
+                <small>호감도 {{ f.bond }}</small>
+                <p>{{ f.text }}</p>
+              </div>
+            </article>
+          </section>
         </div>
 
         <footer>
@@ -256,6 +269,17 @@ dd small {
   gap: 12px;
   margin-top: 18px;
 }
+.farewells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+.farewells h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px;
+}
 .letter {
   display: flex;
   gap: 12px;
@@ -312,7 +336,8 @@ button.primary {
   .stats {
     grid-template-columns: repeat(2, 1fr);
   }
-  .letters {
+  .letters,
+  .farewells {
     grid-template-columns: 1fr;
   }
 }
