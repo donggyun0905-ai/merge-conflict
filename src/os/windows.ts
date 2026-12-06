@@ -19,6 +19,7 @@ export type AppId =
   | 'duck'
   | 'cloud'
   | 'shop'
+  | 'notes'
 
 export interface AppMeta {
   id: AppId
@@ -96,6 +97,7 @@ export const apps: AppMeta[] = [
     h: 620,
     minRank: 'junior',
   },
+  { id: 'notes', name: '개발 노트', glyph: '', icon: 'note', tile: '#ffffff', ink: '#121417', w: 980, h: 620 },
   { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },
   { id: 'cloud', name: '클라우드 · 랭킹', glyph: '', icon: 'cloud', tile: '#ffffff', ink: '#2f8fd0', w: 760, h: 560 },
 ]

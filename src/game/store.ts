@@ -1,3 +1,4 @@
+import type { Note } from './notes'
 import { reactive } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId, Line, Message, RoomId } from '../data/messages'
@@ -281,6 +282,10 @@ export function initialProgress() {
       count: {} as Record<string, number>,
       hinted: false,
     },
+    /**
+     * 개발 노트 (game/notes.ts): the notes, newest first; the last id number; boss comments already made.
+     */
+    notes: { items: [] as Note[], seq: 0, said: [] as string[] },
     /** Counted for 내 커리어 기록 (game/record.ts): commands run at work, commits, late days. */
     log: { commands: 0, commits: 0, lateDays: 0 },
     /** Missions being timed for the anonymous play statistics (game/playStats.ts), by mission id. */

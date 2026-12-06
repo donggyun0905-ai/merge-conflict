@@ -11,6 +11,7 @@ import type { ReviewRecord } from './store'
 import { won } from './wallet'
 import { intelligence } from './mastery'
 import { certPoints } from './shop'
+import { notesReviewPoints } from './notes'
 
 const R = balance.review
 
@@ -35,6 +36,8 @@ export interface Performance {
   letters: number
   /** Certificates bought at the mall (game/shop.ts); missing in old results. */
   certs?: number
+  /** 개발일지 · ADR written this quarter (game/notes.ts); missing in old results. */
+  notes?: number
   total: number
 }
 
@@ -54,8 +57,9 @@ export function performance(): Performance {
   // Saves from before 시말서 have no count yet.
   const letters = 0 - Math.min(q.letters ?? 0, 3) * LETTER_PENALTY
   const certs = certPoints()
-  const parts = { affinity: Math.round(affinity), missions, incidents, study, growth, letters, certs }
-  return { ...parts, total: clamp(affinity + missions + incidents + study + growth + letters + certs) }
+  const notes = notesReviewPoints()
+  const parts = { affinity: Math.round(affinity), missions, incidents, study, growth, letters, certs, notes }
+  return { ...parts, total: clamp(affinity + missions + incidents + study + growth + letters + certs + notes) }
 }
 
 export function gradeFor(total: number) {
