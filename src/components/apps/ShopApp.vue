@@ -1,0 +1,259 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { categoryNames, shopItems } from '../../data/shop'
+import type { ShopCategory, ShopItem } from '../../data/shop'
+import { buy, cannotBuy, certPoints, CERT_CAP, spentAtShop, startupSaved } from '../../game/shop'
+import { fatigueCut } from '../../game/condition'
+import { store } from '../../game/store'
+import { won } from '../../game/wallet'
+import GameIcon from '../GameIcon.vue'
+
+const categories = Object.keys(categoryNames) as ShopCategory[]
+const tab = ref<ShopCategory>('gear')
+const items = computed(() => shopItems.filter((i) => i.category === tab.value))
+/** The item just bought (a short confirmation on its row). */
+const justBought = ref<string | null>(null)
+const failed = ref<{ id: string; why: string } | null>(null)
+
+function state(item: ShopItem) {
+  const why = cannotBuy(item)
+  if (!why) return { can: true, label: '구매' }
+  return { can: false, label: why }
+}
+
+function purchase(item: ShopItem) {
+  const why = buy(item.id)
+  if (why) {
+    failed.value = { id: item.id, why }
+    justBought.value = null
+  } else {
+    justBought.value = item.id
+    failed.value = null
+  }
+}
+
+const times = (item: ShopItem) => store.shop.count[item.id] ?? 0
+</script>
+
+<template>
+  <div class="shop">
+    <header>
+      <div class="brand">
+        <h1>다티몰</h1>
+        <span>다티부스 임직원 복지몰</span>
+      </div>
+      <dl class="mine">
+        <div>
+          <dt>잔액</dt>
+          <dd>{{ won(store.wallet.cash) }}</dd>
+        </div>
+        <div v-if="fatigueCut() > 0">
+          <dt>피로 감소</dt>
+          <dd>{{ Math.round(fatigueCut() * 100) }}%</dd>
+        </div>
+        <div v-if="certPoints() > 0">
+          <dt>자격증</dt>
+          <dd>+{{ certPoints() }}/{{ CERT_CAP }}점</dd>
+        </div>
+        <div v-if="startupSaved > 0">
+          <dt>창업 자금</dt>
+          <dd>{{ won(startupSaved) }}</dd>
+        </div>
+      </dl>
+    </header>
+
+    <nav role="tablist" aria-label="상품 분류">
+      <button
+        v-for="c in categories"
+        :key="c"
+        role="tab"
+        :aria-selected="tab === c"
+        @click="((tab = c), (justBought = null), (failed = null))"
+      >
+        {{ categoryNames[c] }}
+      </button>
+    </nav>
+
+    <ul class="items">
+      <li v-for="item in items" :key="item.id" :class="{ owned: times(item) > 0 && !item.cooldownDays }">
+        <span class="pic"><GameIcon :name="item.icon" :size="26" /></span>
+        <div class="text">
+          <strong>{{ item.name }}</strong>
+          <p>{{ item.desc }}</p>
+          <small v-if="justBought === item.id" class="done">구매했어요.</small>
+          <small v-else-if="failed?.id === item.id" class="why">{{ failed.why }}</small>
+          <small v-else-if="item.cooldownDays && times(item)" class="muted">지금까지 {{ times(item) }}번</small>
+        </div>
+        <div class="buy">
+          <span class="price">{{ won(item.price) }}</span>
+          <button :disabled="!state(item).can" @click="purchase(item)">{{ state(item).label }}</button>
+        </div>
+      </li>
+    </ul>
+
+    <footer>
+      다티몰에서 쓴 돈 {{ won(spentAtShop) }}
+      <template v-if="tab === 'startup'"> · 창업 자금은 언젠가 내 회사를 세울 때 쓰여요.</template>
+    </footer>
+  </div>
+</template>
+
+<style scoped>
+.shop {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface);
+  color: var(--text);
+}
+header {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  padding: 18px 20px 14px;
+  background: var(--sky);
+}
+.brand h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.brand span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mine {
+  display: flex;
+  gap: 18px;
+  margin: 0 0 0 auto;
+}
+.mine div {
+  text-align: right;
+}
+.mine dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.mine dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+nav {
+  display: flex;
+  gap: 4px;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+nav button {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+nav button[aria-selected='true'] {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}
+nav button:focus-visible,
+.buy button:focus-visible {
+  outline: 2px solid var(--sky-strong);
+  outline-offset: 2px;
+}
+.items {
+  flex: 1;
+  margin: 0;
+  padding: 4px 16px;
+  overflow: auto;
+  list-style: none;
+}
+.items li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--sky);
+}
+.owned .pic {
+  background: var(--text);
+  color: var(--surface);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.text strong {
+  font-size: 14px;
+}
+.text p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.text small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.text .done {
+  color: var(--sky-strong);
+}
+.text .muted {
+  color: var(--muted);
+  font-weight: 500;
+}
+.buy {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.price {
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.buy button {
+  min-width: 92px;
+  padding: 6px 12px;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--surface);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.buy button:disabled {
+  border-color: var(--line);
+  background: none;
+  color: var(--muted);
+  cursor: default;
+}
+footer {
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+</style>

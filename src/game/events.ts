@@ -19,6 +19,8 @@ export interface GameEvents {
   'daily.solved': { templateId: string }
   /** A hard mission (하드 업무) was cleared. */
   'hard.cleared': { id: string }
+  /** Something was bought at the welfare mall (game/shop.ts). */
+  'shop.bought': { itemId: string }
   'push.rejected': { branch: string }
   /** Something broke at work because of the player (game/accidents.ts); `count`: times this kind happened. */
   'accident.happened': { kind: AccidentKind; target: string; weight: Weight; count: number }
