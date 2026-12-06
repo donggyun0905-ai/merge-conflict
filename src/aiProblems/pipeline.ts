@@ -1,0 +1,146 @@
+/**
+ * The AI problem pipeline (GitHub Actions, once a day): ask Groq for a few problems, play each in
+ * the game's engine, and put only the ones that pass into D1's `problems` table, where
+ * GET /api/problems hands them to players. Network calls are passed in, so the tests run it all
+ * with fakes.
+ */
+import { bankProblems } from '../data/bank'
+import type { BankProblem } from '../data/bank/types'
+import { adopt, aiId, buildPrompt, parseReply, plan } from './prompt'
+import type { AiStack } from './prompt'
+import { verifyProblem } from './verify'
+import type { Verdict } from './verify'
+
+export type AskFn = (prompt: { system: string; user: string }) => Promise<string>
+
+export interface PipelineOptions {
+  count: number
+  date: Date
+  ask: AskFn
+  /** Tries per problem (a failed one is asked again, with the reason). */
+  tries?: number
+  verify?: (p: BankProblem) => Promise<Verdict>
+  log?: (line: string) => void
+}
+
+export interface PipelineResult {
+  accepted: BankProblem[]
+  rejected: { id: string; reason: string }[]
+}
+
+function examplesFor(stack: AiStack, level: number, n: number): BankProblem[] {
+  const own = bankProblems.filter((p) => p.stack === stack)
+  const same = own.filter((p) => p.level === level)
+  return [...same, ...own.filter((p) => p.level !== level)].slice(0, n)
+}
+
+export async function runPipeline(o: PipelineOptions): Promise<PipelineResult> {
+  const log = o.log ?? (() => {})
+  const verify = o.verify ?? verifyProblem
+  const accepted: BankProblem[] = []
+  const rejected: { id: string; reason: string }[] = []
+  for (const [i, want] of plan(o.count, o.date).entries()) {
+    const id = aiId(want.stack, o.date, i + 1)
+    const avoid = [...bankProblems, ...accepted].filter((p) => p.stack === want.stack).map((p) => p.title)
+    const prompt = buildPrompt({ ...want, examples: examplesFor(want.stack, want.level, 2), avoid })
+    let reason = ''
+    for (let t = 0; t < (o.tries ?? 2); t++) {
+      const user = reason ? `${prompt.user}\nThe last answer was rejected: ${reason}. Fix it.` : prompt.user
+      let reply: string
+      try {
+        reply = await o.ask({ system: prompt.system, user })
+      } catch (e) {
+        reason = `요청 실패: ${(e as Error).message}`
+        continue
+      }
+      const p = adopt(parseReply(reply), want, id)
+      if (!p) {
+        reason = 'JSON 이 아니에요'
+        continue
+      }
+      const v = await verify(p)
+      if (v.ok) {
+        accepted.push(p)
+        reason = ''
+        log(`통과 ${id} ${p.title}`)
+        break
+      }
+      reason = v.reason
+    }
+    if (reason) {
+      rejected.push({ id, reason })
+      log(`탈락 ${id}: ${reason}`)
+    }
+  }
+  return { accepted, rejected }
+}
+
+// ── Groq ──
+
+export const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
+export const GROQ_MODEL = 'llama-3.3-70b-versatile'
+
+/** A Groq chat call that answers in JSON. */
+export function groqAsk(key: string, model = GROQ_MODEL, fetchFn: typeof fetch = fetch): AskFn {
+  return async ({ system, user }) => {
+    const res = await fetchFn(GROQ_URL, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        temperature: 0.7,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      }),
+    })
+    if (!res.ok) throw new Error(`Groq ${res.status}`)
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
+    return data.choices?.[0]?.message?.content ?? ''
+  }
+}
+
+// ── D1 (Cloudflare REST API) ──
+
+export interface D1Target {
+  accountId: string
+  databaseId: string
+  token: string
+}
+
+/** Statements that put `problems` into D1 (new ids only; a problem already there is left alone). */
+export function insertStatements(problems: BankProblem[], at: number): { sql: string; params: unknown[] }[] {
+  return [
+    {
+      sql: `CREATE TABLE IF NOT EXISTS problems (
+        id TEXT PRIMARY KEY, source TEXT NOT NULL, data TEXT NOT NULL, version TEXT NOT NULL, added_at INTEGER NOT NULL)`,
+      params: [],
+    },
+    ...problems.map((p) => ({
+      sql: "INSERT INTO problems (id, source, data, version, added_at) VALUES (?, 'ai', ?, 'ai', ?) ON CONFLICT (id) DO NOTHING",
+      params: [p.id, JSON.stringify(p), at],
+    })),
+  ]
+}
+
+export async function uploadToD1(
+  problems: BankProblem[],
+  to: D1Target,
+  fetchFn: typeof fetch = fetch,
+  at = Math.floor(Date.now() / 1000),
+): Promise<number> {
+  const url = `https://api.cloudflare.com/client/v4/accounts/${to.accountId}/d1/database/${to.databaseId}/query`
+  for (const s of insertStatements(problems, at)) {
+    const res = await fetchFn(url, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${to.token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(s),
+    })
+    const data = (await res.json().catch(() => ({}))) as { success?: boolean; errors?: { message?: string }[] }
+    if (!res.ok || data.success === false)
+      throw new Error(`D1 ${res.status}: ${data.errors?.map((e) => e.message).join(', ') ?? ''}`)
+  }
+  return problems.length
+}
