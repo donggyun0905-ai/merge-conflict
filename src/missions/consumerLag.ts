@@ -492,7 +492,7 @@ export const consumerLag: MissionDef = {
       },
       {
         from: 'angel',
-        text: '`python3 lag.py` 로 어느 파티션이 밀렸는지부터 봐요. 컨슈머가 왜 죽는지, 몇 개가 돌고 있는지도요. 바탕화면의 이벤트 콘솔을 켜 두면 Lag 이 줄어드는 게 바로 보여요',
+        text: '`python3 lag.py` 로 어느 파티션이 밀렸는지부터 봐요. 컨슈머가 왜 죽는지, 몇 개가 돌고 있는지도요. 바탕화면 Kafka 앱의 업무 시뮬레이션 탭을 켜 두면 Lag 이 줄어드는 게 바로 보여요',
       },
     ],
     steps: {
