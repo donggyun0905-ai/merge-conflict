@@ -1,4 +1,4 @@
-import { hashSeed } from '../daily/types'
+import { hashSeed } from '../daily/rand'
 import { duckBank, kafkaBank, mongoBank, redisBank } from './data'
 import { gitBank } from './git'
 import { linuxBank } from './linux'

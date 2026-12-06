@@ -1,4 +1,4 @@
-import { Rand } from '../daily/types'
+import { Rand } from '../daily/rand'
 import type { StackId } from '../stacks'
 import type { BankCheck, BankProblem, BankSetup, BankStep } from './types'
 
