@@ -80,6 +80,23 @@ const inner = computed(() => (line.value === '#3a4450' ? '#f7f9fb' : '#121417'))
         />
         <circle v-if="l.outfit === 'blazer'" cx="34.5" cy="62.5" r="1" :fill="line" />
       </template>
+      <template v-else-if="l.outfit === 'zipup'">
+        <rect x="25" y="44" width="14" height="6.5" rx="3" :fill="fold" />
+        <path d="M28 48 Q32 51 36 48 Z" :fill="l.skin" />
+        <line x1="32" y1="50.5" x2="32" y2="64" :stroke="line" stroke-width="1.2" />
+        <rect x="30.9" y="52" width="2.2" height="3.4" rx="0.7" :fill="line" />
+      </template>
+      <template v-else-if="l.outfit === 'vest'">
+        <path d="M26.5 48 L32 56 L37.5 48 Z" fill="#f7f9fb" />
+        <path
+          d="M26.5 48 L32 56 L32 66 L21 66 L23 52 Z M37.5 48 L32 56 L32 66 L43 66 L41 52 Z"
+          :fill="fold"
+          :stroke="line"
+          stroke-width="0.6"
+        />
+        <circle cx="32" cy="59" r="0.9" :fill="line" />
+        <circle cx="32" cy="62.5" r="0.9" :fill="line" />
+      </template>
       <template v-else-if="l.outfit === 'turtleneck'">
         <rect x="25.5" y="41" width="13" height="10" rx="4" :fill="fold" />
         <g :stroke="shade(l.outfitColor, 0.3)" stroke-width="0.7">

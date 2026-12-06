@@ -20,19 +20,24 @@ const ttl = (r: Redis, key: string) => {
 }
 
 /** Yesterday's daily data in Redis, Mongo and Kafka goes away. */
-export async function clearDailyData(disk: Disk, which: { redis?: boolean; mongo?: boolean; kafka?: boolean }) {
+export async function clearDailyData(
+  disk: Disk,
+  which: { redis?: boolean; mongo?: boolean; kafka?: boolean },
+  /** Keys `<prefix>:*`, the Mongo database `<prefix>`, topics `<prefix>-*`. */
+  prefix = 'daily',
+) {
   if (which.redis)
     await withRedis(disk, (r) => {
-      const keys = r.keys().filter((k) => k.startsWith('daily:'))
+      const keys = r.keys().filter((k) => k.startsWith(`${prefix}:`))
       if (keys.length) r.run(['DEL', ...keys])
     })
   if (which.mongo)
     await withMongo(disk, (m) => {
-      if (m.collections(MONGO_DB).length) m.run('db.dropDatabase()', newMongoSession(MONGO_DB))
+      if (m.collections(prefix).length) m.run('db.dropDatabase()', newMongoSession(prefix))
     })
   if (which.kafka)
     await withKafka(disk, (k) => {
-      for (const t of k.topicNames(false)) if (t.startsWith('daily-')) k.deleteTopic(t)
+      for (const t of k.topicNames(false)) if (t.startsWith(`${prefix}-`)) k.deleteTopic(t)
     })
 }
 

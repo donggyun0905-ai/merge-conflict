@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { missions } from '../missions'
 import { incidents } from '../data/incidents'
 import { achievements } from '../data/achievements'
+import { hardMissions } from '../data/hard'
 import { outfits } from '../data/looks'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -43,11 +44,20 @@ export interface GalleryData {
   topRank: RankId
   /** Achievements earned in any slot (id → first "Day N"). */
   achievements: Record<string, string>
+  /** Hard missions cleared in any slot (id → first day cleared). */
+  hard: Record<string, number>
   /** Show everything, opened or not (a setting, for players who do not mind spoilers). */
   openAll: boolean
 }
 
-const empty = (): GalleryData => ({ missions: {}, people: {}, topRank: 'intern', achievements: {}, openAll: false })
+const empty = (): GalleryData => ({
+  missions: {},
+  people: {},
+  topRank: 'intern',
+  achievements: {},
+  hard: {},
+  openAll: false,
+})
 
 function read(): GalleryData {
   try {
@@ -122,6 +132,12 @@ export function collect(progress: Partial<Progress>): boolean {
     changed = true
   }
 
+  for (const [id, day] of Object.entries(progress.hard?.cleared ?? {})) {
+    if (gallery.hard[id]) continue
+    gallery.hard[id] = day
+    changed = true
+  }
+
   if (changed) write()
   return changed
 }
@@ -149,6 +165,13 @@ export function recordGalleryRun(missionId: string, stars: number, seconds: numb
   return best
 }
 
+/** A hard mission was cleared in the slot in play. */
+export function recordHard(id: string, day = 1) {
+  if (gallery.hard[id]) return
+  gallery.hard[id] = day
+  write()
+}
+
 export function setOpenAll(on: boolean) {
   gallery.openAll = on
   write()
@@ -157,8 +180,11 @@ export function setOpenAll(on: boolean) {
 // ── What is open ──
 
 export const missionOpen = (id: string) => gallery.openAll || !!gallery.missions[id]
+export const hardOpen = (id: string) => gallery.openAll || !!gallery.hard[id]
 export const personMet = (id: StaffId) => gallery.openAll || !!gallery.people[id]
-export const outfitOpen = (from: RankId) => gallery.openAll || rankIndex(from) <= rankIndex(gallery.topRank)
+/** `hard`: an outfit earned by clearing that many hard missions (counted over every slot). */
+export const outfitOpen = (from: RankId, hard = 0) =>
+  gallery.openAll || (rankIndex(from) <= rankIndex(gallery.topRank) && hard <= Object.keys(gallery.hard).length)
 
 const incidentMissions = new Set(incidents.map((i) => i.missionId))
 export const isIncidentMission = (id: string) => incidentMissions.has(id)
@@ -168,17 +194,21 @@ export function collection() {
   const found = {
     missions: missions.filter((m) => gallery.missions[m.id]).length,
     people: staff.filter((s) => gallery.people[s.id]).length,
-    outfits: outfits.filter((o) => rankIndex(o.from) <= rankIndex(gallery.topRank)).length,
+    outfits: outfits.filter(
+      (o) => rankIndex(o.from) <= rankIndex(gallery.topRank) && (o.hard ?? 0) <= Object.keys(gallery.hard).length,
+    ).length,
     achievements: achievements.filter((a) => gallery.achievements[a.id]).length,
+    hard: hardMissions.filter((m) => gallery.hard[m.id]).length,
   }
   const total = {
     missions: missions.length,
     people: staff.length,
     outfits: outfits.length,
     achievements: achievements.length,
+    hard: hardMissions.length,
   }
-  const all = found.missions + found.people + found.outfits + found.achievements
-  const max = total.missions + total.people + total.outfits + total.achievements
+  const all = found.missions + found.people + found.outfits + found.achievements + found.hard
+  const max = total.missions + total.people + total.outfits + total.achievements + total.hard
   return { found, total, percent: Math.floor((all / max) * 100) }
 }
 

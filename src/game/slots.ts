@@ -71,15 +71,17 @@ export interface SlotSummary {
   savedAt: number | null
   /** How the player looks in this slot (for the face on the card). */
   look: Look | null
+  /** Hard missions cleared (outfits from them show on the card). */
+  hard?: number
 }
 
 export function slotSummary(slot: SlotId): SlotSummary {
-  const none: SlotSummary = { slot, empty: true, name: null, rank: null, day: null, savedAt: null, look: null }
+  const none: SlotSummary = { slot, empty: true, name: null, rank: null, day: null, savedAt: null, look: null, hard: 0 }
   try {
     const raw = JSON.parse(localStorage.getItem(slotStorage(slot).save) ?? 'null') as OldSave | null
     const data = raw && migrate(raw)
     if (!data) return none
-    const { profile, career, look } = data.progress
+    const { profile, career, look, hard } = data.progress
     return {
       slot,
       empty: false,
@@ -88,6 +90,7 @@ export function slotSummary(slot: SlotId): SlotSummary {
       day: career.day,
       savedAt: data.savedAt,
       look: look ?? null,
+      hard: Object.keys(hard?.cleared ?? {}).length,
     }
   } catch {
     return none

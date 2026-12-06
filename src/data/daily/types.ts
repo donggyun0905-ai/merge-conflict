@@ -15,6 +15,8 @@ export interface DailyCtx {
   ws: Workspace
   /** Absolute folder: ~/daily/<dir>. */
   dir: string
+  /** The Mongo database the problem's data lives in (default: daily). */
+  mongoDb?: string
 }
 
 /** One way to solve it, used by the tests (and the hint): a terminal line, SQL, or an editor change. */
@@ -67,8 +69,8 @@ export { Rand, hashSeed }
 export const ANSWER = 'answer.txt'
 
 /** The answer written to answer.txt: the whole text, or its last line (a header above is fine). */
-export async function answerIs(c: DailyCtx, expected: string | number): Promise<boolean> {
-  const text = await c.ws.disk.readText(`${c.dir}/${ANSWER}`).catch(() => null)
+export async function answerIs(c: DailyCtx, expected: string | number, file = ANSWER): Promise<boolean> {
+  const text = await c.ws.disk.readText(`${c.dir}/${file}`).catch(() => null)
   if (text === null) return false
   const want = String(expected).trim()
   const lines = text

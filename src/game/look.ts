@@ -6,7 +6,10 @@ import { on } from './events'
 import { say, store } from './store'
 
 /** The player's look as drawn: always made of known parts and an outfit their rank allows. */
-export const playerLook = computed(() => validLook(store.look, store.career.rank))
+/** Hard missions cleared in this save (two outfits are earned there). */
+export const hardCleared = () => Object.keys(store.hard.cleared).length
+
+export const playerLook = computed(() => validLook(store.look, store.career.rank, hardCleared()))
 
 /** The mirror (at home, or on the first day): pick how you look. */
 export const lookEditor = reactive({ open: false })
@@ -24,8 +27,8 @@ export function closeLook() {
 
 /** Change part of the look. An outfit the rank has not opened yet is refused. */
 export function setLook(part: Partial<Look>): boolean {
-  if (part.outfit && !outfitUnlocked(part.outfit, store.career.rank)) return false
-  store.look = validLook({ ...store.look, ...part }, store.career.rank)
+  if (part.outfit && !outfitUnlocked(part.outfit, store.career.rank, hardCleared())) return false
+  store.look = validLook({ ...store.look, ...part }, store.career.rank, hardCleared())
   return true
 }
 

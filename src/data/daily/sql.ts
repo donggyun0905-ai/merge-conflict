@@ -32,13 +32,14 @@ async function rows<T>(c: DailyCtx, sql: string): Promise<T[] | null> {
 }
 
 /** Drop every daily_* table and view (each morning, before the new problems). */
-export async function dropDailyTables(db: Db) {
+/** Drop every table and view named `<prefix>_…` (daily problems; `hard` for hard work). */
+export async function dropDailyTables(db: Db, prefix = 'daily') {
   const views = await db.query<{ n: string }>(
-    `SELECT table_name AS n FROM information_schema.views WHERE table_schema = 'public' AND table_name LIKE 'daily\\_%'`,
+    `SELECT table_name AS n FROM information_schema.views WHERE table_schema = 'public' AND table_name LIKE '${prefix}\\_%'`,
   )
   for (const v of views) await db.exec(`DROP VIEW IF EXISTS public.${v.n} CASCADE`)
   const tables = await db.query<{ n: string }>(
-    `SELECT tablename AS n FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'daily\\_%'`,
+    `SELECT tablename AS n FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE '${prefix}\\_%'`,
   )
   for (const t of tables) await db.exec(`DROP TABLE IF EXISTS public.${t.n} CASCADE`)
 }

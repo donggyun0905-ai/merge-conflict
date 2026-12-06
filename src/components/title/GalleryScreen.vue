@@ -3,7 +3,9 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
 import FaceAvatar from '../FaceAvatar.vue'
 import PersonAvatar from '../PersonAvatar.vue'
-import { collectAllSlots, collection, gallery, outfitOpen, personMet, setOpenAll } from '../../game/gallery'
+import { collectAllSlots, collection, gallery, hardOpen, outfitOpen, personMet, setOpenAll } from '../../game/gallery'
+import { hardMissions } from '../../data/hard'
+import { stackById } from '../../data/stacks'
 import type { StaffId } from '../../data/staff'
 import { deptById, staff } from '../../data/staff'
 import { defaultLook, outfits } from '../../data/looks'
@@ -18,7 +20,7 @@ import { leavePractice } from '../../game/practice'
  */
 const emit = defineEmits<{ close: [] }>()
 
-type Tab = 'missions' | 'people' | 'outfits' | 'achievements'
+type Tab = 'missions' | 'hard' | 'people' | 'outfits' | 'achievements'
 const tab = ref<Tab>('missions')
 const opened = ref<StaffId | null>(null)
 
@@ -33,6 +35,7 @@ const tabs = computed(() => [
     found: counts.value.found.missions,
     total: counts.value.total.missions,
   },
+  { id: 'hard' as const, name: '하드 도감', found: counts.value.found.hard, total: counts.value.total.hard },
   { id: 'people' as const, name: '인물 도감', found: counts.value.found.people, total: counts.value.total.people },
   { id: 'outfits' as const, name: '옷장', found: counts.value.found.outfits, total: counts.value.total.outfits },
   {
@@ -42,6 +45,21 @@ const tabs = computed(() => [
     total: counts.value.total.achievements,
   },
 ])
+
+/** Hard missions: cleared ones (or everything, when shown) with their title. */
+const hardItems = computed(() =>
+  hardMissions.map((m) => {
+    const shown = hardOpen(m.id)
+    const day = gallery.hard[m.id]
+    return {
+      id: m.id,
+      got: !!day,
+      name: shown ? m.title : '???',
+      desc: `${rankById[m.rank].name} · ${stackById[m.stack].name} · 단계 ${m.steps.length}개${shown ? ` · 칭호 「${m.badge}」` : ''}`,
+      at: day ? `Day ${day}` : '',
+    }
+  }),
+)
 
 /** Achievements by group; a secret one stays hidden until earned (or everything is shown). */
 const achievementGroups = computed(() =>
@@ -141,6 +159,24 @@ const bestAffinity = (id: StaffId) => gallery.people[id]?.affinity ?? null
         </ul>
       </section>
 
+      <section v-else-if="tab === 'hard'" class="grid-wrap" aria-label="하드 도감">
+        <p class="note">포털의 하드 업무 게시판에서 도전해요. 어느 슬롯에서든 한 번 끝낸 하드 업무는 남아요.</p>
+        <ul class="ach-list">
+          <li v-for="h in hardItems" :key="h.id" class="ach" :class="{ got: h.got }">
+            <span class="medal" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
+              </svg>
+            </span>
+            <span class="ach-text">
+              <strong>{{ h.name }}</strong>
+              <small>{{ h.desc }}</small>
+            </span>
+            <span class="ach-at">{{ h.at }}</span>
+          </li>
+        </ul>
+      </section>
+
       <section v-else-if="tab === 'achievements'" class="grid-wrap" aria-label="업적">
         <p class="note">어느 슬롯에서든 한 번 얻은 업적은 남아요. 숨은 업적은 얻기 전까지 이름이 가려져 있어요.</p>
         <div v-for="g in achievementGroups" :key="g.id" class="ach-group">
@@ -165,15 +201,15 @@ const bestAffinity = (id: StaffId) => gallery.people[id]?.affinity ?? null
       <section v-else class="grid-wrap" aria-label="옷장">
         <p class="note">직급이 오르면 새 옷이 열려요. 어느 슬롯에서든 오른 가장 높은 직급까지 열려 있어요.</p>
         <ul class="grid outfits">
-          <li v-for="o in outfits" :key="o.id" class="card outfit" :class="{ locked: !outfitOpen(o.from) }">
+          <li v-for="o in outfits" :key="o.id" class="card outfit" :class="{ locked: !outfitOpen(o.from, o.hard) }">
             <FaceAvatar
               :look="{ ...defaultLook, outfit: o.id }"
               :size="96"
               :label="o.name"
-              :class="{ silhouette: !outfitOpen(o.from) }"
+              :class="{ silhouette: !outfitOpen(o.from, o.hard) }"
             />
-            <h2>{{ outfitOpen(o.from) ? o.name : '???' }}</h2>
-            <p class="dept">{{ rankById[o.from].name }}부터</p>
+            <h2>{{ outfitOpen(o.from, o.hard) ? o.name : '???' }}</h2>
+            <p class="dept">{{ o.hard ? `하드 업무 ${o.hard}개` : `${rankById[o.from].name}부터` }}</p>
           </li>
         </ul>
       </section>
