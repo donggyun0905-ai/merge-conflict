@@ -9,6 +9,7 @@ import { isAttempt, noteTry, stepKey } from './help'
 import { checkDb, checkDisk, snapshotDb } from './accidents'
 import { checkDaily } from './daily'
 import { checkHard } from './hard'
+import { countCommand } from './record'
 
 /** The action now running at work: which step it started on, and whether it tries to change something. */
 let action: { before: string | null; tried: boolean; shell: string | null } | null = null
@@ -41,6 +42,7 @@ export const mainWorkspace: Workspace = {
   },
   openFile: openInEditor,
   onCommand(input, kind) {
+    countCommand(input, kind)
     action = { before: stepKey(), tried: isAttempt(input, kind), shell: kind === 'shell' ? input : null }
   },
   onSave() {

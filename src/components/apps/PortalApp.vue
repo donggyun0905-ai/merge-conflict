@@ -20,6 +20,7 @@ import NamingNote from './NamingNote.vue'
 import CapstoneCard from './CapstoneCard.vue'
 import DailyCard from './DailyCard.vue'
 import HardCard from './HardCard.vue'
+import CareerCard from './CareerCard.vue'
 import { missionById } from '../../missions'
 import { learnedCount } from '../../game/textbook'
 import { chapters } from '../../data/textbook'
@@ -291,6 +292,8 @@ const services = computed(() => [
         </section>
       </div>
     </div>
+
+    <CareerCard />
   </div>
 </template>
 

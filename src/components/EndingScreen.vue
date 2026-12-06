@@ -6,6 +6,7 @@ import { rankById } from '../data/ranks'
 import { closeEnding, ending, retrospective, routes } from '../game/ending'
 import { store } from '../game/store'
 import { won } from '../game/wallet'
+import { careerRecord } from '../game/record'
 
 // The first time each look back opens, it leads back to work.
 const firstLook = computed(() => (ending.mode === 'epilogue' ? !store.ending.epilogue : !store.ending.seen))
@@ -29,6 +30,16 @@ const stats = computed(() => {
     { label: '코딩 대회', value: `${x.contests}회`, sub: x.bestContestRank ? `최고 ${x.bestContestRank}위` : '' },
     { label: '캡스톤', value: `${x.capstones}회`, sub: x.bestCapstoneRank ? `최고 ${x.bestCapstoneRank}위` : '' },
     { label: '연봉', value: won(x.salary), sub: `시작 ${won(x.startSalary)}` },
+    {
+      label: '친 명령',
+      value: `${careerRecord.value.commands.toLocaleString('ko-KR')}번`,
+      sub: `커밋 ${careerRecord.value.commits}번`,
+    },
+    {
+      label: '커리어 점수',
+      value: (careerRecord.value.career?.score ?? 0).toLocaleString('ko-KR'),
+      sub: `야근 ${careerRecord.value.lateDays}일`,
+    },
   ]
 })
 </script>
@@ -189,7 +200,7 @@ h2 {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 10px;
   margin: 22px 0 0;
 }

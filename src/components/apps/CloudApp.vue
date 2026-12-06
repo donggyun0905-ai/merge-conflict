@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { SCORE, reachRanks } from '../../cloud/score'
+import { rankById } from '../../data/ranks'
+import type { RankId } from '../../data/ranks'
+import { stacks } from '../../data/stacks'
+import type { StackId } from '../../data/stacks'
 import { cloud, formatCode, joinBoard, leaveBoard, loadFrom, refreshTop, setAuto, upload } from '../../game/cloud'
+import type { BoardId, BoardRow } from '../../game/cloud'
 import { store } from '../../game/store'
 
 /** Back the game up to the cloud, carry it to another device, and see the ranking. */
@@ -30,6 +36,44 @@ async function load() {
   confirmLoad.value = false
   await loadFrom(typed.value)
 }
+
+// ── Boards ──
+type Kind = 'total' | 'speed' | 'craft' | 'stack' | 'streak'
+const kinds: { id: Kind; name: string }[] = [
+  { id: 'total', name: '종합' },
+  { id: 'speed', name: '속도' },
+  { id: 'craft', name: '장인' },
+  { id: 'stack', name: '스택별' },
+  { id: 'streak', name: '꾸준함' },
+]
+const kind = computed<Kind>(() => cloud.board.split(':')[0] as Kind)
+const speedRank = ref<RankId>('junior')
+const stackId = ref<StackId>('linux')
+function boardOf(k: Kind): BoardId {
+  if (k === 'speed') return `speed:${speedRank.value}`
+  if (k === 'stack') return `stack:${stackId.value}`
+  return k
+}
+const show = (k: Kind) => void refreshTop(boardOf(k))
+
+const about: Record<Kind, string> = {
+  total: `커리어 점수 = 직급(인턴 0 … CTO ${SCORE.rank[5]}) + 숙련도 합 × ${SCORE.mastery} + 별 × ${SCORE.star} + 하드 업무 × ${SCORE.hard} + 해결한 장애 × ${SCORE.incident} + 엔딩 ${SCORE.ending}. 근무일과 돈은 넣지 않아요.`,
+  speed: '그 직급에 오른 근무일이 빠를수록 위예요.',
+  craft: '하드 업무를 많이 깬 순, 같으면 별이 많은 순이에요.',
+  stack: '그 스택 숙련도(0~100)가 높은 순이에요.',
+  streak: '오늘의 문제를 하루도 빠짐없이 푼 최고 연속 일수예요.',
+}
+const valueHead = computed(
+  () => ({ total: '커리어 점수', speed: '도달', craft: '하드 · 별', stack: '숙련도', streak: '최고 연속' })[kind.value],
+)
+function valueText(r: BoardRow): string {
+  if (kind.value === 'speed') return `Day ${r.value}`
+  if (kind.value === 'craft') return `${r.hard} · ${r.stars}`
+  if (kind.value === 'streak') return `${r.value}일`
+  return r.value.toLocaleString('ko-KR')
+}
+const isMe = (r: BoardRow, i: number) =>
+  kind.value === 'total' ? cloud.place === i + 1 : !!cloud.name && r.name === cloud.name
 
 onMounted(() => void refreshTop())
 </script>
@@ -104,11 +148,25 @@ onMounted(() => void refreshTop())
           </button>
         </form>
         <p class="note">
-          순위는 직급 → 별 → 근무일(적을수록 위) 순이에요. 기록은 클라우드에 올린 세이브로 매겨지고, 올릴 때마다
-          갱신돼요.
-          <b v-if="cloud.name && cloud.place">지금 {{ cloud.place }}위 · {{ cloud.name }}</b>
+          기록은 클라우드에 올린 세이브로 서버가 매기고, 올릴 때마다 갱신돼요.
+          <b v-if="cloud.name && cloud.place">종합 {{ cloud.place }}위 · {{ cloud.name }}</b>
         </p>
       </div>
+
+      <div class="boards">
+        <div class="kinds" role="tablist" aria-label="랭킹 보드">
+          <button v-for="k in kinds" :key="k.id" role="tab" :aria-selected="kind === k.id" @click="show(k.id)">
+            {{ k.name }}
+          </button>
+        </div>
+        <select v-if="kind === 'speed'" v-model="speedRank" aria-label="직급" @change="show('speed')">
+          <option v-for="r in reachRanks" :key="r" :value="r">{{ rankById[r].name }}</option>
+        </select>
+        <select v-if="kind === 'stack'" v-model="stackId" aria-label="스택" @change="show('stack')">
+          <option v-for="st in stacks" :key="st.id" :value="st.id">{{ st.name }}</option>
+        </select>
+      </div>
+      <p class="note about">{{ about[kind] }}</p>
 
       <table v-if="cloud.top.length" class="board">
         <thead>
@@ -116,24 +174,22 @@ onMounted(() => void refreshTop())
             <th>#</th>
             <th>이름</th>
             <th>직급</th>
-            <th>별</th>
-            <th>업무</th>
-            <th>근무일</th>
+            <th class="num">{{ valueHead }}</th>
+            <th class="num">근무일</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(r, i) in cloud.top" :key="i" :class="{ me: cloud.place === i + 1 }">
+          <tr v-for="(r, i) in cloud.top" :key="i" :class="{ me: isMe(r, i) }">
             <td>{{ i + 1 }}</td>
             <td>{{ r.name }}</td>
             <td>{{ r.rank }}</td>
-            <td>{{ r.stars }}</td>
-            <td>{{ r.missions }}</td>
-            <td>{{ r.day }}일</td>
+            <td class="num">{{ valueText(r) }}</td>
+            <td class="num">{{ r.day }}일</td>
           </tr>
         </tbody>
       </table>
-      <p v-else-if="!cloud.off" class="note empty">아직 아무도 없어요. 첫 번째로 올려 보세요.</p>
-      <button class="ghost refresh" :disabled="cloud.busy" @click="refreshTop">새로고침</button>
+      <p v-else-if="!cloud.off" class="note empty">이 보드엔 아직 아무도 없어요.</p>
+      <button class="ghost refresh" :disabled="cloud.busy" @click="refreshTop()">새로고침</button>
     </section>
   </div>
 </template>
@@ -284,6 +340,53 @@ button:disabled {
 .board tr.me td {
   background: var(--sky-soft);
   font-weight: 700;
+}
+.boards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kinds {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.kinds button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kinds button[aria-selected='true'] {
+  background: var(--surface);
+  color: #121417;
+  box-shadow: 0 1px 2px rgba(17, 20, 24, 0.12);
+}
+.kinds button:focus-visible {
+  outline: 2px solid var(--sky-strong);
+}
+.boards select {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+}
+.about {
+  margin: 0;
+}
+.board .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .empty {
   text-align: center;
