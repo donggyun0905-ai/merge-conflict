@@ -41,6 +41,13 @@ import { mongoIndex } from './mongoIndex'
 import { walkRanking } from './walkRanking'
 import { memberMigration } from './memberMigration'
 import { couponLock } from './couponLock'
+import { dataQuality } from './dataQuality'
+import { batchSkew } from './batchSkew'
+import { martBackfill } from './martBackfill'
+import { redisOom } from './redisOom'
+import { paymentOnce } from './paymentOnce'
+import { kafkaDisk } from './kafkaDisk'
+import { leadRealtime } from './leadRealtime'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -61,6 +68,7 @@ export const missions: MissionDef[] = [
   apiTimeoutLogs,
   cacheTtl,
   mongoIndex,
+  dataQuality,
   serverDiskFull,
   slowPostmortem,
   batchCrash,
@@ -72,18 +80,24 @@ export const missions: MissionDef[] = [
   chatbotRunbook,
   walkRanking,
   memberMigration,
+  batchSkew,
+  martBackfill,
+  redisOom,
   engramOutbox,
   consumerLag,
+  kafkaDisk,
   rateLimiter,
   supportAgent,
   maskedView,
   couponLock,
+  paymentOnce,
   leadReview,
   sprintPlan,
   incidentCommand,
   doraMetrics,
   oneOnOne,
   techDebt,
+  leadRealtime,
   ctoAdr,
   ctoSlo,
   ctoCloudCost,

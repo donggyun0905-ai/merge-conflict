@@ -374,8 +374,13 @@ describe('터미널과 게임', () => {
     )
   })
 
-  it('Kafka 명령은 아직 틀린 시도로 세지 않는다', () => {
-    expect(isAttempt('kafka-topics.sh --delete --topic orders', 'kafka')).toBe(false)
+  it('클러스터를 바꾸는 Kafka 명령만 시도로 센다', () => {
+    expect(isAttempt('kafka-topics.sh --delete --topic orders', 'kafka')).toBe(true)
+    expect(isAttempt('kafka-topics.sh --bootstrap-server localhost:9092 --list', 'kafka')).toBe(false)
+    expect(isAttempt('kafka-consumer-groups.sh --group g --reset-offsets --to-earliest --dry-run', 'kafka')).toBe(false)
+    expect(isAttempt('kafka-consumer-groups.sh --group g --reset-offsets --to-earliest --execute', 'kafka')).toBe(true)
+    expect(isAttempt('kafka-configs.sh --entity-name clicks --alter --add-config retention.ms=1', 'shell')).toBe(true)
+    expect(isAttempt('bin/kafka-configs.sh --entity-name clicks --describe', 'shell')).toBe(false)
   })
 
   it('저장된 클러스터를 다시 읽어도 같다', async () => {

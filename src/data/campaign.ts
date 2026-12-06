@@ -37,6 +37,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'api-timeout-logs',
     'cache-ttl-stale',
     'mongo-chat-index',
+    'orders-quality-check',
   ],
   mid: [
     'daily-stats-batch-crash',
@@ -46,12 +47,37 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'chatbot-llm-fallback',
     'walk-weekly-ranking',
     'member-schema-migration',
+    'batch-skew-salting',
+    'mart-backfill-idempotent',
   ],
-  senior: ['engram-outbox', 'gateway-rate-limit', 'support-agent-graph', 'analytics-masked-view', 'coupon-redis-lock'],
-  lead: ['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt'],
+  senior: [
+    'engram-outbox',
+    'gateway-rate-limit',
+    'support-agent-graph',
+    'analytics-masked-view',
+    'coupon-redis-lock',
+    'payment-exactly-once',
+  ],
+  lead: ['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt', 'lead-realtime-dashboard'],
   /** After the ending: the decisions only a CTO makes. */
   cto: ['cto-error-budget', 'cto-cloud-cost', 'cto-roadmap'],
 }
+
+/** The data platform team's work (Redis · MongoDB · DuckDB · Kafka): the senior promotion asks for some of it. */
+export const dataPlatformMissions = [
+  'cache-ttl-stale',
+  'mongo-chat-index',
+  'orders-quality-check',
+  'walk-weekly-ranking',
+  'member-schema-migration',
+  'batch-skew-salting',
+  'mart-backfill-idempotent',
+  'redis-oom-sessions',
+  'coupon-redis-lock',
+  'payment-exactly-once',
+  'kafka-disk-retention',
+  'lead-realtime-dashboard',
+]
 
 /** A day with nothing new planned yet. */
 export function quietDay(day: number): DayPlan {
