@@ -10,6 +10,7 @@ import { HOME } from './fs'
 import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
+import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
 import {
   ToolError,
   cutLines,
@@ -625,6 +626,7 @@ export function createShell(io: TermIO, ws: Workspace) {
       const [action, unit] = args
       const name = unit?.replace(/\.service$/, '')
       if (!action || !name) return println(io, 'usage: systemctl status|restart|start|stop <서비스>')
+      if (name === POINT_APP && (await pointAppInstalled(ws.disk))) return pointApp(action, io)
       if (name !== SERVICE) return println(io, `Unit ${name}.service could not be found.`)
       if (action === 'restart' || action === 'start') {
         const s = await restartService(ws.disk)
@@ -810,6 +812,40 @@ export function createShell(io: TermIO, ws: Workspace) {
     }
     ws.onCommand?.(sql, 'duck')
     await ws.afterChange()
+  }
+
+  /** systemctl for the points consumer (a Kafka app installed by its mission). */
+  async function pointApp(action: string, io: TermIO) {
+    if (action === 'restart' || action === 'start') {
+      const err = await restartPointApp(ws.disk)
+      if (err) {
+        println(io, color.red(`Job for ${POINT_APP}.service failed. See "systemctl status ${POINT_APP}" for details.`))
+        println(io, color.red(err))
+      }
+      return ws.afterChange()
+    }
+    if (action === 'stop') {
+      await stopPointApp(ws.disk)
+      return ws.afterChange()
+    }
+    if (action !== 'status') return println(io, `Unknown command verb ${action}.`)
+    const s = await pointAppStatus(ws.disk)
+    println(
+      io,
+      `${s.running ? color.green('●') : color.red('●')} ${POINT_APP}.service - 포인트 적립 컨슈머 (orders → 포인트 API)`,
+    )
+    println(
+      io,
+      `     Active: ${s.running ? color.green(`active (running)`) : 'inactive (dead)'}  ${s.instances}개 인스턴스`,
+    )
+    println(io, `      Group: ${POINT_APP}  ${s.storming ? color.red(s.state) : s.state}  배정 ${s.strategy}`)
+    println(
+      io,
+      `      Batch: ${s.batchSeconds}초 걸림 / 허용 max.poll.interval.ms ${s.intervalSeconds}초${s.storming ? color.red('  ← 넘음') : ''}`,
+    )
+    println(io, `  Rebalance: 최근 10분 ${s.rebalances}번   Lag: ${s.lag}`)
+    println(io, '')
+    for (const l of s.tail) println(io, color.dim(l.length > 160 ? l.slice(0, 157) + '...' : l))
   }
 
   /** Unquoted words with * or ? become the files they match (or stay as typed if none). */

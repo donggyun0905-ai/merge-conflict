@@ -8,7 +8,7 @@ import { runSql } from '../sql/console'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
 describe('시니어 · 리드 순번 업무', () => {
-  it('시니어 다섯 개(Redis 락 포함), 리드 네 개', () => {
+  it('시니어 일곱 개(Redis 락 · 리밸런스 포함), 리드 다섯 개', () => {
     expect(rankTrack.senior).toEqual([
       'engram-outbox',
       'gateway-rate-limit',
@@ -16,6 +16,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'analytics-masked-view',
       'coupon-redis-lock',
       'payment-exactly-once',
+      'rebalance-storm',
     ])
     expect(rankTrack.lead).toEqual([
       'lead-sprint-plan',

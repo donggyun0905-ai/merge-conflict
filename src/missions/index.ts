@@ -47,6 +47,7 @@ import { martBackfill } from './martBackfill'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
 import { kafkaDisk } from './kafkaDisk'
+import { rebalanceStorm } from './rebalanceStorm'
 import { leadRealtime } from './leadRealtime'
 import type { MissionDef } from './types'
 
@@ -91,6 +92,7 @@ export const missions: MissionDef[] = [
   maskedView,
   couponLock,
   paymentOnce,
+  rebalanceStorm,
   leadReview,
   sprintPlan,
   incidentCommand,
