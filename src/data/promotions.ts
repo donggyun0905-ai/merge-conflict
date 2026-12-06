@@ -1,5 +1,6 @@
 import type { BossId } from './messages'
 import type { RankId } from './ranks'
+import type { StackId } from './stacks'
 import { dataPlatformMissions, rankTrack } from './campaign'
 
 /** What eligibility rules can look at. */
@@ -28,6 +29,8 @@ export interface Requirement {
 
 export interface InterviewQuestion {
   from: BossId
+  /** The stack the question is about: enough mastery in it hides one wrong answer. */
+  stack: StackId
   text: string
   options: { text: string; good: boolean; reply: string }[]
 }
@@ -63,6 +66,7 @@ export const promotions: PromotionDef[] = [
     interview: [
       {
         from: 'angel',
+        stack: 'git',
         text: '왜 브랜치를 나눠서 작업하나요?',
         options: [
           {
@@ -76,6 +80,7 @@ export const promotions: PromotionDef[] = [
       },
       {
         from: 'devil',
+        stack: 'sql',
         text: '지금 운영 DB에서 회원이 다 사라졌어. 첫 번째로 뭐 할 거야?',
         options: [
           {
@@ -89,6 +94,7 @@ export const promotions: PromotionDef[] = [
       },
       {
         from: 'angel',
+        stack: 'sql',
         text: 'UPDATE 를 실행하기 전에 습관처럼 하는 게 있나요?',
         options: [
           {
@@ -102,6 +108,7 @@ export const promotions: PromotionDef[] = [
       },
       {
         from: 'devil',
+        stack: 'leadership',
         text: '마감은 오늘인데 일은 절반 남았어. 어떻게 할 거야?',
         options: [
           {
@@ -133,6 +140,7 @@ export const promotions: PromotionDef[] = [
     interview: [
       {
         from: 'devil',
+        stack: 'linux',
         text: '새벽 3시에 서버가 죽었다는 알림이 왔어. 너 혼자야. 순서대로 말해 봐.',
         options: [
           {
@@ -146,6 +154,7 @@ export const promotions: PromotionDef[] = [
       },
       {
         from: 'angel',
+        stack: 'linux',
         text: '장애 회고를 쓸 때 가장 중요하게 생각하는 건 뭔가요?',
         options: [
           {
@@ -163,6 +172,7 @@ export const promotions: PromotionDef[] = [
       },
       {
         from: 'devil',
+        stack: 'sql',
         text: '쿼리가 느려. 인덱스부터 막 만들면 되지?',
         options: [
           {
@@ -176,6 +186,7 @@ export const promotions: PromotionDef[] = [
       },
       {
         from: 'angel',
+        stack: 'git',
         text: '새로 온 인턴이 main 에 직접 push 하려다 막혔대요. 어떻게 도와줄래요?',
         options: [
           {
@@ -217,6 +228,7 @@ promotions.push({
   interview: [
     {
       from: 'devil',
+      stack: 'python',
       text: '챗봇이 Groq 하나에만 기대고 있었어. 설계 리뷰에서 그런 코드를 보면 뭐라고 할 거야?',
       options: [
         {
@@ -230,6 +242,7 @@ promotions.push({
     },
     {
       from: 'angel',
+      stack: 'leadership',
       text: '후배가 같은 실수를 세 번째 했어요. 어떻게 할래요?',
       options: [
         {
@@ -243,6 +256,7 @@ promotions.push({
     },
     {
       from: 'devil',
+      stack: 'python',
       text: 'DB 에 저장하고 이벤트도 보내는데, 가끔 DB 엔 있고 이벤트는 없어. 왜 그럴까?',
       options: [
         {
@@ -260,6 +274,7 @@ promotions.push({
     },
     {
       from: 'angel',
+      stack: 'leadership',
       text: '장애 대응 중에 다들 각자 고치느라 정신이 없어요. 지휘를 맡았다면?',
       options: [
         {
@@ -300,6 +315,7 @@ promotions.push({
   interview: [
     {
       from: 'devil',
+      stack: 'kafka',
       text: '팀원 둘이 Kafka 냐 DB 큐냐로 일주일째 싸우고 있어. 리드라면?',
       options: [
         {
@@ -317,6 +333,7 @@ promotions.push({
     },
     {
       from: 'angel',
+      stack: 'leadership',
       text: '마감 2주 전에 기획팀이 기능을 두 개 더 넣어 달래요. 어떻게 할래요?',
       options: [
         {
@@ -330,6 +347,7 @@ promotions.push({
     },
     {
       from: 'devil',
+      stack: 'leadership',
       text: '기술 부채가 산더미야. 기능 개발은 멈출 수 없고. 어떻게 갚을 거야?',
       options: [
         {
@@ -347,6 +365,7 @@ promotions.push({
     },
     {
       from: 'angel',
+      stack: 'leadership',
       text: '팀원 한 명이 요즘 계속 실수하고 말수도 줄었어요. 리드로서 어떻게 할래요?',
       options: [
         {
@@ -387,6 +406,7 @@ promotions.push({
   interview: [
     {
       from: 'devil',
+      stack: 'leadership',
       text: '새 기술이 유행이다. 팀원들이 전부 갈아타자고 해. CTO 로서 어떻게 판단할 거야?',
       options: [
         {
@@ -400,6 +420,7 @@ promotions.push({
     },
     {
       from: 'angel',
+      stack: 'security',
       text: '고객 개인정보가 유출됐을 수도 있어요. 아직 확실하지 않아요. 어떻게 할래요?',
       options: [
         {
@@ -421,6 +442,7 @@ promotions.push({
     },
     {
       from: 'devil',
+      stack: 'leadership',
       text: '채용이 급하다. 실력은 좋은데 팀과 자주 부딪혔다는 평판의 지원자가 있어. 뽑을 거야?',
       options: [
         {
@@ -434,6 +456,7 @@ promotions.push({
     },
     {
       from: 'angel',
+      stack: 'leadership',
       text: '마지막 질문이에요. 3년 뒤 다티부스 개발 조직이 어떤 모습이면 좋겠어요?',
       options: [
         {

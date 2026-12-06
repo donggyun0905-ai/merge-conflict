@@ -140,7 +140,8 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`)
                 {{ exam.result.performance.total }}점
                 <small>
                   호감도 {{ exam.result.performance.affinity }} · 업무 {{ exam.result.performance.missions }} · 장애
-                  대응 {{ sign(exam.result.performance.incidents) }} · 공부 {{ exam.result.performance.study }}
+                  대응 {{ sign(exam.result.performance.incidents) }} · 공부 {{ exam.result.performance.study }} · 성장
+                  {{ exam.result.performance.growth ?? 0 }}
                   <template v-if="exam.result.performance.letters">
                     · 시말서 {{ exam.result.performance.letters }}</template
                   >

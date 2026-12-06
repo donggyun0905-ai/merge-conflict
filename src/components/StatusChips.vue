@@ -1,8 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import GameIcon from './GameIcon.vue'
 import { conditionLevel, levelName } from '../game/condition'
 import { store } from '../game/store'
 import { won } from '../game/wallet'
+import { intelligence } from '../game/mastery'
+import { stacks } from '../data/stacks'
+
+/** "Linux 12 · Git 30 …": the stacks with any mastery, for the chip's tooltip. */
+const detail = computed(() =>
+  stacks
+    .map((s) => [s.name, Math.round(store.mastery.level[s.id] ?? 0)] as const)
+    .filter(([, v]) => v > 0)
+    .map(([n, v]) => `${n} ${v}`)
+    .join(' · '),
+)
 
 defineProps<{ dark?: boolean }>()
 </script>
@@ -13,6 +25,9 @@ defineProps<{ dark?: boolean }>()
       <span class="icon"><GameIcon name="bolt" /></span>
       <span class="meter"><span :style="{ width: `${store.condition.value}%` }" /></span>
       <span class="label">{{ levelName[conditionLevel] }}</span>
+    </span>
+    <span class="chip smart" :title="`지능: 스택별 숙련도의 합${detail ? ` (${detail})` : ''}`">
+      <GameIcon name="bulb" /> 지능 {{ intelligence }}
     </span>
     <span class="chip cash" title="통장 잔액"><GameIcon name="wallet" /> {{ won(store.wallet.cash) }}</span>
   </span>

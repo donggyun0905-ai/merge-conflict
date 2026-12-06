@@ -9,6 +9,7 @@ import { emit, on } from './events'
 import { adjustAffinity, post, say, store } from './store'
 import type { ReviewRecord } from './store'
 import { won } from './wallet'
+import { intelligence } from './mastery'
 
 const R = balance.review
 
@@ -27,10 +28,14 @@ export interface Performance {
   missions: number
   incidents: number
   study: number
+  /** 지능 gained this quarter (mastery). */
+  growth: number
   /** Points lost for 시말서 handed in this quarter (0 or less). */
   letters: number
   total: number
 }
+
+const MA = balance.mastery
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, Math.round(n)))
 
@@ -40,10 +45,13 @@ export function performance(): Performance {
   const missions = Math.min(q.missions, 5) * 6
   const incidents = clamp((q.incidentsResolved - q.incidentsFailed) * 15, -30, 30)
   const study = Math.min(store.stats.study - q.studyAtStart, 5) * 2
+  // Saves from before mastery start the quarter at today's 지능.
+  const grown = intelligence.value - (q.intelligenceAtStart ?? intelligence.value)
+  const growth = Math.round(Math.min(MA.reviewCap, Math.max(0, grown) * MA.reviewPerPoint))
   // Saves from before 시말서 have no count yet.
   const letters = 0 - Math.min(q.letters ?? 0, 3) * LETTER_PENALTY
-  const parts = { affinity: Math.round(affinity), missions, incidents, study, letters }
-  return { ...parts, total: clamp(affinity + missions + incidents + study + letters) }
+  const parts = { affinity: Math.round(affinity), missions, incidents, study, growth, letters }
+  return { ...parts, total: clamp(affinity + missions + incidents + study + growth + letters) }
 }
 
 export function gradeFor(total: number) {
@@ -208,6 +216,7 @@ function applyReview(result: ReviewResult, raise: number) {
     incidentsFailed: 0,
     studyAtStart: store.stats.study,
     letters: 0,
+    intelligenceAtStart: intelligence.value,
   }
   const sign = raise > 0 ? `+${raise}` : `${raise}`
   post({ from: 'angel', text: `분기 평가 결과: ${result.grade}등급 · 연봉 ${sign}% → ${won(after)}` })

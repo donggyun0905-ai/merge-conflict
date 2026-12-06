@@ -11,8 +11,10 @@ import { won } from './wallet'
 import { staffLabel } from '../data/staff'
 import { assign } from './work'
 import { maybeShowEnding } from './ending'
+import { masteryOf } from './mastery'
 
 const P = balance.promotion
+const MA = balance.mastery
 
 /** The next step up from the current rank, if the game has one. */
 export const nextPromotion = computed<PromotionDef | null>(() => promotionFrom[store.career.rank] ?? null)
@@ -109,11 +111,13 @@ export function startInterview() {
     phase: 'question',
     index: 0,
     good: [],
-    // A boss who likes you makes it easier: one wrong answer is off the table.
+    // A boss who likes you, or knowing the question's stack well (mastery), takes one wrong answer
+    // off the table.
     hidden: def.interview.map((q) => {
-      if (store.affinity[q.from] < P.hintAffinity) return []
-      const wrong = q.options.findIndex((o) => !o.good)
-      return wrong >= 0 ? [wrong] : []
+      const wrong = q.options.map((o, i) => (o.good ? -1 : i)).filter((i) => i >= 0)
+      const hide = Number(store.affinity[q.from] >= P.hintAffinity) + Number(masteryOf(q.stack) >= MA.interviewHint)
+      // Always leave one wrong answer, so there is still a choice to make.
+      return wrong.slice(0, Math.min(hide, wrong.length - 1))
     }),
     order: def.interview.map((q) => shuffle(q.options.map((_, i) => i))),
     reply: '',
