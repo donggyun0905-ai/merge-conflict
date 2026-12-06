@@ -84,12 +84,14 @@ describe('저장 코드 · 이름', () => {
   })
 
   it('랭킹 숫자는 세이브에서 읽고, 말이 안 되는 기록은 받지 않는다', () => {
-    expect(standingOf(save('mid', 80, [3, 2, 1]))).toEqual({
-      rank: '미들',
+    expect(standingOf(save('mid', 80, [3, 2, 1]))).toMatchObject({
+      rank: 'mid',
+      rankName: '미들',
       rankIndex: 2,
       day: 80,
       stars: 6,
       missions: 3,
+      score: 200 + 6 * 3,
     })
     expect(standingOf(save('boss', 80, []))).toBeNull()
     expect(standingOf(save('mid', 80, [4]))).toBeNull()
@@ -131,7 +133,7 @@ describe('/api 클라우드', { timeout: 30_000 }, () => {
     expect((await handleLoad(post('load', { code: CODE }, '9.9.9.9'), env)).status).toBe(429)
   })
 
-  it('랭킹: 이름을 올린 사람만, 직급 → 별 → 근무일 순, 다시 올리면 갱신, 내리면 빠진다', async () => {
+  it('랭킹: 이름을 올린 사람만, 커리어 점수 순, 다시 올리면 갱신, 내리면 빠진다', async () => {
     const env = { DB: fakeD1() }
     const codes = ['AAAAAAAAAAAAAAAA', 'BBBBBBBBBBBBBBBB', 'CCCCCCCCCCCCCCCC', 'DDDDDDDDDDDDDDDD']
     const games = [save('mid', 90, [3, 3]), save('mid', 70, [3, 3]), save('senior', 150, [1]), save('cto', 300, [])]
@@ -171,7 +173,7 @@ describe('게임에서', () => {
       const req = new Request(`https://x${url}`, init)
       if (url === '/api/save') return handleSave(req, env)
       if (url === '/api/load') return handleLoad(req, env)
-      if (url === '/api/rank') return req.method === 'GET' ? handleTop(env) : handleJoin(req, env)
+      if (url.startsWith('/api/rank')) return req.method === 'GET' ? handleTop(env) : handleJoin(req, env)
       return new Response('', { status: 404 })
     }) as typeof fetch
   }

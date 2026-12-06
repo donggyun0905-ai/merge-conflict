@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { CODE_ALPHABET, CODE_LENGTH, cleanName, normalizeCode } from '../cloud/server'
+import type { BoardId, BoardRow } from '../cloud/server'
 import { on } from './events'
 import { currentSave, importSave } from './save'
 import { active } from './slots'
@@ -20,13 +21,7 @@ interface Kept {
   auto: boolean
 }
 
-export interface BoardRow {
-  name: string
-  rank: string
-  day: number
-  stars: number
-  missions: number
-}
+export type { BoardId, BoardRow }
 
 function kept(): Kept {
   try {
@@ -48,6 +43,8 @@ export const cloud = reactive({
   savedAt: null as number | null,
   place: null as number | null,
   top: [] as BoardRow[],
+  /** The board on screen. */
+  board: 'total' as BoardId,
 })
 
 function keep() {
@@ -140,11 +137,12 @@ export async function loadFrom(input: string): Promise<boolean> {
   return true
 }
 
-/** The top of the board. */
-export async function refreshTop(): Promise<void> {
+/** The top of a board (the one on screen when not given). */
+export async function refreshTop(board: BoardId = cloud.board): Promise<void> {
   cloud.busy = true
+  cloud.board = board
   try {
-    const res = await fetch('/api/rank')
+    const res = await fetch(board === 'total' ? '/api/rank' : `/api/rank?board=${encodeURIComponent(board)}`)
     const data = (await res.json().catch(() => ({}))) as { top?: BoardRow[] }
     if (!res.ok || !data.top) {
       cloud.off = true

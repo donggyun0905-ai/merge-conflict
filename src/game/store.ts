@@ -281,6 +281,8 @@ export function initialProgress() {
       count: {} as Record<string, number>,
       hinted: false,
     },
+    /** Counted for 내 커리어 기록 (game/record.ts): commands run at work, commits, late days. */
+    log: { commands: 0, commits: 0, lateDays: 0 },
     /** Wiki chapters opened / passed (check question), by chapter id → day. */
     textbook: { read: {} as Record<string, number>, learned: {} as Record<string, number> },
     /** The CTO ending was shown (and on which day); `epilogue`: the look back after the CTO decisions. */

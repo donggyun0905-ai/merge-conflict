@@ -7,7 +7,10 @@
  * There are no accounts. A player's save code (16 random letters, kept in their browser) is the only key:
  * the server stores just its SHA-256, so the table never holds anything that opens a save.
  */
-import { ranks } from '../data/ranks'
+import type { RankId } from '../data/ranks'
+import type { StackId } from '../data/stacks'
+import { readCareer, reachRanks, stackIds } from './score'
+import type { Career } from './score'
 
 /** The few D1 calls used here (also met by the PGlite stand-in in the tests). */
 export interface D1Stmt {
@@ -59,31 +62,57 @@ export function cleanName(input: unknown): string | null {
   return /^[\p{L}\p{N} _-]+$/u.test(name) ? name : null
 }
 
-export interface Standing {
-  rank: string
-  rankIndex: number
-  day: number
-  stars: number
-  missions: number
-}
+export type Standing = Career
 
 /** The numbers the board shows, read from a saved game. Null if they cannot be real. */
 export function standingOf(save: unknown): Standing | null {
-  const p = (save as { progress?: Record<string, unknown> } | null)?.progress
-  if (!p || typeof p !== 'object') return null
-  const career = p.career as { day?: unknown; rank?: unknown } | undefined
-  const rankIndex = ranks.findIndex((r) => r.id === career?.rank)
-  const day = career?.day
-  if (rankIndex < 0 || typeof day !== 'number' || !Number.isInteger(day) || day < 1 || day > 100_000) return null
-  const records = Object.values((p.records ?? {}) as Record<string, { stars?: unknown }>)
-  if (records.length > 500) return null
-  let stars = 0
-  for (const r of records) {
-    const s = r?.stars
-    if (typeof s !== 'number' || !Number.isInteger(s) || s < 0 || s > 3) return null
-    stars += s
-  }
-  return { rank: ranks[rankIndex]!.name, rankIndex, day, stars, missions: records.length }
+  return readCareer((save as { progress?: unknown } | null)?.progress)
+}
+
+/** Columns added to `ranks` by the stage 4 boards (migrations/0002_ranking_boards.sql). */
+export const BOARD_COLUMNS: { name: string; of: (s: Standing) => number | null }[] = [
+  { name: 'score', of: (s) => s.score },
+  { name: 'mastery_sum', of: (s) => s.masterySum },
+  { name: 'hard', of: (s) => s.hard },
+  { name: 'incidents', of: (s) => s.incidents },
+  { name: 'streak', of: (s) => s.streak },
+  ...reachRanks.map((r) => ({ name: `reach_${r}`, of: (s: Standing) => s.reached[r] ?? null })),
+  ...stackIds.map((id) => ({ name: `m_${id}`, of: (s: Standing) => s.mastery[id] })),
+]
+const nullable = (col: string) => col.startsWith('reach_')
+
+/** Every column written from a standing, in order. */
+const WRITE_COLUMNS = ['rank', 'rank_index', 'day', 'stars', 'missions', ...BOARD_COLUMNS.map((c) => c.name)]
+const writeValues = (st: Standing) => [
+  st.rankName,
+  st.rankIndex,
+  st.day,
+  st.stars,
+  st.missions,
+  ...BOARD_COLUMNS.map((c) => c.of(st)),
+]
+
+export type BoardId = 'total' | 'craft' | 'streak' | `speed:${RankId}` | `stack:${StackId}`
+interface BoardQuery {
+  where: string
+  order: string
+  value: string
+}
+
+/** How a board is filtered and sorted. Column names come from fixed lists, never from the request. */
+export function boardQuery(board: string): BoardQuery | null {
+  if (board === 'total') return { where: '1 = 1', order: 'score DESC, day ASC, updated_at ASC', value: 'score' }
+  if (board === 'craft')
+    return { where: 'stars + hard > 0', order: 'hard DESC, stars DESC, updated_at ASC', value: 'hard' }
+  if (board === 'streak') return { where: 'streak > 0', order: 'streak DESC, updated_at ASC', value: 'streak' }
+  const [kind, id] = board.split(':')
+  const rank = reachRanks.find((r) => r === id)
+  if (kind === 'speed' && rank)
+    return { where: `reach_${rank} IS NOT NULL`, order: `reach_${rank} ASC, updated_at ASC`, value: `reach_${rank}` }
+  const stack = stackIds.find((s) => s === id)
+  if (kind === 'stack' && stack)
+    return { where: `m_${stack} > 0`, order: `m_${stack} DESC, updated_at ASC`, value: `m_${stack}` }
+  return null
 }
 
 const json = (body: unknown, status = 200) =>
@@ -124,7 +153,47 @@ async function tables(db: D1Like) {
       'CREATE TABLE IF NOT EXISTS reports (at INTEGER NOT NULL, build TEXT NOT NULL, place TEXT NOT NULL, message TEXT NOT NULL, stack TEXT NOT NULL)',
     )
     .run()
+  await migrateRanks(db)
   ready.add(db)
+}
+
+/**
+ * Bring a `ranks` table from before the stage 4 boards up to date: add the new columns (the same
+ * SQL as migrations/0002_ranking_boards.sql) and fill them from each player's cloud save.
+ */
+async function migrateRanks(db: D1Like) {
+  const last = BOARD_COLUMNS[BOARD_COLUMNS.length - 1]!.name
+  try {
+    await db.prepare(`SELECT ${last} FROM ranks LIMIT 1`).first()
+    return
+  } catch {
+    // Not there yet.
+  }
+  for (const c of BOARD_COLUMNS) {
+    try {
+      await db
+        .prepare(`ALTER TABLE ranks ADD COLUMN ${c.name} INTEGER${nullable(c.name) ? '' : ' NOT NULL DEFAULT 0'}`)
+        .run()
+    } catch {
+      // Added by an earlier, interrupted run.
+    }
+  }
+  const { results } = await db
+    .prepare('SELECT r.id AS id, s.data AS data FROM ranks r JOIN saves s ON s.id = r.id')
+    .all<{ id: string; data: string }>()
+  for (const row of results) {
+    const st = standingOf(JSON.parse(row.data))
+    if (st) await writeStanding(db, row.id, st)
+  }
+}
+
+async function writeStanding(db: D1Like, id: string, st: Standing, at?: number) {
+  const cols = at === undefined ? WRITE_COLUMNS : [...WRITE_COLUMNS, 'updated_at']
+  const values = at === undefined ? writeValues(st) : [...writeValues(st), at]
+  await db
+    .prepare(`UPDATE ranks SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+    .bind(...values, id)
+    .run()
 }
 
 const now = () => Math.floor(Date.now() / 1000)
@@ -153,32 +222,20 @@ async function start(request: Request, env: CloudEnv, max: number) {
   return { db: env.DB, b, id: await codeId(code) }
 }
 
+/** Place on the overall board (커리어 점수, then fewer days worked). */
 async function placeOf(db: D1Like, id: string): Promise<number | null> {
-  const me = await db.prepare('SELECT rank_index, stars, day, updated_at FROM ranks WHERE id = ?').bind(id).first<{
-    rank_index: number
-    stars: number
+  const me = await db.prepare('SELECT score, day, updated_at FROM ranks WHERE id = ?').bind(id).first<{
+    score: number
     day: number
     updated_at: number
   }>()
   if (!me) return null
   const ahead = await db
     .prepare(
-      `SELECT count(*) AS n FROM ranks WHERE rank_index > ? OR (rank_index = ? AND stars > ?)
-         OR (rank_index = ? AND stars = ? AND day < ?)
-         OR (rank_index = ? AND stars = ? AND day = ? AND updated_at < ?)`,
+      `SELECT count(*) AS n FROM ranks WHERE score > ? OR (score = ? AND day < ?)
+         OR (score = ? AND day = ? AND updated_at < ?)`,
     )
-    .bind(
-      me.rank_index,
-      me.rank_index,
-      me.stars,
-      me.rank_index,
-      me.stars,
-      me.day,
-      me.rank_index,
-      me.stars,
-      me.day,
-      me.updated_at,
-    )
+    .bind(me.score, me.score, me.day, me.score, me.day, me.updated_at)
     .first<{ n: number | string }>()
   return Number(ahead?.n ?? 0) + 1
 }
@@ -201,13 +258,7 @@ export async function handleSave(request: Request, env: CloudEnv): Promise<Respo
     .bind(id, data, at)
     .run()
   const st = standingOf(save)
-  if (st)
-    await db
-      .prepare(
-        'UPDATE ranks SET rank = ?, rank_index = ?, day = ?, stars = ?, missions = ?, updated_at = ? WHERE id = ?',
-      )
-      .bind(st.rank, st.rankIndex, st.day, st.stars, st.missions, at, id)
-      .run()
+  if (st) await writeStanding(db, id, st, at)
   return json({ savedAt: at, place: await placeOf(db, id) })
 }
 
@@ -223,22 +274,44 @@ export async function handleLoad(request: Request, env: CloudEnv): Promise<Respo
   return json({ save: JSON.parse(row.data), savedAt: Number(row.saved_at) })
 }
 
-/** GET /api/rank — the top of the board. */
-export async function handleTop(env: CloudEnv): Promise<Response> {
+export interface BoardRow {
+  name: string
+  rank: string
+  day: number
+  score: number
+  stars: number
+  missions: number
+  hard: number
+  streak: number
+  /** The number this board is sorted by. */
+  value: number
+}
+
+/** GET /api/rank?board=… — the top of one board (overall when not given). */
+export async function handleTop(env: CloudEnv, request?: Request): Promise<Response> {
   if (!env.DB) return json({ error: 'off' }, 503)
+  const board = (request ? new URL(request.url).searchParams.get('board') : null) ?? 'total'
+  const q = boardQuery(board)
+  if (!q) return json({ error: 'bad' }, 400)
   await tables(env.DB)
   const { results } = await env.DB.prepare(
-    'SELECT name, rank, day, stars, missions FROM ranks ORDER BY rank_index DESC, stars DESC, day ASC, updated_at ASC LIMIT ?',
+    `SELECT name, rank, day, score, stars, missions, hard, streak, ${q.value} AS value FROM ranks
+       WHERE ${q.where} ORDER BY ${q.order} LIMIT ?`,
   )
     .bind(LIMITS.top)
-    .all<{ name: string; rank: string; day: number; stars: number; missions: number }>()
+    .all<Record<keyof BoardRow, string | number>>()
   return json({
-    top: results.map((r) => ({
-      name: r.name,
-      rank: r.rank,
+    board,
+    top: results.map((r): BoardRow => ({
+      name: String(r.name),
+      rank: String(r.rank),
       day: Number(r.day),
+      score: Number(r.score),
       stars: Number(r.stars),
       missions: Number(r.missions),
+      hard: Number(r.hard),
+      streak: Number(r.streak),
+      value: Number(r.value),
     })),
   })
 }
@@ -264,11 +337,11 @@ export async function handleJoin(request: Request, env: CloudEnv): Promise<Respo
   await db
     .prepare(
       `INSERT INTO ranks (id, name, rank, rank_index, day, stars, missions, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET name = excluded.name, rank = excluded.rank, rank_index = excluded.rank_index,
-         day = excluded.day, stars = excluded.stars, missions = excluded.missions, updated_at = excluded.updated_at`,
+       ON CONFLICT (id) DO UPDATE SET name = excluded.name`,
     )
-    .bind(id, name, st.rank, st.rankIndex, st.day, st.stars, st.missions, now())
+    .bind(id, name, st.rankName, st.rankIndex, st.day, st.stars, st.missions, now())
     .run()
+  await writeStanding(db, id, st, now())
   return json({ name, place: await placeOf(db, id) })
 }
 
