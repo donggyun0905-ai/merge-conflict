@@ -44,6 +44,8 @@ export interface DailyTemplate {
   /** Folder name under ~/daily. */
   dir: string
   make(rnd: Rand): DailyProblem
+  /** A fixed problem from the problem bank (given once, not again while others are left). */
+  bank?: boolean
 }
 
 /** The coworker who sends each stack's problem in the morning. */

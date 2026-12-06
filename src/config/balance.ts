@@ -176,6 +176,8 @@ export const balance = {
     perDay: { intern: 2, junior: 3, mid: 3, senior: 3, lead: 3, cto: 3 } as Record<string, number>,
     /** A template is not given again within this many days. */
     noRepeatDays: 7,
+    /** Share of picks taken from the problem bank when both it and the templates have one free. */
+    bankShare: 0.4,
     /** Mastery below the first number gets easy problems, below the second normal, above hard. */
     levelAt: [30, 65],
     /** Cash and mastery for one solved problem, by level (1 · 2 · 3). */

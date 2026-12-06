@@ -11,6 +11,7 @@ import { setupSound } from './game/sound'
 import { setupMusic } from './game/music'
 import { setupDiscipline } from './game/discipline'
 import { installFxRules } from './game/fx'
+import { loadRemoteProblems } from './game/problems'
 
 const app = createApp(App)
 setupCrashReporting(app)
@@ -21,4 +22,5 @@ setupSound()
 setupMusic()
 setupDiscipline()
 installFxRules()
+void loadRemoteProblems()
 app.mount('#app')

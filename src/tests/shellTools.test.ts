@@ -133,6 +133,8 @@ describe('awk', () => {
     expect(await run("awk '{s += $5} END {print s}' access.log")).toBe('409')
     expect(await run("awk '{s += $5; n++} END {print s/n}' access.log")).toBe('81.8')
     expect(await run('awk \'BEGIN {print "start"} END {print NR}\' access.log')).toBe('start\n5')
+    expect(await run("awk '{s += $5; n++} END {print int(s/n)}' access.log")).toBe('81')
+    expect(await run("awk '{print length($3)}' access.log | head -1")).toBe('9')
   })
 
   it('함수로도', () => {

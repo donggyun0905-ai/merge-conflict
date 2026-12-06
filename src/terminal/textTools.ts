@@ -361,6 +361,17 @@ export function runAwk(lines: string[], program: string, sep?: string): string[]
 
   /** Terms joined by + - * / or written side by side (joined as text). */
   function expr(text: string): Value {
+    // Functions first: int(x) drops the fraction, length(x) counts characters (length alone: $0).
+    const call = /\b(int|length)\(/.exec(text)
+    if (call) {
+      let depth = 1
+      let end = call.index + call[0].length
+      for (; end < text.length && depth; end++) depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0
+      const inner = expr(text.slice(call.index + call[0].length, end - 1))
+      const value = call[1] === 'int' ? Math.trunc(num(inner)) : str(inner).length
+      return expr(text.slice(0, call.index) + String(value) + text.slice(end))
+    }
+    if (/\blength\b/.test(text)) return expr(text.replace(/\blength\b/, String(record.length)))
     const tokens = text.match(/"(?:[^"\\]|\\.)*"|\$\([^)]*\)|\$?[A-Za-z_]\w*|\$?\d+(?:\.\d+)?|[-+*/%]/g) ?? []
     let result: Value | null = null
     let op: string | null = null
@@ -419,7 +430,7 @@ export function runAwk(lines: string[], program: string, sep?: string): string[]
   function exec(stmt: string) {
     if (stmt === 'print') return void out.push(record)
     if (stmt.startsWith('print ') || stmt.startsWith('print(')) {
-      const args = stmt.replace(/^print\s*\(?/, '').replace(/\)$/, '')
+      const args = stmt.startsWith('print(') ? stmt.slice(6).replace(/\)$/, '') : stmt.slice(6)
       return void out.push(
         splitOutside(args, ',')
           .map((a) => str(expr(a.trim())))
