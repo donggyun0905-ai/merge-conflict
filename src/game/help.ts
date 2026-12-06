@@ -4,6 +4,7 @@ import { expertFor } from '../data/staff'
 import { redisReadOnly } from '../redis/engine'
 import type { MissionDef } from '../missions'
 import type { MissionStep } from '../missions/types'
+import { emit } from './events'
 import { activeIncident } from './incidents'
 import { solutionLines } from './solution'
 import { adjustAffinity, say, sayMine, store } from './store'
@@ -114,6 +115,7 @@ export async function noteTry(before: string | null, tried: boolean) {
   if (!tried || !now || now !== before) return
   store.help.fails += 1
   const at = stuckOn.value
+  if (at) emit('mission.tried', { missionId: at.mission.id })
   if (at && store.help.fails >= balance.help.revealAfter && !revealed(at.mission.id)) await reveal(at.mission)
 }
 
@@ -123,6 +125,7 @@ export const stepKey = key
 /** 마도진 실장 has had enough: the whole solution, and a big drop in affinity. */
 export async function reveal(mission: MissionDef) {
   store.help.revealed.push(mission.id)
+  emit('mission.revealed', { missionId: mission.id })
   const steps = solutionLines(mission)
   // One long message, so the answer does not eat an hour of the clock.
   say(
@@ -146,7 +149,10 @@ export async function askAngelForHint(): Promise<boolean> {
   store.typing = null
   const asked = `${at.mission.id}#${at.index}`
   const again = store.help.hinted.includes(asked)
-  if (!again) store.help.hinted.push(asked)
+  if (!again) {
+    store.help.hinted.push(asked)
+    emit('mission.hinted', { missionId: at.mission.id })
+  }
   say('angel', `${again ? '다시 볼게요. ' : ''}${at.step.hint}`)
   if (!again && at.index === 0) {
     const e = expertFor(at.mission.skill)

@@ -109,7 +109,7 @@ export async function failIncident() {
       await ws()
         .db.exec(sql)
         .catch(() => {})
-  emit('incident.failed', { incidentId: def.id })
+  emit('incident.failed', { incidentId: def.id, missionId: mission.id })
 }
 
 let running: Promise<void> = Promise.resolve()

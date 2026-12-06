@@ -4,6 +4,7 @@ import { togglePause } from '../game/clock'
 import { stamp, store } from '../game/store'
 import { backToTitle } from '../game/save'
 import SoundSettings from './SoundSettings.vue'
+import PlayStatsSetting from './PlayStatsSetting.vue'
 
 /**
  * Esc pauses and resumes. Listening in the capture phase means the terminal or an editor under the cover
@@ -50,6 +51,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <button ref="resume" class="resume" @click="togglePause">계속하기</button>
         <p class="hint"><kbd>Esc</kbd> 를 다시 눌러도 이어서 해요</p>
         <SoundSettings class="settings" />
+        <PlayStatsSetting class="settings" />
         <button class="to-title" @click="backToTitle">타이틀 화면으로</button>
         <a class="about" href="/about.html" target="_blank" rel="noopener">이 게임에 대해</a>
       </div>
