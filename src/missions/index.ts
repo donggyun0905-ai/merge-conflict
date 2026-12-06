@@ -36,6 +36,11 @@ import { techDebt } from './techDebt'
 import { ctoSlo } from './ctoSlo'
 import { ctoCloudCost } from './ctoCloudCost'
 import { ctoRoadmap } from './ctoRoadmap'
+import { cacheTtl } from './cacheTtl'
+import { mongoIndex } from './mongoIndex'
+import { walkRanking } from './walkRanking'
+import { memberMigration } from './memberMigration'
+import { couponLock } from './couponLock'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -54,6 +59,8 @@ export const missions: MissionDef[] = [
   signupDedupe,
   reportIndex,
   apiTimeoutLogs,
+  cacheTtl,
+  mongoIndex,
   serverDiskFull,
   slowPostmortem,
   batchCrash,
@@ -63,11 +70,14 @@ export const missions: MissionDef[] = [
   loginAttack,
   chatbotFallback,
   chatbotRunbook,
+  walkRanking,
+  memberMigration,
   engramOutbox,
   consumerLag,
   rateLimiter,
   supportAgent,
   maskedView,
+  couponLock,
   leadReview,
   sprintPlan,
   incidentCommand,

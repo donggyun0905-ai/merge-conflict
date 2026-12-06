@@ -160,7 +160,7 @@ export function humanBytes(n: number): string {
 
 /** Commands that may add data: refused when memory is full and nothing can be evicted. */
 const DENY_OOM = new Set(
-  'set setnx setex psetex mset msetnx append incr decr incrby decrby incrbyfloat getset lpush rpush lpushx rpushx linsert lset hset hsetnx hmset hincrby hincrbyfloat sadd smove sinterstore sunionstore sdiffstore zadd zincrby xadd rename renamenx copy'.split(
+  'set setnx setex psetex mset msetnx append incr decr incrby decrby incrbyfloat getset lpush rpush lpushx rpushx linsert lset hset hsetnx hmset hincrby hincrbyfloat sadd smove sinterstore sunionstore sdiffstore zadd zincrby zunionstore zinterstore xadd rename renamenx copy'.split(
     ' ',
   ),
 )
@@ -177,7 +177,7 @@ export const redisReadOnly = (name: string) => READ_ONLY.has(name.toLowerCase())
 
 export const SUPPORTED = [
   ...READ_ONLY,
-  ...'set setnx setex psetex mset msetnx getset getdel append incr decr incrby decrby incrbyfloat del unlink rename renamenx expire pexpire expireat pexpireat persist flushdb flushall copy lpush rpush lpushx rpushx lpop rpop lrem ltrim lset linsert hset hmset hsetnx hdel hincrby hincrbyfloat sadd srem spop smove sinterstore sunionstore sdiffstore zadd zincrby zrem zremrangebyscore zremrangebyrank xadd xdel xtrim multi exec discard watch unwatch'.split(
+  ...'set setnx setex psetex mset msetnx getset getdel append incr decr incrby decrby incrbyfloat del unlink rename renamenx expire pexpire expireat pexpireat persist flushdb flushall copy lpush rpush lpushx rpushx lpop rpop lrem ltrim lset linsert hset hmset hsetnx hdel hincrby hincrbyfloat sadd srem spop smove sinterstore sunionstore sdiffstore zadd zincrby zunionstore zinterstore zrem zremrangebyscore zremrangebyrank xadd xdel xtrim multi exec discard watch unwatch'.split(
     ' ',
   ),
 ].filter((c) => !['object', 'command'].includes(c))
@@ -229,6 +229,58 @@ export class Redis {
     if (e.value.type !== type) fail(E.wrongType)
     e.used = ++this.tick
     return e.value as Extract<Value, { type: T }>
+  }
+
+  /**
+   * ZUNIONSTORE / ZINTERSTORE: numkeys keys, then WEIGHTS and AGGREGATE SUM|MIN|MAX.
+   * Plain sets count as sorted sets whose members all score 1.
+   */
+  private zsetOp(name: string, a: string[]): Map<string, number> {
+    const n = parseInt64(a[1]!)
+    if (n < 1) fail(`ERR at least 1 input key is needed for '${name}' command`)
+    if (a.length < 2 + n) fail(E.syntax)
+    const keys = a.slice(2, 2 + n)
+    const weights = keys.map(() => 1)
+    let agg: 'sum' | 'min' | 'max' = 'sum'
+    for (let i = 2 + n; i < a.length; i++) {
+      const o = a[i]!.toLowerCase()
+      if (o === 'weights' && i + n < a.length) {
+        for (let k = 0; k < n; k++) {
+          const w = a[i + 1 + k]!
+          if (!/^([-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?|[-+]?inf)$/i.test(w)) fail('ERR weight value is not a float')
+          weights[k] = parseFloatArg(w)
+        }
+        i += n
+      } else if (o === 'aggregate' && a[i + 1] !== undefined) {
+        const v = a[++i]!.toLowerCase()
+        if (v !== 'sum' && v !== 'min' && v !== 'max') return fail(E.syntax)
+        agg = v
+      } else fail(E.syntax)
+    }
+    const inputs = keys.map((k) => {
+      const e = this.alive(k)
+      if (!e) return new Map<string, number>()
+      if (e.value.type === 'zset') return e.value.v
+      if (e.value.type === 'set') return new Map([...e.value.v].map((m): [string, number] => [m, 1]))
+      return fail(E.wrongType)
+    })
+    const out = new Map<string, number>()
+    const combine = (x: number, y: number) => {
+      if (agg === 'min') return Math.min(x, y)
+      if (agg === 'max') return Math.max(x, y)
+      const sum = x + y
+      return Number.isNaN(sum) ? 0 : sum
+    }
+    inputs.forEach((m, i) => {
+      for (const [member, score] of m) {
+        const w = score * weights[i]!
+        const v = Number.isNaN(w) ? 0 : w
+        out.set(member, out.has(member) ? combine(out.get(member)!, v) : v)
+      }
+    })
+    if (name === 'zinterstore')
+      for (const member of [...out.keys()]) if (!inputs.every((m) => m.has(member))) out.delete(member)
+    return out
   }
 
   private getOrCreate<T extends RedisType>(key: string, type: T, make: () => Extract<Value, { type: T }>['v']) {
@@ -893,6 +945,14 @@ export class Redis {
       // ---- sorted sets ----
       case 'zadd':
         return this.zadd(a)
+      case 'zunionstore':
+      case 'zinterstore': {
+        const out = this.zsetOp(name, a)
+        this.del(a[0]!)
+        if (out.size) this.data.set(a[0]!, { value: { type: 'zset', v: out }, used: ++this.tick })
+        this.touch(a[0]!)
+        return int(out.size)
+      }
       case 'zincrby': {
         const z = this.getOrCreate(a[0]!, 'zset', () => new Map())
         const next = (z.v.get(a[2]!) ?? 0) + parseFloatArg(a[1]!)
@@ -1267,7 +1327,7 @@ const ARITY: Record<string, number> = {
   smove: -3, sinter: 1, sunion: 1, sdiff: 1, sinterstore: 2, sunionstore: 2, sdiffstore: 2,
   zadd: 3, zincrby: -3, zscore: -2, zmscore: 2, zcard: -1, zrank: -2, zrevrank: -2, zrange: 3,
   zrevrange: 3, zrangebyscore: 3, zrevrangebyscore: 3, zcount: -3, zrem: 2, zremrangebyscore: -3,
-  zremrangebyrank: -3,
+  zremrangebyrank: -3, zunionstore: 3, zinterstore: 3,
   xadd: 4, xlen: -1, xrange: 3, xrevrange: 3, xread: 3, xdel: 2, xtrim: 3,
 }
 /** Most a command takes (when more than the minimum is allowed but not unlimited). */

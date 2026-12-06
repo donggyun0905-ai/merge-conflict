@@ -576,8 +576,16 @@ export class Mongo {
   }
 
   /** Which index a filter can use: the one whose leading fields the filter pins down the most. */
-  private plan(c: Collection | null, filter: Doc): { index: IndexDef | null; fields: string[] } {
-    if (!c) return { index: null, fields: [] }
+  /**
+   * Which index a query uses: the one matching the most leading filter fields; on a tie, one that
+   * also gives the sort order (so no blocking SORT stage), like the plan ranker prefers.
+   */
+  private plan(
+    c: Collection | null,
+    filter: Doc,
+    sort: Doc | null = null,
+  ): { index: IndexDef | null; fields: string[]; sorted: 'forward' | 'backward' | null } {
+    if (!c) return { index: null, fields: [], sorted: null }
     const usable = (f: string) => {
       if (!(f in filter)) return false
       const cond = filter[f]
@@ -585,21 +593,41 @@ export class Mongo {
       const ops = Object.keys(cond)
       return ops.length > 0 && ops.every((o) => ['$eq', '$gt', '$gte', '$lt', '$lte', '$in'].includes(o))
     }
-    let best: { index: IndexDef | null; fields: string[] } = { index: null, fields: [] }
+    // An index gives the order when the sort fields come right after the equality fields, all in
+    // the index's direction (a forward scan) or all reversed (a backward scan).
+    const order = (idx: IndexDef, fields: string[]): 'forward' | 'backward' | null => {
+      const spec = sort ? Object.entries(sort) : []
+      if (!spec.length) return null
+      const eq = fields.filter((f) => !isPlainObject(filter[f]) || '$eq' in (filter[f] as Doc))
+      if (eq.length !== fields.length) return null
+      const rest = idx.key.slice(eq.length)
+      if (rest.length < spec.length) return null
+      const same = spec.every(([f, d], i) => rest[i]![0] === f && rest[i]![1] === Number(d))
+      const flipped = spec.every(([f, d], i) => rest[i]![0] === f && rest[i]![1] === -Number(d))
+      return same ? 'forward' : flipped ? 'backward' : null
+    }
+    let best: { index: IndexDef | null; fields: string[]; sorted: 'forward' | 'backward' | null } = {
+      index: null,
+      fields: [],
+      sorted: null,
+    }
     for (const idx of c.indexes) {
       const fields: string[] = []
       for (const [f] of idx.key) {
         if (!usable(f)) break
         fields.push(f)
       }
-      if (fields.length > best.fields.length) best = { index: idx, fields }
+      const sorted = order(idx, fields)
+      if (!fields.length && !sorted) continue
+      if (fields.length > best.fields.length || (fields.length === best.fields.length && sorted && !best.sorted))
+        best = { index: idx, fields, sorted }
     }
     return best
   }
 
   private explain(cur: FindCursor, verbosity: string): Doc {
     const c = this.coll(cur.coll)
-    const { index, fields } = this.plan(c, cur.filter)
+    const { index, fields, sorted } = this.plan(c, cur.filter, cur.sortSpec)
     const total = c?.docs.length ?? 0
     const returned = this.runCursor(cur).length
     const keyed = index ? this.matches(c, Object.fromEntries(fields.map((f) => [f, cur.filter[f]]))).length : 0
@@ -610,13 +638,12 @@ export class Mongo {
             stage: 'IXSCAN',
             keyPattern: Object.fromEntries(index.key),
             indexName: index.name,
-            direction: 'forward',
+            direction: sorted ?? 'forward',
           },
         }
       : { stage: 'COLLSCAN', filter: cur.filter, direction: 'forward' }
-    const sortField = cur.sortSpec ? Object.keys(cur.sortSpec)[0] : undefined
-    if (sortField && index?.key[0]?.[0] !== sortField)
-      plan = { stage: 'SORT', sortPattern: cur.sortSpec, inputStage: plan }
+    const blockingSort = !!cur.sortSpec && !sorted
+    if (blockingSort) plan = { stage: 'SORT', sortPattern: cur.sortSpec, inputStage: plan }
     if (cur.limitN) plan = { stage: 'LIMIT', limitAmount: Math.abs(cur.limitN), inputStage: plan }
     const out: Doc = {
       queryPlanner: {
@@ -631,8 +658,13 @@ export class Mongo {
         executionSuccess: true,
         nReturned: returned,
         executionTimeMillis: 0,
-        totalKeysExamined: index ? keyed : 0,
-        totalDocsExamined: index ? keyed : total,
+        // Without a blocking sort, a limit stops the index scan early.
+        totalKeysExamined: index ? (!blockingSort && cur.limitN ? Math.min(keyed, Math.abs(cur.limitN)) : keyed) : 0,
+        totalDocsExamined: index
+          ? !blockingSort && cur.limitN
+            ? Math.min(keyed, Math.abs(cur.limitN))
+            : keyed
+          : total,
       }
     out.ok = 1
     return out

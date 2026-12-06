@@ -326,6 +326,18 @@ describe('인덱스와 explain', () => {
     expect(sh("db.logs.find({ user: 'u1' }).sort({ _id: -1 }).explain().queryPlanner.winningPlan.stage")).toBe('SORT')
   })
 
+  it('같다 조건 + 정렬 필드 순서(ESR) 인덱스는 SORT 없이 limit 만큼만 읽는다', () => {
+    sh('db.logs.createIndex({ user: 1 })')
+    const q = "db.logs.find({ user: 'u1' }).sort({ level: -1 }).limit(2).explain('executionStats')"
+    expect(sh(`${q}.queryPlanner.winningPlan.inputStage.stage`)).toBe('SORT')
+    expect(sh(`${q}.executionStats.totalDocsExamined`)).toBe('5')
+    sh('db.logs.createIndex({ user: 1, level: 1 })')
+    expect(sh(`${q}.queryPlanner.winningPlan.inputStage.stage`)).toBe('FETCH')
+    expect(sh(`${q}.queryPlanner.winningPlan.inputStage.inputStage.indexName`)).toBe('user_1_level_1')
+    expect(sh(`${q}.queryPlanner.winningPlan.inputStage.inputStage.direction`)).toBe('backward')
+    expect(sh(`${q}.executionStats.totalDocsExamined`)).toBe('2')
+  })
+
   it('getIndexes · dropIndex · _id 인덱스는 못 지운다', () => {
     sh('db.logs.createIndex({ level: 1 }, { name: "by_level" })')
     expect(value('db.logs.getIndexes()')).toEqual([
@@ -395,8 +407,14 @@ describe('저장 · 터미널 · 앱', () => {
     expect(await term('mongosh mongodb://db.prod:27017/shop --eval "1"')).toMatch(/^MongoNetworkError/)
   })
 
-  it('Mongo 명령은 지금 업무의 헛손질로 세지 않고, 앱은 주니어부터', () => {
-    expect(isAttempt('db.users.deleteMany({})', 'mongo')).toBe(false)
+  it('Mongo 쓰기만 헛손질로 세고, 앱은 주니어부터', () => {
+    expect(isAttempt('db.users.deleteMany({})', 'mongo')).toBe(true)
+    expect(isAttempt('db.users.createIndex({ a: 1 })', 'mongo')).toBe(true)
+    expect(isAttempt('db.users.aggregate([{ $out: "b" }])', 'mongo')).toBe(true)
+    expect(isAttempt('db.users.find({ a: 1 }).explain()', 'mongo')).toBe(false)
+    expect(isAttempt('db.users.countDocuments()', 'mongo')).toBe(false)
+    expect(isAttempt(`mongosh shop --eval 'db.users.updateMany({}, { $set: { a: 1 } })'`, 'shell')).toBe(true)
+    expect(isAttempt(`mongosh shop --eval 'db.users.getIndexes()'`, 'shell')).toBe(false)
     expect(appsFor('intern').map((a) => a.id)).not.toContain('mongo')
     expect(appsFor('junior').map((a) => a.id)).toContain('mongo')
   })

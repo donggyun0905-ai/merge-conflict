@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { balance } from '../config/balance'
 import { expertFor } from '../data/staff'
+import { redisReadOnly } from '../redis/engine'
 import type { MissionDef } from '../missions'
 import type { MissionStep } from '../missions/types'
 import { activeIncident } from './incidents'
@@ -40,6 +41,22 @@ export const revealed = (missionId: string) => store.help.revealed.includes(miss
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** A redis-cli line (without the program name) whose command changes data. */
+const redisWrites = (line: string) => {
+  const words = line.split(/\s+/).filter(Boolean)
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!
+    if (w === '--scan') return false
+    if (/^-(h|p|n|a|u|-pattern|-count)$/.test(w)) i++
+    else if (!w.startsWith('-')) return !redisReadOnly(w)
+  }
+  return false
+}
+
+/** Mongo shell calls that write: inserts, updates, deletes, index changes, $out / $merge. */
+const MONGO_WRITE =
+  /\.(insert(One|Many)?|update(One|Many)?|replaceOne|delete(One|Many)|remove|drop|dropIndex(es)?|createIndex(es)?|renameCollection|bulkWrite|findOneAnd\w+)\s*\(|\$out\b|\$merge\b|dropDatabase/
+
 /** Commands that try to change something (reading and looking around do not count as a wrong try). */
 export function isAttempt(
   input: string,
@@ -48,10 +65,14 @@ export function isAttempt(
   if (kind === 'save') return true
   const text = input.trim()
   if (kind === 'sql') return !/^(select|explain|show|with)\b/i.test(text)
-  // No work is done in Redis, MongoDB, DuckDB or the Kafka cluster yet (the data platform missions come later): never a wrong try.
-  if (kind === 'redis' || kind === 'mongo' || kind === 'duck' || kind === 'kafka') return false
+  if (kind === 'redis') return redisWrites(text)
+  if (kind === 'mongo') return MONGO_WRITE.test(text)
+  // No work is done in DuckDB or the Kafka cluster yet (those missions come later): never a wrong try.
+  if (kind === 'duck' || kind === 'kafka') return false
   if (/(^|[^>])>{1,2}[^>]/.test(text)) return true // writing to a file
   const [cmd, sub] = text.split(/\s+/)
+  if (/\bredis-cli\b/.test(text)) return [...text.matchAll(/\bredis-cli\b([^|]*)/g)].some((m) => redisWrites(m[1]!))
+  if (cmd === 'mongosh') return MONGO_WRITE.test(text)
   if (cmd === 'git')
     return /^(commit|push|merge|switch|checkout|restore|revert|rm|reset|stash|cherry-pick|rebase|pull|mv)$/.test(
       sub ?? '',

@@ -131,6 +131,22 @@ export const staffLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
     outfitColor: '#7fbde6',
     accessory: 'none',
   },
+  jaehyun: {
+    skin: '#d9a47c',
+    hair: 'short',
+    hairColor: '#3b2a20',
+    outfit: 'shirt',
+    outfitColor: '#2f8fd0',
+    accessory: 'glasses',
+  },
+  jiyoon: {
+    skin: '#ffe3cc',
+    hair: 'ponytail',
+    hairColor: '#121417',
+    outfit: 'hoodie',
+    outfitColor: '#121417',
+    accessory: 'headphones',
+  },
   taesik: {
     skin: '#a8714f',
     hair: 'buzz',

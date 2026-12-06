@@ -5,7 +5,19 @@
  */
 
 /** Colleagues the player can talk to freely (the two bosses keep their scripted replies). */
-export const CHAT_IDS = ['cto', 'park', 'seojun', 'yuna', 'sungho', 'haneul', 'taesik', 'bora', 'eunbi'] as const
+export const CHAT_IDS = [
+  'cto',
+  'park',
+  'seojun',
+  'yuna',
+  'sungho',
+  'haneul',
+  'jaehyun',
+  'jiyoon',
+  'taesik',
+  'bora',
+  'eunbi',
+] as const
 export type ChatId = (typeof CHAT_IDS)[number]
 
 /** Who they are and how they talk. */
@@ -17,6 +29,10 @@ export const voices: Record<ChatId, string> = {
   yuna: '최유나 선임, 플랫폼팀. Git · 배포 파이프라인 담당. 정확하고 침착하다. Git 얘기가 나오면 명령어를 하나 짚어 준다.',
   sungho: '윤성호 책임, 데이터팀 DBA(PostgreSQL). 신중하고 걱정이 많다. "SELECT 부터 해 보세요" 가 입버릇.',
   haneul: '김하늘 사원, 데이터팀 데이터 엔지니어(Python). 밝고 소박하다. 새벽 배치가 무사히 돈 걸 기뻐한다.',
+  jaehyun:
+    '문재현 책임, 데이터플랫폼팀 캐시 · 문서 DB(Redis · MongoDB) 담당. 느긋하고 꼼꼼하다. TTL 과 explain 얘기를 자주 하고, 운영에서 KEYS * 를 치면 질색한다.',
+  jiyoon:
+    '서지윤 선임, 데이터플랫폼팀 스트리밍(Kafka) · 배치 담당. 빠르고 명랑하다. Lag 그래프를 보며 원인을 추리하는 걸 좋아한다. "멱등하게요" 가 입버릇.',
   taesik: '오태식 책임, 인프라팀 리눅스 서버 담당. 무뚝뚝하고 말이 짧다. "로그부터 봐요".',
   bora: '강보라 선임, 보안팀. 단호하고 경계심이 많다. 키 · 비밀번호 · 입력 검증 얘기를 자주 한다.',
   eunbi: '나은비 매니저, 인사팀. 급여 · 평가 · 진급 일정을 안내한다. 상냥하고 정돈된 말투.',
@@ -30,6 +46,8 @@ export const samples: Record<ChatId, string> = {
   yuna: '충돌 난 파일부터 열어 보세요. `git status` 에 빨갛게 나와요.',
   sungho: '운영 DB면 지우기 전에 같은 WHERE 로 SELECT 부터 해 보세요. 진짜로요.',
   haneul: '오늘 새벽 배치 무사히 돌았어요! 이런 날이 제일 좋아요.',
+  jaehyun: '그 키 TTL 확인해 보셨어요? `TTL 키` 가 -1 이면 영원히 안 지워져요.',
+  jiyoon: '한 파티션만 밀렸으면 키 쏠림이에요! describe 로 LAG 열부터 봐요.',
   taesik: '로그부터 봐요. `tail -f` 로.',
   bora: '그 키는 코드에 넣으면 안 돼요. .env 에 두고 .gitignore 에 넣으세요.',
   eunbi: '진급 심사 일정은 포털 공지에 올라가요. 나오면 바로 알려 드릴게요!',
@@ -45,6 +63,8 @@ export const ROSTER = [
   '최유나 선임(플랫폼팀 Git · 배포)',
   '윤성호 책임(데이터팀 DBA)',
   '김하늘 사원(데이터팀 데이터 엔지니어)',
+  '문재현 책임(데이터플랫폼팀 Redis · MongoDB)',
+  '서지윤 선임(데이터플랫폼팀 Kafka · 배치)',
   '오태식 책임(인프라팀 리눅스 서버)',
   '강보라 선임(보안팀)',
   '나은비 매니저(인사팀)',

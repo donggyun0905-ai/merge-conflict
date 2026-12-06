@@ -276,6 +276,24 @@ describe('정렬셋 (랭킹)', () => {
     expect(cli('ZREMRANGEBYRANK rank 0 0')).toBe('(integer) 1')
     expect(cli('EXISTS rank')).toBe('(integer) 0')
   })
+
+  it('ZUNIONSTORE · ZINTERSTORE: 합치기, WEIGHTS, AGGREGATE, 셋은 점수 1', () => {
+    cli('ZADD rank2 50 kim 70 choi')
+    expect(cli('ZUNIONSTORE week 2 rank rank2')).toBe('(integer) 4')
+    expect(cli('ZREVRANGE week 0 -1 WITHSCORES')).toBe(
+      '1) "lee"\n2) "250"\n3) "park"\n4) "180"\n5) "kim"\n6) "150"\n7) "choi"\n8) "70"',
+    )
+    expect(cli('ZINTERSTORE both 2 rank rank2 AGGREGATE MAX')).toBe('(integer) 1')
+    expect(cli('ZSCORE both kim')).toBe('"100"')
+    expect(cli('ZUNIONSTORE w2 2 rank rank2 WEIGHTS 1 2')).toBe('(integer) 4')
+    expect(cli('ZSCORE w2 kim')).toBe('"200"')
+    cli('SADD vip kim')
+    expect(cli('ZINTERSTORE v 2 rank vip')).toBe('(integer) 1')
+    expect(cli('ZSCORE v kim')).toBe('"101"')
+    expect(cli('ZUNIONSTORE x 3 rank rank2')).toBe('(error) ERR syntax error')
+    expect(cli('ZINTERSTORE none 2 rank nokey')).toBe('(integer) 0')
+    expect(cli('EXISTS none')).toBe('(integer) 0')
+  })
 })
 
 describe('스트림', () => {
@@ -503,9 +521,15 @@ describe('터미널 redis-cli 와 콘솔은 같은 서버', () => {
     ).toEqual([])
   })
 
-  it('Redis 명령은 지금 업무의 헛손질로 세지 않는다 (Redis 업무는 아직 없음)', () => {
-    expect(isAttempt('SET k v', 'redis')).toBe(false)
-    expect(isAttempt('redis-cli DEL k', 'shell')).toBe(false)
+  it('Redis 쓰기 명령만 헛손질로 센다', () => {
+    expect(isAttempt('SET k v', 'redis')).toBe(true)
+    expect(isAttempt('GET k', 'redis')).toBe(false)
+    expect(isAttempt('TTL k', 'redis')).toBe(false)
+    expect(isAttempt('redis-cli DEL k', 'shell')).toBe(true)
+    expect(isAttempt('redis-cli -n 0 GET k', 'shell')).toBe(false)
+    expect(isAttempt('redis-cli --scan --pattern "a:*"', 'shell')).toBe(false)
+    expect(isAttempt('redis-cli LRANGE l 0 -1 | xargs redis-cli SADD s', 'shell')).toBe(true)
+    expect(isAttempt('redis-cli LRANGE l 0 -1 | sort | uniq -d', 'shell')).toBe(false)
     expect(redisReadOnly('GET')).toBe(true)
     expect(redisReadOnly('config')).toBe(false)
   })
