@@ -942,6 +942,197 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
     ],
   },
   {
+    id: 'dataplatform',
+    title: '데이터 플랫폼',
+    subtitle: '주니어부터: 캐시 · 문서 DB',
+    skill: 'work',
+    chapters: [
+      {
+        id: 'redis-cache',
+        title: 'Redis 캐시와 TTL',
+        blocks: [
+          {
+            p: '**캐시**는 느린 곳(DB · 외부 API)에서 가져온 값을 빠른 곳(Redis)에 잠깐 두는 거예요. "잠깐"이 핵심이에요. 원본이 바뀌어도 캐시는 모르니까요.',
+          },
+          {
+            code: `SET bus:arrival:101 '{"bus":"146","min":3}' EX 30   # 30초 뒤 저절로 지워짐
+TTL bus:arrival:101      # 남은 초. -1 이면 만료 없음(영원히 남음), -2 면 키가 없음
+EXPIRE bus:arrival:101 30  # 이미 있는 키에 TTL 걸기
+DEL station:name:2204      # 원본이 바뀌었으니 캐시를 지운다 (무효화)`,
+          },
+          {
+            table: [
+              ['TTL 걸기 (만료)', '시간이 지나면 저절로 새 값으로. 그동안은 옛 값이 보일 수 있다'],
+              ['지우기 (무효화)', '원본을 바꿀 때 캐시도 지운다. 다음 조회가 원본에서 새로 가져온다'],
+              ['둘 다', '보통의 답. 지우기를 깜빡해도 TTL 이 안전망이 된다'],
+            ],
+          },
+          {
+            tip: '키를 찾을 땐 `KEYS *` 대신 `redis-cli --scan --pattern "bus:*"` 를 써요. KEYS 는 키가 많으면 그동안 서버 전체를 멈춰요.',
+          },
+          {
+            warn: '`FLUSHALL` 은 캐시만이 아니라 같은 서버의 로그인 세션 · 락 · 랭킹까지 전부 지워요. 지울 키만 골라서 지워요.',
+          },
+        ],
+        check: {
+          question: '`TTL bus:arrival:101` 의 답이 `(integer) -1` 이면?',
+          choices: ['키가 없다', '1초 뒤에 지워진다', '만료가 없어 지우기 전까지 영원히 남는다', '이미 만료됐다'],
+          answer: 2,
+          explain: '-1 은 만료 없음, -2 는 키 없음이에요. 캐시 키가 -1 이면 원본이 바뀌어도 계속 옛 값을 보여 줘요.',
+        },
+      },
+      {
+        id: 'mongo-index',
+        title: 'MongoDB 인덱스와 explain',
+        blocks: [
+          {
+            p: '느린 쿼리는 `explain` 으로 봐요. **COLLSCAN** 은 컬렉션 전체를 읽었다는 뜻, **IXSCAN** 은 인덱스로 찾았다는 뜻이에요. **SORT** 단계가 보이면 결과를 메모리에서 다시 정렬한 거예요.',
+          },
+          {
+            code: `db.messages.find({ userId: 42 }).sort({ sentAt: -1 }).limit(20).explain('executionStats')
+// winningPlan: LIMIT ← SORT ← FETCH ← IXSCAN(userId_1)   메모리 정렬
+// totalDocsExamined: 1200                                 20개 보려고 1200개를 읽음`,
+          },
+          {
+            p: '복합 인덱스의 필드 순서는 **ESR**: 같다(Equality) 조건 → 정렬(Sort) → 범위(Range). 같다 조건 바로 뒤에 정렬 필드가 오면 인덱스가 이미 정렬돼 있어 SORT 가 사라지고, limit 만큼만 읽어요.',
+          },
+          {
+            code: `db.messages.createIndex({ userId: 1, sentAt: -1 })   // 같다(userId) → 정렬(sentAt)
+db.messages.getIndexes()
+db.messages.dropIndex('userId_1')   // 새 인덱스의 앞부분과 같아서 필요 없어진 인덱스`,
+          },
+          {
+            tip: '`{ userId: 1, sentAt: -1 }` 이 있으면 `{ userId: 1 }` 만 쓰는 쿼리도 이 인덱스를 써요(앞부분, prefix). 남은 `userId_1` 은 쓰기마다 갱신 비용만 들어요.',
+          },
+          {
+            warn: '인덱스는 공짜가 아니에요. 문서를 넣고 바꿀 때마다 인덱스도 같이 고쳐요. 쓰지 않는 인덱스는 지워요.',
+          },
+        ],
+        check: {
+          question: '`find({ userId: 42 }).sort({ sentAt: -1 })` 에 가장 알맞은 인덱스는?',
+          choices: [
+            '{ sentAt: -1 }',
+            '{ sentAt: -1, userId: 1 }',
+            '{ userId: 1, sentAt: -1 }',
+            '{ userId: 1 } 과 { sentAt: -1 } 두 개',
+          ],
+          answer: 2,
+          explain:
+            '같다 조건(userId) 먼저, 그다음 정렬 필드(sentAt). 그러면 인덱스 순서 그대로 읽어서 메모리 정렬이 필요 없어요.',
+        },
+      },
+      {
+        id: 'redis-zset',
+        title: 'Sorted Set 으로 랭킹',
+        blocks: [
+          {
+            p: '**Sorted Set(ZSET)** 은 멤버마다 점수가 붙은 집합이에요. 넣을 때 정렬돼 있어서 "상위 10명", "내 순위" 가 바로 나와요. DB 에서 매번 `ORDER BY` 하지 않아도 돼요.',
+          },
+          {
+            code: `ZINCRBY walk:day:2026-03-02 3200 user:17      # 걸음 수 더하기
+ZREVRANGE walk:day:2026-03-02 0 9 WITHSCORES    # 1~10위 (점수 높은 순)
+ZREVRANK walk:day:2026-03-02 user:17            # 내 순위 (0 부터)
+ZUNIONSTORE walk:week:2026-W10 5 walk:day:2026-03-02 walk:day:2026-03-03 walk:day:2026-03-04 walk:day:2026-03-05 walk:day:2026-03-06
+# 날짜별 랭킹 5개를 더해 주간 랭킹으로 (같은 멤버는 점수 합)`,
+          },
+          {
+            table: [
+              ['ZUNIONSTORE 대상 개수 키...', '합치기. 기본은 점수 합(AGGREGATE SUM), MAX · MIN 도 가능'],
+              ['WEIGHTS 2 1 ...', '키마다 점수에 곱할 가중치'],
+              ['ZINTERSTORE', '모든 키에 있는 멤버만 (예: 5일 모두 참여한 사람)'],
+            ],
+          },
+          {
+            tip: '랭킹 키는 기간이 끝나면 쓸모가 없어요. 만들 때 `EXPIRE` 로 수명을 정해 두면 메모리가 쌓이지 않아요.',
+          },
+        ],
+        check: {
+          question: '`ZUNIONSTORE week 2 day1 day2` 에서 user:7 이 day1 에 100점, day2 에 50점이면 week 에서 점수는?',
+          choices: ['100', '50', '150', '두 번 들어가 멤버가 2개가 된다'],
+          answer: 2,
+          explain: '같은 멤버는 하나로 합쳐지고, 기본 AGGREGATE 는 SUM 이라 100 + 50 = 150 이에요.',
+        },
+      },
+      {
+        id: 'mongo-migration',
+        title: '문서 스키마 이관',
+        blocks: [
+          {
+            p: 'MongoDB 는 문서마다 모양이 달라도 저장돼요. 편하지만, 시간이 지나면 같은 컬렉션에 옛 모양 · 새 모양 · 오타 난 모양이 섞여요. 그래서 문서에 **schemaVersion** 을 두고, 옛 문서를 한 번에 새 모양으로 옮겨요(이관).',
+          },
+          {
+            code: `db.members.countDocuments({ schemaVersion: { $exists: false } })   // 옛 모양이 몇 개?
+db.members.aggregate([{ $out: 'members_backup_0306' }])              // 먼저 통째로 백업
+db.members.updateMany(
+  { schemaVersion: { $exists: false } },
+  { $rename: { name: 'profile.name', phone: 'contact.phone' }, $set: { schemaVersion: 2 } }
+)`,
+          },
+          {
+            table: [
+              ['$rename', '필드 이름 · 위치 바꾸기 (a → profile.a 처럼 안으로 넣기도)'],
+              ['$set / $unset', '값 넣기 / 필드 빼기'],
+              ['$exists', '필드가 있는(없는) 문서만 고르기: 섞인 모양 찾기에 필수'],
+            ],
+          },
+          {
+            warn: '이관 전에 모양이 몇 가지인지부터 세요. `phone` 대신 `tel` 처럼 옛날 오타가 섞여 있으면, 한 번의 updateMany 로는 일부가 빠져요.',
+          },
+          { tip: '`$out` 은 결과로 컬렉션을 통째로 덮어써요. 백업 이름은 날짜를 붙여 겹치지 않게 해요.' },
+        ],
+        check: {
+          question: '이관 전에 가장 먼저 할 일은?',
+          choices: [
+            '인덱스를 모두 지운다',
+            '컬렉션을 백업하고, 모양이 몇 가지인지 센다',
+            '새 컬렉션을 만들어 앱을 바꾼다',
+            'schemaVersion 을 모두 2로 바꾼다',
+          ],
+          answer: 1,
+          explain: '되돌릴 곳(백업)과 대상(모양별 개수)을 알아야 빠진 문서 없이, 실수해도 되돌릴 수 있어요.',
+        },
+      },
+      {
+        id: 'redis-lock',
+        title: '분산 락과 중복 발급',
+        blocks: [
+          {
+            p: '서버가 여러 대면 "남은 쿠폰이 있나 보고 → 발급" 사이에 다른 서버가 끼어들어 **같은 걸 두 번** 내줘요. 한 번에 한 서버만 하도록 Redis 에 **락**을 잡아요.',
+          },
+          {
+            code: `SET lock:coupon <내 토큰> NX PX 3000
+# NX: 아무도 안 잡았을 때만   PX 3000: 3초 뒤 저절로 풀림 (잡은 서버가 죽어도)`,
+          },
+          {
+            p: '풀 때는 **내 락일 때만** 지워요. 내가 오래 걸려 락이 만료되고 다른 서버가 잡았는데, 그냥 `DEL` 하면 남의 락을 지워 버려요. "읽고 비교하고 지우기" 를 Redis 안에서 한 번에 하는 Lua 스크립트를 써요.',
+          },
+          {
+            code: `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end`,
+          },
+          {
+            table: [
+              ['SET … NX PX', '잡기: 한 명만, 시간이 지나면 저절로 풀림'],
+              ['토큰 비교 후 DEL (Lua)', '풀기: 내 것일 때만'],
+              ['SADD (Set)', '이미 받은 사람 기록: 같은 멤버는 두 번 안 들어가 중복이 원천 차단'],
+            ],
+          },
+          { warn: '락은 "동시에" 를 막을 뿐이에요. 이미 두 번 나간 쿠폰은 기록을 보고 찾아서 따로 처리해요.' },
+        ],
+        check: {
+          question: '락을 풀 때 그냥 `DEL lock:coupon` 하면 생기는 문제는?',
+          choices: [
+            '아무 문제 없다',
+            '내 락이 이미 만료돼 다른 서버가 잡았으면, 남의 락을 지운다',
+            'DEL 은 느리다',
+            '락이 영원히 안 풀린다',
+          ],
+          answer: 1,
+          explain: '토큰을 비교하지 않으면, 만료 뒤 다른 서버가 잡은 락까지 지워서 세 번째 서버가 또 들어와요.',
+        },
+      },
+    ],
+  },
+  {
     id: 'events',
     title: '이벤트 · 메시징',
     subtitle: '시니어부터: 서비스끼리 말 걸기',

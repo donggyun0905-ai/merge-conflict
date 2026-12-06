@@ -3,10 +3,22 @@ import type { BossId } from './messages'
 
 /** (주)다티부스 organization: departments and the people the player works with. */
 
-export type DeptId = 'exec' | 'devhq' | 'service' | 'platform' | 'data' | 'infra' | 'security' | 'hr'
+export type DeptId = 'exec' | 'devhq' | 'service' | 'platform' | 'data' | 'dataplatform' | 'infra' | 'security' | 'hr'
 
 export type StaffId =
-  'cto' | 'devil' | 'angel' | 'park' | 'seojun' | 'yuna' | 'sungho' | 'haneul' | 'taesik' | 'bora' | 'eunbi'
+  | 'cto'
+  | 'devil'
+  | 'angel'
+  | 'park'
+  | 'seojun'
+  | 'yuna'
+  | 'sungho'
+  | 'haneul'
+  | 'jaehyun'
+  | 'jiyoon'
+  | 'taesik'
+  | 'bora'
+  | 'eunbi'
 
 export interface Department {
   id: DeptId
@@ -59,6 +71,12 @@ export const departments: Department[] = [
     name: '데이터팀',
     desc: '회사 DB · 데이터 파이프라인(Engram) · 집계 배치와 리포트를 맡아요.',
     color: '#2a9d8f',
+  },
+  {
+    id: 'dataplatform',
+    name: '데이터플랫폼팀',
+    desc: '캐시(Redis) · 문서 DB(MongoDB) · 스트리밍(Kafka) · 분석 SQL(DuckDB) 같은 데이터 인프라를 운영해요.',
+    color: '#1d6fa5',
   },
   { id: 'infra', name: '인프라팀', desc: '서버 · 리눅스 · 디스크 · 접근 권한을 관리해요.', color: '#8a6d3b' },
   {
@@ -178,6 +196,34 @@ export const staff: StaffMember[] = reactive<StaffMember[]>([
     ],
   },
   {
+    id: 'jaehyun',
+    name: '문재현',
+    title: '책임',
+    dept: 'dataplatform',
+    role: '캐시 · 문서 DB 담당. 회사의 Redis 와 MongoDB 를 운영하고, 느린 조회를 캐시와 인덱스로 풀어요.',
+    skills: ['Redis', 'MongoDB', '캐시 설계', '인덱스'],
+    askFor: '캐시가 안 바뀔 때 · 중복 발급 · 느린 Mongo 쿼리',
+    talk: [
+      '캐시는 언젠가 틀려요. 그래서 TTL 은 꼭 걸어 두세요. 영원한 캐시는 버그예요.',
+      'KEYS * 는 운영 서버에서 치면 안 돼요. 키가 많으면 서버가 멈춰요. SCAN 을 쓰세요.',
+      'Mongo 가 느리면 explain 부터 봐요. COLLSCAN 이 보이면 거의 답이 나온 거예요.',
+    ],
+  },
+  {
+    id: 'jiyoon',
+    name: '서지윤',
+    title: '선임',
+    dept: 'dataplatform',
+    role: '스트리밍 담당. Kafka 클러스터와 이벤트 파이프라인, 배치 · 분석 데이터를 맡아요.',
+    skills: ['Kafka', '스트리밍', 'DuckDB', '데이터 파이프라인'],
+    askFor: 'Kafka Lag · 리밸런스 · 오프셋 리셋 · 배치 쏠림',
+    talk: [
+      'Lag 이 한 파티션만 크면 키 쏠림부터 의심해요. 특정 사용자가 몰리는 경우가 많아요.',
+      '오프셋 리셋은 그룹을 멈춘 다음에요. 꼭 --dry-run 으로 먼저 보세요.',
+      '데이터는 다시 흘려도 같은 결과가 나와야 해요. 멱등하게 만드는 게 제일 중요해요.',
+    ],
+  },
+  {
     id: 'taesik',
     name: '오태식',
     title: '책임',
@@ -239,6 +285,8 @@ export const staffLabel = (id: StaffId) => {
 export function expertFor(skill: string): StaffMember {
   const order: [RegExp, StaffId][] = [
     [/보안/, 'bora'],
+    [/Redis|Mongo|캐시/, 'jaehyun'],
+    [/Kafka|스트리밍|DuckDB/, 'jiyoon'],
     [/Python/, 'haneul'],
     [/SQL/, 'sungho'],
     [/Linux/, 'taesik'],

@@ -30,15 +30,24 @@ export const campaign: DayPlan[] = [
  * in order, on days with nothing else planned (the rank is reached on different days).
  */
 export const rankTrack: Partial<Record<RankId, string[]>> = {
-  junior: ['vip-upgrade-reporters', 'signup-dedupe', 'report-station-index', 'api-timeout-logs'],
+  junior: [
+    'vip-upgrade-reporters',
+    'signup-dedupe',
+    'report-station-index',
+    'api-timeout-logs',
+    'cache-ttl-stale',
+    'mongo-chat-index',
+  ],
   mid: [
     'daily-stats-batch-crash',
     'cherry-pick-hotfix',
     'slow-endpoint-report',
     'orphan-reports-join',
     'chatbot-llm-fallback',
+    'walk-weekly-ranking',
+    'member-schema-migration',
   ],
-  senior: ['engram-outbox', 'gateway-rate-limit', 'support-agent-graph', 'analytics-masked-view'],
+  senior: ['engram-outbox', 'gateway-rate-limit', 'support-agent-graph', 'analytics-masked-view', 'coupon-redis-lock'],
   lead: ['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt'],
   /** After the ending: the decisions only a CTO makes. */
   cto: ['cto-error-budget', 'cto-cloud-cost', 'cto-roadmap'],
