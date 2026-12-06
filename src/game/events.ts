@@ -15,6 +15,12 @@ export interface GameEvents {
   'mission.assigned': { missionId: string }
   'mission.step': { missionId: string; stepId: string }
   'mission.completed': { missionId: string }
+  /** A try at work that did not move the step (game/help.ts). */
+  'mission.tried': { missionId: string }
+  /** 한결 gave a hint for a step of this mission (the first time for that step). */
+  'mission.hinted': { missionId: string }
+  /** 마도진 spelled out the solution. */
+  'mission.revealed': { missionId: string }
   /** A daily mission (오늘의 문제) was solved. */
   'daily.solved': { templateId: string }
   /** A hard mission (하드 업무) was cleared. */
@@ -37,7 +43,7 @@ export interface GameEvents {
   'visit.ended': { visitId: string; choice: number }
   'incident.started': { incidentId: string }
   'incident.resolved': { incidentId: string }
-  'incident.failed': { incidentId: string }
+  'incident.failed': { incidentId: string; missionId?: string }
   'review.finished': { grade: string; raise: number }
   'promotion.started': { to: string }
   'career.promoted': { from: string; to: string }

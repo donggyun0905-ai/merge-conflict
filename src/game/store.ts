@@ -283,6 +283,8 @@ export function initialProgress() {
     },
     /** Counted for 내 커리어 기록 (game/record.ts): commands run at work, commits, late days. */
     log: { commands: 0, commits: 0, lateDays: 0 },
+    /** Missions being timed for the anonymous play statistics (game/playStats.ts), by mission id. */
+    statsRun: {} as Record<string, { day: number; clock: number; tries: number; hints: number; revealed: boolean }>,
     /** Wiki chapters opened / passed (check question), by chapter id → day. */
     textbook: { read: {} as Record<string, number>, learned: {} as Record<string, number> },
     /** The CTO ending was shown (and on which day); `epilogue`: the look back after the CTO decisions. */

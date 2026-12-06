@@ -5,6 +5,7 @@ import SlotCard from './SlotCard.vue'
 import NameForm from './NameForm.vue'
 import GalleryScreen from './GalleryScreen.vue'
 import SoundSettings from '../SoundSettings.vue'
+import PlayStatsSetting from '../PlayStatsSetting.vue'
 import { store } from '../../game/store'
 import { cloud } from '../../game/cloud'
 import { activeSlot, continueIn, eraseSlot, newGameIn } from '../../game/save'
@@ -177,6 +178,7 @@ onUnmounted(() => {
 
         <section v-if="reveal === 'done' && page === 'settings'" class="settings" aria-label="설정">
           <SoundSettings />
+          <PlayStatsSetting />
           <button class="back" @click="page = 'menu'">뒤로</button>
         </section>
       </main>
