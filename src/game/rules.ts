@@ -20,6 +20,8 @@ import { installContestRules } from './contest'
 import { installCapstoneRules } from './capstone'
 import { installTextbookRules } from './textbook'
 import { installMasteryRules } from './mastery'
+import { installDailyRules } from './daily'
+import { mainWorkspace } from './workspaces'
 import { installEndingRules } from './ending'
 import { installLookRules } from './look'
 import { namingLine } from './naming'
@@ -48,6 +50,7 @@ export function installRules() {
   installCapstoneRules()
   installTextbookRules()
   installMasteryRules()
+  installDailyRules(() => mainWorkspace)
   installEndingRules()
   installLookRules()
   // Last: achievements look at the save after every other rule has had its say.
