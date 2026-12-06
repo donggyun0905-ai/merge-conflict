@@ -98,6 +98,56 @@ export const contestProblems: ContestProblem[] = [
 }`,
   },
 
+  {
+    id: 'total-lag',
+    level: 'easy',
+    title: '컨슈머가 얼마나 밀렸나',
+    statement: `컨슈머 그룹의 파티션마다 \`[커밋한 오프셋, 마지막 오프셋]\` 쌍이 배열 \`parts\` 로 주어져요.
+밀린 메시지 수(lag)의 합을 반환하세요. 파티션의 lag 는 \`마지막 - 커밋\` 이고, 음수면 0 으로 봐요.`,
+    template: `function solution(parts) {
+  return 0
+}`,
+    samples: [
+      {
+        args: [
+          [
+            [95, 100],
+            [40, 40],
+            [7, 30],
+          ],
+        ],
+        expected: 28,
+      },
+      { args: [[]], expected: 0 },
+    ],
+    hidden: [
+      { args: [[[10, 10]]], expected: 0 },
+      {
+        args: [
+          [
+            [120, 100],
+            [0, 5],
+          ],
+        ],
+        expected: 5,
+      },
+      {
+        args: [
+          [
+            [1, 2],
+            [3, 5],
+            [8, 13],
+            [0, 0],
+          ],
+        ],
+        expected: 8,
+      },
+    ],
+    reference: `function solution(parts) {
+  return parts.reduce((sum, [committed, end]) => sum + Math.max(0, end - committed), 0)
+}`,
+  },
+
   // ── Medium ──
   {
     id: 'worst-station',
@@ -214,6 +264,75 @@ export const contestProblems: ContestProblem[] = [
   const n = new Array(24).fill(0)
   for (const t of times) n[Number(t.slice(0, 2))]++
   return n.indexOf(Math.max(...n))
+}`,
+  },
+
+  {
+    id: 'count-sessions',
+    level: 'medium',
+    title: '방문 세션 세기',
+    statement: `클릭 로그 \`events\` 는 \`[회원, 분]\` 쌍의 배열이에요(시간 순서가 아닐 수 있어요). 숫자 \`gap\` 도 주어져요.
+같은 회원의 두 클릭 사이가 \`gap\` 분을 **넘으면** 새 세션이 시작돼요. 모든 회원의 세션 수 합을 반환하세요.
+- 회원의 첫 클릭은 언제나 세션 하나를 시작해요
+- 사이가 정확히 \`gap\` 이면 같은 세션이에요`,
+    template: `function solution(events, gap) {
+  return 0
+}`,
+    samples: [
+      {
+        args: [
+          [
+            ['a', 0],
+            ['a', 10],
+            ['a', 50],
+            ['b', 5],
+          ],
+          30,
+        ],
+        expected: 3,
+      },
+      { args: [[], 30], expected: 0 },
+    ],
+    hidden: [
+      {
+        args: [
+          [
+            ['a', 50],
+            ['a', 0],
+            ['a', 30],
+          ],
+          30,
+        ],
+        expected: 1,
+      },
+      {
+        args: [
+          [
+            ['u', 0],
+            ['u', 31],
+            ['v', 0],
+            ['v', 30],
+            ['u', 62],
+          ],
+          30,
+        ],
+        expected: 4,
+      },
+      { args: [[['x', 100]], 10], expected: 1 },
+    ],
+    reference: `function solution(events, gap) {
+  const byUser = new Map()
+  for (const [user, minute] of events) {
+    if (!byUser.has(user)) byUser.set(user, [])
+    byUser.get(user).push(minute)
+  }
+  let sessions = 0
+  for (const minutes of byUser.values()) {
+    minutes.sort((a, b) => a - b)
+    sessions += 1
+    for (let i = 1; i < minutes.length; i++) if (minutes[i] - minutes[i - 1] > gap) sessions++
+  }
+  return sessions
 }`,
   },
 
@@ -434,6 +553,81 @@ export const contestProblems: ContestProblem[] = [
     }
   }
   return -1
+}`,
+  },
+  {
+    id: 'ttl-dedupe',
+    level: 'hard',
+    title: '다시 보낸 이벤트 걸러내기',
+    statement: `스트림으로 들어오는 이벤트 \`events\` 는 \`[이벤트 id, 초]\` 쌍의 배열이고 시간 순서대로예요. 숫자 \`ttl\` 도 주어져요.
+보내는 쪽이 재시도하면 같은 id 가 다시 와요. 중복 저장소는 **받아들인** 이벤트의 id 를 \`ttl\` 초 동안만 기억해요.
+- 같은 id 를 받아들인 지 \`ttl\` 초가 안 됐으면 버려요 (버린 이벤트는 기억을 늘리지 않아요)
+- \`ttl\` 초 이상 지났으면 새 이벤트로 받아들이고, 그 시각부터 다시 기억해요
+받아들인 이벤트 수를 반환하세요.`,
+    template: `function solution(events, ttl) {
+  return 0
+}`,
+    samples: [
+      {
+        args: [
+          [
+            ['e1', 0],
+            ['e2', 1],
+            ['e1', 5],
+            ['e1', 12],
+          ],
+          10,
+        ],
+        expected: 3,
+      },
+      { args: [[], 60], expected: 0 },
+    ],
+    hidden: [
+      {
+        args: [
+          [
+            ['a', 0],
+            ['a', 10],
+            ['a', 20],
+          ],
+          10,
+        ],
+        expected: 3,
+      },
+      {
+        args: [
+          [
+            ['p', 0],
+            ['p', 9],
+            ['p', 18],
+            ['q', 18],
+          ],
+          10,
+        ],
+        expected: 3,
+      },
+      {
+        args: [
+          [
+            ['k', 3],
+            ['k', 3],
+            ['k', 4],
+          ],
+          1,
+        ],
+        expected: 2,
+      },
+    ],
+    reference: `function solution(events, ttl) {
+  const acceptedAt = new Map()
+  let kept = 0
+  for (const [id, second] of events) {
+    const at = acceptedAt.get(id)
+    if (at !== undefined && second - at < ttl) continue
+    acceptedAt.set(id, second)
+    kept++
+  }
+  return kept
 }`,
   },
 ]

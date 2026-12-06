@@ -57,6 +57,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'analytics-masked-view',
     'coupon-redis-lock',
     'payment-exactly-once',
+    'rebalance-storm',
   ],
   lead: ['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt', 'lead-realtime-dashboard'],
   /** After the ending: the decisions only a CTO makes. */
@@ -75,6 +76,7 @@ export const dataPlatformMissions = [
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
+  'rebalance-storm',
   'kafka-disk-retention',
   'lead-realtime-dashboard',
 ]

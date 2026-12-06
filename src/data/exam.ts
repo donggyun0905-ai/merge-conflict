@@ -481,6 +481,162 @@ export const examQuestions: ExamQuestion[] = [
     answer: 2,
     explain: 'IP 차단 · 화면 검사는 우회돼요. 자리표시자(PreparedStatement)를 쓰면 입력은 끝까지 그냥 값이에요.',
   },
+  // ── 데이터 플랫폼 ──
+  {
+    kind: 'choice',
+    id: 'data-cache-invalidate',
+    skill: 'work',
+    missionId: 'cache-ttl-stale',
+    question: '역 이름을 바꿨는데 앱에는 예전 이름이 계속 보인다. Redis 캐시 키의 TTL 이 -1 이다. 가장 알맞은 조치는?',
+    choices: [
+      'Redis 를 FLUSHALL 한다',
+      '그 키를 DEL 하고, 캐시를 넣는 코드에 EX 로 만료를 건다',
+      'DB 의 이름을 다시 예전으로 돌린다',
+      'TTL 이 -1 이면 곧 지워지니 기다린다',
+    ],
+    answer: 1,
+    explain:
+      '-1 은 만료가 없다는 뜻이라 영원히 남아요. 지금 키는 지우고, 다시는 안 생기게 넣을 때 EX 를 걸어요. FLUSHALL 은 세션까지 다 날려요.',
+  },
+  {
+    kind: 'choice',
+    id: 'data-mongo-collscan',
+    skill: 'work',
+    missionId: 'mongo-chat-index',
+    question:
+      "explain('executionStats') 에 COLLSCAN, totalDocsExamined 가 20만, nReturned 가 20 이다. 무엇을 의심하나?",
+    choices: [
+      '서버 메모리가 부족하다',
+      '조건 · 정렬에 맞는 인덱스가 없어 문서를 전부 읽었다',
+      '결과가 너무 많다',
+      '컬렉션이 비어 있다',
+    ],
+    answer: 1,
+    explain:
+      '20건을 찾으려고 20만 건을 읽었어요. 거르는 열과 정렬 열 순서로 복합 인덱스를 만들면 IXSCAN 으로 바뀌어요.',
+  },
+  {
+    kind: 'choice',
+    id: 'data-zset-top',
+    skill: 'work',
+    missionId: 'walk-weekly-ranking',
+    question: '걸음 수 랭킹(정렬 셋 walk:week)에서 1 ~ 3등을 점수와 함께 가져오는 명령은?',
+    choices: ['ZRANGE walk:week 1 3', 'ZREVRANGE walk:week 0 2 WITHSCORES', 'ZADD walk:week 3', 'ZCARD walk:week'],
+    answer: 1,
+    explain: '큰 점수부터는 ZREVRANGE, 순위는 0 부터 세요. 0 2 가 1 ~ 3등이에요.',
+  },
+  {
+    kind: 'choice',
+    id: 'data-lock-px',
+    skill: 'work',
+    missionId: 'coupon-redis-lock',
+    question: '쿠폰 발급 락을 `SET lock:coupon 서버이름 NX PX 3000` 으로 잡는다. PX 3000 이 없으면 생기는 일은?',
+    choices: [
+      '락을 잡을 수 없다',
+      '락을 잡은 서버가 죽으면 락이 영원히 남아 아무도 발급하지 못한다',
+      '두 서버가 동시에 락을 잡는다',
+      '쿠폰이 두 번 발급된다',
+    ],
+    answer: 1,
+    explain: '락에는 꼭 만료를 걸어요. 주인이 죽어도 3초 뒤엔 풀려요. 풀 때는 내 이름인지 확인하고 지워요.',
+  },
+  {
+    kind: 'choice',
+    id: 'data-skew-more-tasks',
+    skill: 'work',
+    missionId: 'batch-skew-salting',
+    question:
+      '배치 태스크 8개 중 하나만 30분, 나머지는 2분 걸린다. 사용자 한 명이 이벤트의 3분의 1이다. 태스크를 16개로 늘리면?',
+    choices: [
+      '느린 태스크도 절반으로 줄어든다',
+      '거의 그대로다. 같은 키는 여전히 한 태스크로 간다',
+      '모든 태스크가 느려진다',
+      '이벤트가 지워진다',
+    ],
+    answer: 1,
+    explain:
+      '키로 나누는 한 그 사용자는 늘 한 태스크예요. 그 키에만 소금을 쳐서 여러 조각으로 흩고, 두 단계로 다시 합쳐요.',
+  },
+  {
+    kind: 'choice',
+    id: 'data-backfill-append',
+    skill: 'work',
+    missionId: 'mart-backfill-idempotent',
+    question: '실패한 날을 다시 돌렸더니 그날 매출이 두 배가 됐다. 배치는 결과를 파일 끝에 덧붙인다. 근본적인 해결은?',
+    choices: [
+      '다시 돌리지 않는다',
+      '두 번 들어간 줄만 손으로 지운다',
+      '날짜마다 파일 하나를 정하고 다시 돌리면 그 파일을 덮어쓴다',
+      '배치를 하루에 두 번 돌린다',
+    ],
+    answer: 2,
+    explain: '덮어쓰기는 몇 번 돌려도 결과가 같아요(멱등). 손으로 지우면 다음 재실행 때 또 생겨요.',
+  },
+  {
+    kind: 'choice',
+    id: 'data-at-least-once',
+    skill: 'work',
+    missionId: 'payment-exactly-once',
+    question:
+      '결제 컨슈머가 청구 후 오프셋 커밋 전에 재시작됐다. 다시 뜬 컨슈머가 같은 결제를 또 받는다. 무엇을 고치나?',
+    choices: [
+      'Kafka 가 중복을 안 보내게 설정만 바꾼다',
+      '컨슈머가 결제 id 로 이미 처리했는지 확인하고, 했으면 건너뛰게(멱등) 만든다',
+      '컨슈머를 재시작하지 않는다',
+      '오프셋을 latest 로 옮긴다',
+    ],
+    answer: 1,
+    explain: '재시작 · 리밸런스는 언제든 일어나요. 받는 쪽이 같은 메시지를 두 번 받아도 결과가 같아야 해요.',
+  },
+  {
+    kind: 'choice',
+    id: 'data-quality-stop',
+    skill: 'work',
+    missionId: 'orders-quality-check',
+    question: '매일 마트를 만들기 전 품질 검사에서 금액이 음수인 주문 12건이 나왔다. 가장 알맞은 처리는?',
+    choices: [
+      '조용히 빼고 마트를 만든다',
+      '마트 만들기를 멈추고, 몇 건이 왜 이상한지 담당자에게 알린다',
+      '음수를 0 으로 바꾼다',
+      '검사를 끈다',
+    ],
+    answer: 1,
+    explain: '틀린 숫자로 대시보드를 덮어쓰는 것보다 늦는 게 나아요. 빼더라도 몇 건을 뺐는지는 남겨요.',
+  },
+  {
+    kind: 'choice',
+    id: 'data-rebalance-storm',
+    skill: 'work',
+    missionId: 'rebalance-storm',
+    question:
+      '컨슈머 로그에 "consumer poll timeout has expired" 가 계속 찍히고 그룹이 PreparingRebalance 를 오간다. 먼저 볼 설정은?',
+    choices: [
+      'retention.ms',
+      'max.poll.records 와 한 건 처리 시간 (배치가 max.poll.interval.ms 안에 끝나나)',
+      '토픽의 replication-factor',
+      'auto.offset.reset',
+    ],
+    answer: 1,
+    explain: '배치 하나가 poll 간격을 넘으면 살아 있는 컨슈머도 쫓겨나요. 한 번에 가져오는 양부터 줄여요.',
+  },
+  {
+    kind: 'sql',
+    id: 'sql-daily-reports',
+    skill: 'sql',
+    question: 'commute_reports 의 제보 수를 날짜(reported_at 의 날짜)별로 세어 날짜 순으로 조회하세요. (날짜, 개수)',
+    expected: `SELECT reported_at::date AS d, count(*) FROM commute_reports GROUP BY d ORDER BY d`,
+    ordered: true,
+    hint: 'reported_at::date 로 묶고 ORDER BY',
+  },
+  {
+    kind: 'sql',
+    id: 'sql-worst-per-station',
+    skill: 'sql',
+    question:
+      'commute_reports 에서 역(station)마다 pm10 이 가장 높은 제보를 하나씩 (station, id) 로 조회하세요. pm10 이 같으면 id 가 작은 것.',
+    expected: `SELECT station, id FROM (SELECT station, id, row_number() OVER (PARTITION BY station ORDER BY pm10 DESC, id) AS rn FROM commute_reports) t WHERE rn = 1`,
+    hint: 'row_number() OVER (PARTITION BY station ORDER BY pm10 DESC, id) 를 붙이고 바깥에서 1번만',
+  },
 ]
 
 export const examQuestionById = Object.fromEntries(examQuestions.map((q) => [q.id, q])) as Record<string, ExamQuestion>

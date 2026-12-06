@@ -27,7 +27,7 @@ export const HOT_USER = 7
 
 export type Strategy = 'range' | 'roundrobin' | 'cooperative-sticky'
 export const STRATEGIES: Strategy[] = ['range', 'roundrobin', 'cooperative-sticky']
-export type GroupState = 'Stable' | 'Empty'
+export type GroupState = 'Stable' | 'Empty' | 'PreparingRebalance'
 export type ResetPolicy = 'earliest' | 'latest'
 
 export interface KRecord {
@@ -86,10 +86,31 @@ export interface KGroup {
   offsets: Record<string, number>
   history: Rebalance[]
   /** The app behind the group: messages a minute each instance handles. */
-  app?: { topic: string; perMin: number; carry: Record<string, number> }
+  app?: { topic: string; perMin: number; carry: Record<string, number>; poll?: PollConfig }
   /** Times the group fell off the log start and jumped by auto.offset.reset. */
   jumps: { at: number; tp: string; from: number; to: number }[]
 }
+
+/**
+ * How an app's consumers poll: they take up to `records` messages, spend `msPerRecord` on each,
+ * and must call poll() again within `intervalMs` (max.poll.interval.ms) or the coordinator drops
+ * them from the group. A batch that takes longer than the interval makes every member drop out
+ * and rejoin over and over (a rebalance storm) and nothing gets committed.
+ */
+export interface PollConfig {
+  records: number
+  intervalMs: number
+  msPerRecord: number
+  /** Game time of the last round of members dropping out. */
+  kickedAt?: number
+}
+
+/** A storm round happens at most this often (game time stands in for the real five minutes). */
+export const STORM_EVERY = 20_000
+
+export const batchMs = (p: PollConfig) => p.records * p.msPerRecord
+export const storming = (g: KGroup) =>
+  !!g.app?.poll && g.members.length > 0 && batchMs(g.app.poll) > g.app.poll.intervalMs
 
 export interface ClusterDump {
   v: 1
@@ -432,7 +453,9 @@ export class Kafka {
   }
 
   state(id: string): GroupState {
-    return this.group(id).members.length ? 'Stable' : 'Empty'
+    const g = this.group(id)
+    if (!g.members.length) return 'Empty'
+    return storming(g) ? 'PreparingRebalance' : 'Stable'
   }
 
   /** The coordinator broker: the leader of the group's __consumer_offsets partition. */
@@ -482,9 +505,8 @@ export class Kafka {
     const g = this.ensureGroup(id)
     const n = this.d.seq + 1
     const client = app ? `${id}-${g.members.filter((m) => m.app).length + 1}` : `console-consumer`
-    const rnd = random(this.d.seq * 31 + 7)
     const member: KMember = {
-      id: `${client}-${hex(rnd, 8)}-${hex(rnd, 4)}-${hex(rnd, 4)}-${hex(rnd, 4)}-${hex(rnd, 12)}`,
+      id: this.memberId(client),
       client,
       host: app ? `/10.0.${2 + (n % 3)}.${20 + (n % 200)}` : '/10.0.9.14',
       topics,
@@ -493,6 +515,28 @@ export class Kafka {
     g.members.push(member)
     this.rebalance(id, reason ?? `${client} 참가`)
     return member
+  }
+
+  /** A fresh member id: the client id and a random UUID, the way the broker makes them. */
+  memberId(client: string) {
+    const rnd = random(this.d.seq * 31 + 7)
+    return `${client}-${hex(rnd, 8)}-${hex(rnd, 4)}-${hex(rnd, 4)}-${hex(rnd, 4)}-${hex(rnd, 12)}`
+  }
+
+  /** Every app member misses its poll deadline: it leaves the group and joins again with a new id. */
+  stormRound(id: string) {
+    const g = this.group(id)
+    const poll = g.app!.poll!
+    poll.kickedAt = this.now()
+    for (const m of g.members.filter((x) => x.app)) {
+      g.members = g.members.filter((x) => x !== m)
+      this.rebalance(
+        id,
+        `${m.client} poll() 간격 초과로 빠짐 (${poll.records}건 × ${poll.msPerRecord / 1000}초 > max.poll.interval.ms ${poll.intervalMs / 1000}초)`,
+      )
+      g.members.push({ ...m, id: this.memberId(m.client) })
+      this.rebalance(id, `${m.client} 다시 참가`)
+    }
   }
 
   leave(id: string, memberId: string, reason?: string) {
@@ -638,6 +682,11 @@ export class Kafka {
       this.enforceRetention()
       for (const [id, g] of Object.entries(this.d.groups)) {
         if (!g.app) continue
+        if (storming(g)) {
+          // Nobody finishes a batch, so nothing is committed; members keep dropping out.
+          if (now - (g.app.poll!.kickedAt ?? 0) >= STORM_EVERY) this.stormRound(id)
+          continue
+        }
         for (const m of g.members.filter((x) => x.app)) {
           const owned = Object.keys(g.owners).filter((k) => g.owners[k] === m.id)
           if (!owned.length) continue

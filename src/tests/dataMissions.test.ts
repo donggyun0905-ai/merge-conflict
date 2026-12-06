@@ -8,9 +8,12 @@ import { missionById } from '../missions'
 import { TASKS, events } from '../missions/batchSkew'
 import { DEBUG_TOPIC, recoverKafkaDisk } from '../missions/kafkaDisk'
 import { PARTITIONS, adrOk } from '../missions/leadRealtime'
+import { rebalanceStorm } from '../missions/rebalanceStorm'
+import { POINT_APP, POINT_CONF } from '../kafka/apps'
 import { recoverRedisOom } from '../missions/redisOom'
 import { withRedis } from '../redis/cli'
-import { freshDisk, testWorkspace } from './helpers'
+import { plainText } from '../terminal/io'
+import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
 describe('데이터 플랫폼 업무 2차', () => {
   it('업무 목록은 모두 실제 업무, 시니어 진급에 데이터 업무 4개가 필요', () => {
@@ -58,5 +61,38 @@ describe('데이터 플랫폼 업무 2차', () => {
     expect(adrOk(doc('지연 알림은 Kafka 스트리밍, 매출은 배치', numbers))).toBe(true)
     expect(adrOk(doc('전부 Kafka 스트리밍', numbers))).toBe(false)
     expect(adrOk(doc('지연 알림은 Kafka, 매출은 DuckDB 배치', '스트리밍이 비싸다'))).toBe(false)
+  })
+
+  it('리밸런스 폭주: 설정을 고치고 재시작해야 멈추고, poll 간격만 크게 늘리면 통과하지 않는다', async () => {
+    const t = testWorkspace(freshDisk())
+    await rebalanceStorm.prepareWork!(t.ws.disk)
+    const run = async (line: string) => {
+      const from = t.output.length
+      await t.shell.run(line)
+      return plainText(t.output.slice(from).join(''))
+    }
+    expect(
+      await run(`kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group ${POINT_APP} --state`),
+    ).toContain('PreparingRebalance')
+    expect(await run(`systemctl status ${POINT_APP}`)).toContain('500초 걸림')
+    expect(await passedSteps(rebalanceStorm, t.ws)).toBe(0)
+
+    // Stretching the interval stops the storm but hides dead consumers: not accepted.
+    await run(`sed -i 's/max.poll.interval.ms=300000/max.poll.interval.ms=3600000/' ${POINT_CONF}`)
+    await run(`systemctl restart ${POINT_APP}`)
+    expect(await passedSteps(rebalanceStorm, t.ws)).toBe(0)
+    expect(await rebalanceStorm.steps[0]!.stuck!(t.ws)).toContain('10분')
+
+    await run(`sed -i 's/max.poll.interval.ms=3600000/max.poll.interval.ms=300000/' ${POINT_CONF}`)
+    await run(`sed -i 's/max.poll.records=500/max.poll.records=100/' ${POINT_CONF}`)
+    await run(`systemctl restart ${POINT_APP}`)
+    expect(
+      await run(`kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group ${POINT_APP} --state`),
+    ).toContain('Stable')
+    expect(await passedSteps(rebalanceStorm, t.ws)).toBe(1)
+
+    await run(`sed -i 's/RangeAssignor/CooperativeStickyAssignor/' ${POINT_CONF}`)
+    await run(`systemctl restart ${POINT_APP}`)
+    expect(await passedSteps(rebalanceStorm, t.ws)).toBe(2)
   })
 })
