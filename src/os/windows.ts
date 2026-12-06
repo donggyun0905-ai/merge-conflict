@@ -54,13 +54,13 @@ export const apps: AppMeta[] = [
   { id: 'sql', name: 'DB 클라이언트', glyph: 'DB', tile: '#e4f2fb', ink: '#1d6fa5', w: 860, h: 560 },
   {
     id: 'kafka',
-    name: '이벤트 콘솔',
+    name: 'Kafka',
     glyph: '',
     icon: 'stream',
     tile: '#121417',
     ink: '#8fcdf0',
-    w: 940,
-    h: 600,
+    w: 1080,
+    h: 640,
     minRank: 'senior',
   },
   {

@@ -211,7 +211,7 @@ const appDesc: Record<string, string> = {
   wiki: '사내 문서: Git · SQL 기초',
   archive: '지난 업무 다시 풀어 보기',
   sql: '회사 DB에 쿼리 날리기',
-  kafka: 'Kafka 토픽 · 파티션 · 컨슈머 Lag 보기',
+  kafka: 'Kafka 토픽 · 컨슈머 그룹 · 오프셋 리셋 (웹 콘솔과 kafka-*.sh)',
   redis: '캐시 서버의 키 둘러보기 · redis-cli',
   mongo: '문서 DB 컬렉션 둘러보기 · mongosh',
   duck: '파일째 SQL 로 분석하기 (DuckDB)',

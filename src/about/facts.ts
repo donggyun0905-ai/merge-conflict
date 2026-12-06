@@ -32,9 +32,9 @@ export const tools: { name: string; lib: string; text: string }[] = [
     text: '배치 · 로그 분석 · 비용 계산 스크립트를 디스크의 파일 그대로 실행해요. 화면은 멈추지 않아요.',
   },
   {
-    name: '이벤트 콘솔',
-    lib: 'Kafka 를 흉내 낸 시뮬레이터',
-    text: '컨슈머 랙이 쌓이고, 독 메시지를 DLQ 로 보내고, Outbox 로 이중 쓰기를 고쳐요.',
+    name: 'Kafka',
+    lib: '직접 만든 클러스터 시뮬레이터',
+    text: '브로커 3대에 회사 앱이 계속 메시지를 보내요. Kafbat UI 같은 웹 콘솔과 kafka-*.sh 로 파티션 · 리밸런스 · 오프셋 리셋을 다루고, 컨슈머 랙 · DLQ · Outbox 업무를 풀어요.',
   },
 ]
 

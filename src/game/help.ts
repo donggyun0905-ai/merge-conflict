@@ -41,12 +41,15 @@ export const revealed = (missionId: string) => store.help.revealed.includes(miss
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Commands that try to change something (reading and looking around do not count as a wrong try). */
-export function isAttempt(input: string, kind: 'shell' | 'sql' | 'redis' | 'mongo' | 'duck' | 'save'): boolean {
+export function isAttempt(
+  input: string,
+  kind: 'shell' | 'sql' | 'redis' | 'mongo' | 'duck' | 'kafka' | 'save',
+): boolean {
   if (kind === 'save') return true
   const text = input.trim()
   if (kind === 'sql') return !/^(select|explain|show|with)\b/i.test(text)
-  // No work is done in Redis, MongoDB or DuckDB yet (the data platform missions come later): never a wrong try.
-  if (kind === 'redis' || kind === 'mongo' || kind === 'duck') return false
+  // No work is done in Redis, MongoDB, DuckDB or the Kafka cluster yet (the data platform missions come later): never a wrong try.
+  if (kind === 'redis' || kind === 'mongo' || kind === 'duck' || kind === 'kafka') return false
   if (/(^|[^>])>{1,2}[^>]/.test(text)) return true // writing to a file
   const [cmd, sub] = text.split(/\s+/)
   if (cmd === 'git')

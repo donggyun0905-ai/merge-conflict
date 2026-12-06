@@ -9,6 +9,7 @@ import { PLAYER } from './account'
 import { HOME } from './fs'
 import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
+import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
 import {
   ToolError,
   cutLines,
@@ -49,6 +50,7 @@ const HELP = `사내 PC 명령어
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드" 도 가능)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
+  kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
   df -h · du -sh <경로>  디스크 사용량
   systemctl status|restart <서비스>  서버 프로그램 관리
@@ -753,6 +755,22 @@ export function createShell(io: TermIO, ws: Workspace) {
       return [...formatReply(reply, raw), ...(hint ? [color.dim(hint)] : [])]
     })
     for (const l of lines) println(io, l)
+  }
+
+  /** Kafka's bin/ tools against the company cluster (the producer reads piped lines; its prompt is in the Kafka app). */
+  for (const tool of KAFKA_TOOLS) {
+    const run: Command = async (args, io, stdin) => {
+      const result = await runKafkaTool(ws.disk, tool, args, stdin)
+      for (const l of result.lines) println(io, l)
+      if (result.producer)
+        println(
+          io,
+          '대화형 입력(>)은 터미널에서 지원하지 않아요. `echo "1:hello" | kafka-console-producer.sh ...` 처럼 파이프로 넘기거나, 바탕화면 Kafka 앱의 명령어 탭에서 써 보세요.',
+        )
+      ws.onCommand?.([tool, ...args].join(' '), 'kafka')
+    }
+    commands[tool] = run
+    commands[`${tool}.sh`] = run
   }
 
   /** duckdb with -c or piped SQL; each run is a fresh in-memory database (no interactive mode: that is the 분석 SQL app). */

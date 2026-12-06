@@ -162,6 +162,6 @@ export function unsupportedHint(name: string): string | null {
     return '기다리는(blocking) 명령은 지원하지 않아요.'
   if (['select', 'move', 'swapdb'].includes(n)) return '이 서버는 db 0 하나만 있어요.'
   if (['xgroup', 'xreadgroup', 'xack', 'xpending', 'xclaim', 'xautoclaim', 'xinfo'].includes(n))
-    return '컨슈머 그룹은 아직 지원하지 않아요. 그룹은 이벤트 콘솔(Kafka)에서 다뤄요.'
+    return '컨슈머 그룹은 아직 지원하지 않아요. 그룹은 Kafka 앱에서 다뤄요.'
   return null
 }
