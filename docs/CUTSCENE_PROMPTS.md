@@ -78,6 +78,12 @@ where a character sprite can stand.
 ```
 
 ```text
+[SPRITE] Visual novel character sprite: one person only, standing, knee-up, facing the viewer at a slight angle, centered
+with a little space above the head, arms relaxed. The background is one flat solid pure magenta color (#FF00FF) with no
+shadow, gradient, floor or glow, so it can be cut out. No magenta or pink anywhere on the person. No text.
+```
+
+```text
 [SHEET] Character reference sheet: one person only, knee-up front view standing, relaxed natural pose, plain very light
 sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 ```
@@ -119,6 +125,41 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 | place-rooftop     | Office building rooftop at dusk, railing, a bench, city skyline, wide pale sky with soft clouds.                                    |
 | place-street      | Evening street outside the office, crosswalk, street lamps, bus stop, office tower behind, soft blue night.                         |
 | place-restaurant  | Korean barbecue restaurant interior, round metal tables with grills, cozy, drawn in sky blue, navy and grey tones.                  |
+
+### 4-1. 서 있는 그림 (그림 배경 위 인물)
+
+그림 배경 장소에서는 사람이 SVG 대신 이 그림으로 서요 (8-0, `SceneStage.vue`). 표정은 게임의 `Mood` 와 같아요 (`neutral` · `smile` · `angry` · `sigh` · `surprised`). 없는 표정은 `neutral` 그림을 써요. 지금은 보통 · 웃음 2가지 (2026-12-07 사용자 결정).
+
+자홍색 (#FF00FF) 단색 배경으로 뽑고, `pick` 이 배경을 지워 투명한 webp 로 `src/assets/sprites/<사람 id>-<표정>.webp` 에 넣어요. 사람 id 는 게임의 id 예요 (`cto` = 백도윤, `devil` = 마도진, `angel` = 한결).
+
+| id                     | 프롬프트                                                                 |
+| ---------------------- | ------------------------------------------------------------------------ |
+| sprite-cto-neutral     | CTO Baek, their usual calm expression, looking at the viewer.            |
+| sprite-cto-smile       | CTO Baek, a warm happy smile toward the viewer, eyes softly curved.      |
+| sprite-devil-neutral   | Director Ma, their usual calm expression, looking at the viewer.         |
+| sprite-devil-smile     | Director Ma, a warm happy smile toward the viewer, eyes softly curved.   |
+| sprite-angel-neutral   | Team lead Han, their usual calm expression, looking at the viewer.       |
+| sprite-angel-smile     | Team lead Han, a warm happy smile toward the viewer, eyes softly curved. |
+| sprite-park-neutral    | Park, their usual calm expression, looking at the viewer.                |
+| sprite-park-smile      | Park, a warm happy smile toward the viewer, eyes softly curved.          |
+| sprite-seojun-neutral  | Seojun, their usual calm expression, looking at the viewer.              |
+| sprite-seojun-smile    | Seojun, a warm happy smile toward the viewer, eyes softly curved.        |
+| sprite-yuna-neutral    | Yuna, their usual calm expression, looking at the viewer.                |
+| sprite-yuna-smile      | Yuna, a warm happy smile toward the viewer, eyes softly curved.          |
+| sprite-sungho-neutral  | Sungho, their usual calm expression, looking at the viewer.              |
+| sprite-sungho-smile    | Sungho, a warm happy smile toward the viewer, eyes softly curved.        |
+| sprite-haneul-neutral  | Haneul, their usual calm expression, looking at the viewer.              |
+| sprite-haneul-smile    | Haneul, a warm happy smile toward the viewer, eyes softly curved.        |
+| sprite-jaehyun-neutral | Jaehyun, their usual calm expression, looking at the viewer.             |
+| sprite-jaehyun-smile   | Jaehyun, a warm happy smile toward the viewer, eyes softly curved.       |
+| sprite-jiyoon-neutral  | Jiyoon, their usual calm expression, looking at the viewer.              |
+| sprite-jiyoon-smile    | Jiyoon, a warm happy smile toward the viewer, eyes softly curved.        |
+| sprite-taesik-neutral  | Taesik, their usual calm expression, looking at the viewer.              |
+| sprite-taesik-smile    | Taesik, a warm happy smile toward the viewer, eyes softly curved.        |
+| sprite-bora-neutral    | Bora, their usual calm expression, looking at the viewer.                |
+| sprite-bora-smile      | Bora, a warm happy smile toward the viewer, eyes softly curved.          |
+| sprite-eunbi-neutral   | Eunbi, their usual calm expression, looking at the viewer.               |
+| sprite-eunbi-smile     | Eunbi, a warm happy smile toward the viewer, eyes softly curved.         |
 
 ---
 
@@ -218,14 +259,15 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 
 `node tools/art/art.mjs list` 가 실제로 넣은 파일을 세요. 이 표는 묶음별로 사람이 고쳐요.
 
-| 묶음        | 장 수 | 넣은 것                            |
-| ----------- | ----- | ---------------------------------- |
-| 캐릭터 시트 | 13    | 13 (2026-12-07, 사용자 고름)       |
-| 장소 배경   | 6     | 6 (2026-12-07, Flash, 사용자 고름) |
-| 인연 100    | 13    | 13 (2026-12-07, Pro, 사용자 고름)  |
-| 특별 CG     | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
-| 진급        | 5     | 5 (2026-12-07, Pro, 사용자 고름)   |
-| 회사 일     | 7     | 6 (블랙 2차는 나중에, 5-4 참고)    |
-| 집 · 이사   | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
-| 인수        | 1+    | 1 (2026-12-07, Pro, 사용자 고름)   |
-| 바탕화면    | 8     | 8 (2026-12-07, Flash, 사용자 고름) |
+| 묶음         | 장 수 | 넣은 것                            |
+| ------------ | ----- | ---------------------------------- |
+| 캐릭터 시트  | 13    | 13 (2026-12-07, 사용자 고름)       |
+| 장소 배경    | 6     | 6 (2026-12-07, Flash, 사용자 고름) |
+| 서 있는 그림 | 26    | -                                  |
+| 인연 100     | 13    | 13 (2026-12-07, Pro, 사용자 고름)  |
+| 특별 CG      | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
+| 진급         | 5     | 5 (2026-12-07, Pro, 사용자 고름)   |
+| 회사 일      | 7     | 6 (블랙 2차는 나중에, 5-4 참고)    |
+| 집 · 이사    | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
+| 인수         | 1+    | 1 (2026-12-07, Pro, 사용자 고름)   |
+| 바탕화면     | 8     | 8 (2026-12-07, Flash, 사용자 고름) |
