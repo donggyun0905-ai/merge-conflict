@@ -359,7 +359,8 @@ describe('심사 순서: 본인 키 → 서버 하루 1번 → 없음', () => {
   })
 })
 
-describe('서버 /api/judge', () => {
+// PGlite starts slowly when the whole suite runs at once.
+describe('서버 /api/judge', { timeout: 30_000 }, () => {
   const post = (body: unknown, ip = '1.1.1.1') =>
     new Request('https://x/api/judge', {
       method: 'POST',
