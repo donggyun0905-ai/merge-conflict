@@ -202,6 +202,24 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 윤성호 · 김하늘 · 문재현 · 서지윤 · 오태식 · 강보라 · 나은비 · 백도윤 (CTO). 8-1 틀 그대로 데이터만.
 - 100 선물 물건과 칭호 목록을 CUTSCENE_PROMPTS.md 표와 맞춰요.
 
+**8-2 에서 실제로 만든 것 (2026-12-07, #119):** 이제 사무실 사람 13명 모두 인연 장면이 있어요 (39개).
+
+| 사람   | 80 사고 이야기 (스택)                       | 80 장소 | 칭호 · 선물 (id)                                                 |
+| ------ | ------------------------------------------- | ------- | ---------------------------------------------------------------- |
+| 백도윤 | 오래된 장애 회고: 사람 대신 길 (leadership) | 회의실  | CTO 의 자전거 친구 · 낡은 노트북 스티커 (`gift-cto-sticker`)     |
+| 윤성호 | 되살려 본 적 없는 백업 (sql)                | 회의실  | 백업 지킴이 · 보리차 보온병 (`gift-sungho-thermos`)              |
+| 김하늘 | 숫자 0.1% 차이: 조용히 건너뛴 줄 (python)   | 거리    | 새벽 러닝 크루 · 편의점 신상 스티커 (`gift-haneul-sticker`)      |
+| 문재현 | 캐시 TTL 동시 만료 (redis)                  | 책상    | 캐시는 냉장고 · 작은 몬스테라 (`gift-jaehyun-monstera`)          |
+| 서지윤 | 컨슈머 리밸런스 폭풍 (kafka)                | 식당    | 멱등하게 · 손글씨 Kafka 치트시트 액자 (`gift-jiyoon-cheatsheet`) |
+| 오태식 | 디스크가 가득 참 (linux)                    | 옥상    | 말없이 통하는 · 낚시찌 모형 (`gift-taesik-float`)                |
+| 강보라 | 피싱 링크 (security)                        | 회의실  | 의심 많은 동료 · 보안 키 모형 (`gift-bora-key`)                  |
+| 나은비 | 아무도 안 읽은 온보딩 문서 (leadership)     | 옥상    | 인사팀 단골 · 사원 기념 배지 (`gift-eunbi-badge`)                |
+
+- 장소는 배경 그림이 있는 곳만 써요 (복도는 그림이 없어 SVG 사람이 나와서 뺐어요). 50 은 모두 탕비실.
+- 게임 셸에 없는 명령 (`df`, `du`) 은 대사 · 노트에 쓰지 않았어요. 레퍼런스 줄은 게임 레퍼런스 책에 있는 예시만 적어요 (성호 · 보라 · 은비 · CTO 는 맞는 예시가 없어 뺌).
+- 8-5 (책상 꾸미기) 는 선물 id 13개를 그려요: 위 8개 + 8-1 의 5개.
+- 영상: `node tools/video/bond.mjs <사람>` (예: `taesik`, `jiyoon`). 정답 버튼은 장면 데이터에서 읽어요.
+
 ### 8-3. 점심 · 카페 · 탕비실 (7단계 PR 3 과 합침)
 
 - **점심 (12:00~13:00):** 사무실 화면에 `점심 먹으러 가기`. 같이 갈 사람 (7단계 `whereIs` 로 자리에 있는 동료 중 1~2명, 없으면 혼자) 과 메뉴 (국밥 · 돈까스 · 샐러드 · 편의점) 를 골라요.
@@ -543,7 +561,7 @@ interface DStep {
 | 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1             | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 대기      |
 | 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 완료 #116 |
 | 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 완료 #118 |
-| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 대기      |
+| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 완료 #119 |
 | 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `condition.ts`, `data/cutscenes/lunch.ts`, `OfficeFloor.vue`            | 대기      |
 | 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 대기      |
 | 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 대기      |

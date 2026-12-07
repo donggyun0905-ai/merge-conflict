@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { cast } from '../data/blackCast'
 import { BOND_LEVELS, bondCutscenes, bondSceneId, bondStories } from '../data/cutscenes/bond'
 import type { BondPerson } from '../data/cutscenes/bond'
+import { coworkerIds } from '../data/bond'
 import { addBond } from '../game/bond'
 import { BOND80, DEVIL_RAISE, canLookTogether, takeDevilRaise, useLookTogether } from '../game/bondScenes'
 import { playNextCall } from '../game/discipline'
@@ -11,6 +12,7 @@ import { installRules } from '../game/rules'
 import { advance, choose, stage } from '../game/scene'
 import type { SceneStep } from '../game/scene'
 import { sceneArt } from '../game/sceneArt'
+import { staffById } from '../data/staff'
 import { adjustAffinity, initialProgress, store } from '../game/store'
 
 const instant = () => Promise.resolve()
@@ -76,10 +78,11 @@ describe('인연 장면이 큐에 들어가는 때', () => {
     expect(bondQueue()).toEqual(['bond-angel-80'])
   })
 
-  it('8-1 에 없는 동료 (8-2 에서 더함) 는 큐에 넣지 않아요', () => {
+  it('8-2: 사무실 사람 모두 (동료 11명 + 상사 2명) 장면이 있어요', () => {
+    expect(Object.keys(bondStories).sort()).toEqual([...coworkerIds, 'angel', 'devil'].sort())
     store.bond.level.taesik = 45
     addBond('taesik', 60)
-    expect(bondQueue()).toEqual([])
+    expect(bondQueue()).toEqual(['bond-taesik-50', 'bond-taesik-80', 'bond-taesik-100'])
   })
 
   it('예전 세이브: 2일째부터 출근할 때 못 본 것 하나씩', () => {
@@ -171,7 +174,7 @@ describe('장면 데이터', () => {
   const says = (steps: SceneStep[]) => steps.filter((s) => 'say' in s).length
   const people = Object.keys(bondStories) as BondPerson[]
 
-  it('5명 × 3단계, 100 은 그 사람 그림 + 짧게, 80 은 3지선다 (맞는 답 하나)', () => {
+  it('13명 × 3단계, 100 은 그 사람 그림 + 짧게, 80 은 3지선다 (맞는 답 하나)', () => {
     expect(bondCutscenes).toHaveLength(people.length * BOND_LEVELS.length)
     for (const p of people) {
       const { scenes } = bondStories[p]
@@ -191,6 +194,25 @@ describe('장면 데이터', () => {
       const choice = scenes[50].find((s) => 'choose' in s)
       expect(choice && 'choose' in choice && choice.choose, p).toHaveLength(2)
     }
+  })
+
+  it('칭호 · 선물은 사람마다 달라요, 80 은 정답이 늘 첫 자리에 있지 않아요', () => {
+    const stories = people.map((p) => bondStories[p])
+    expect(new Set(stories.map((s) => s.title)).size).toBe(people.length)
+    expect(new Set(stories.map((s) => s.gift.id)).size).toBe(people.length)
+    const firsts = people.map((p) => {
+      const quiz = bondStories[p].scenes[80].find((s): s is Extract<SceneStep, { choose: unknown }> => 'choose' in s)!
+      return quiz.choose[0]!.id
+    })
+    expect(firsts.filter((id) => id === 'right').length).toBeLessThan(people.length / 2)
+  })
+
+  it('장면 대사에는 이름 대신 직함 (블랙기업 루트에서 사람이 바뀌어요)', () => {
+    const names = people.map((p) => staffById[p].name)
+    for (const p of people)
+      for (const level of BOND_LEVELS)
+        for (const s of bondStories[p].scenes[level])
+          if ('say' in s) for (const n of names) expect(s.text, `${p}-${level}`).not.toContain(n)
   })
 
   it('블랙기업 루트에서는 본사 사람 그림을 빼고 틀어요', () => {
