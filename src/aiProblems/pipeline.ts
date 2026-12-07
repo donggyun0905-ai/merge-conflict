@@ -4,6 +4,7 @@
  * GET /api/problems hands them to players. Network calls are passed in, so the tests run it all
  * with fakes.
  */
+import { DEFAULT_MODEL } from '../ai/server'
 import { bankProblems } from '../data/bank'
 import type { BankProblem } from '../data/bank/types'
 import { adopt, aiId, buildPrompt, parseReply, plan } from './prompt'
@@ -78,27 +79,45 @@ export async function runPipeline(o: PipelineOptions): Promise<PipelineResult> {
 // ── Groq ──
 
 export const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
-export const GROQ_MODEL = 'llama-3.3-70b-versatile'
+/** The same model the chat and the news use (llama-3.3-70b-versatile was retired: Groq answered 404). */
+export const GROQ_MODEL = DEFAULT_MODEL
 
-/** A Groq chat call that answers in JSON. */
-export function groqAsk(key: string, model = GROQ_MODEL, fetchFn: typeof fetch = fetch): AskFn {
+/** Waits after Groq's 429 (too many requests): its retry-after, within these bounds, a few times. */
+export const GROQ_RETRY = { times: 3, minMs: 5_000, maxMs: 60_000 }
+
+/** A Groq chat call that answers in JSON. On 429 it waits and tries again (the free plan's limit). */
+export function groqAsk(
+  key: string,
+  model = GROQ_MODEL,
+  fetchFn: typeof fetch = fetch,
+  sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)),
+): AskFn {
   return async ({ system, user }) => {
-    const res = await fetchFn(GROQ_URL, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        temperature: 0.7,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-      }),
-    })
+    let res = await call()
+    for (let i = 0; i < GROQ_RETRY.times && res.status === 429; i++) {
+      const after = Number(res.headers.get('retry-after')) * 1000
+      await sleep(Math.min(GROQ_RETRY.maxMs, Math.max(GROQ_RETRY.minMs, after || 0)))
+      res = await call()
+    }
     if (!res.ok) throw new Error(`Groq ${res.status}`)
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
     return data.choices?.[0]?.message?.content ?? ''
+
+    function call() {
+      return fetchFn(GROQ_URL, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          temperature: 0.7,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+        }),
+      })
+    }
   }
 }
 

@@ -90,13 +90,17 @@ describe('긴급 이벤트: DB 삭제 사고', { timeout: 30_000 }, () => {
   it('끝나고 나면 담당 DBA가 메신저로 풀이를 보내 준다', async () => {
     morningOfDay2()
     await startIncident('db-delete')
-    expect(store.messages.some((m) => m.from === 'sungho')).toBe(false)
+    // Only what comes after the incident (the morning may already have brought news from them).
+    const from = store.messages.length
+    const sungho = () => store.messages.slice(from).filter((m) => m.from === 'sungho' && !m.system)
+    expect(sungho()).toEqual([])
+    const unreadBefore = unreadIn('sungho')
     await failIncident()
-    const sent = store.messages.filter((m) => m.from === 'sungho' && !m.system)
+    const sent = sungho()
     expect(sent.length).toBe(1)
     for (const step of mission.solution) expect(sent[0]!.text).toContain(step.title)
     expect(sent[0]!.text).toContain('`INSERT INTO members SELECT * FROM members_backup_1203;`')
-    expect(unreadIn('sungho')).toBe(1)
+    expect(unreadIn('sungho')).toBe(unreadBefore + 1)
   })
 
   it('한 번 끝난 사고는 다시 일어나지 않는다', async () => {

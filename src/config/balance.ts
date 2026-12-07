@@ -179,7 +179,12 @@ export const balance = {
     /** Says goodbye in the ending (closest few). */
     farewellAt: 70,
     farewellMax: 4,
+    /** 기술 소식: 관심 있어요 / opening its link (once). */
+    newsLike: 3,
+    newsOpen: 1,
   },
+  /** 기술 소식 in the morning messenger (game/news.ts): from this day, this many a day; ids remembered. */
+  news: { fromDay: 2, perDay: 2, keepSeen: 300 },
   /** Boss affinity rises half as fast from here (so 100 means something). */
   bossSlowFrom: 70,
   /** Mastery of each stack, 0 ~ 100 (game/mastery.ts). */

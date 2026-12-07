@@ -9,7 +9,7 @@
  * a feed that fails is skipped, no Groq key means titles sorted by keywords, no D1 means 503.
  */
 import { DEFAULT_MODEL } from '../ai/server'
-import { NEWS_LIMITS, newsTopics, topicOf } from '../data/news'
+import { NEWS_LIMITS, newsTopics, topicNames, topicOf } from '../data/news'
 import type { NewsItem, NewsSource, NewsTopic } from '../data/news'
 import type { CloudEnv, D1Like } from './server'
 
@@ -43,6 +43,7 @@ const clip = (s: unknown, max: number) =>
   typeof s === 'string'
     ? s
         .replace(/\p{Cc}/gu, ' ') // control characters
+        .replace(/\p{Extended_Pictographic}️?/gu, '') // the game shows no emoji
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, max)
@@ -162,9 +163,11 @@ export function summaryPrompt(headlines: Headline[]): { system: string; user: st
   return {
     system: [
       '너는 한국 IT 회사의 시니어 개발자다. 오늘의 기술 뉴스 제목 목록에서 주니어 개발자에게 알려 줄 만한 것을 고른다.',
-      `최대 ${NEWS_LIMITS.perDay}개, 분야가 겹치지 않게 고른다. 광고, 채용, 정치, 개발과 무관한 글은 고르지 않는다.`,
-      `각 항목: index(목록 번호), topic(${newsTopics.join(' | ')} 중 하나), tech(기술 이름, 20자 이내),`,
-      'summary(제목에서 알 수 있는 내용만으로 쓴 한국어 한 문장, 60자 이내, 원문을 옮기거나 지어내지 않는다).',
+      `최대 ${NEWS_LIMITS.perDay}개까지 고른다. 개수를 채우려고 억지로 고르지 않는다. 같은 분야가 여러 개여도 된다.`,
+      '광고, 채용, 정치, 개발과 무관한 글, 아래 분야 어디에도 딱 맞지 않는 글은 고르지 않는다.',
+      `분야: ${newsTopics.map((t) => `${t}(${topicNames[t]})`).join(', ')}.`,
+      '각 항목: index(목록 번호), topic(위 분야 id 하나), tech(기술 이름, 20자 이내),',
+      'summary(제목에 적힌 사실만으로 쓴 한국어 한 문장, 60자 이내. 제목보다 크게 말하거나 짐작해서 덧붙이지 않는다).',
       'JSON으로만 답한다: {"picks":[{"index":0,"topic":"sql","tech":"SQLite","summary":"..."}]}',
     ].join('\n'),
     user: headlines.map((h, i) => `${i}. [${h.source}] ${h.title}`).join('\n'),
