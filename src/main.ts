@@ -9,6 +9,7 @@ import { setupDeviceNotice } from './game/device'
 import { setupPwa } from './game/pwa'
 import { setupSound } from './game/sound'
 import { setupMusic } from './game/music'
+import { setupAmbience } from './game/ambience'
 import { setupDiscipline } from './game/discipline'
 import { installFxRules } from './game/fx'
 import { loadRemoteProblems } from './game/problems'
@@ -21,6 +22,7 @@ openTitle()
 setupDeviceNotice()
 setupSound()
 setupMusic()
+setupAmbience()
 setupDiscipline()
 installFxRules()
 void loadRemoteProblems()
