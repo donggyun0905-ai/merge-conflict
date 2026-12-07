@@ -60,12 +60,13 @@
 ### 2-2. 장면 (컷신) 엔진
 
 - `src/game/scene.ts`: `SceneDef { id, title, music?, steps }`, `playScene(def, opts)` → `{ id, picked, skipped }`.
-  - 단계: `place` · `enter` · `walk` · `exit` · `turn` · `mood` · `gesture` · `say` · `choose` · `effect` · `sound` · `wait`.
-  - 장소 `Place = 'desk' | 'hallway' | 'bossRoom'`. 그림은 `src/components/scene/ScenePlace.vue` (장소별 SVG), 사람은 `PersonFigure.vue`, 무대는 `SceneStage.vue`.
+  - 단계: `place` · `art` (8-0) · `enter` · `walk` · `exit` · `turn` · `mood` · `gesture` · `say` · `choose` · `effect` · `sound` · `wait`.
+  - 장소 `Place` 8곳 (`places`): `desk` · `hallway` · `bossRoom` + 8-0 의 `meetingRoom` · `pantry` · `rooftop` · `street` · `restaurant`. 그림은 `src/components/scene/ScenePlace.vue`: `place-<장소>.webp` 그림이 있으면 그 그림, 없으면 장소별 SVG (블랙기업 루트의 책상은 SVG). 사람은 `PersonFigure.vue`, 무대는 `SceneStage.vue`.
+  - `playScene(def, { replay: true })`: 앨범에서 다시 보기. `effect` 를 건너뛰고 처음부터 건너뛸 수 있어요. 결과 처리는 부른 쪽이 안 해요.
   - 본 장면 id 는 localStorage `merge-conflict:scenes-seen` (`sceneSeen(id)`).
 - `src/data/scenes.ts`: 미리보기 장면. `src/game/discipline.ts`: 꾸중 · 칭찬 · 행사 장면을 만드는 함수 예시.
 - **장면 큐:** `store.discipline.queue` 에 `Call` 을 넣으면 `setupDiscipline()` 이 `quietMoment()` (PC 밖, 방문 · 시험 · 장애 · 집이 아닐 때) 에 `playNextCall()` 로 하나씩 틀어요.
-  - `Call` 종류: `scold`, `praise`, `event` (회사 행사, `companyEventById[id].scene`), `transfer`.
+  - `Call` 종류: `scold`, `praise`, `event` (회사 행사, `companyEventById[id].scene`), `transfer`, `cut` (8-0, `{ type: 'cut', id, arg? }` → `cutsceneById[id](arg)`, 끝나면 앨범에 기록).
   - **새 컷신은 모두 이 큐로 보내요.** 업무 중간에 화면을 끊지 않기 위해서예요.
 
 ### 2-3. 돈
@@ -128,7 +129,7 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 그림은 **있으면 보여 주고, 없으면 지금 SVG 장면** 이에요. 코드 PR 은 그림을 기다리지 않아요.
 - 위치: `src/assets/scenes/<컷신 id>.webp`. Vite 가 이름에 해시를 붙여 `/assets/` 로 내보내므로 서비스 워커 캐시 규칙 그대로 돼요.
 - 불러오기: `import.meta.glob('../assets/scenes/*.webp', { eager: true, query: '?url', import: 'default' })` 로 id → 주소 표를 만들어요 (`src/game/sceneArt.ts`).
-- 장면 단계 `{ type: 'art'; id: string; caption?: string }` 을 더해요. 그림이 있으면 무대 위에 그림을 깔고 (`SceneStage.vue`), 없으면 이 단계를 건너뛰어요.
+- 장면 단계 `{ art: '<그림 id>', caption?: '…' }` (8-0 에서 만듦. 다른 단계처럼 키 이름이 종류예요). 그림이 있으면 무대 위에 그림을 깔고 서 있던 사람을 가려요 (`SceneStage.vue`). 다음 `place` 단계에서 그림이 걷혀요. 그림이 없으면 이 단계를 건너뛰어요.
 - 도감 · 앨범 썸네일도 같은 그림을 써요. 없으면 장소 SVG + 등장인물 얼굴로 대신해요.
 - 크기 1600×900 (16:9), webp, 한 장 250KB 아래. `node tools/art/art.mjs pick <id> <번호>` (또는 GUI) 가 이 크기로 바꿔 이 자리에 넣어요. 파일 이름과 장면 목록은 CUTSCENE_PROMPTS.md 에 있어요.
 - 장소 배경 (`place-*`) 은 사람 없는 그림이라, 일상 컷신은 배경 그림 위에 인물을 올려요. 인연 100 · 특별 CG · 단체 CG 는 한 장 그림이에요 (CUTSCENE_PROMPTS.md 0장 "세 층").
@@ -152,6 +153,14 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 | 테스트      | `src/tests/cutscene.test.ts`                                | 고르기가 결정적인지, 최근 본 것을 피하는지, 하루 한 번인지, replay 가 효과를 안 내는지, 큐가 quietMoment 에만 트는지.                                                                                              |
 
 완료 기준: `npm run check` 통과, 데모 컷신 하나 (`demo-rooftop`) 를 개발 패널에서 틀 수 있고 앨범에 남음, 영상 `tools/video/album.mjs`.
+
+**8-0 에서 만든 것 (2026-12-07, #116). 다음 PR 은 이걸 써요:**
+
+- 컷신 하나 더하기: `src/data/cutscenes/<묶음>.ts` 에 `CutsceneEntry[]` (`id`, `group`: `bond` · `daily` · `company` · `big`, `title`, `art?`, `place?`, `people?`, `rare?`, `make(arg)`) 를 만들고 `index.ts` 의 `cutscenes` 에 펼쳐 넣어요. 틀 때는 `store.discipline.queue.push({ type: 'cut', id, arg })`.
+- 반복 장면: `takeVariant(pool, variants, cutCtx({ with }))` (`game/cutscene.ts`) 가 SceneDef 나 null (그날 이미 봄 → 숫자만) 을 줘요. 변형의 `id` 와 만든 SceneDef 의 `id` 를 같게 해야 "본 적 있음 → 짧은 판" 이 돼요. 반복 장면을 앨범에 남기려면 변형마다 `CutsceneEntry` 도 하나씩 만들어 큐로 보내요.
+- `store.cutscenes` (최근 본 변형, 묶음별 마지막 날) 는 새 맨 위 키라 마이그레이션이 없어요. `store.prefs.shortScenes` 는 예전 세이브에 없으면 켜짐으로 봐요 (일시정지 화면의 "반복 장면 짧게").
+- 앨범 수집률은 `dev: true` (데모) 장면을 세지 않아요.
+- 그림 배경 장소 (`place-*.webp` 가 있는 곳) 에서는 `stage.still`: 사람이 걷지 않고 나타나고 사라지며 발소리 (`footsteps`) 만 나요. 플레이어는 그리지 않아요 (1인칭). 사람은 서 있는 그림 `src/assets/sprites/<사람 id>-<표정>.webp` 이 있으면 그 그림, 없으면 SVG 인물이에요 (블랙기업 루트는 SVG).
 
 ---
 
@@ -522,7 +531,7 @@ interface DStep {
 | ---- | -------------------------------- | ---------------- | -------------------- | ----------------------------------------------------------------------- | --------- |
 | 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                  | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 대기      |
 | 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1             | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 대기      |
-| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 대기      |
+| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 완료 #116 |
 | 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 대기      |
 | 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 대기      |
 | 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `condition.ts`, `data/cutscenes/lunch.ts`, `OfficeFloor.vue`            | 대기      |

@@ -3,6 +3,7 @@ import type { Mood } from '../data/looks'
 import type { StaffId } from '../data/staff'
 import { blackVoice, cast } from '../data/blackCast'
 import type { TrackId } from '../audio/music'
+import { artUrl, backdropArt } from './sceneArt'
 
 /**
  * Scenes: short staged moments (called to the 실장's office, praise at the desk, a promotion…).
@@ -16,7 +17,17 @@ import type { TrackId } from '../audio/music'
 /** Who can be on stage: the player, the bosses, and coworkers. */
 export type ActorId = 'player' | StaffId
 /** Where the stage is. */
-export type Place = 'desk' | 'hallway' | 'bossRoom'
+export type Place = 'desk' | 'hallway' | 'bossRoom' | 'meetingRoom' | 'pantry' | 'rooftop' | 'street' | 'restaurant'
+export const places: Place[] = [
+  'desk',
+  'hallway',
+  'bossRoom',
+  'meetingRoom',
+  'pantry',
+  'rooftop',
+  'street',
+  'restaurant',
+]
 /** Where someone stands: off stage, or one of three spots. */
 export type Spot = 'offLeft' | 'left' | 'center' | 'right' | 'offRight'
 export type Side = 'left' | 'right'
@@ -32,6 +43,11 @@ export interface SceneChoice {
 
 export type SceneStep =
   | { place: Place }
+  /**
+   * A whole picture over the stage (src/assets/scenes/<art>.webp): 인연 100, group shots … The
+   * people on stage are hidden under it until the next `place`. Without the picture the step is skipped.
+   */
+  | { art: string; caption?: string }
   | { enter: ActorId; at: Exclude<Spot, 'offLeft' | 'offRight'>; from?: Side; mood?: Mood }
   | { walk: ActorId; to: Exclude<Spot, 'offLeft' | 'offRight'> }
   | { exit: ActorId; to: Side }
@@ -77,6 +93,15 @@ export const stage = reactive({
   scene: null as SceneDef | null,
   place: 'desk' as Place,
   actors: {} as Partial<Record<ActorId, ActorState>>,
+  /** The picture over the stage (an `art` step), until the next place. */
+  art: null as { id: string; url: string; caption?: string } | null,
+  /** Played again from the album: nothing it does counts, and it can always be skipped. */
+  replay: false,
+  /**
+   * The place is a picture: people do not walk (they appear and leave, with footsteps), and the
+   * player is not drawn (scenes on pictures are seen through the player's eyes).
+   */
+  still: false,
   /** The line being said (waits for `advance`). */
   line: null as { who: ActorId; text: string } | null,
   /** Choices on screen (wait for `choose`). */
@@ -99,10 +124,12 @@ export interface PlayOptions {
   delay?: Delay
   /** Walks and shakes happen at once (the "reduce motion" setting). */
   reducedMotion?: boolean
+  /** Seen again from the album: `effect` steps do nothing and it can be skipped from the start. */
+  replay?: boolean
 }
 
 let waiting: ((choice?: number) => void) | null = null
-let options: Required<PlayOptions> = { delay: realDelay, reducedMotion: false }
+let options: Required<PlayOptions> = { delay: realDelay, reducedMotion: false, replay: false }
 let picked: string[] = []
 
 function seenIds(): string[] {
@@ -145,6 +172,10 @@ async function walk(id: ActorId, to: Spot) {
   const facing = facingFor(a.spot, to)
   if (facing) a.facing = facing
   a.spot = to
+  if (stage.still) {
+    if (id !== 'player' && !stage.skipping) stage.sounds.push('footsteps')
+    return
+  }
   if (options.reducedMotion) return
   a.walking = true
   await pause(TIMING.walk)
@@ -159,6 +190,13 @@ async function runStep(step: SceneStep, queue: SceneStep[]) {
     stage.place = step.place
     // Whoever was standing in the old place is not in the new one.
     stage.actors = {}
+    stage.art = null
+    stage.still = !!backdropArt(step.place, cast.black)
+    await pause(TIMING.place)
+  } else if ('art' in step) {
+    const url = artUrl(step.art)
+    if (!url) return
+    stage.art = { id: step.art, url, caption: step.caption }
     await pause(TIMING.place)
   } else if ('enter' in step) {
     const a = actor(step.enter)
@@ -198,6 +236,7 @@ async function runStep(step: SceneStep, queue: SceneStep[]) {
     picked.push(choice.id)
     queue.unshift(...choice.then)
   } else if ('effect' in step) {
+    if (options.replay) return
     stage.effect = { kind: step.effect, n: (stage.effect?.n ?? 0) + 1 }
     await pause(options.reducedMotion ? 0 : TIMING.effect)
   } else if ('sound' in step) {
@@ -213,18 +252,25 @@ let current: Promise<SceneResult> | null = null
 export async function playScene(def: SceneDef, opts: PlayOptions = {}): Promise<SceneResult> {
   while (current) await current
   current = (async () => {
-    options = { delay: opts.delay ?? realDelay, reducedMotion: opts.reducedMotion ?? prefersReducedMotion() }
+    options = {
+      delay: opts.delay ?? realDelay,
+      reducedMotion: opts.reducedMotion ?? prefersReducedMotion(),
+      replay: opts.replay ?? false,
+    }
     picked = []
     Object.assign(stage, {
       scene: def,
       place: 'desk',
       actors: {},
+      art: null,
+      replay: options.replay,
+      still: false,
       line: null,
       choices: null,
       effect: null,
       sounds: [],
       skipping: false,
-      canSkip: sceneSeen(def.id),
+      canSkip: options.replay || sceneSeen(def.id),
     })
     const queue = [...def.steps]
     while (queue.length) await runStep(queue.shift()!, queue)
@@ -232,6 +278,9 @@ export async function playScene(def: SceneDef, opts: PlayOptions = {}): Promise<
     markSeen(def.id)
     stage.scene = null
     stage.actors = {}
+    stage.art = null
+    stage.replay = false
+    stage.still = false
     stage.skipping = false
     return result
   })()

@@ -9,6 +9,7 @@ import { isPathId, pathIds, paths } from '../data/paths'
 import type { PathId } from '../data/paths'
 import type { RankId } from '../data/ranks'
 import { staff } from '../data/staff'
+import { cutsceneInfo } from '../data/cutscenes'
 import type { StaffId } from '../data/staff'
 import { migrate } from './saveMigrations'
 import type { OldSave } from './saveMigrations'
@@ -50,6 +51,8 @@ export interface GalleryData {
   hard: Record<string, number>
   /** Endings seen in any slot (path → the day it was first reached). */
   endings: Partial<Record<PathId, number>>
+  /** Cutscenes played to the end (skipped ones too), for the album: when first seen. */
+  scenes: Record<string, { day: number; rank: RankId; at: number }>
   /** Show everything, opened or not (a setting, for players who do not mind spoilers). */
   openAll: boolean
 }
@@ -61,6 +64,7 @@ const empty = (): GalleryData => ({
   achievements: {},
   hard: {},
   endings: {},
+  scenes: {},
   openAll: false,
 })
 
@@ -185,6 +189,13 @@ export function recordHard(id: string, day = 1) {
   write()
 }
 
+/** A cutscene was played in the slot in play (kept from the first time). */
+export function recordScene(id: string, day: number, rank: RankId) {
+  if (gallery.scenes[id]) return
+  gallery.scenes[id] = { day, rank, at: Date.now() }
+  write()
+}
+
 export function setOpenAll(on: boolean) {
   gallery.openAll = on
   write()
@@ -195,6 +206,7 @@ export function setOpenAll(on: boolean) {
 export const missionOpen = (id: string) => gallery.openAll || !!gallery.missions[id]
 export const hardOpen = (id: string) => gallery.openAll || !!gallery.hard[id]
 export const endingOpen = (id: PathId) => gallery.openAll || !!gallery.endings[id]
+export const sceneOpen = (id: string) => gallery.openAll || !!gallery.scenes[id]
 
 /** The endings the gallery lists: built paths only, in the order of the paths. */
 export const galleryEndings = () =>
@@ -220,6 +232,7 @@ export function collection() {
     achievements: achievements.filter((a) => gallery.achievements[a.id]).length,
     hard: hardMissions.filter((m) => gallery.hard[m.id]).length,
     endings: pathIds.filter((id) => paths[id].playable && gallery.endings[id]).length,
+    scenes: cutsceneInfo.filter((c) => !c.dev && gallery.scenes[c.id]).length,
   }
   const total = {
     missions: missions.length,
@@ -228,6 +241,7 @@ export function collection() {
     achievements: achievements.length,
     hard: hardMissions.length,
     endings: pathIds.filter((id) => paths[id].playable).length,
+    scenes: cutsceneInfo.filter((c) => !c.dev).length,
   }
   const all = Object.values(found).reduce((a, b) => a + b, 0)
   const max = Object.values(total).reduce((a, b) => a + b, 0)

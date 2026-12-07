@@ -21,6 +21,7 @@ import { missions } from '../missions'
 import { outfits } from '../data/looks'
 import { staff } from '../data/staff'
 import { achievements } from '../data/achievements'
+import { cutsceneInfo } from '../data/cutscenes'
 
 const [first, second] = missions
 
@@ -117,7 +118,7 @@ describe('갤러리 수집', () => {
     expect(collection()).toEqual(before)
   })
 
-  it('수집률은 업무 · 인물 · 옷 · 업적 · 하드 · 엔딩을 모두 센다', () => {
+  it('수집률은 업무 · 인물 · 옷 · 업적 · 하드 · 엔딩 · 앨범을 모두 센다', () => {
     const c0 = collection()
     expect(c0.total).toEqual({
       missions: missions.length,
@@ -126,6 +127,7 @@ describe('갤러리 수집', () => {
       achievements: achievements.length,
       hard: hardMissions.length,
       endings: 3, // CTO, 블랙기업 and 창업자
+      scenes: cutsceneInfo.filter((c) => !c.dev).length,
     })
     expect(c0.found.missions).toBe(0)
     collect({

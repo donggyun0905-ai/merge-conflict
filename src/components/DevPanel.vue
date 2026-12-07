@@ -39,6 +39,7 @@ import type { SlotId } from '../game/slots'
 import { stamp, store } from '../game/store'
 import { ticket } from '../game/work'
 import { scenes } from '../data/scenes'
+import { cutscenes } from '../data/cutscenes'
 import { playScene, stage } from '../game/scene'
 import { report } from '../game/accidents'
 import { companyEvents } from '../data/calendar'
@@ -100,6 +101,13 @@ function nextEvent() {
   open.value = false
   store.calendar.events[ev.id] = store.career.day
   store.discipline.queue.push({ type: 'event', id: ev.id })
+}
+const cutPick = ref(cutscenes[0]?.id ?? '')
+/** A cutscene through the queue, as the game sends them (it plays when things are quiet, then stays in the album). */
+function queueCut() {
+  if (!cutPick.value) return
+  open.value = false
+  store.discipline.queue.push({ type: 'cut', id: cutPick.value })
 }
 /** The 팀장's praise, as after an emergency fixed fast. */
 function fakePraise() {
@@ -228,6 +236,12 @@ async function doDeleteSlot(slot: SlotId) {
           <button :disabled="!!stage.scene" @click="previewScene">연출 재생</button>
         </div>
         <p v-if="sceneNote" class="muted">{{ sceneNote }}</p>
+        <div class="row">
+          <select v-model="cutPick">
+            <option v-for="c in cutscenes" :key="c.id" :value="c.id">{{ c.title }} · {{ c.id }}</option>
+          </select>
+          <button :disabled="!!stage.scene" @click="queueCut">컷신 큐에 넣기</button>
+        </div>
         <div class="row">
           <button :disabled="!!stage.scene" @click="fakeAccident">큰 사고 일으키기</button>
           <button :disabled="!!stage.scene" @click="fakePraise">칭찬 받기</button>

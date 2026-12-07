@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
+import GalleryAlbum from './GalleryAlbum.vue'
 import FaceAvatar from '../FaceAvatar.vue'
 import PersonAvatar from '../PersonAvatar.vue'
 import {
@@ -29,7 +30,7 @@ import { leavePractice } from '../../game/practice'
  */
 const emit = defineEmits<{ close: [] }>()
 
-type Tab = 'missions' | 'hard' | 'people' | 'outfits' | 'achievements' | 'endings'
+type Tab = 'missions' | 'hard' | 'people' | 'outfits' | 'achievements' | 'endings' | 'album'
 const tab = ref<Tab>('missions')
 const opened = ref<StaffId | null>(null)
 
@@ -54,6 +55,7 @@ const tabs = computed(() => [
     total: counts.value.total.achievements,
   },
   { id: 'endings' as const, name: '엔딩', found: counts.value.found.endings, total: counts.value.total.endings },
+  { id: 'album' as const, name: '앨범', found: counts.value.found.scenes, total: counts.value.total.scenes },
 ])
 
 /** Endings of the built paths: the day a slot first reached one. */
@@ -138,6 +140,8 @@ const bestAffinity = (id: StaffId) => gallery.people[id]?.affinity ?? null
 
     <main class="body">
       <ArchiveApp v-if="tab === 'missions'" :active="true" gallery />
+
+      <GalleryAlbum v-else-if="tab === 'album'" />
 
       <section v-else-if="tab === 'people'" class="grid-wrap" aria-label="인물 도감">
         <ul class="grid people">
