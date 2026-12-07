@@ -24,6 +24,7 @@ const ID = /^[a-z][a-zA-Z0-9-]*$/
 export function kindOf(id) {
   if (id.startsWith('place-')) return 'place'
   if (id.startsWith('wp-')) return 'wallpaper'
+  if (id.startsWith('sprite-')) return 'sprite'
   return 'scene'
 }
 
@@ -78,6 +79,15 @@ export function targetOf(item) {
   if (item.kind === 'cast') return { file: `tools/art/refs/${item.id}.webp`, width: 768, height: 1024, maxKB: 150 }
   if (item.kind === 'wallpaper')
     return { file: `src/assets/wallpapers/${item.id}.webp`, width: 1920, height: 1080, maxKB: 350 }
+  // Standing people: the magenta background is cut out (engine.mjs), `sprite-angel-smile` → angel-smile.webp.
+  if (item.kind === 'sprite')
+    return {
+      file: `src/assets/sprites/${item.id.slice('sprite-'.length)}.webp`,
+      width: 800,
+      height: 1200,
+      maxKB: 160,
+      cutout: true,
+    }
   return { file: `src/assets/scenes/${item.id}.webp`, width: 1600, height: 900, maxKB: 250 }
 }
 
@@ -101,6 +111,16 @@ export function buildPrompt(catalog, id) {
   if (item.kind === 'wallpaper') {
     parts.push(blocks.WALLPAPER, item.prompt)
     return { item, text: parts.join('\n\n'), refs: [], aspect: '16:9' }
+  }
+  if (item.kind === 'sprite') {
+    const who = castIn(item.prompt, cast)
+    parts.push(
+      blocks.SPRITE,
+      'Character (the attached reference image; match the face, hair and clothes exactly):\n' +
+        who.map((p) => `- ${p.alias}: ${p.desc}`).join('\n'),
+      `Expression: ${item.prompt}`,
+    )
+    return { item, text: parts.join('\n\n'), refs: who.map((p) => p.id), aspect: '2:3' }
   }
   if (item.special) parts.push(blocks.SPECIAL)
   parts.push(blocks.PLAYER)

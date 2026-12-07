@@ -151,11 +151,45 @@ export async function pick(id, which) {
   mkdirSync(dirname(dest), { recursive: true })
   let quality = 82
   let buf
+  const source = t.cutout
+    ? await cutout(sharp, join(OUT, chosen), t)
+    : sharp(join(OUT, chosen)).resize(t.width, t.height, { fit: 'cover' })
   for (;;) {
-    buf = await sharp(join(OUT, chosen)).resize(t.width, t.height, { fit: 'cover' }).webp({ quality }).toBuffer()
+    buf = await source.clone().webp({ quality, alphaQuality: 90 }).toBuffer()
     if (buf.length <= t.maxKB * 1024 || quality <= 50) break
     quality -= 6
   }
   writeFileSync(dest, buf)
   return { file: relative(ROOT, dest), kb: Math.round(buf.length / 1024), quality, from: chosen }
+}
+
+/**
+ * Cut a sprite out of its flat magenta (#FF00FF) background: pixels near that color turn clear,
+ * the edge fades over a short range, and the pink cast on edge pixels is taken out. Then trim the
+ * empty border and fit into the target size, standing on the bottom edge.
+ */
+export async function cutout(sharp, file, t) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const px = Buffer.from(data)
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]]
+    // How magenta: red and blue high together, green low.
+    const m = Math.min(r, b) - g
+    const a = m >= 150 ? 0 : m <= 60 ? 255 : Math.round(((150 - m) / 90) * 255)
+    px[i + 3] = Math.min(px[i + 3], a)
+    // Despill the fading edge: pull red and blue down toward green.
+    if (a < 255 && m > 0) {
+      px[i] = Math.max(0, r - m * 0.8)
+      px[i + 2] = Math.max(0, b - m * 0.8)
+    }
+  }
+  const clear = { r: 0, g: 0, b: 0, alpha: 0 }
+  const trimmed = await sharp(px, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .png()
+    .toBuffer()
+  return sharp(await sharp(trimmed).trim({ background: clear }).png().toBuffer()).resize(t.width, t.height, {
+    fit: 'contain',
+    position: 'bottom',
+    background: clear,
+  })
 }

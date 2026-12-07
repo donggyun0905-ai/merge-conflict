@@ -1,4 +1,4 @@
-export type Kind = 'cast' | 'place' | 'scene' | 'wallpaper'
+export type Kind = 'cast' | 'place' | 'scene' | 'wallpaper' | 'sprite'
 
 export interface CastMember {
   id: string
@@ -30,7 +30,13 @@ export function kindOf(id: string): Exclude<Kind, 'cast'>
 export function isSpecial(id: string): boolean
 export function parseCatalog(md: string): Catalog
 export function castIn(prompt: string, cast: CastMember[]): CastMember[]
-export function targetOf(item: Item): { file: string; width: number; height: number; maxKB: number }
+export function targetOf(item: Item): {
+  file: string
+  width: number
+  height: number
+  maxKB: number
+  cutout?: boolean
+}
 export function buildPrompt(catalog: Catalog, id: string): { item: Item; text: string; refs: string[]; aspect: string }
 export function findItem(catalog: Catalog, id: string): Item | undefined
 export function allItems(catalog: Catalog): Item[]

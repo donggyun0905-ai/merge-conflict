@@ -8,7 +8,7 @@ const catalog = parseCatalog(readFileSync('docs/CUTSCENE_PROMPTS.md', 'utf8'))
 
 describe('그림 목록 (CUTSCENE_PROMPTS.md)', () => {
   it('has every style block the tool needs', () => {
-    for (const tag of ['STYLE', 'PLAYER', 'SPECIAL', 'PLACE', 'WALLPAPER', 'SHEET'])
+    for (const tag of ['STYLE', 'PLAYER', 'SPECIAL', 'PLACE', 'WALLPAPER', 'SHEET', 'SPRITE'])
       expect(catalog.blocks[tag], tag).toBeTruthy()
   })
 
@@ -57,5 +57,23 @@ describe('그림 목록 (CUTSCENE_PROMPTS.md)', () => {
     )
     expect(targetOf(catalog.entries.find((e) => e.id === 'wp-jeju')!).file).toBe('src/assets/wallpapers/wp-jeju.webp')
     expect(targetOf(catalog.cast[0]).file).toBe('tools/art/refs/baek.webp')
+  })
+
+  it('standing pictures: one person with their sheet, cut out into src/assets/sprites under the game id', () => {
+    const sprites = catalog.entries.filter((e) => e.kind === 'sprite')
+    expect(sprites).toHaveLength(26)
+    const ids = new Set(staff.map((s) => s.id))
+    for (const e of sprites) {
+      const t = targetOf(e)
+      expect(t.cutout, e.id).toBe(true)
+      const [person, mood] = t.file.replace('src/assets/sprites/', '').replace('.webp', '').split('-')
+      expect(ids.has(person as (typeof staff)[number]['id']), e.id).toBe(true)
+      expect(['neutral', 'smile']).toContain(mood)
+      const p = buildPrompt(catalog, e.id)
+      expect(p.refs, e.id).toHaveLength(1)
+      expect(p.aspect).toBe('2:3')
+      expect(p.text).toContain(catalog.blocks.SPRITE)
+    }
+    expect(buildPrompt(catalog, 'sprite-angel-smile').refs).toEqual(['han'])
   })
 })
