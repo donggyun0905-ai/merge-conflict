@@ -123,9 +123,10 @@ export const gameReady: Promise<void> = (async () => {
     // Achievements already deserved in an older save, without a toast for each.
     checkAchievements(true)
   } else {
-    startDay(1)
-    // A new game in 블랙기업 mode (chosen on the title screen before the reload).
+    // A new game in 블랙기업 mode (chosen on the title screen before the reload): on the path before
+    // the first morning, so the first work is already handed out the subsidiary's way.
     if (takePendingMode() === 'black') startBlack()
+    startDay(1)
   }
   // The name typed on the title screen before the reload (a new game, or an older save without one).
   const name = takePendingName()

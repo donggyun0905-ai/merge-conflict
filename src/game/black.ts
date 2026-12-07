@@ -4,7 +4,7 @@ import { paths } from '../data/paths'
 import { rankById } from '../data/ranks'
 import { on } from './events'
 import { cannotEnter, enterPath, onPath } from './path'
-import { note, say, store } from './store'
+import { adjustAffinity, note, say, store } from './store'
 
 /**
  * 블랙기업 루트: how a slot gets there, and what is harder once it is.
@@ -29,6 +29,66 @@ export const fatigueRate = () => (onBlack() ? B().fatigueRate : 1)
 
 /** Days between emergencies. */
 export const incidentGapDays = () => (onBlack() ? B().incidentGapDays : balance.incidents.gapDays)
+
+// ── Deadlines (블랙 변형: 제한 시간) ──
+
+/** Now, counted in minutes from Day 0 (so a deadline survives the night). */
+export const nowAbs = () => store.career.day * 1440 + store.clock
+
+/** A mission handed out at the subsidiary is due `limitMinutes` later; elsewhere it has no deadline. */
+export function startDeadline() {
+  store.work.deadline = store.work.black ? nowAbs() + B().limitMinutes : null
+  store.work.late = false
+}
+
+const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+/** "13:20까지", "내일 10:00까지", "마감 지남" for the ticket; null without a deadline. */
+export function dueText(): { text: string; late: boolean } | null {
+  const due = store.work.deadline
+  if (due === null || due === undefined || store.work.completed) return null
+  if (store.work.late) return { text: '마감 지남', late: true }
+  const day = Math.floor(due / 1440)
+  const when = day === store.career.day ? '' : day === store.career.day + 1 ? '내일 ' : `Day ${day} `
+  return { text: `${when}${hhmm(due % 1440)}까지`, late: false }
+}
+
+/** The deadline passed with the work still open: 마도진 notices, once per mission. */
+export function checkDeadline() {
+  const due = store.work.deadline
+  if (
+    due === null ||
+    due === undefined ||
+    store.work.late ||
+    !store.work.current ||
+    store.work.completed ||
+    nowAbs() < due
+  )
+    return
+  store.work.late = true
+  say('devil', '마감 지났어요. 여기선 마감이 곧 평가예요. 끝내고 바로 보고해요.')
+  adjustAffinity('devil', -B().latePenalty)
+}
+
+/** What 마도진 adds when the subsidiary hands out work: the deadline and the extra step (null elsewhere). */
+export function blackAssignLine(missionId: string): string | null {
+  if (!store.work.black || store.work.current !== missionId) return null
+  const due = dueText()
+  return `${due ? `${due.text} 끝내요. ` : ''}끝나면 ~/handover/${missionId}.md 인수인계 문서도 채워서 체크해 두고요. 전임자가 하다 말았어요.`
+}
+
+// ── 한결's hints: once a day there ──
+
+/** Why 한결 cannot give another hint today, or null if she can. */
+export function hintRefused(): string | null {
+  if (!onBlack() || store.black.hintDay !== store.career.day) return null
+  return '오늘은 제가 더 도와드리기 어려워요… 실장님이 자회사 일엔 하루 한 번만 거들라고 하셔서요. 위키랑 레퍼런스 책을 같이 봐요.'
+}
+
+/** A hint was given (counts toward today's one on the black path). */
+export function hintGiven() {
+  if (onBlack()) store.black.hintDay = store.career.day
+}
 
 /** A salary as the subsidiary pays it (rounded to 10,000 won). */
 export const blackPay = (salary: number) => Math.round((salary * B().salaryRate) / 10_000) * 10_000
@@ -70,6 +130,8 @@ export function transferToSubsidiary(): boolean {
 const canBeSent = () => paths.black.playable && !cannotEnter('black')
 
 export function installBlackRules() {
+  on('clock.tick', checkDeadline)
+
   on('affinity.changed', ({ boss }) => {
     if (boss !== 'devil' || !canBeSent()) return
     const a = store.affinity.devil

@@ -9,6 +9,7 @@ import { activeIncident } from './incidents'
 import { solutionLines } from './solution'
 import { adjustAffinity, say, sayMine, store } from './store'
 import { currentMission, hasOpenWork } from './work'
+import { hintGiven, hintRefused } from './black'
 
 /**
  * Getting unstuck at work:
@@ -147,6 +148,13 @@ export async function askAngelForHint(): Promise<boolean> {
   store.typing = 'angel'
   await sleep(900)
   store.typing = null
+  // At the subsidiary (블랙기업 루트) she can help only once a day.
+  const refused = hintRefused()
+  if (refused) {
+    say('angel', refused)
+    return true
+  }
+  hintGiven()
   const asked = `${at.mission.id}#${at.index}`
   const again = store.help.hinted.includes(asked)
   if (!again) {

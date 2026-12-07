@@ -3,7 +3,11 @@ import { balance } from '../config/balance'
 import { blackTexts, transferScene } from '../data/black'
 import { promotionFrom } from '../data/promotions'
 import { rankById } from '../data/ranks'
-import { blackPay, fatigueRate, incidentGapDays, rankFloor, startBlack, workEnd } from '../game/black'
+import { blackPay, dueText, fatigueRate, incidentGapDays, rankFloor, startBlack, workEnd } from '../game/black'
+import { askAngelForHint } from '../game/help'
+import { assign, currentMission, ticket } from '../game/work'
+import { handoverPath } from '../missions/blackVariant'
+import { missionById } from '../missions'
 import { leaveOffice } from '../game/career'
 import { playNextCall } from '../game/discipline'
 import { emit } from '../game/events'
@@ -157,5 +161,75 @@ describe('블랙기업 루트의 하루', () => {
     store.wallet.salary = 10_000_000
     promote(promotionFrom.intern!)
     expect(store.wallet.salary).toBe(blackPay(rankById.junior.salary))
+  })
+})
+
+describe('블랙 변형 업무', () => {
+  const DUST = 'commute-dust-grade'
+
+  it('자회사에서 받은 업무는 인수인계 단계가 붙고 마감이 생긴다', () => {
+    startBlack()
+    store.clock = 10 * 60
+    assign(DUST)
+    expect(store.work.black).toBe(true)
+    const steps = missionById[DUST]!.steps.length
+    expect(currentMission.value!.steps).toHaveLength(steps + 1)
+    expect(currentMission.value!.steps.at(-1)!.label).toContain(`~/handover/${DUST}.md`)
+    expect(store.work.done).toHaveLength(steps + 1)
+    expect(ticket.value!.steps).toHaveLength(steps + 1)
+    expect(store.work.deadline).toBe(40 * 1440 + 10 * 60 + balance.black.limitMinutes)
+    expect(dueText()).toEqual({ text: '14:00까지', late: false })
+    expect(texts('devil').at(-1)).toContain(`~/handover/${DUST}.md`)
+    expect(texts('devil').at(-1)).toContain('14:00까지')
+    expect(handoverPath(DUST)).toBe(`/home/intern/handover/${DUST}.md`)
+  })
+
+  it('CTO 루트의 업무는 그대로', () => {
+    assign(DUST)
+    expect(store.work.black).toBe(false)
+    expect(currentMission.value!.steps).toHaveLength(missionById[DUST]!.steps.length)
+    expect(store.work.deadline).toBeNull()
+    expect(ticket.value!.due).toBeNull()
+  })
+
+  it('마감을 넘기면 한 번 마도진 호감도가 깎이고, 밤을 넘겨도 마감은 그대로다', () => {
+    startBlack()
+    store.clock = 16 * 60
+    assign(DUST)
+    expect(dueText()).toEqual({ text: '20:00까지', late: false })
+    store.clock = 19 * 60 + 59
+    emit('clock.tick', { minute: store.clock })
+    expect(store.work.late).toBe(false)
+    const before = store.affinity.devil
+    store.clock = 20 * 60
+    emit('clock.tick', { minute: store.clock })
+    expect(store.work.late).toBe(true)
+    expect(store.affinity.devil).toBe(before - balance.black.latePenalty)
+    expect(dueText()).toEqual({ text: '마감 지남', late: true })
+    emit('clock.tick', { minute: store.clock + 1 })
+    expect(store.affinity.devil).toBe(before - balance.black.latePenalty) // once
+
+    // Due after midnight: tomorrow's date, and the morning clock (09:00) does not reset it.
+    store.work.current = null
+    store.clock = 22 * 60
+    assign(DUST)
+    expect(dueText()).toEqual({ text: '내일 02:00까지', late: false })
+    store.career.day = 41
+    store.clock = 9 * 60
+    emit('clock.tick', { minute: store.clock })
+    expect(store.work.late).toBe(true)
+  })
+
+  // Each hint waits 0.9 s of "typing", three times.
+  it('한결 팀장 힌트는 자회사에서 하루 한 번', { timeout: 15_000 }, async () => {
+    startBlack()
+    assign(DUST)
+    expect(await askAngelForHint()).toBe(true)
+    expect(texts('angel')).toContain(currentMission.value!.steps[0]!.hint)
+    expect(await askAngelForHint()).toBe(true)
+    expect(texts('angel').at(-1)).toContain('하루 한 번')
+    store.career.day += 1
+    expect(await askAngelForHint()).toBe(true)
+    expect(texts('angel').at(-1)).not.toContain('하루 한 번')
   })
 })

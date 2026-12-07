@@ -123,7 +123,7 @@ export function initialProgress() {
      */
     path: { id: 'cto' as PathId, since: 1, how: 'start' as PathHow },
     /** 블랙기업 루트 (game/black.ts): the warning at low 마도진 affinity was given; the transfer is queued. */
-    black: { warned: false, transfer: false },
+    black: { warned: false, transfer: false, hintDay: 0 },
     /** The first-visit introduction was read (the clock waits until then). */
     introSeen: false,
     /** How the player looks (chosen in the mirror; outfits open up with rank). */
@@ -134,6 +134,13 @@ export function initialProgress() {
       done: [] as boolean[],
       completed: false,
       queue: [] as string[],
+      /**
+       * Handed out at the subsidiary (블랙기업 루트): the black variant of the mission, due by
+       * `deadline` (days × 1440 + minutes, absolute), `late` once it was missed.
+       */
+      black: false,
+      deadline: null as number | null,
+      late: false,
     },
     messages: [] as Message[],
     cwd: HOME,
