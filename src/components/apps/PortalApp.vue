@@ -30,6 +30,9 @@ import { openEnding } from '../../game/ending'
 import { intelligence } from '../../game/mastery'
 import { stacks } from '../../data/stacks'
 import { ranks } from '../../data/ranks'
+import FounderBoard from './FounderBoard.vue'
+import { askToResign, canAskToResign, onFounder, portfolio, resignBlockers } from '../../game/founder'
+import { onPath } from '../../game/path'
 
 const bossIds: BossId[] = ['angel', 'devil']
 const rankIndex = (id: string) => ranks.findIndex((r) => r.id === id)
@@ -50,6 +53,14 @@ const todaysContest = computed(() => store.contest.history.find((h) => h.day ===
 const contestIn = computed(() => nextContestDay(store.career.day) - store.career.day)
 const contestLevels = `쉬움·보통·어려움 3문제 (${Object.values(balance.contest.points).join('/')}점)`
 const doneCount = computed(() => ticket.value?.steps.filter((s) => s.done).length ?? 0)
+/** 퇴사 상담: shown on the CTO path from senior up, or once any startup item is owned. */
+const resignShown = computed(
+  () =>
+    onPath('cto') &&
+    (rankIndex(store.career.rank) >= rankIndex(balance.founder.minRank) ||
+      balance.founder.fundItems.some((id) => store.shop.owned[id] !== undefined)),
+)
+const resignInfo = computed(() => ({ items: portfolio(), blockers: resignBlockers(), open: canAskToResign() }))
 const services = computed(() => [
   { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
   { name: 'Engram', desc: '데이터 파이프라인', uptime: 100 },
@@ -58,7 +69,8 @@ const services = computed(() => [
 </script>
 
 <template>
-  <div class="portal">
+  <FounderBoard v-if="onFounder()" />
+  <div v-else class="portal">
     <header class="hero">
       <div>
         <p class="eyebrow">(주)다티부스 업무 포털</p>
@@ -266,6 +278,19 @@ const services = computed(() => [
             요건 충족! 내일 아침 인사팀 나은비 매니저의 공지가 와요.
           </p>
         </section>
+        <section v-if="resignShown" class="card">
+          <h2>퇴사 상담</h2>
+          <ul class="reqs">
+            <li v-for="p in resignInfo.items" :key="p.label" :class="{ met: p.ok }">
+              <span class="check">{{ p.ok ? '✓' : '' }}</span>{{ p.label }}
+            </li>
+          </ul>
+          <p v-if="resignInfo.blockers.length" class="retry">남은 조건: {{ resignInfo.blockers.join(', ') }}</p>
+          <p v-else-if="!resignInfo.open" class="retry">얼마 전 남기로 했어요. 조금 뒤에 다시 신청할 수 있어요.</p>
+          <button class="primary-btn resign-btn" :disabled="!resignInfo.open" @click="askToResign()">
+            퇴사 상담 신청
+          </button>
+        </section>
         <section v-if="store.ending.seen" class="card">
           <h2>커리어 회고</h2>
           <p class="retry">인턴 첫날부터 CTO 까지, Day {{ store.ending.day }}에 남긴 기록이에요.</p>
@@ -355,6 +380,9 @@ const services = computed(() => [
 .tb {
   color: var(--muted);
   font-size: 11px;
+}
+.resign-btn {
+  margin-top: 12px;
 }
 .primary-btn:disabled {
   opacity: 0.5;

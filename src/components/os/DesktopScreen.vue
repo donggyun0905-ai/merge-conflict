@@ -48,6 +48,11 @@ import {
   taskbarClick,
 } from '../../os/windows'
 import type { AppId } from '../../os/windows'
+import { onPath } from '../../game/path'
+
+/** On the founder path the portal is the project board. */
+const nameOf = (app: { id: AppId; name: string }) =>
+  app.id === 'portal' && onPath('founder') ? '프로젝트 보드' : app.name
 
 /** The Mongo shell brings a query engine: loaded the first time it opens. */
 const MongoApp = defineAsyncComponent(() => import('../apps/MongoApp.vue'))
@@ -250,13 +255,13 @@ const appDesc: Record<string, string> = {
         <li v-for="app in apps" :key="app.id">
           <button
             :class="['icon', { selected: selected === app.id }]"
-            :title="`${app.name} — ${appDesc[app.id] ?? ''} (더블클릭으로 열기)`"
+            :title="`${nameOf(app)} — ${appDesc[app.id] ?? ''} (더블클릭으로 열기)`"
             @click="selected = app.id"
             @dblclick="openApp(app.id)"
             @keydown.enter="openApp(app.id)"
           >
             <AppIcon :app="app.id" :size="52" />
-            <span class="label">{{ app.name }}</span>
+            <span class="label">{{ nameOf(app) }}</span>
           </button>
         </li>
       </ul>
@@ -328,7 +333,7 @@ const appDesc: Record<string, string> = {
           <div class="start-apps">
             <button v-for="app in apps" :key="app.id" @click="openApp(app.id)">
               <AppIcon :app="app.id" :size="40" />
-              <span>{{ app.name }}</span>
+              <span>{{ nameOf(app) }}</span>
             </button>
           </div>
           <div class="start-foot">
@@ -358,7 +363,7 @@ const appDesc: Record<string, string> = {
           v-for="app in apps"
           :key="app.id"
           :class="['task', { open: isOpen(app.id), focused: focusedApp === app.id }]"
-          :title="app.name"
+          :title="nameOf(app)"
           @click="taskbarClick(app.id)"
         >
           <AppIcon :app="app.id" :size="30" />

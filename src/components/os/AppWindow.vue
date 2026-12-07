@@ -3,9 +3,14 @@ import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { appMeta, closeApp, desktop, focusApp, focusedApp, minimizeApp, toggleMaximize } from '../../os/windows'
 import type { Win } from '../../os/windows'
+import { onPath } from '../../game/path'
 
 const props = defineProps<{ win: Win }>()
-const meta = computed(() => appMeta[props.win.app])
+const meta = computed(() => {
+  const m = appMeta[props.win.app]
+  // On the founder path the portal is the project board.
+  return m.id === 'portal' && onPath('founder') ? { ...m, name: '프로젝트 보드' } : m
+})
 const focused = computed(() => focusedApp.value === props.win.app)
 
 const style = computed(() =>

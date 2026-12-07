@@ -17,6 +17,7 @@ import { refBookById } from '../data/reference'
 import type { RefBookId } from '../data/reference'
 import { dateLabel } from '../data/calendar'
 import { season, today } from '../game/calendar'
+import { founderTitleLine, onFounder } from '../game/founder'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
 const emit = defineEmits<{ enter: [] }>()
@@ -277,9 +278,15 @@ const buildings = [
           @click="poke('poster', $event)"
         >
           <rect x="660" y="92" width="170" height="118" rx="6" fill="#121417" />
-          <rect x="670" y="102" width="150" height="98" rx="3" fill="#e4f2fb" />
-          <text x="745" y="140" text-anchor="middle" class="poster-title">DATIVUS</text>
-          <text x="745" y="160" text-anchor="middle" class="poster-sub">AI · DATA · TRUST</text>
+          <rect x="670" y="102" width="150" height="98" rx="3" :fill="onFounder() ? '#ffffff' : '#e4f2fb'" />
+          <template v-if="onFounder()">
+            <text x="745" y="132" text-anchor="middle" class="poster-title">STARTUP</text>
+            <text x="745" y="154" text-anchor="middle" class="poster-sub">{{ founderTitleLine() }}</text>
+          </template>
+          <template v-else>
+            <text x="745" y="140" text-anchor="middle" class="poster-title">DATIVUS</text>
+            <text x="745" y="160" text-anchor="middle" class="poster-sub">AI · DATA · TRUST</text>
+          </template>
           <polyline
             points="690,188 715,178 738,182 760,168 790,172 802,160"
             fill="none"
@@ -587,7 +594,7 @@ const buildings = [
         <LogoMark :size="32" />
         <div>
           <strong>Merge Conflict</strong>
-          <span>(주)다티부스 · 개발팀</span>
+          <span>{{ onFounder() ? '내 사무실 · 창업 준비' : '(주)다티부스 · 개발팀' }}</span>
         </div>
       </div>
       <div class="hud-info">

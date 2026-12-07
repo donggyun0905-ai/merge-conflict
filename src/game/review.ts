@@ -7,6 +7,7 @@ import type { ExamQuestion } from '../data/exam'
 import { examDb, sameRows } from '../sql/db'
 import { emit, on } from './events'
 import { adjustAffinity, post, say, store } from './store'
+import { onPath } from './path'
 import type { ReviewRecord } from './store'
 import { won } from './wallet'
 import { intelligence } from './mastery'
@@ -249,7 +250,7 @@ export const secondsLeft = () => Math.max(0, R.examSeconds - Math.floor((Date.no
 
 export function installReviewRules() {
   on('day.started', ({ day }) => {
-    if (!isReviewDay(day)) return
+    if (!isReviewDay(day) || onPath('founder')) return
     store.review.due = true
     post({
       from: 'angel',

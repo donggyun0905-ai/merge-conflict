@@ -48,7 +48,7 @@ export const paths: Record<PathId, PathInfo> = {
     name: '창업자 루트',
     desc: '회사를 나와 내 작은 사무실에서, 내 프로젝트를 처음부터 끝까지.',
     ending: '창업자 엔딩',
-    playable: false,
+    playable: true,
   },
 }
 

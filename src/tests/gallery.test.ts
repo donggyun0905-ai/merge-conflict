@@ -125,7 +125,7 @@ describe('갤러리 수집', () => {
       outfits: outfits.length,
       achievements: achievements.length,
       hard: hardMissions.length,
-      endings: 2, // CTO and 블랙기업; paths still being built are not counted
+      endings: 3, // CTO, 블랙기업 and 창업자
     })
     expect(c0.found.missions).toBe(0)
     collect({

@@ -7,6 +7,7 @@ import type { InterviewQuestion, PromotionContext, PromotionDef } from '../data/
 import { rankById } from '../data/ranks'
 import { emit, on } from './events'
 import { note, post, say, store } from './store'
+import { onPath } from './path'
 import { rankFloor } from './black'
 import { won } from './wallet'
 import { staffLabel } from '../data/staff'
@@ -45,6 +46,7 @@ export function requirementStatus(): { label: string; met: boolean }[] {
 
 export function eligible(): boolean {
   return (
+    !onPath('founder') &&
     !!nextPromotion.value &&
     store.promotion.stage === null &&
     store.career.day >= store.promotion.nextTryDay &&

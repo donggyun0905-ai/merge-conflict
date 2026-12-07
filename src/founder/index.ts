@@ -5,8 +5,8 @@ import { supportFlow } from './topics/supportFlow'
 import type { FounderTopic } from './types'
 
 /**
- * 창업자 루트의 프로젝트 주제 (1차 4개, docs/FOUNDER.md 3장). Not in the game yet: the founder
- * path (and the office that hands these out) comes with the next PR.
+ * 창업자 루트의 프로젝트 주제 (1차 4개, docs/FOUNDER.md 3장): the founder's project board hands
+ * these out (src/game/founder.ts).
  */
 export const founderTopics: FounderTopic[] = [departure, memoSearch, supportFlow, studyAttendance]
 

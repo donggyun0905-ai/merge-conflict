@@ -1,5 +1,6 @@
 import { blackTrackUpTo, campaign, carryOverMorning, planFor, rankTrack } from '../data/campaign'
 import { blackAssignLine, installBlackRules, onBlack } from './black'
+import { installFounderRules, onFounder } from './founder'
 import type { BossId, Line } from '../data/messages'
 import { missionById } from '../missions'
 import { on } from './events'
@@ -66,6 +67,7 @@ export function installRules() {
   installDailyRules(() => mainWorkspace)
   installEndingRules()
   installBlackRules()
+  installFounderRules()
   installLookRules()
   // Last: achievements look at the save after every other rule has had its say.
   installAchievementRules()
@@ -145,6 +147,8 @@ function installCampaignRules() {
       store.work.completed = false
       store.work.done = []
     }
+    // At your own company nothing is handed out: the project board is the day's work.
+    if (onFounder()) return
     // Saves from before a mission existed still get it (it waits in the queue).
     const taken = new Set([store.work.current, ...store.work.queue])
     const missed = campaign

@@ -12,6 +12,7 @@ import { branchExists, commitToBranch } from '../terminal/seed'
 import type { Workspace } from '../terminal/workspace'
 import { on } from './events'
 import { adjustAffinity, note, say, store } from './store'
+import { onPath } from './path'
 import type { CapstoneRecord } from './store'
 import { earn, won } from './wallet'
 import { mainWorkspace } from './workspaces'
@@ -43,7 +44,7 @@ export function nextRound(day: number): number {
 }
 
 const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
-export const eligible = () => rankIndex(store.career.rank) >= rankIndex(K.minRank)
+export const eligible = () => !onPath('founder') && rankIndex(store.career.rank) >= rankIndex(K.minRank)
 
 export const themeFor = (round: number): CapstoneTheme =>
   capstoneThemes[Math.floor(round / K.everyDays) % capstoneThemes.length]!

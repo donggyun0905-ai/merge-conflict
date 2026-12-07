@@ -38,7 +38,8 @@ describe('세 갈래 루트', () => {
     expect(pathId()).toBe('cto')
     expect(store.path).toEqual({ id: 'cto', since: 1, how: 'start' })
     expect(pathLabel()).toBe('CTO 루트')
-    expect(playablePaths().map((p) => p.id)).toEqual(['cto', 'black'])
+    expect(playablePaths().map((p) => p.id)).toEqual(['cto', 'black', 'founder'])
+    paths.founder.playable = false
     expect(cannotEnter('founder')).toBe('아직 열리지 않은 루트예요.')
     expect(enterPath('founder', 'resign')).toBe(false)
     expect(pathId()).toBe('cto')
@@ -99,6 +100,8 @@ describe('슬롯 카드 · 갤러리', () => {
   })
 
   it('본 엔딩은 루트별로 갤러리에 남고, 만드는 중인 루트의 엔딩은 목록에 없다', () => {
+    expect(galleryEndings().map((e) => e.id)).toEqual(['cto', 'black', 'founder'])
+    paths.founder.playable = false
     expect(galleryEndings().map((e) => e.id)).toEqual(['cto', 'black'])
     expect(galleryEndings()[0]).toMatchObject({ day: null, shown: false })
     const before = collection()

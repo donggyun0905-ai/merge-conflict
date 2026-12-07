@@ -206,6 +206,29 @@ export const balance = {
     /** 한결's hints per day there. */
     hintsPerDay: 1,
   },
+  /** 창업자 루트 (docs/FOUNDER.md). */
+  founder: {
+    /** Who may resign to found a company: a rank, the startup fund, and 3 of the 4 portfolio items. */
+    minRank: 'senior' as const,
+    fundItems: ['startup-company', 'startup-servers'],
+    portfolioNeed: 3,
+    capstones: 1,
+    hardCleared: 3,
+    notes: 10,
+    masteryAt: 60,
+    masteryStacks: 2,
+    /** After "남는다" in the talk, the offer comes back after this many days. */
+    declineDays: 30,
+    /** Running costs taken from the fund every `costEvery` working days. */
+    costEvery: 10,
+    cost: 2_000_000,
+    /** Demo days: the first `firstDemo` days after founding, then every `demoEvery`. */
+    firstDemo: 15,
+    demoEvery: 15,
+    demos: 3,
+    /** Buying this (초기 팀 인건비) opens one more demo day. */
+    teamItem: 'startup-team',
+  },
   /** Mastery of each stack, 0 ~ 100 (game/mastery.ts). */
   mastery: {
     /** Points a finished mission gives its main stack, by the mission's rank; other stacks get half. */

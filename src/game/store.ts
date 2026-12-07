@@ -1,3 +1,4 @@
+import type { FounderCheck, FounderDemo, FounderStage } from '../data/founder'
 import type { Note } from './notes'
 import type { CoworkerId } from '../data/bond'
 import type { DeliveredNews } from './news'
@@ -124,6 +125,22 @@ export function initialProgress() {
     path: { id: 'cto' as PathId, since: 1, how: 'start' as PathHow },
     /** 블랙기업 루트 (game/black.ts): the warning at low 마도진 affinity was given; the transfer is queued. */
     black: { warned: false, transfer: false, hintDay: 0 },
+    /** 창업자 루트: the project, the fund and the demo days (src/game/founder.ts). */
+    founder: {
+      topic: null as string | null,
+      since: 0,
+      fund: 0,
+      stages: {} as Partial<Record<FounderStage, number>>,
+      demos: [] as FounderDemo[],
+      demoLeft: 0,
+      nextDemo: 0,
+      /** Day the player chose to stay in the resignation talk (the offer waits a while). */
+      declinedDay: null as number | null,
+      /** The morning note that the talk can be asked for was sent. */
+      offered: false,
+      /** The last time the project was checked on the board. */
+      lastCheck: null as FounderCheck | null,
+    },
     /** The first-visit introduction was read (the clock waits until then). */
     introSeen: false,
     /** How the player looks (chosen in the mirror; outfits open up with rank). */
