@@ -1,18 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { onBlack } from '../../game/black'
 import type { Place } from '../../game/scene'
 
 /** The backdrop of a scene: my desk, the hallway, the 실장's office. People stand on the floor line. */
 defineProps<{ place: Place }>()
+/** On the 블랙기업 path the desk is in the subsidiary: grey walls, blinds down. */
+const black = computed(() => onBlack())
 </script>
 
 <template>
   <svg class="backdrop" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <!-- My desk: the open office in daylight -->
     <g v-if="place === 'desk'">
-      <rect width="1600" height="900" fill="#eef7fd" />
-      <rect y="640" width="1600" height="260" fill="#d3e6f3" />
-      <rect y="636" width="1600" height="8" fill="#b9d6ea" />
-      <g fill="#cfe8f8" stroke="#121417" stroke-width="10">
+      <rect width="1600" height="900" :fill="black ? '#c9cfd4' : '#eef7fd'" />
+      <rect y="640" width="1600" height="260" :fill="black ? '#a3abb2' : '#d3e6f3'" />
+      <rect y="636" width="1600" height="8" :fill="black ? '#8e979f' : '#b9d6ea'" />
+      <g :fill="black ? '#e4e8eb' : '#cfe8f8'" stroke="#121417" stroke-width="10">
         <rect x="140" y="110" width="520" height="330" rx="6" />
         <rect x="940" y="110" width="520" height="330" rx="6" />
       </g>
@@ -25,6 +29,10 @@ defineProps<{ place: Place }>()
         <rect x="260" y="250" width="70" height="190" />
         <rect x="980" y="280" width="80" height="160" />
         <rect x="1300" y="230" width="70" height="210" />
+      </g>
+      <g v-if="black" fill="#b4bcc3">
+        <rect v-for="i in 18" :key="'l' + i" x="145" :y="110 + i * 12" width="510" height="4" />
+        <rect v-for="i in 18" :key="'r' + i" x="945" :y="110 + i * 12" width="510" height="4" />
       </g>
       <!-- Desk with monitor -->
       <rect x="560" y="560" width="480" height="18" rx="6" fill="#121417" />

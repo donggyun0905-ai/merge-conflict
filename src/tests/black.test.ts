@@ -233,3 +233,15 @@ describe('블랙 변형 업무', () => {
     expect(texts('angel').at(-1)).not.toContain('하루 한 번')
   })
 })
+
+describe('자회사 사무실', () => {
+  it('시계 밑 메모는 자회사 퇴근 시각이고, 바뀐 물건마다 떠오르는 생각이 있다', async () => {
+    const { blackOfficeReactions, workEndText } = await import('../data/blackOffice')
+    const { reactionContext } = await import('../game/reactions')
+    expect(workEndText).toBe('20:00')
+    for (const id of ['window', 'poster', 'clock', 'books', 'papers', 'box', 'cups', 'cans', 'chair', 'drawer']) {
+      const lines = blackOfficeReactions[id]!(reactionContext()).filter(Boolean)
+      expect(lines.length, id).toBeGreaterThan(0)
+    }
+  })
+})

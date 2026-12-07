@@ -18,8 +18,12 @@ import type { RefBookId } from '../data/reference'
 import { dateLabel } from '../data/calendar'
 import { season, today } from '../game/calendar'
 import { founderTitleLine, onFounder } from '../game/founder'
+import { onBlack } from '../game/black'
+import { blackOfficeReactions, workEndText } from '../data/blackOffice'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
+/** The subsidiary on the 블랙기업 path: same desk, a much worse office. */
+const black = computed(() => onBlack())
 const emit = defineEmits<{ enter: [] }>()
 
 const scene = ref<HTMLDivElement>()
@@ -101,7 +105,8 @@ function poke(id: string, e: MouseEvent, anim = id) {
       e,
       scene.value,
     )
-  } else react('office', id, officeReactions, e, scene.value)
+  } else
+    react('office', id, black.value ? { ...officeReactions, ...blackOfficeReactions } : officeReactions, e, scene.value)
 }
 
 /** A reference book: it slides out a little, then opens. */
@@ -186,7 +191,7 @@ const buildings = [
         viewBox="0 0 1200 720"
         preserveAspectRatio="xMidYMid slice"
         role="img"
-        aria-label="다티부스 사무실"
+        :aria-label="black ? '다티부스 솔루션즈 사무실' : '다티부스 사무실'"
       >
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
@@ -204,11 +209,16 @@ const buildings = [
         </defs>
 
         <!-- Room -->
-        <rect width="1200" height="540" fill="#eef6fc" />
-        <rect y="430" width="1200" height="110" fill="#e2eef8" />
-        <rect y="536" width="1200" height="6" fill="#c9dcea" />
-        <rect y="540" width="1200" height="180" fill="#d3e4f0" />
-        <ellipse cx="640" cy="676" rx="300" ry="38" fill="#c2d9ea" />
+        <rect width="1200" height="540" :fill="black ? '#c9cfd4' : '#eef6fc'" />
+        <rect y="430" width="1200" height="110" :fill="black ? '#b9c0c6' : '#e2eef8'" />
+        <rect y="536" width="1200" height="6" :fill="black ? '#8e979f' : '#c9dcea'" />
+        <rect y="540" width="1200" height="180" :fill="black ? '#a3abb2' : '#d3e4f0'" />
+        <ellipse cx="640" cy="676" rx="300" ry="38" :fill="black ? '#949ca4' : '#c2d9ea'" />
+        <!-- The subsidiary: a water stain on the ceiling corner and a cracked ceiling tile -->
+        <g v-if="black" pointer-events="none">
+          <path d="M1090 0 Q1120 40 1180 34 Q1200 30 1200 0 Z" fill="#aab2b9" />
+          <path d="M40 0 L70 24 L96 18 L130 40" fill="none" stroke="#8e979f" stroke-width="2" />
+        </g>
 
         <!-- Window -->
         <g class="obj" :class="{ poked: poked === 'window' }" @click="poke('window', $event)">
@@ -265,6 +275,13 @@ const buildings = [
               <rect v-if="lit && i % 2 === 0" :x="b[0] + 20" :y="b[1] + 30" width="6" height="6" />
             </template>
           </g>
+          <!-- 블랙기업: the blinds are two-thirds down and one slat is bent -->
+          <g v-if="black" class="blinds">
+            <rect x="162" y="82" width="416" height="190" fill="#e4e8eb" />
+            <rect v-for="i in 19" :key="'sl' + i" x="162" :y="82 + i * 10" width="416" height="3" fill="#b4bcc3" />
+            <path d="M300 222 L360 232 L420 222" fill="none" stroke="#8e979f" stroke-width="3" />
+            <line x1="560" y1="82" x2="560" y2="300" stroke="#121417" stroke-width="2" />
+          </g>
           <rect x="366" y="82" width="8" height="276" fill="#121417" />
           <rect x="162" y="214" width="416" height="6" fill="#121417" />
           <rect x="136" y="366" width="468" height="12" rx="3" fill="#121417" />
@@ -278,8 +295,19 @@ const buildings = [
           @click="poke('poster', $event)"
         >
           <rect x="660" y="92" width="170" height="118" rx="6" fill="#121417" />
-          <rect x="670" y="102" width="150" height="98" rx="3" :fill="onFounder() ? '#ffffff' : '#e4f2fb'" />
-          <template v-if="onFounder()">
+          <rect
+            x="670"
+            y="102"
+            width="150"
+            height="98"
+            rx="3"
+            :fill="onFounder() ? '#ffffff' : black ? '#121417' : '#e4f2fb'"
+          />
+          <template v-if="black">
+            <text x="745" y="134" text-anchor="middle" class="poster-title black-poster">목표 200%</text>
+            <text x="745" y="154" text-anchor="middle" class="poster-sub black-poster">퇴근은 일이 끝나면</text>
+          </template>
+          <template v-else-if="onFounder()">
             <text x="745" y="132" text-anchor="middle" class="poster-title">STARTUP</text>
             <text x="745" y="154" text-anchor="middle" class="poster-sub">{{ founderTitleLine() }}</text>
           </template>
@@ -288,7 +316,11 @@ const buildings = [
             <text x="745" y="160" text-anchor="middle" class="poster-sub">AI · DATA · TRUST</text>
           </template>
           <polyline
-            points="690,188 715,178 738,182 760,168 790,172 802,160"
+            :points="
+              black
+                ? '690,164 715,172 738,168 760,180 790,176 802,190'
+                : '690,188 715,178 738,182 760,168 790,172 802,160'
+            "
             fill="none"
             stroke="#2f8fd0"
             stroke-width="3"
@@ -331,6 +363,22 @@ const buildings = [
             :transform="`rotate(${minuteAngle} 990 140)`"
           />
           <circle cx="990" cy="140" r="4" fill="#121417" />
+          <g v-if="black">
+            <rect
+              x="950"
+              y="194"
+              width="80"
+              height="22"
+              rx="2"
+              fill="#ffffff"
+              stroke="#121417"
+              stroke-width="2"
+              transform="rotate(-4 990 205)"
+            />
+            <text x="990" y="210" text-anchor="middle" class="sticky" transform="rotate(-4 990 205)">
+              퇴근 {{ workEndText }}
+            </text>
+          </g>
         </g>
 
         <!-- Shelf -->
@@ -345,7 +393,7 @@ const buildings = [
           width="18"
           :height="b.h"
           rx="2"
-          :fill="b.c"
+          :fill="black ? (i % 2 ? '#8e979f' : '#6c757d') : b.c"
           stroke="#121417"
           stroke-width="2"
           @click="b.ref ? openBook(b.ref, i) : poke('books', $event, `book${i}`)"
@@ -358,21 +406,51 @@ const buildings = [
           class="spine-label"
           :x="b.x + 9"
           :y="300 - b.h / 2"
-          :fill="b.ink"
+          :fill="black ? '#ffffff' : b.ink"
           :transform="`rotate(-90 ${b.x + 9} ${300 - b.h / 2})`"
           text-anchor="middle"
           dominant-baseline="central"
         >
           {{ b.label }}
         </text>
-        <g class="obj leaves" :class="{ poked: poked === 'shelfPlant' }" @click="poke('shelfPlant', $event)">
+        <g
+          v-if="black"
+          class="obj"
+          :class="{ poked: poked === 'shelfPlant' }"
+          @click="poke('papers', $event, 'shelfPlant')"
+        >
+          <rect
+            v-for="i in 6"
+            :key="'pp' + i"
+            :x="1004 + (i % 2) * 3"
+            :y="300 - i * 7"
+            width="58"
+            height="6"
+            fill="#ffffff"
+            stroke="#8e979f"
+            stroke-width="1.5"
+          />
+          <rect x="1016" y="252" width="34" height="8" fill="#121417" />
+        </g>
+        <g v-else class="obj leaves" :class="{ poked: poked === 'shelfPlant' }" @click="poke('shelfPlant', $event)">
           <rect x="1010" y="272" width="30" height="28" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
           <path d="M1025 272 C1012 250 1016 236 1025 230 C1034 236 1038 250 1025 272 Z" fill="#5fae7e" />
           <path d="M1025 272 C1040 258 1050 256 1056 262 C1050 272 1040 274 1025 272 Z" fill="#4c9a6c" />
         </g>
 
         <!-- Floor plant -->
-        <g class="obj plant" :class="{ poked: poked === 'floorPlant' }" @click="poke('floorPlant', $event)">
+        <g
+          v-if="black"
+          class="obj"
+          :class="{ poked: poked === 'floorPlant' }"
+          @click="poke('box', $event, 'floorPlant')"
+        >
+          <rect x="56" y="590" width="112" height="100" fill="#b4bcc3" stroke="#121417" stroke-width="3" />
+          <path d="M56 590 L80 570 L192 570 L168 590 Z" fill="#c9cfd4" stroke="#121417" stroke-width="3" />
+          <rect x="80" y="626" width="64" height="24" fill="#ffffff" />
+          <text x="112" y="643" text-anchor="middle" class="sticky">전임자 짐</text>
+        </g>
+        <g v-else class="obj plant" :class="{ poked: poked === 'floorPlant' }" @click="poke('floorPlant', $event)">
           <path d="M70 600 L150 600 L140 690 L80 690 Z" fill="#121417" />
           <g fill="#5fae7e">
             <ellipse cx="96" cy="540" rx="16" ry="52" transform="rotate(-24 96 540)" />
@@ -411,7 +489,18 @@ const buildings = [
         </g>
 
         <!-- Mug -->
-        <g class="obj mug" :class="{ poked: poked === 'mug' }" @click="poke('mug', $event)">
+        <g v-if="black" class="obj mug" :class="{ poked: poked === 'mug' }" @click="poke('cups', $event, 'mug')">
+          <path d="M766 432 L794 432 L790 468 L770 468 Z" fill="#ffffff" stroke="#121417" stroke-width="2" />
+          <path d="M796 440 L818 440 L815 468 L799 468 Z" fill="#ffffff" stroke="#121417" stroke-width="2" />
+          <path
+            d="M752 452 L768 452 L766 468 L754 468 Z"
+            fill="#ffffff"
+            stroke="#121417"
+            stroke-width="2"
+            transform="rotate(-70 760 462)"
+          />
+        </g>
+        <g v-else class="obj mug" :class="{ poked: poked === 'mug' }" @click="poke('mug', $event)">
           <rect x="770" y="430" width="30" height="38" rx="5" fill="#8fcdf0" stroke="#121417" stroke-width="2" />
           <path d="M800 440 Q814 442 812 452 Q810 460 800 458" fill="none" stroke="#121417" stroke-width="3" />
         </g>
@@ -428,7 +517,18 @@ const buildings = [
         </g>
 
         <!-- Desk plant -->
-        <g class="obj leaves" :class="{ poked: poked === 'deskPlant' }" @click="poke('deskPlant', $event)">
+        <g
+          v-if="black"
+          class="obj"
+          :class="{ poked: poked === 'deskPlant' }"
+          @click="poke('cans', $event, 'deskPlant')"
+        >
+          <g v-for="(x, i) in [872, 892, 912]" :key="'can' + i">
+            <rect :x="x" y="426" width="16" height="42" rx="3" :fill="i === 1 ? '#8fcdf0' : '#121417'" />
+            <rect :x="x + 3" y="440" width="10" height="14" :fill="i === 1 ? '#121417' : '#8fcdf0'" />
+          </g>
+        </g>
+        <g v-else class="obj leaves" :class="{ poked: poked === 'deskPlant' }" @click="poke('deskPlant', $event)">
           <rect x="880" y="436" width="36" height="32" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
           <g fill="#5fae7e">
             <ellipse cx="890" cy="418" rx="8" ry="20" transform="rotate(-20 890 418)" />
@@ -468,6 +568,30 @@ const buildings = [
           <g v-if="store.incident" class="alert">
             <rect x="512" y="274" width="256" height="148" rx="4" fill="#c8443a" opacity="0.35" />
             <text x="640" y="372" text-anchor="middle">장애 발생</text>
+          </g>
+          <g v-if="black" pointer-events="none">
+            <rect
+              x="486"
+              y="270"
+              width="40"
+              height="34"
+              fill="#ffffff"
+              stroke="#121417"
+              stroke-width="1.5"
+              transform="rotate(-8 506 287)"
+            />
+            <text x="506" y="292" text-anchor="middle" class="sticky" transform="rotate(-8 506 287)">ASAP</text>
+            <rect
+              x="752"
+              y="396"
+              width="44"
+              height="34"
+              fill="#8fcdf0"
+              stroke="#121417"
+              stroke-width="1.5"
+              transform="rotate(6 774 413)"
+            />
+            <text x="774" y="418" text-anchor="middle" class="sticky" transform="rotate(6 774 413)">오늘까지</text>
           </g>
           <rect x="628" y="438" width="24" height="24" fill="#121417" />
           <rect x="594" y="460" width="92" height="8" rx="4" fill="#121417" />
@@ -574,6 +698,16 @@ const buildings = [
             <circle cx="640" cy="694" r="7" />
           </g>
         </g>
+        <!-- 블랙기업: old fluorescent lights, a grey cast over everything (it flickers now and then) -->
+        <rect
+          v-if="black"
+          class="flicker"
+          width="1200"
+          height="720"
+          fill="#3a4148"
+          opacity="0.14"
+          pointer-events="none"
+        />
         <!-- Night: the room gets a bit darker, the lamp matters -->
         <rect
           v-if="dark"
@@ -594,7 +728,9 @@ const buildings = [
         <LogoMark :size="32" />
         <div>
           <strong>Merge Conflict</strong>
-          <span>{{ onFounder() ? '내 사무실 · 창업 준비' : '(주)다티부스 · 개발팀' }}</span>
+          <span>{{
+            onFounder() ? '내 사무실 · 창업 준비' : black ? '(주)다티부스 솔루션즈 · 개발팀' : '(주)다티부스 · 개발팀'
+          }}</span>
         </div>
       </div>
       <div class="hud-info">
@@ -812,6 +948,34 @@ svg.scene {
   letter-spacing: 3px;
   fill: #121417;
   font-family: inherit;
+}
+.black-poster {
+  fill: #ffffff;
+}
+.sticky {
+  font-size: 11px;
+  font-weight: 800;
+  fill: #121417;
+  pointer-events: none;
+}
+.flicker {
+  animation: flicker 9s steps(1) infinite;
+}
+@keyframes flicker {
+  0%,
+  91%,
+  94% {
+    opacity: 0.14;
+  }
+  92%,
+  95% {
+    opacity: 0.24;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flicker {
+    animation: none;
+  }
 }
 .poster-sub {
   font-size: 10px;
