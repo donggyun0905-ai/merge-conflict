@@ -2,6 +2,7 @@ import git from 'isomorphic-git'
 import { createGit } from './git'
 import { color, displayPath, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
 import type { TermIO, Word } from './io'
+import { PYTEST_VERSION } from '../python/pytestShim'
 import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
 import type { Workspace } from './workspace'
@@ -48,7 +49,8 @@ const HELP = `사내 PC 명령어
   cp <원본> <대상>      파일 복사
   mv <원본> <대상>      옮기기 · 이름 바꾸기
   code <파일>           코드 에디터로 열기
-  python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드" 도 가능)
+  python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드", python3 -m 모듈 도 가능)
+  pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
@@ -107,6 +109,51 @@ export function createShell(io: TermIO, ws: Workspace) {
   const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
 
   const sizeOf = async (path: string) => ((await isDir(path)) ? usage(ws.disk, path) : (await pfs.stat(path)).size)
+
+  /** One python run: output to the pipe, errors to the screen, the run remembered for missions. */
+  async function pyRun(io: TermIO, argv: string[], stdin: string | null | undefined, script: string, cwd = ws.cwd) {
+    const result = await runPython(ws.disk, {
+      argv,
+      cwd,
+      stdin: stdin ?? '',
+      onLoading: () => println(screen, color.dim('Python 불러오는 중… (처음 한 번만 조금 걸려요)')),
+    })
+    if (result.stdout) io.write(result.stdout.replace(/\r?\n/g, '\r\n'))
+    // Errors go to the screen even when the output is piped or saved to a file.
+    if (result.stderr) println(screen, color.red(result.stderr.replace(/\n$/, '')))
+    ws.pythonRuns.push({ script, exitCode: result.exitCode })
+    if (ws.pythonRuns.length > 50) ws.pythonRuns.splice(0, ws.pythonRuns.length - 50)
+    return result
+  }
+
+  /** pyRun as a command (commands return nothing). */
+  async function pyCmd(io: TermIO, argv: string[], stdin: string | null | undefined, script: string) {
+    await pyRun(io, argv, stdin, script)
+  }
+
+  /** Test files pytest would collect from a folder (for remembering which tests were run). */
+  async function testFiles(dir: string, out: string[] = []): Promise<string[]> {
+    for (const name of await pfs.readdir(dir)) {
+      if (name.startsWith('.') || name === '__pycache__' || name === 'node_modules') continue
+      const path = `${dir}/${name}`
+      if (await isDir(path)) await testFiles(path, out)
+      else if (/^test_.*\.py$|_test\.py$/.test(name)) out.push(path)
+    }
+    return out
+  }
+
+  /** pytest [옵션] [파일·폴더 …]: each test file it ran is remembered with the run's exit code. */
+  async function pytest(args: string[], io: TermIO, stdin?: string | null) {
+    const result = await pyRun(io, ['-m', 'pytest', ...args], stdin, '-m pytest')
+    const targets = args.filter((a) => !a.startsWith('-') && !/^-k/.test(a))
+    const files: string[] = []
+    for (const t of targets.length ? targets : ['.']) {
+      const p = resolvePath(t.split('::')[0]!, ws.cwd)
+      if (await isDir(p)) await testFiles(p, files)
+      else if (await exists(p)) files.push(p)
+    }
+    for (const f of files) ws.pythonRuns.push({ script: f, exitCode: result.exitCode })
+  }
 
   const commands: Record<string, Command> = {
     help: (_, io) => println(io, HELP),
@@ -659,31 +706,95 @@ export function createShell(io: TermIO, ws: Workspace) {
     git: (args, io) => runGit(args, io),
 
     async python3(args, io, stdin) {
+      // Options that change nothing here (unbuffered output, no .pyc files).
+      while (args[0] === '-u' || args[0] === '-B') args = args.slice(1)
       if (!args.length)
         return println(
           io,
-          '대화형 파이썬은 지원하지 않아요. `python3 파일.py` 로 실행하거나 `python3 -c "print(1+1)"` 처럼 써 보세요.',
+          '대화형 파이썬은 Python 앱의 "python3" 탭에서 써요. 여기서는 `python3 파일.py` 나 `python3 -c "print(1+1)"` 처럼 실행해요.',
         )
+      if (args[0] === '-V' || args[0] === '--version')
+        return pyCmd(io, ['-c', 'import sys; print("Python " + sys.version.split()[0])'], stdin, '-V')
       if (args[0] === '-c' && args[1] === undefined) return println(io, 'python3: -c 뒤에 실행할 코드를 넣으세요')
+      if (args[0] === '-m') {
+        const mod = args[1]
+        if (!mod) return println(io, 'Argument expected for the -m option')
+        if (mod === 'pip') return commands.pip!(args.slice(2), io, stdin)
+        if (mod === 'pytest') return pytest(args.slice(2), io, stdin)
+        return pyCmd(io, args, stdin, `-m ${mod}`)
+      }
       const inline = args[0] === '-c'
       if (!inline && args[0]!.startsWith('-')) return println(io, `python3: ${args[0]} 옵션은 지원하지 않아요`)
       const script = inline ? '-c' : resolvePath(args[0], ws.cwd)
       if (!inline && (!(await exists(script)) || (await isDir(script))))
         return println(io, `python3: '${args[0]}' 파일을 열 수 없습니다: 그런 파일이 없습니다`)
-      const result = await runPython(ws.disk, {
-        argv: inline ? args : [script, ...args.slice(1)],
-        cwd: ws.cwd,
-        stdin: stdin ?? '',
-        onLoading: () => println(screen, color.dim('Python 불러오는 중… (처음 한 번만 조금 걸려요)')),
-      })
-      if (result.stdout) io.write(result.stdout.replace(/\r?\n/g, '\r\n'))
-      // Errors go to the screen even when the output is piped or saved to a file.
-      if (result.stderr) println(screen, color.red(result.stderr.replace(/\n$/, '')))
-      ws.pythonRuns.push({ script, exitCode: result.exitCode })
-      if (ws.pythonRuns.length > 50) ws.pythonRuns.splice(0, ws.pythonRuns.length - 50)
+      await pyRun(io, inline ? args : [script, ...args.slice(1)], stdin, script)
+    },
+
+    /** pytest (a small stand-in that prints what pytest 8 prints). */
+    pytest: (args, io, stdin) => pytest(args, io, stdin),
+
+    /** pip: the company PC has no internet, so it lists what is there and refuses installs. */
+    async pip(args, io) {
+      const [sub, ...rest] = args
+      const ver =
+        'import sys; print("pip 24.3.1 from /usr/lib/python3/site-packages/pip (python " + ".".join(map(str, sys.version_info[:2])) + ")")'
+      const list = `import importlib.metadata as m
+rows = sorted({(d.metadata["Name"], d.version) for d in m.distributions()} | {("pytest", "${PYTEST_VERSION}")}, key=lambda r: r[0].lower())
+FREEZE = ${sub === 'freeze' ? 'True' : 'False'}
+if FREEZE:
+    print("\\n".join("%s==%s" % r for r in rows))
+else:
+    w = max(len(r[0]) for r in rows)
+    print("Package".ljust(w) + " Version")
+    print("-" * w + " " + "-" * 10)
+    for n, v in rows: print(n.ljust(w) + " " + v)`
+      if (!sub || sub === 'help' || sub === '-h' || sub === '--help')
+        return println(
+          io,
+          'Usage: pip <command> [options]\r\n\r\nCommands:\r\n  install   Install packages.\r\n  list      List installed packages.\r\n  freeze    Output installed packages in requirements format.\r\n  show      Show information about installed packages.',
+        )
+      if (sub === '--version' || sub === '-V') return pyCmd(io, ['-c', ver], '', 'pip')
+      if (sub === 'list' || sub === 'freeze') return pyCmd(io, ['-c', list], '', 'pip')
+      if (sub === 'show') {
+        const name = rest.find((a) => !a.startsWith('-'))
+        if (!name) return println(io, 'ERROR: Please provide a package name or names.')
+        const show = `import importlib.metadata as m
+name = ${JSON.stringify(name)}
+if name.lower() == "pytest":
+    print("Name: pytest\\nVersion: ${PYTEST_VERSION}\\nSummary: pytest: simple powerful testing with Python\\nLocation: /usr/lib/python3/site-packages")
+else:
+    try:
+        d = m.distribution(name)
+        print("Name: " + d.metadata["Name"] + "\\nVersion: " + d.version + "\\nSummary: " + (d.metadata["Summary"] or "") + "\\nRequires: " + ", ".join(d.requires or []))
+    except m.PackageNotFoundError:
+        print("WARNING: Package(s) not found: " + name)`
+        return pyCmd(io, ['-c', show], '', 'pip')
+      }
+      if (sub === 'install') {
+        const pkgs = rest.filter((a) => !a.startsWith('-'))
+        if (!pkgs.length)
+          return println(io, 'ERROR: You must give at least one requirement to install (see "pip help install")')
+        const want = pkgs[0] === '-r' ? 'requirements' : pkgs[0]!
+        println(
+          screen,
+          color.red(
+            `ERROR: Could not find a version that satisfies the requirement ${want} (from versions: none)\r\nERROR: No matching distribution found for ${want}`,
+          ),
+        )
+        return println(
+          screen,
+          color.dim(
+            '사내 PC 는 외부 패키지 저장소가 막혀 있어요. 표준 라이브러리와 설치된 것(pip list)으로 해결해 보세요.',
+          ),
+        )
+      }
+      if (sub === 'uninstall') return println(io, color.red('ERROR: 사내 PC 의 패키지는 관리자만 지울 수 있어요.'))
+      return println(io, `ERROR: unknown command "${sub}"`)
     },
   }
   commands.python = commands.python3
+  commands.pip3 = commands.pip!
 
   /** redis-cli with a command on the line (no interactive mode: that is the Redis console app). */
   /** mongosh with --eval (no interactive mode: that is the Mongo shell app). */

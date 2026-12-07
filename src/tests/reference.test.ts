@@ -13,6 +13,7 @@ const normalize = (s: string) =>
     .replace(/\b[0-9a-f]{40}\b/g, '<oid>')
     .replace(/\b[0-9a-f]{7}\b/g, '<hash>')
     .replace(/^((?:\|\s*)*)Date: .*$/gm, '$1Date: <date>')
+    .replace(/ in \d+\.\d+s\b/g, ' in <time>s')
 
 describe('레퍼런스 책 구성', () => {
   it('기초 네 권은 15개씩, 데이터 플랫폼 책은 9~12개씩', () => {
@@ -20,7 +21,7 @@ describe('레퍼런스 책 구성', () => {
       ['linux', 15, false],
       ['git', 15, false],
       ['sql', 15, false],
-      ['python', 15, false],
+      ['python', 17, false],
       ['redis', 12, false],
       ['mongo', 12, false],
       ['kafka', 10, false],

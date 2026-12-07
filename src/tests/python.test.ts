@@ -98,7 +98,7 @@ describe('python3 명령', { timeout: 60_000 }, () => {
     await shell.run('python3 nope.py')
     await shell.run('python3')
     expect(screen()).toContain("'nope.py' 파일을 열 수 없습니다")
-    expect(screen()).toContain('대화형 파이썬은 지원하지 않아요')
+    expect(screen()).toContain('대화형 파이썬은 Python 앱의')
     expect(ws.pythonRuns).toHaveLength(0)
   })
 })
