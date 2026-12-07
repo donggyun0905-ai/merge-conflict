@@ -6,13 +6,23 @@ import type { ScoldKind } from '../data/discipline'
 import { incidentById } from '../data/incidents'
 import { report } from '../game/accidents'
 import { clockRunning } from '../game/clock'
-import { letter, playNextCall, quietMoment, shortFields, submitLetter } from '../game/discipline'
+import {
+  closeLetter,
+  letter,
+  letterOverdue,
+  openLetterIfDue,
+  playNextCall,
+  quietMoment,
+  shortFields,
+  submitLetter,
+} from '../game/discipline'
 import { emit } from '../game/events'
 import { performance } from '../game/review'
 import { installRules } from '../game/rules'
 import { advance, choose, stage } from '../game/scene'
 import type { SceneDef, SceneStep } from '../game/scene'
 import { initialProgress, store } from '../game/store'
+import { requestClockOut } from '../game/visits'
 
 const instant = () => Promise.resolve()
 const tick = () => new Promise((r) => setTimeout(r, 0))
@@ -128,7 +138,10 @@ describe('시말서', () => {
 
   it('세 번째 큰 사고 뒤에 시말서를 쓴다 (시계가 멈추고, 짧으면 낼 수 없다)', async () => {
     await thirdBigAccident()
-    expect(store.discipline.letterDue).toEqual({ kind: 'db-mass-change', target: 'members' })
+    expect(store.discipline.letterDue).toEqual({ kind: 'db-mass-change', target: 'members', day: 3 })
+    // Not on the spot: first the player can bring back what broke.
+    expect(letter.open).toBe(false)
+    openLetterIfDue()
     expect(letter.open).toBe(true)
     expect(clockRunning()).toBe(false)
     expect(submitLetter()).toBe(false)
@@ -147,6 +160,35 @@ describe('시말서', () => {
     expect(store.discipline.letters).toHaveLength(1)
     expect(store.discipline.letters[0]!.text.prevent).toContain('BEGIN')
     expect(store.review.quarter.letters).toBe(1)
+  })
+
+  it('퇴근 전까지 낸다: 먼저 고치다가 퇴근하려 하면 시말서가 열린다', async () => {
+    await thirdBigAccident()
+    expect(letterOverdue()).toBe(false)
+    openLetterIfDue()
+    letter.text.what = '10시에 운영 DB 에서 UPDATE 를 실행했어요.'
+    expect(closeLetter()).toBe(true)
+    expect(letter.open).toBe(false)
+    expect(clockRunning()).toBe(true)
+    // Writing again keeps what was there.
+    openLetterIfDue()
+    expect(letter.text.what).toContain('UPDATE')
+    closeLetter()
+    const day = store.career.day
+    requestClockOut()
+    expect(letter.open).toBe(true)
+    expect(store.home.at).toBe(false)
+    expect(store.career.day).toBe(day)
+    expect(store.messages.at(-1)?.text).toContain('시말서는 내고 퇴근')
+  })
+
+  it('다음 날까지 안 냈으면 늦은 시말서라 미룰 수 없다', async () => {
+    await thirdBigAccident()
+    store.career.day += 1
+    expect(letterOverdue()).toBe(true)
+    openLetterIfDue()
+    expect(closeLetter()).toBe(false)
+    expect(letter.open).toBe(true)
   })
 
   it('이번 분기 평가에서 감점된다 (예전 저장은 0장)', () => {

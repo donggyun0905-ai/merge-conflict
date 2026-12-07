@@ -77,11 +77,40 @@ export function quietMoment(): boolean {
   )
 }
 
-/** Open the 시말서 form if one is due. */
+/** A 시말서 is waiting to be handed in. */
+export const letterWaiting = () => !!store.discipline.letterDue
+
+/** The 시말서 was asked for on an earlier day (saves from before the day was kept count as late). */
+export function letterOverdue(): boolean {
+  const due = store.discipline.letterDue
+  return !!due && (due.day ?? 0) < store.career.day
+}
+
+let draftFor = ''
+
+/** Open the 시말서 form if one is due (what was written before is kept). */
 export function openLetterIfDue() {
-  if (!store.discipline.letterDue || letter.open) return
-  letter.text = { what: '', why: '', fix: '', prevent: '' }
+  const due = store.discipline.letterDue
+  if (!due || letter.open) return
+  const key = `${due.kind}:${due.target}:${due.day ?? 0}`
+  if (draftFor !== key) letter.text = { what: '', why: '', fix: '', prevent: '' }
+  draftFor = key
   letter.open = true
+}
+
+/** Put the form away to fix things first (only while it isn't late). */
+export function closeLetter(): boolean {
+  if (letterOverdue()) return false
+  letter.open = false
+  return true
+}
+
+/** Leaving with a 시말서 still due: the 실장 wants it first. Returns whether leaving was stopped. */
+export function letterBlocksLeaving(): boolean {
+  if (!letterWaiting()) return false
+  say('devil', '시말서는 내고 퇴근해요.')
+  openLetterIfDue()
+  return true
 }
 
 /** The sections still too short to hand in. */
@@ -103,19 +132,22 @@ export function submitLetter(): boolean {
   })
   store.review.quarter.letters = (store.review.quarter.letters ?? 0) + 1
   store.discipline.letterDue = null
+  draftFor = ''
   letter.open = false
   say('devil', '시말서 받았어요. 쓴 대로 하는지 지켜볼게요. 이번 분기 평가에 반영돼요.')
   return true
 }
 
-/** After a scold scene: the 실장's mood, the time it took, and the 시말서 if one is due. */
+/**
+ * After a scold scene: the 실장's mood and the time it took. A 시말서 is asked for by the end of the
+ * day, not on the spot, so the player can first bring back what broke (and write what they did).
+ */
 function afterScold(call: Extract<Call, { type: 'scold' }>, result: SceneResult) {
   store.discipline.scolds += 1
   adjustAffinity('devil', scoldEffect(result.picked, call.again))
   store.clock = Math.min(balance.lastMinute, store.clock + 20)
   if (call.letter) {
-    store.discipline.letterDue = { kind: call.kind, target: call.target }
-    openLetterIfDue()
+    store.discipline.letterDue = { kind: call.kind, target: call.target, day: store.career.day }
   }
 }
 
@@ -173,7 +205,7 @@ export function installDisciplineRules() {
   })
 }
 
-/** In the running game: play waiting scenes when things calm down, and reopen a 시말서 left unwritten. */
+/** In the running game: play waiting scenes when things calm down, and open a 시말서 left from an earlier day. */
 export function setupDiscipline() {
   let busy = false
   const tryNext = async () => {
@@ -183,15 +215,15 @@ export function setupDiscipline() {
       // A moment for the messenger lines to land before the call.
       await new Promise((r) => setTimeout(r, 1500))
       while (await playNextCall());
-      if (quietMoment()) openLetterIfDue()
+      if (quietMoment() && letterOverdue()) openLetterIfDue()
     } finally {
       busy = false
     }
   }
   watch(
-    () => [store.discipline.queue.length, store.discipline.letterDue, quietMoment()] as const,
-    ([n, due, quiet]) => {
-      if (quiet && (n || due)) void tryNext()
+    () => [store.discipline.queue.length, letterOverdue(), quietMoment()] as const,
+    ([n, late, quiet]) => {
+      if (quiet && (n || late)) void tryNext()
     },
     { immediate: true },
   )

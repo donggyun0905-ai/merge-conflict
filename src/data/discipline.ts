@@ -133,7 +133,7 @@ export function scoldScene(kind: ScoldKind, target: string, opts: { again: boole
     ? [
         {
           say: 'devil',
-          text: '그리고 큰 사고가 벌써 몇 번째예요. 시말서 써서 내요. 이번 분기 평가에 그대로 들어가요.',
+          text: '그리고 큰 사고가 벌써 몇 번째예요. 망가진 것부터 되돌려 놓고, 퇴근 전까지 시말서 써서 내요. 이번 분기 평가에 그대로 들어가요.',
         },
         { mood: 'player', is: 'sigh' },
       ]

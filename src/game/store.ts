@@ -189,7 +189,8 @@ export function initialProgress() {
       queue: [] as Call[],
       scolds: 0,
       letters: [] as LetterRecord[],
-      letterDue: null as { kind: ScoldKind; target: string } | null,
+      /** The 시말서 still to hand in, and the day it was asked for (due before leaving that day). */
+      letterDue: null as { kind: ScoldKind; target: string; day?: number } | null,
       incidentAt: null as { id: string; at: number } | null,
       /** Times the 팀장 came to praise. */
       praised: 0,
