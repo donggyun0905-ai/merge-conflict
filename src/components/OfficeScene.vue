@@ -6,6 +6,7 @@ import { store } from '../game/store'
 import { atPantry, coffeeBreak, goLunch, goPantry, lunchCompany, lunchOpen, pantryOpen } from '../game/breaks'
 import type { CoworkerId } from '../data/bond'
 import { menuIds } from '../data/cutscenes/daily'
+import { attendMeeting, meetingOpen } from '../game/meeting'
 import type { MenuId } from '../data/cutscenes/daily'
 import { staffById } from '../data/staff'
 import { balance } from '../config/balance'
@@ -93,6 +94,11 @@ function lunchGo() {
 function pantryRun() {
   lunchPanel.value = false
   showNote(goPantry().text)
+}
+const canMeet = computed(() => (void store.clock, void store.floor?.meeting, meetingOpen()))
+function meetingRun() {
+  lunchPanel.value = false
+  if (attendMeeting()) showNote('주간회의 · 이번 주 일정을 노트에 적었어요')
 }
 const lunchMenus = menuIds.map((id) => ({ id, ...balance.lunch.menus[id] }))
 
@@ -797,6 +803,10 @@ const buildings = [
         <GameIcon name="coffee" /> 1층 카페 다녀오기
         <small>{{ won(balance.coffee.price) }} · {{ balance.coffee.minutes }}분</small>
       </button>
+      <button v-if="canMeet" class="coffee urgent" @click="meetingRun">
+        <GameIcon name="people" /> 주간회의 들어가기
+        <small>10:00 · 회의실 · 30분</small>
+      </button>
       <button v-if="canLunch" class="coffee" :class="{ on: lunchPanel }" @click="openLunch">
         <GameIcon name="bowl" /> 점심 먹으러 가기
         <small>12:00 ~ 13:00</small>
@@ -1242,6 +1252,14 @@ svg.scene {
 .coffee small {
   color: var(--muted);
   font-weight: 400;
+}
+.coffee.urgent {
+  border-color: #121417;
+  background: #121417;
+  color: #fff;
+}
+.coffee.urgent small {
+  color: #c9d6e0;
 }
 .coffee.on {
   border-color: var(--sky-strong);

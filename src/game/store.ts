@@ -224,6 +224,16 @@ export function initialProgress() {
      * someone at the pantry, casual 호감도 given (balance.bond.casualPerDay).
      */
     breaks: { day: 0, lunch: false, pantry: 0, met: false, casual: 0 },
+    /**
+     * 7-3 (game/meeting.ts): the Monday weekly meeting of `meetingDay` (attended or missed) and the
+     * day its reminder came; replies from colleagues away from their desk, due at `at` on `day`.
+     */
+    floor: {
+      meetingDay: 0,
+      meeting: 'none' as 'none' | 'attended' | 'missed',
+      remindedDay: 0,
+      later: [] as { id: string; text: string; at: number; day: number }[],
+    },
     /** 인연 장면 queued so far (`<person>-<50|80|100>`, game/bondScenes.ts): each plays once. */
     bondScenes: [] as string[],
     /** Titles earned (인연 100 …); 8-8 shows and picks them. */

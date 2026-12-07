@@ -150,6 +150,9 @@ export function dayPlan(id: StaffId, day: number, event = false): Segment[] {
   return plan.filter((s) => s.to > s.from)
 }
 
+/** Out all day (외근 · 휴가): they send no morning question (OFFICE_LIFE.md 3장). */
+export const awayAllDay = (id: StaffId, day: number) => dayPlan(id, day)[0]!.state === 'away'
+
 /** Plans of the day kept while the day lasts (the floor reads them every game minute). */
 const kept = new Map<string, Segment[]>()
 
