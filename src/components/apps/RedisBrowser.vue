@@ -7,8 +7,9 @@ import type { Workspace } from '../../terminal/workspace'
 
 /**
  * The key browser, laid out the way GUI clients such as Redis Insight do it: filter by type and
- * pattern, page through the keyspace with SCAN, and open a key to read and edit its value.
- * Every click runs a real Redis command, shown at the bottom, so the GUI teaches the CLI too.
+ * pattern, page through the keyspace with SCAN (as a list or a tree of `:` namespaces), open a key
+ * to read and edit its value (JSON shown formatted), see a stream's consumer groups, and analyse
+ * where the memory goes. Every click runs a real Redis command, shown at the bottom.
  */
 
 const props = defineProps<{ ws: Workspace; active: boolean }>()
@@ -27,7 +28,14 @@ type Detail =
   | { type: 'hash'; value: [string, string][] }
   | { type: 'set'; value: string[] }
   | { type: 'zset'; value: [string, number][] }
-  | { type: 'stream'; value: { id: string; fields: string[] }[] }
+  | { type: 'stream'; value: { id: string; fields: string[] }[]; groups: GroupView[] }
+
+interface GroupView {
+  name: string
+  last: string
+  consumers: { name: string; seen: number }[]
+  pel: { id: string; consumer: string; at: number; count: number }[]
+}
 
 const TYPES: { id: RedisType | ''; label: string }[] = [
   { id: '', label: '모든 자료형' },
@@ -120,6 +128,8 @@ async function scan(more = false) {
 }
 
 async function open(key: string) {
+  if (selected.value !== key) valueQuery.value = ''
+  analysing.value = false
   selected.value = key
   confirmDelete.value = false
   error.value = ''
@@ -154,8 +164,12 @@ async function open(key: string) {
       detail.value = { type: 'zset', value: raw.zset as [string, number][] }
       break
     case 'stream': {
-      const s = raw.stream as { entries: string[][] }
-      detail.value = { type: 'stream', value: s.entries.map(([id, ...fields]) => ({ id: id!, fields })) }
+      const s = raw.stream as { entries: string[][]; groups?: GroupView[] }
+      detail.value = {
+        type: 'stream',
+        value: s.entries.map(([id, ...fields]) => ({ id: id!, fields })),
+        groups: s.groups ?? [],
+      }
       break
     }
   }
@@ -250,13 +264,20 @@ async function saveRow(i: number) {
   }
 }
 
+const TOMBSTONE = '__지우는중__'
+
 async function deleteRow(i: number) {
   const key = selected.value
   const d = detail.value
   if (!key || !d) return
   let cmd: string[] | null = null
   if (d.type === 'hash') cmd = ['HDEL', key, d.value[i]![0]]
-  if (d.type === 'list') cmd = ['LREM', key, '1', d.value[i]!]
+  if (d.type === 'list') {
+    // A list has no "delete at index": mark the spot, then remove the mark (what GUI clients do),
+    // so the right one goes even when the same value appears twice.
+    if (await run(['LSET', key, String(i), TOMBSTONE], ['LREM', key, '1', TOMBSTONE])) await after()
+    return
+  }
   if (d.type === 'set') cmd = ['SREM', key, d.value[i]!]
   if (d.type === 'zset') cmd = ['ZREM', key, d.value[i]![0]]
   if (d.type === 'stream') cmd = ['XDEL', key, d.value[i]!.id]
@@ -302,6 +323,188 @@ async function createKey() {
   }
 }
 
+// ---- tree of namespaces (user:1:name → user ▸ 1 ▸ name) ----
+
+const view = ref<'list' | 'tree'>('list')
+const expanded = reactive(new Set<string>())
+interface TreeLine {
+  id: string
+  depth: number
+  label: string
+  folder?: { path: string; count: number; bytes: number }
+  row?: KeyRow
+}
+interface TreeNode {
+  path: string
+  children: Map<string, TreeNode>
+  keys: KeyRow[]
+  count: number
+  bytes: number
+}
+const treeLines = computed<TreeLine[]>(() => {
+  const root: TreeNode = { path: '', children: new Map(), keys: [], count: 0, bytes: 0 }
+  for (const r of rows.value) {
+    const parts = r.key.split(':')
+    let node = root
+    for (const part of parts.slice(0, -1)) {
+      const path = `${node.path}${part}:`
+      let next = node.children.get(part)
+      if (!next) node.children.set(part, (next = { path, children: new Map(), keys: [], count: 0, bytes: 0 }))
+      next.count += 1
+      next.bytes += r.bytes
+      node = next
+    }
+    node.keys.push(r)
+  }
+  const out: TreeLine[] = []
+  const walk = (node: TreeNode, depth: number) => {
+    for (const [name, child] of [...node.children].sort((a, b) => a[0].localeCompare(b[0]))) {
+      out.push({
+        id: `f:${child.path}`,
+        depth,
+        label: name,
+        folder: { path: child.path, count: child.count, bytes: child.bytes },
+      })
+      if (expanded.has(child.path)) walk(child, depth + 1)
+    }
+    for (const r of [...node.keys].sort((a, b) => a.key.localeCompare(b.key)))
+      out.push({ id: `k:${r.key}`, depth, label: r.key.slice(node.path.length) || r.key, row: r })
+  }
+  walk(root, 0)
+  return out
+})
+function toggleFolder(path: string) {
+  if (expanded.has(path)) expanded.delete(path)
+  else expanded.add(path)
+}
+
+// ---- formatted JSON for string values ----
+
+const jsonView = ref(true)
+type Tok = { t: string; c: '' | 'k' | 's' | 'n' | 'p' }
+/** The string value as indented JSON, split into coloured tokens (null when it is not JSON). */
+const jsonTokens = computed<Tok[] | null>(() => {
+  const d = detail.value
+  if (d?.type !== 'string' || !/^\s*[[{]/.test(d.value)) return null
+  let text: string
+  try {
+    text = JSON.stringify(JSON.parse(d.value), null, 2)
+  } catch {
+    return null
+  }
+  const toks: Tok[] = []
+  const re = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|true|false|null)|([{}[\],])/g
+  let at = 0
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    if (m.index > at) toks.push({ t: text.slice(at, m.index), c: '' })
+    if (m[1]) {
+      toks.push({ t: m[1], c: m[2] ? 'k' : 's' })
+      if (m[2]) toks.push({ t: m[2], c: '' })
+    } else if (m[3]) toks.push({ t: m[3], c: 'n' })
+    else toks.push({ t: m[4]!, c: 'p' })
+    at = re.lastIndex
+  }
+  if (at < text.length) toks.push({ t: text.slice(at), c: '' })
+  return toks
+})
+
+// ---- searching inside a big value ----
+
+const valueQuery = ref('')
+/** Whether row i of the open key matches the search (field, value, member or entry). */
+function shown(i: number): boolean {
+  const q = valueQuery.value.trim().toLowerCase()
+  const d = detail.value
+  if (!q || !d || d.type === 'string') return true
+  const item = d.value[i]
+  const text =
+    d.type === 'stream' ? [(item as { id: string }).id, ...(item as { fields: string[] }).fields] : [item].flat()
+  return text.some((x) => String(x).toLowerCase().includes(q))
+}
+const shownCount = computed(() => {
+  const d = detail.value
+  if (!d || d.type === 'string') return 0
+  return d.value.filter((_, i) => shown(i)).length
+})
+
+// ---- stream consumer groups ----
+
+const groupDraft = reactive({ name: '', from: '$' })
+const openGroup = ref<string | null>(null)
+async function createGroup() {
+  const key = selected.value
+  const name = groupDraft.name.trim()
+  if (!key || !name) return
+  if (await run(['XGROUP', 'CREATE', key, name, groupDraft.from])) {
+    groupDraft.name = ''
+    openGroup.value = name
+    await after()
+  }
+}
+async function destroyGroup(name: string) {
+  if (selected.value && (await run(['XGROUP', 'DESTROY', selected.value, name]))) await after()
+}
+async function ack(group: string, id: string) {
+  if (selected.value && (await run(['XACK', selected.value, group, id]))) await after()
+}
+function idleText(at: number) {
+  const s = Math.max(0, Math.round((Date.now() - at) / 1000))
+  return s < 60 ? `${s}초` : s < 3600 ? `${Math.floor(s / 60)}분` : `${Math.floor(s / 3600)}시간`
+}
+
+// ---- memory analysis (Redis Insight's "Database Analysis") ----
+
+const analysing = ref(false)
+interface Analysis {
+  keys: number
+  bytes: number
+  noTtl: number
+  types: [RedisType, number][]
+  spaces: { name: string; count: number; bytes: number }[]
+  top: KeyRow[]
+}
+const analysis = ref<Analysis | null>(null)
+async function analyse() {
+  analysing.value = true
+  selected.value = null
+  detail.value = null
+  const all = await withRedis(props.ws.disk, (r) =>
+    r.keys().map((key) => ({ key, type: r.typeOf(key) as RedisType, ttl: r.ttlOf(key), bytes: r.memoryOf(key) ?? 0 })),
+  )
+  const types = new Map<RedisType, number>()
+  const spaces = new Map<string, { count: number; bytes: number }>()
+  for (const k of all) {
+    types.set(k.type, (types.get(k.type) ?? 0) + 1)
+    const name = k.key.includes(':') ? `${k.key.split(':')[0]}:*` : '(접두사 없음)'
+    const s = spaces.get(name) ?? { count: 0, bytes: 0 }
+    s.count += 1
+    s.bytes += k.bytes
+    spaces.set(name, s)
+  }
+  analysis.value = {
+    keys: all.length,
+    bytes: all.reduce((a, k) => a + k.bytes, 0),
+    noTtl: all.filter((k) => k.ttl < 0).length,
+    types: [...types].sort((a, b) => b[1] - a[1]),
+    spaces: [...spaces]
+      .map(([name, v]) => ({ name, ...v }))
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 6),
+    top: [...all].sort((a, b) => b.bytes - a.bytes).slice(0, 5),
+  }
+  log.value.push({
+    id: ++logId,
+    cmd: `SCAN 0 COUNT 1000 · MEMORY USAGE <키> ×${all.length}`,
+    out: `키 ${all.length}개 분석`,
+    error: false,
+  })
+}
+function openFromAnalysis(key: string) {
+  analysing.value = false
+  void open(key)
+}
+const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0)
+
 // ---- display ----
 
 const memPercent = computed(() =>
@@ -342,6 +545,14 @@ defineExpose({ scan, open })
         <input v-model="pattern" placeholder="키 패턴 (예: user:*)" aria-label="키 패턴" spellcheck="false" />
         <button type="submit">찾기</button>
       </form>
+      <div class="seg" role="group" aria-label="키 보기 방식">
+        <button :class="{ on: view === 'list' }" :aria-pressed="view === 'list'" @click="view = 'list'">목록</button>
+        <button :class="{ on: view === 'tree' }" :aria-pressed="view === 'tree'" @click="view = 'tree'">트리</button>
+      </div>
+      <button title="키 목록과 열린 키를 다시 읽어요" @click="after()">새로 고침</button>
+      <button :class="{ on: analysing }" title="키마다 메모리를 재서 어디에 쓰이는지 보여 줘요" @click="analyse()">
+        메모리 분석
+      </button>
       <button class="add" @click="adding = !adding">+ 키 추가</button>
       <div class="mem" :title="`used_memory ${memory.used} / maxmemory ${memory.max || '제한 없음'}`">
         <span>{{ humanBytes(memory.used) }}{{ memory.max ? ` / ${humanBytes(memory.max)}` : '' }}</span>
@@ -375,6 +586,25 @@ defineExpose({ scan, open })
         <p v-if="!rows.length" class="empty">
           맞는 키가 없어요. 패턴을 바꾸거나 <strong>+ 키 추가</strong>로 만들어 보세요.
         </p>
+        <ul v-else-if="view === 'tree'" class="tree">
+          <li v-for="l in treeLines" :key="l.id" :style="{ paddingLeft: `${12 + l.depth * 16}px` }">
+            <button
+              v-if="l.folder"
+              class="folder"
+              :aria-expanded="expanded.has(l.folder.path)"
+              @click="toggleFolder(l.folder.path)"
+            >
+              <span class="caret">{{ expanded.has(l.folder.path) ? '▾' : '▸' }}</span>
+              <span class="key">{{ l.label }}:</span>
+              <span class="num">{{ l.folder.count }}개 · {{ humanBytes(l.folder.bytes) }}</span>
+            </button>
+            <button v-else-if="l.row" :class="['leaf', { on: l.row.key === selected }]" @click="open(l.row.key)">
+              <span :class="['type', `t-${l.row.type}`]">{{ typeShort[l.row.type] }}</span>
+              <span class="key">{{ l.label }}</span>
+              <span class="num">{{ ttlText(l.row.ttl) }}</span>
+            </button>
+          </li>
+        </ul>
         <table v-else>
           <thead>
             <tr>
@@ -394,7 +624,7 @@ defineExpose({ scan, open })
               @keydown.enter="open(r.key)"
             >
               <td>
-                <span :class="['type', r.type]">{{ typeShort[r.type] }}</span>
+                <span :class="['type', `t-${r.type}`]">{{ typeShort[r.type] }}</span>
               </td>
               <td class="key">{{ r.key }}</td>
               <td class="num">{{ ttlText(r.ttl) }}</td>
@@ -405,10 +635,66 @@ defineExpose({ scan, open })
       </section>
 
       <section class="detail" aria-label="키 내용">
-        <p v-if="!selected || !detail" class="empty">왼쪽에서 키를 고르면 값을 보고 고칠 수 있어요.</p>
+        <div v-if="analysing && analysis" class="analysis">
+          <h3>메모리 분석</h3>
+          <div class="stats">
+            <div>
+              <strong>{{ analysis.keys }}</strong>
+              <span>키</span>
+            </div>
+            <div>
+              <strong>{{ humanBytes(analysis.bytes) }}</strong>
+              <span>메모리</span>
+            </div>
+            <div>
+              <strong>{{ analysis.noTtl }}</strong>
+              <span>TTL 없는 키 ({{ pct(analysis.noTtl, analysis.keys) }}%)</span>
+            </div>
+          </div>
+          <p v-if="analysis.noTtl && pct(analysis.noTtl, analysis.keys) >= 50" class="tip">
+            키 절반 이상이 만료되지 않아요. 캐시 · 세션 키라면 TTL 을 걸어야 메모리가 계속 차지 않아요.
+          </p>
+          <h4>네임스페이스별 메모리</h4>
+          <ul class="bars">
+            <li v-for="sp in analysis.spaces" :key="sp.name">
+              <span class="key">{{ sp.name }}</span>
+              <span class="bar"><span :style="{ width: `${pct(sp.bytes, analysis.spaces[0]!.bytes)}%` }" /></span>
+              <span class="num">{{ sp.count }}개 · {{ humanBytes(sp.bytes) }}</span>
+            </li>
+          </ul>
+          <h4>가장 큰 키</h4>
+          <table class="values">
+            <tbody>
+              <tr
+                v-for="k in analysis.top"
+                :key="k.key"
+                class="pick"
+                tabindex="0"
+                @click="openFromAnalysis(k.key)"
+                @keydown.enter="openFromAnalysis(k.key)"
+              >
+                <td>
+                  <span :class="['type', `t-${k.type}`]">{{ typeShort[k.type] }}</span>
+                </td>
+                <td class="key">{{ k.key }}</td>
+                <td class="num">{{ ttlText(k.ttl) }}</td>
+                <td class="num">{{ humanBytes(k.bytes) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <h4>자료형</h4>
+          <p class="types">
+            <span v-for="[t, n] in analysis.types" :key="t"
+              ><span :class="['type', `t-${t}`]">{{ typeShort[t] }}</span> {{ n }}</span
+            >
+          </p>
+        </div>
+        <p v-else-if="!selected || !detail" class="empty">
+          왼쪽에서 키를 고르면 값을 보고 고칠 수 있어요. 메모리가 어디에 쓰이는지 보려면 <strong>메모리 분석</strong>.
+        </p>
         <template v-else>
           <header>
-            <span :class="['type', detail.type]">{{ typeShort[detail.type] }}</span>
+            <span :class="['type', `t-${detail.type}`]">{{ typeShort[detail.type] }}</span>
             <form class="name" @submit.prevent="rename">
               <input v-model="draft.name" aria-label="키 이름 바꾸기" spellcheck="false" />
               <button v-if="draft.name !== selected" type="submit">이름 바꾸기</button>
@@ -431,9 +717,31 @@ defineExpose({ scan, open })
             </form>
           </div>
 
-          <div v-if="detail.type === 'string'" class="string">
-            <textarea v-model="draft.text" aria-label="값" spellcheck="false" />
-            <button class="primary" :disabled="draft.text === detail.value" @click="saveString">저장</button>
+          <div v-if="detail.type !== 'string' && detail.value.length > 5" class="find">
+            <input
+              v-model="valueQuery"
+              placeholder="이 키 안에서 찾기"
+              aria-label="값 안에서 찾기"
+              spellcheck="false"
+            />
+            <span v-if="valueQuery.trim()" class="num">{{ shownCount }} / {{ detail.value.length }}</span>
+          </div>
+          <div v-if="detail.type === 'string'" class="str-value">
+            <div v-if="jsonTokens" class="seg" role="group" aria-label="값 보기 방식">
+              <button :class="{ on: jsonView }" :aria-pressed="jsonView" @click="jsonView = true">JSON</button>
+              <button :class="{ on: !jsonView }" :aria-pressed="!jsonView" @click="jsonView = false">
+                원문 · 고치기
+              </button>
+            </div>
+            <pre v-if="jsonTokens && jsonView" class="json" aria-label="JSON 으로 본 값"><span
+                v-for="(t, i) in jsonTokens"
+                :key="i"
+                :class="t.c"
+                >{{ t.t }}</span></pre>
+            <template v-else>
+              <textarea v-model="draft.text" aria-label="값" spellcheck="false" />
+              <button class="primary" :disabled="draft.text === detail.value" @click="saveString">저장</button>
+            </template>
           </div>
 
           <table v-else class="values">
@@ -465,7 +773,7 @@ defineExpose({ scan, open })
             </thead>
             <tbody>
               <template v-if="detail.type === 'hash'">
-                <tr v-for="([f, v], i) in detail.value" :key="f">
+                <tr v-for="([f, v], i) in detail.value" v-show="shown(i)" :key="f">
                   <td class="key">{{ f }}</td>
                   <td>
                     <input
@@ -484,7 +792,7 @@ defineExpose({ scan, open })
                 </tr>
               </template>
               <template v-else-if="detail.type === 'list'">
-                <tr v-for="(v, i) in detail.value" :key="i">
+                <tr v-for="(v, i) in detail.value" v-show="shown(i)" :key="i">
                   <td class="num">{{ i }}</td>
                   <td>
                     <input
@@ -503,13 +811,13 @@ defineExpose({ scan, open })
                 </tr>
               </template>
               <template v-else-if="detail.type === 'set'">
-                <tr v-for="(v, i) in detail.value" :key="v">
+                <tr v-for="(v, i) in detail.value" v-show="shown(i)" :key="v">
                   <td>{{ v }}</td>
                   <td class="acts"><button class="danger" @click="deleteRow(i)">삭제</button></td>
                 </tr>
               </template>
               <template v-else-if="detail.type === 'zset'">
-                <tr v-for="([m, sc], i) in detail.value" :key="m">
+                <tr v-for="([m, sc], i) in detail.value" v-show="shown(i)" :key="m">
                   <td>{{ m }}</td>
                   <td class="num">
                     <input
@@ -528,7 +836,7 @@ defineExpose({ scan, open })
                 </tr>
               </template>
               <template v-else>
-                <tr v-for="(e, i) in detail.value" :key="e.id">
+                <tr v-for="(e, i) in detail.value" v-show="shown(i)" :key="e.id">
                   <td class="key">{{ e.id }}</td>
                   <td>
                     <span v-for="j in e.fields.length / 2" :key="j" class="pair">
@@ -548,7 +856,7 @@ defineExpose({ scan, open })
             </template>
             <template v-else-if="detail.type === 'list'">
               <select v-model="draft.field" aria-label="넣을 위치">
-                <option value="tail">뒤에 (RPUSH)</option>
+                <option value="">뒤에 (RPUSH)</option>
                 <option value="head">앞에 (LPUSH)</option>
               </select>
               <input v-model="draft.value" placeholder="원소" aria-label="원소" spellcheck="false" />
@@ -560,6 +868,79 @@ defineExpose({ scan, open })
             <input v-else v-model="draft.value" placeholder="멤버" aria-label="멤버" spellcheck="false" />
             <button type="submit">추가</button>
           </form>
+
+          <section v-if="detail.type === 'stream'" class="groups" aria-label="컨슈머 그룹">
+            <h4>컨슈머 그룹</h4>
+            <p v-if="!detail.groups.length" class="note">
+              아직 그룹이 없어요. 그룹을 만들면 여러 컨슈머가 메시지를 나눠 받고, 처리한 건 XACK 로 지워요.
+            </p>
+            <table v-else class="values">
+              <thead>
+                <tr>
+                  <th>그룹</th>
+                  <th>컨슈머</th>
+                  <th>대기</th>
+                  <th>마지막 전달</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="g in detail.groups" :key="g.name">
+                  <tr
+                    class="pick"
+                    tabindex="0"
+                    :aria-expanded="openGroup === g.name"
+                    @click="openGroup = openGroup === g.name ? null : g.name"
+                    @keydown.enter="openGroup = openGroup === g.name ? null : g.name"
+                  >
+                    <td class="key">{{ g.name }}</td>
+                    <td class="num">{{ g.consumers.length }}</td>
+                    <td class="num">{{ g.pel.length }}</td>
+                    <td class="key">{{ g.last }}</td>
+                    <td class="acts"><button class="danger" @click.stop="destroyGroup(g.name)">삭제</button></td>
+                  </tr>
+                  <tr v-if="openGroup === g.name" class="pel">
+                    <td colspan="5">
+                      <p v-if="!g.pel.length" class="note">처리 안 된 메시지가 없어요.</p>
+                      <table v-else>
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>컨슈머</th>
+                            <th>전달</th>
+                            <th>대기 시간</th>
+                            <th />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="p in g.pel" :key="p.id">
+                            <td class="key">{{ p.id }}</td>
+                            <td>{{ p.consumer }}</td>
+                            <td class="num">{{ p.count }}번</td>
+                            <td class="num">{{ idleText(p.at) }}</td>
+                            <td class="acts"><button @click="ack(g.name, p.id)">처리 완료 (XACK)</button></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <form class="add-row" @submit.prevent="createGroup">
+              <input
+                v-model="groupDraft.name"
+                placeholder="새 그룹 이름"
+                aria-label="새 그룹 이름"
+                spellcheck="false"
+              />
+              <select v-model="groupDraft.from" aria-label="어디부터 읽을지">
+                <option value="$">새 메시지부터 ($)</option>
+                <option value="0">처음부터 (0)</option>
+              </select>
+              <button type="submit">그룹 만들기</button>
+            </form>
+          </section>
         </template>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
       </section>
@@ -755,8 +1136,8 @@ td {
   background: #e4f2fb;
   color: #1d6fa5;
 }
-.type.zset,
-.type.stream {
+.type.t-zset,
+.type.t-stream {
   background: #111418;
   color: #8fcdf0;
 }
@@ -808,13 +1189,13 @@ td {
   width: 70px;
   font-family: var(--mono);
 }
-.string {
+.str-value {
   display: grid;
   gap: 8px;
   padding: 12px;
   justify-items: end;
 }
-.string textarea {
+.str-value textarea {
   width: 100%;
   min-height: 120px;
   font-family: var(--mono);
@@ -860,6 +1241,175 @@ td {
   font-size: 12px;
   background: #e4f2fb;
   border-left: 3px solid #111418;
+}
+.seg {
+  display: inline-flex;
+}
+.seg button {
+  border-radius: 0;
+}
+.seg button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.seg button:last-child {
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+}
+button.on {
+  background: #e4f2fb;
+  border-color: #2f8fd0;
+  color: #111418;
+}
+.tree {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+.tree button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 12px 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.tree button:hover {
+  background: #f3f9fd;
+}
+.tree button.on {
+  background: #e4f2fb;
+}
+.tree .num {
+  margin-left: auto;
+}
+.caret {
+  width: 10px;
+  color: var(--muted);
+}
+.folder .key {
+  font-weight: 600;
+}
+.find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+}
+.str-value .seg {
+  justify-self: start;
+}
+.json {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f7fbfe;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  box-sizing: border-box;
+}
+.json .k {
+  color: #1d6fa5;
+}
+.json .s {
+  color: #111418;
+}
+.json .n {
+  color: #2f8fd0;
+  font-weight: 600;
+}
+.json .p {
+  color: #8a97a3;
+}
+.groups {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.groups h4,
+.analysis h4 {
+  margin: 12px 12px 6px;
+  font-size: 12px;
+}
+.note {
+  margin: 0 12px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+tr.pick {
+  cursor: pointer;
+}
+tr.pick:hover {
+  background: #f3f9fd;
+}
+.pel > td {
+  padding: 0 0 8px 20px;
+  background: #f7fbfe;
+}
+.analysis h3 {
+  margin: 12px 12px 8px;
+  font-size: 14px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 0 12px;
+}
+.stats div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.stats strong {
+  font-family: var(--mono);
+  font-size: 16px;
+}
+.stats span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.tip {
+  margin: 8px 12px 0;
+  padding: 6px 10px;
+  border-left: 3px solid #2f8fd0;
+  background: #f3f9fd;
+  font-size: 12px;
+}
+.bars {
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) 2fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.bars .bar {
+  height: 8px;
+}
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 12px 12px;
+  font-size: 12px;
 }
 .log {
   padding: 6px 12px 8px;

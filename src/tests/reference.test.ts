@@ -15,13 +15,13 @@ const normalize = (s: string) =>
     .replace(/^((?:\|\s*)*)Date: .*$/gm, '$1Date: <date>')
 
 describe('레퍼런스 책 구성', () => {
-  it('기초 네 권은 15개씩, 데이터 플랫폼 다섯 권은 10개씩', () => {
+  it('기초 네 권은 15개씩, 데이터 플랫폼 책은 9~12개씩', () => {
     expect(refBooks.map((b) => [b.id, b.entries.length, !!b.soon])).toEqual([
       ['linux', 15, false],
       ['git', 15, false],
       ['sql', 15, false],
       ['python', 15, false],
-      ['redis', 10, false],
+      ['redis', 12, false],
       ['mongo', 10, false],
       ['kafka', 10, false],
       ['duck', 10, false],
