@@ -10,6 +10,7 @@ import { emit, on } from './events'
 import { activeHard } from './hard'
 import { stuckOn } from './help'
 import { missionStacks } from './mastery'
+import { awayAllDay } from './officeLife'
 import { voiceOf } from '../data/voices'
 import { note, say, sayMine, stamp, store, voiced } from './store'
 
@@ -85,7 +86,8 @@ export function maybeAskForHelp(day: number) {
   if (day < B.helpFromDay) return
   const rnd = new Rand(hashSeed(`bond:${store.daily.salt}:${day}`))
   if (rnd.next() >= B.helpChance) return
-  const left = helpRequests.filter((r) => !store.bond.asked.includes(r.id))
+  // Only someone who came in today asks (7-3: 외근 · 휴가 days send nothing).
+  const left = helpRequests.filter((r) => !store.bond.asked.includes(r.id) && !awayAllDay(r.from, day))
   if (!left.length) return
   const r = left[rnd.int(0, left.length - 1)]!
   store.bond.ask = { id: r.id, day }

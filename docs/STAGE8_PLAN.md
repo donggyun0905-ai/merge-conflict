@@ -579,7 +579,7 @@ interface DStep {
 | 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 완료 #118 |
 | 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 완료 #119 |
 | 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `game/breaks.ts`, `data/cutscenes/daily.ts`, `OfficeScene.vue`          | 완료 #122 |
-| 6-2  | 7-3 주간회의 · 있는 사람만 도움  | 8-3              | 8-5, 8-6             | `game/officeLife.ts`, `game/bond.ts`, `game/help.ts`                    | 대기      |
+| 6-2  | 7-3 주간회의 · 있는 사람만 도움  | 8-3              | 8-5, 8-6             | `game/meeting.ts`, `game/colleagues.ts`, `game/bond.ts`                 | 완료 #123 |
 | 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 대기      |
 | 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 대기      |
 | 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 대기      |

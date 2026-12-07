@@ -6,7 +6,8 @@ import { isCoworker } from '../data/bond'
 import { pendingNews } from './news'
 import { canLookTogether, useLookTogether } from './bondScenes'
 import { voiceOf } from '../data/voices'
-import { say, sayMine, store } from './store'
+import { note, say, sayMine, store } from './store'
+import { awayFromDesk, replyLater, replyPending } from './meeting'
 
 /**
  * Chatting with colleagues in the messenger. They answer from a few fixed topics:
@@ -23,7 +24,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** What the player can ask this colleague right now (nothing for the two bosses: they have their own replies). */
 export function questionsFor(id: RoomId): Question[] {
-  if (isBossRoom(id) || store.typing || openRequest.value?.from === id || pendingNews(id)) return []
+  if (isBossRoom(id) || store.typing || openRequest.value?.from === id || pendingNews(id) || replyPending(id)) return []
   const list: Question[] = []
   const at = stuckOn.value
   if (at) list.push({ topic: 'work', text: `지금 하는 「${at.step.label}」 물어보기` })
@@ -84,6 +85,14 @@ export async function ask(id: RoomId, topic: Topic) {
   const line = asking[topic](id)
   const reply = answer(id, topic)
   sayMine(id, line)
+  // Away from their desk (7-3, 결정 1): the answer comes when they are back, at most 30 minutes on.
+  const away = awayFromDesk(id)
+  if (away) {
+    note(id, `${away.label} · ${away.minutes}분쯤 뒤에 답이 와요`)
+    replyLater(id, reply, away.minutes)
+    if (topic === 'chat') chatted(id, false)
+    return
+  }
   store.typing = id
   await sleep(900)
   store.typing = null
