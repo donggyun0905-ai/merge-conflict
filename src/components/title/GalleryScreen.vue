@@ -3,7 +3,16 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
 import FaceAvatar from '../FaceAvatar.vue'
 import PersonAvatar from '../PersonAvatar.vue'
-import { collectAllSlots, collection, gallery, hardOpen, outfitOpen, personMet, setOpenAll } from '../../game/gallery'
+import {
+  collectAllSlots,
+  collection,
+  gallery,
+  galleryEndings,
+  hardOpen,
+  outfitOpen,
+  personMet,
+  setOpenAll,
+} from '../../game/gallery'
 import { hardMissions } from '../../data/hard'
 import { stackById } from '../../data/stacks'
 import type { StaffId } from '../../data/staff'
@@ -20,7 +29,7 @@ import { leavePractice } from '../../game/practice'
  */
 const emit = defineEmits<{ close: [] }>()
 
-type Tab = 'missions' | 'hard' | 'people' | 'outfits' | 'achievements'
+type Tab = 'missions' | 'hard' | 'people' | 'outfits' | 'achievements' | 'endings'
 const tab = ref<Tab>('missions')
 const opened = ref<StaffId | null>(null)
 
@@ -44,7 +53,19 @@ const tabs = computed(() => [
     found: counts.value.found.achievements,
     total: counts.value.total.achievements,
   },
+  { id: 'endings' as const, name: '엔딩', found: counts.value.found.endings, total: counts.value.total.endings },
 ])
+
+/** Endings of the built paths: the day a slot first reached one. */
+const endingItems = computed(() =>
+  galleryEndings().map((e) => ({
+    id: e.id,
+    got: e.day !== null,
+    name: e.shown ? e.ending : '???',
+    desc: e.shown ? `${e.name} · ${e.desc}` : e.name,
+    at: e.day !== null ? `Day ${e.day}` : '',
+  })),
+)
 
 /** Hard missions: cleared ones (or everything, when shown) with their title. */
 const hardItems = computed(() =>
@@ -173,6 +194,24 @@ const bestAffinity = (id: StaffId) => gallery.people[id]?.affinity ?? null
               <small>{{ h.desc }}</small>
             </span>
             <span class="ach-at">{{ h.at }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section v-else-if="tab === 'endings'" class="grid-wrap" aria-label="엔딩">
+        <p class="note">어느 슬롯에서든 한 번 본 엔딩은 남아요. 루트는 슬롯마다 따로 가요.</p>
+        <ul class="ach-list">
+          <li v-for="e in endingItems" :key="e.id" class="ach" :class="{ got: e.got }">
+            <span class="medal" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
+              </svg>
+            </span>
+            <span class="ach-text">
+              <strong>{{ e.name }}</strong>
+              <small>{{ e.desc }}</small>
+            </span>
+            <span class="ach-at">{{ e.at }}</span>
           </li>
         </ul>
       </section>

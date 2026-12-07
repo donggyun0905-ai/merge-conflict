@@ -1,6 +1,7 @@
 import type { StackId } from '../data/stacks'
 import type { AccidentKind, Weight } from '../data/accidents'
 import type { BossId } from '../data/messages'
+import type { PathHow, PathId } from '../data/paths'
 
 /**
  * Everything that happens in the game, as typed events.
@@ -50,6 +51,8 @@ export interface GameEvents {
   'career.promoted': { from: string; to: string }
   'contest.finished': { day: number; score: number; rank: number }
   'textbook.learned': { chapterId: string }
+  /** The slot left the CTO path for another one, for good (game/path.ts). */
+  'path.entered': { from: PathId; to: PathId; how: PathHow }
   /** Money came in (positive) or went out (negative). */
   'money.changed': { amount: number; label: string }
 }

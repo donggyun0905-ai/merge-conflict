@@ -3,6 +3,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { togglePause } from '../game/clock'
 import { stamp, store } from '../game/store'
 import { backToTitle } from '../game/save'
+import { pathLabel } from '../game/path'
 import SoundSettings from './SoundSettings.vue'
 import PlayStatsSetting from './PlayStatsSetting.vue'
 
@@ -45,7 +46,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
   <Transition name="pause">
     <div v-if="store.paused" class="cover" role="dialog" aria-label="일시정지">
       <div class="card pause-card">
-        <p class="kicker">Day {{ store.career.day }} · {{ stamp() }}</p>
+        <p class="kicker">Day {{ store.career.day }} · {{ stamp() }} · {{ pathLabel() }}</p>
         <strong>일시정지</strong>
         <p class="sub">회사 시계가 멈췄어요. 진행 상황은 자동 저장돼 있어요.</p>
         <button ref="resume" class="resume" @click="togglePause">계속하기</button>

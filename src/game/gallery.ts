@@ -5,6 +5,8 @@ import { achievements } from '../data/achievements'
 import { hardMissions } from '../data/hard'
 import { outfits } from '../data/looks'
 import { ranks } from '../data/ranks'
+import { isPathId, pathIds, paths } from '../data/paths'
+import type { PathId } from '../data/paths'
 import type { RankId } from '../data/ranks'
 import { staff } from '../data/staff'
 import type { StaffId } from '../data/staff'
@@ -46,6 +48,8 @@ export interface GalleryData {
   achievements: Record<string, string>
   /** Hard missions cleared in any slot (id → first day cleared). */
   hard: Record<string, number>
+  /** Endings seen in any slot (path → the day it was first reached). */
+  endings: Partial<Record<PathId, number>>
   /** Show everything, opened or not (a setting, for players who do not mind spoilers). */
   openAll: boolean
 }
@@ -56,6 +60,7 @@ const empty = (): GalleryData => ({
   topRank: 'intern',
   achievements: {},
   hard: {},
+  endings: {},
   openAll: false,
 })
 
@@ -139,6 +144,13 @@ export function collect(progress: Partial<Progress>): boolean {
     changed = true
   }
 
+  // A slot reaches its path's ending once (the CTO path: the ending screen after the interview).
+  const path = isPathId(progress.path?.id) ? progress.path.id : 'cto'
+  if (progress.ending?.seen && !gallery.endings[path]) {
+    gallery.endings[path] = progress.ending.day ?? progress.career?.day ?? 1
+    changed = true
+  }
+
   if (changed) write()
   return changed
 }
@@ -182,6 +194,13 @@ export function setOpenAll(on: boolean) {
 
 export const missionOpen = (id: string) => gallery.openAll || !!gallery.missions[id]
 export const hardOpen = (id: string) => gallery.openAll || !!gallery.hard[id]
+export const endingOpen = (id: PathId) => gallery.openAll || !!gallery.endings[id]
+
+/** The endings the gallery lists: built paths only, in the order of the paths. */
+export const galleryEndings = () =>
+  pathIds
+    .filter((id) => paths[id].playable)
+    .map((id) => ({ ...paths[id], day: gallery.endings[id] ?? null, shown: endingOpen(id) }))
 export const personMet = (id: StaffId) => gallery.openAll || !!gallery.people[id]
 /** `hard`: an outfit earned by clearing that many hard missions (counted over every slot). */
 export const outfitOpen = (from: RankId, hard = 0) =>
@@ -200,6 +219,7 @@ export function collection() {
     ).length,
     achievements: achievements.filter((a) => gallery.achievements[a.id]).length,
     hard: hardMissions.filter((m) => gallery.hard[m.id]).length,
+    endings: pathIds.filter((id) => paths[id].playable && gallery.endings[id]).length,
   }
   const total = {
     missions: missions.length,
@@ -207,9 +227,10 @@ export function collection() {
     outfits: outfits.length,
     achievements: achievements.length,
     hard: hardMissions.length,
+    endings: pathIds.filter((id) => paths[id].playable).length,
   }
-  const all = found.missions + found.people + found.outfits + found.achievements + found.hard
-  const max = total.missions + total.people + total.outfits + total.achievements + total.hard
+  const all = Object.values(found).reduce((a, b) => a + b, 0)
+  const max = Object.values(total).reduce((a, b) => a + b, 0)
   return { found, total, percent: Math.floor((all / max) * 100) }
 }
 

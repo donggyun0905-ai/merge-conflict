@@ -3,6 +3,7 @@ import type { RankId } from '../data/ranks'
 import { defaultLook, validLook } from '../data/looks'
 import type { Look } from '../data/looks'
 import type { SlotSummary } from './slots'
+import { isPathId, paths } from '../data/paths'
 
 /**
  * What the title screen writes about a save slot. Kept apart from the screen so it can be tested
@@ -30,6 +31,9 @@ export function careerText(s: SlotSummary): string {
   const rank = isRank(s.rank) ? rankById[s.rank].name : '인턴'
   return `${rank} · Day ${s.day ?? 1}`
 }
+
+/** "CTO 루트": the path a slot is on (older saves: the CTO path). */
+export const slotPath = (s: SlotSummary) => paths[isPathId(s.path) ? s.path : 'cto'].name
 
 /** The face on a slot card, with only the clothes that rank has opened. */
 export function slotLook(s: SlotSummary): Look {

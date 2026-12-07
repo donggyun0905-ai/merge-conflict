@@ -117,7 +117,7 @@ describe('갤러리 수집', () => {
     expect(collection()).toEqual(before)
   })
 
-  it('수집률은 업무 · 인물 · 옷 · 업적을 모두 센다', () => {
+  it('수집률은 업무 · 인물 · 옷 · 업적 · 하드 · 엔딩을 모두 센다', () => {
     const c0 = collection()
     expect(c0.total).toEqual({
       missions: missions.length,
@@ -125,6 +125,7 @@ describe('갤러리 수집', () => {
       outfits: outfits.length,
       achievements: achievements.length,
       hard: hardMissions.length,
+      endings: 1, // the CTO ending; paths still being built are not counted
     })
     expect(c0.found.missions).toBe(0)
     collect({

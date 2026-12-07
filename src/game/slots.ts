@@ -1,6 +1,8 @@
 import { migrate } from './saveMigrations'
 import type { OldSave } from './saveMigrations'
 import type { Look } from '../data/looks'
+import { isPathId } from '../data/paths'
+import type { PathId } from '../data/paths'
 
 /**
  * Three save slots. Each slot has its own progress, PC disk, company database and cloud save
@@ -73,15 +75,27 @@ export interface SlotSummary {
   look: Look | null
   /** Hard missions cleared (outfits from them show on the card). */
   hard?: number
+  /** The path the slot is on (세 갈래 엔딩); older saves are on the CTO path. */
+  path?: PathId
 }
 
 export function slotSummary(slot: SlotId): SlotSummary {
-  const none: SlotSummary = { slot, empty: true, name: null, rank: null, day: null, savedAt: null, look: null, hard: 0 }
+  const none: SlotSummary = {
+    slot,
+    empty: true,
+    name: null,
+    rank: null,
+    day: null,
+    savedAt: null,
+    look: null,
+    hard: 0,
+    path: 'cto',
+  }
   try {
     const raw = JSON.parse(localStorage.getItem(slotStorage(slot).save) ?? 'null') as OldSave | null
     const data = raw && migrate(raw)
     if (!data) return none
-    const { profile, career, look, hard } = data.progress
+    const { profile, career, look, hard, path } = data.progress
     return {
       slot,
       empty: false,
@@ -91,6 +105,7 @@ export function slotSummary(slot: SlotId): SlotSummary {
       savedAt: data.savedAt,
       look: look ?? null,
       hard: Object.keys(hard?.cleared ?? {}).length,
+      path: isPathId(path?.id) ? path.id : 'cto',
     }
   } catch {
     return none
