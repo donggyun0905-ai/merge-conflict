@@ -11,6 +11,7 @@ import { installShopRules } from './shop'
 import { installRecordRules } from './record'
 import { installPlayStatsRules } from './playStats'
 import { installNotesRules } from './notes'
+import { installBondRules } from './bond'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
 import { installAccidentRules } from './accidents'
@@ -47,6 +48,7 @@ export function installRules() {
   installRecordRules()
   installPlayStatsRules()
   installNotesRules()
+  installBondRules()
   // Accidents before incidents: walking out on an emergency is noticed before it is closed.
   installAccidentRules()
   installDisciplineRules()

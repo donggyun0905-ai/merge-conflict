@@ -1,4 +1,5 @@
 import { CHAT_IDS } from '../ai/persona'
+import { chatted } from './bond'
 import type { ChatId, ChatTurn } from '../ai/persona'
 import { balance } from '../config/balance'
 import type { RoomId } from '../data/messages'
@@ -87,5 +88,6 @@ export async function talk(id: RoomId, words: string): Promise<boolean> {
   if (waited < balance.aiChat.minWaitMs) await sleep(balance.aiChat.minWaitMs - waited)
   store.typing = null
   say(id, reply ?? fallbackReply(id, text))
+  chatted(id, true)
   return true
 }

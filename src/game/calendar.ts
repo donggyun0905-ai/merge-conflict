@@ -10,6 +10,7 @@ import {
   weekendActivityById,
 } from '../data/calendar'
 import type { StatId } from '../data/home'
+import { addBondAll } from './bond'
 import { adjustCondition } from './condition'
 import { on } from './events'
 import { adjustAffinity, note, store } from './store'
@@ -41,6 +42,7 @@ export function pickWeekend(id: string): string | null {
   if (a.cost && !spend(a.cost, a.label)) return '잔액이 부족해요.'
   if (a.condition) adjustCondition(a.condition)
   for (const [stat, n] of Object.entries(a.stats ?? {}) as [StatId, number][]) store.stats[stat] += n
+  if (id === 'meetup') addBondAll(balance.bond.meetup)
   store.calendar.weekend!.picks.push(id)
   return null
 }
@@ -70,6 +72,7 @@ export function applyEvent(id: string) {
   if (e.effect.cash) earn(e.effect.cash, e.name)
   if (e.effect.angel) adjustAffinity('angel', e.effect.angel)
   if (e.effect.devil) adjustAffinity('devil', e.effect.devil)
+  addBondAll(balance.bond.event)
 }
 
 export function installCalendarRules() {

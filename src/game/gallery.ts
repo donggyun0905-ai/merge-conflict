@@ -32,7 +32,7 @@ export interface GalleryMission {
 }
 
 export interface GalleryPerson {
-  /** Highest affinity reached (the two bosses only). */
+  /** Highest affinity reached (the bosses' affinity, colleagues' 동료 호감도). */
   affinity: number | null
   /** Things they said, in the order first heard. */
   lines: string[]
@@ -117,11 +117,12 @@ export function collect(progress: Partial<Progress>): boolean {
       changed = true
     }
   }
-  for (const [id, value] of Object.entries(progress.affinity ?? {})) {
+  for (const [id, value] of Object.entries({ ...(progress.affinity ?? {}), ...(progress.bond?.level ?? {}) })) {
     if (!isStaff(id)) continue
     const person = (gallery.people[id] ??= { affinity: null, lines: [] })
-    if (person.affinity === null || value > person.affinity) {
-      person.affinity = value
+    const best = Math.round(value ?? 0)
+    if (person.affinity === null || best > person.affinity) {
+      person.affinity = best
       changed = true
     }
   }

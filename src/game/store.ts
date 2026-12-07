@@ -1,4 +1,5 @@
 import type { Note } from './notes'
+import type { CoworkerId } from '../data/bond'
 import { reactive } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId, Line, Message, RoomId } from '../data/messages'
@@ -283,6 +284,19 @@ export function initialProgress() {
       hinted: false,
     },
     /**
+     * 동료 호감도 (game/bond.ts): each colleague's bond (missing = balance.bond.start); old saves are
+     * seeded once from finished missions; today's question waiting in the messenger and those already
+     * asked; who was chatted with today; hard work a colleague already gave a tip on.
+     */
+    bond: {
+      level: {} as Partial<Record<CoworkerId, number>>,
+      seeded: false,
+      ask: null as { id: string; day: number } | null,
+      asked: [] as string[],
+      today: { day: 0, talked: [] as string[] },
+      hardHelped: [] as string[],
+    },
+    /**
      * 개발 노트 (game/notes.ts): the notes, newest first; the last id number; boss comments already made.
      */
     notes: { items: [] as Note[], seq: 0, said: [] as string[] },
@@ -354,6 +368,8 @@ export function note(room: RoomId, text: string) {
 /** Change a boss's affinity (kept within 0 ~ 100) and show it as a note in `room`. */
 export function adjustAffinity(boss: BossId, delta: number, room: RoomId = boss) {
   if (!delta) return
+  // Up high, it grows half as fast (rounded up, so every kindness still shows).
+  if (delta > 0 && store.affinity[boss] >= balance.bossSlowFrom) delta = Math.ceil(delta / 2)
   store.affinity[boss] = Math.min(100, Math.max(0, store.affinity[boss] + delta))
   const b = bosses[boss]
   note(room, `${b.name} ${b.title} 호감도 ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`)
