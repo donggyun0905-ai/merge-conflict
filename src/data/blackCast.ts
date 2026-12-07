@@ -57,6 +57,9 @@ const KIND = [
 
 /** Soft endings made curt (order matters: longer first). */
 const CURT: [RegExp, string][] = [
+  // The head office's habits (voices.ts) do not come with them: no ㅋㅋ, ㅠㅠ, 헐, 대박.
+  [/\s*(ㅋ{2,}|ㅎ{2,}|ㅠ+)/g, ''],
+  [/(^|\s)(헐|대박)(?=\s|!|$)!*/g, '$1'],
   [/해 볼까요\?/g, '하세요.'],
   [/볼까요\?/g, '보세요.'],
   [/할까요\?/g, '하세요.'],

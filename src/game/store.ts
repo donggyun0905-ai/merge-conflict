@@ -385,7 +385,7 @@ export function say(from: RoomId, text: string, prompt?: string) {
 }
 
 /** On the 블랙기업 path a line comes out in the voice of the subsidiary's person in that role. */
-const voiced = (from: RoomId, text: string) => (cast.black ? blackVoice(from as StaffId, text) : text)
+export const voiced = (from: RoomId, text: string) => (cast.black ? blackVoice(from as StaffId, text) : text)
 
 /** Post a content line; lines with a fixed time move the clock there. */
 export function post(line: Line) {

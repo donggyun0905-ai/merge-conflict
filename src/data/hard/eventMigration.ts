@@ -61,7 +61,7 @@ export const eventMigration: HardMission = {
   minMastery: 30,
   from: 'jiyoon',
   brief:
-    '이벤트 로그를 MongoDB(hard.events)에서 파일(events.csv, DuckDB 로 읽음)로 옮기는 중이에요. 내보낸 파일이 정본이에요. 파일로 숫자를 확인하고 리포트를 만든 다음, 아직 Mongo 를 읽는 서비스를 위해 Mongo 쪽도 정본과 같게 정리해 주세요. 답 파일은 answers/ 에 둬요.',
+    '빨리 설명할게요! 이벤트 로그를 MongoDB(hard.events)에서 파일(events.csv, DuckDB 로 읽음)로 옮기는 중이에요. 내보낸 파일이 정본이에요. 파일로 숫자를 확인하고 리포트를 만든 다음, 아직 Mongo 를 읽는 서비스를 위해 Mongo 쪽도 정본과 같게 정리해 주세요. 답 파일은 answers/ 에 둬요.',
   files: {
     'events.csv':
       'event_id,day,user_id,type,amount\n' +

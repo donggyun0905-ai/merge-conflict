@@ -4,6 +4,7 @@ import { stuckOn } from './help'
 import { chatted, expertHint, hardHelper, hardTip, openRequest } from './bond'
 import { isCoworker } from '../data/bond'
 import { pendingNews } from './news'
+import { voiceOf } from '../data/voices'
 import { say, sayMine, store } from './store'
 
 /**
@@ -36,17 +37,18 @@ const chats = (id: RoomId) => store.messages.filter((m) => m.from === id && m.mi
 
 export function answer(id: RoomId, topic: Topic): string {
   const person = staffById[id]
-  if (topic === 'role') return `${person.role} ${person.askFor} 일이면 편하게 연락 주세요.`
+  const v = voiceOf(id)
+  if (topic === 'role') return `${v.intro ?? `${person.role} ${person.askFor}`} ${v.outro}`
   if (topic === 'chat') {
     const talk = person.talk ?? []
     return talk[chats(id) % talk.length] ?? '요즘 바쁘죠? 힘내요.'
   }
-  if (topic === 'hard') return hardTip() ?? '지금은 도와줄 게 없네요. 화이팅이에요.'
+  if (topic === 'hard') return hardTip() ?? v.noHard
   const at = stuckOn.value
-  if (!at) return '지금은 급한 업무가 없어 보이네요. 무슨 일 생기면 불러 주세요.'
+  if (!at) return v.idle
   const expert = expertFor(at.mission.skill)
-  if (expert.id !== id) return `그건 제 분야가 아니라서요. ${staffLabel(expert.id)}님이 제일 잘 알아요.`
-  return (isCoworker(id) && expertHint(id)) || `아, 그거요. ${at.step.hint}`
+  if (expert.id !== id) return v.notMine(staffLabel(expert.id))
+  return (isCoworker(id) && expertHint(id)) || v.hint(at.step.hint)
 }
 
 const asking: Record<Topic, (id: RoomId) => string> = {

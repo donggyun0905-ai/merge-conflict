@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHAT_IDS, LIMITS, cleanReply, parseRequest, samples, systemPrompt } from '../ai/persona'
+import { voices } from '../data/voices'
 import { DEFAULT_MODEL, RATE, handleChat, resetRate } from '../ai/server'
 import { balance } from '../config/balance'
 import { staff } from '../data/staff'
@@ -141,7 +142,7 @@ describe('메신저에서 직접 말 걸기', () => {
     const off = vi.fn(async () => new Response('{"error":"off"}', { status: 503 }))
     vi.stubGlobal('fetch', off)
     await talk('taesik', '무슨 일 하세요?')
-    expect(store.messages.at(-1)!.text).toContain('리눅스 서버 담당')
+    expect(store.messages.at(-1)!.text).toContain(voices.taesik.intro!)
     await talk('taesik', '날씨 좋네요')
     expect(off).toHaveBeenCalledTimes(1)
 
@@ -154,7 +155,7 @@ describe('메신저에서 직접 말 걸기', () => {
     )
     await talk('bora', '안녕하세요')
     expect(store.messages.at(-1)!.mine).toBeFalsy()
-    expect(fallbackReply('bora', '하는 일이 뭐예요')).toContain('보안 엔지니어')
+    expect(fallbackReply('bora', '하는 일이 뭐예요')).toContain(voices.bora.intro!)
   })
 
   it('하루에 보낼 수 있는 수가 정해져 있고, 다음 날 다시 채워진다', async () => {

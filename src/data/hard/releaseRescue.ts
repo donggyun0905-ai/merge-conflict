@@ -49,7 +49,7 @@ export const releaseRescue: HardMission = {
   stack: 'git',
   minMastery: 45,
   from: 'yuna',
-  brief: `오늘 밤 2.0 을 내야 하는데 ${REL} 이 엉망이에요. 수수료를 0 으로 만든 실험 커밋이 들어갔고, 운영 비밀값(.env.production)이 커밋됐고, develop 에만 있는 환불 반올림 수정이 필요해요. main 에는 그사이 1.9.1 핫픽스가 들어갔어요. 이미 다들 받아 간 브랜치라 이력은 다시 쓰지 말아 주세요.`,
+  brief: `정리해서 말할게요. 오늘 밤 2.0 을 내야 하는데 ${REL} 이 엉망이에요. 수수료를 0 으로 만든 실험 커밋이 들어갔고, 운영 비밀값(.env.production)이 커밋됐고, develop 에만 있는 환불 반올림 수정이 필요해요. main 에는 그사이 1.9.1 핫픽스가 들어갔어요. 이미 다들 받아 간 브랜치라 이력은 다시 쓰지 말아 주세요.`,
   setup: [
     {
       git: {

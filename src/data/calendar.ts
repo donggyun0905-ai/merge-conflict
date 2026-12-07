@@ -114,7 +114,7 @@ export const companyEvents: CompanyEvent[] = [
       { gesture: 'angel', is: 'wave' },
       { say: 'angel', text: '오늘 저녁은 환영 회식이에요! 첫 주 고생 많았어요.' },
       { gesture: 'angel', is: 'none' },
-      { say: 'park', text: '여기 삼겹살 진짜 맛있어요. 내일 출근은… 다들 알아서.' },
+      { say: 'park', text: '여기 삼겹살 진짜 맛있어요 ㅋㅋ 내일 출근은… 다들 알아서' },
       {
         choose: [
           {
@@ -127,7 +127,7 @@ export const companyEvents: CompanyEvent[] = [
             label: '첫 주에 뭘 제일 먼저 익히면 좋을까요?',
             then: [
               { say: 'player', text: '첫 주에 뭘 제일 먼저 익히면 좋을까요?' },
-              { say: 'park', text: 'git status. 모르겠으면 일단 git status.' },
+              { say: 'park', text: 'git status 요 ㅋㅋ 모르겠으면 일단 git status. 저 아직도 그래요' },
             ],
           },
         ],
@@ -141,7 +141,10 @@ export const companyEvents: CompanyEvent[] = [
     effect: { cash: 100_000, condition: 5 },
     scene: party('founding', '창립기념일', [
       { enter: 'eunbi', at: 'left', mood: 'smile' },
-      { say: 'eunbi', text: '오늘은 다티부스 창립기념일이에요. 기념품이랑 상품권 10만 원 나눠 드려요!' },
+      {
+        say: 'eunbi',
+        text: '오늘은 다티부스 창립기념일이에요! 기념품이랑 상품권 10만 원 나눠 드려요 (포털에도 공지했어요).',
+      },
       { mood: 'player', is: 'surprised' },
       { say: 'player', text: '감사합니다! 회사 이름이 박힌 텀블러네요.' },
       { exit: 'eunbi', to: 'left' },
@@ -187,8 +190,8 @@ export const companyEvents: CompanyEvent[] = [
     scene: party('summer', '여름 휴가 전 치맥', [
       { enter: 'yuna', at: 'left', mood: 'smile' },
       { enter: 'taesik', at: 'right', mood: 'smile' },
-      { say: 'yuna', text: '휴가 전에 치맥 한잔해요! 장애 당번은 정해 두고요.' },
-      { say: 'taesik', text: '서버는 제가 볼게요. 대신 다음 달엔 바꿔 주기.' },
+      { say: 'yuna', text: '휴가 전에 치맥 한잔해요. 장애 당번은 미리 정하고요. 표 만들어 왔어요.' },
+      { say: 'taesik', text: '서버는 제가. 다음 달엔 바꿔요.' },
     ]),
   },
   {
@@ -198,7 +201,7 @@ export const companyEvents: CompanyEvent[] = [
     effect: { cash: 200_000 },
     scene: party('chuseok', '추석 선물', [
       { enter: 'eunbi', at: 'left', mood: 'smile' },
-      { say: 'eunbi', text: '추석 선물 세트랑 명절 상여 20만 원이에요. 연휴 잘 보내세요!' },
+      { say: 'eunbi', text: '추석 선물 세트랑 명절 상여 20만 원이에요 (선물은 자리에 두고 갈게요). 연휴 잘 보내세요!' },
       { say: 'player', text: '감사합니다! 연휴 동안 장애 없기를…' },
       { exit: 'eunbi', to: 'left' },
     ]),
@@ -222,7 +225,7 @@ export const companyEvents: CompanyEvent[] = [
     effect: { cash: 200_000 },
     scene: party('seollal', '설 선물', [
       { enter: 'eunbi', at: 'left', mood: 'smile' },
-      { say: 'eunbi', text: '설 선물이에요. 새해 복 많이 받으세요!' },
+      { say: 'eunbi', text: '설 선물이에요 (한 분에 하나씩이요!). 새해 복 많이 받으세요!' },
       { exit: 'eunbi', to: 'left' },
     ]),
   },

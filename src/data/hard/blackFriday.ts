@@ -27,7 +27,7 @@ export const blackFriday: HardMission = {
   minMastery: 35,
   from: 'jaehyun',
   brief:
-    '내일 오전 10시 대규모 할인이 열려요. 트래픽이 평소의 스무 배예요. 캐시 · 재고 · 판매 랭킹 · 결제 잠금(Redis)과 주문 토픽(Kafka)을 오늘 밤 안에 준비해 주세요. 재고와 판매량은 stock.csv · sales.csv 에 있어요. 키는 hard:*, 토픽은 hard-* 예요.',
+    '음… 천천히 들어 봐요. 내일 오전 10시 대규모 할인이 열려요. 트래픽이 평소의 스무 배예요. 캐시 · 재고 · 판매 랭킹 · 결제 잠금(Redis)과 주문 토픽(Kafka)을 오늘 밤 안에 준비해 주세요. 재고와 판매량은 stock.csv · sales.csv 에 있어요. 키는 hard:*, 토픽은 hard-* 예요.',
   files: {
     'stock.csv': 'sku,qty\n' + stock.map((s) => `${s.sku},${s.qty}`).join('\n') + '\n',
     'sales.csv': 'sku,sold\n' + sales.map((s) => `${s.sku},${s.sold}`).join('\n') + '\n',
