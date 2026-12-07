@@ -6,11 +6,17 @@ import { mainWorkspace } from './workspaces'
 import type { MissionDef as Def } from '../missions'
 import { store } from './store'
 import { explainStuck } from './naming'
+import { blackVariant } from '../missions/blackVariant'
+import { dueText, onBlack, startDeadline } from './black'
+
+/** The mission as it was handed out: the black variant when it came from the subsidiary. */
+export const asHandedOut = (def: MissionDef, black: boolean): MissionDef => (black ? blackVariant(def) : def)
 
 /** The mission currently assigned at work, if any. */
-export const currentMission = computed<MissionDef | null>(() =>
-  store.work.current ? (missionById[store.work.current] ?? null) : null,
-)
+export const currentMission = computed<MissionDef | null>(() => {
+  const def = store.work.current ? missionById[store.work.current] : null
+  return def ? asHandedOut(def, !!store.work.black) : null
+})
 
 /** Today's ticket as the portal shows it. */
 export const ticket = computed(() => {
@@ -22,6 +28,7 @@ export const ticket = computed(() => {
     from: def.from,
     steps: def.steps.map(({ id, label }, i) => ({ id, label, done: !!store.work.done[i] })),
     completed: store.work.completed,
+    due: dueText(),
   }
 })
 
@@ -37,11 +44,14 @@ export function assign(missionId: string) {
     store.work.queue.push(missionId)
     return
   }
+  const def = asHandedOut(missionById[missionId], onBlack())
   store.work.current = missionId
-  store.work.done = missionById[missionId].steps.map(() => false)
+  store.work.black = onBlack()
+  store.work.done = def.steps.map(() => false)
   store.work.completed = false
+  startDeadline()
   emit('mission.assigned', { missionId })
-  void prepare(missionById[missionId])
+  void prepare(def)
 }
 
 /** Set up the work PC for a new mission; step checks wait for it. */

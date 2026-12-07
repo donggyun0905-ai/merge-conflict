@@ -1,5 +1,5 @@
 import { campaign, carryOverMorning, planFor, rankTrack } from '../data/campaign'
-import { installBlackRules } from './black'
+import { blackAssignLine, installBlackRules } from './black'
 import type { BossId, Line } from '../data/messages'
 import { missionById } from '../missions'
 import { on } from './events'
@@ -82,6 +82,9 @@ export function installRules() {
     def.story.assign.forEach(post)
     const naming = namingLine(def)
     if (naming) say(def.from, naming)
+    // At the subsidiary (블랙기업 루트): the deadline and the handover step.
+    const black = blackAssignLine(missionId)
+    if (black) say('devil', black)
   })
   on('mission.step', ({ missionId, stepId }) => missionById[missionId]?.story.steps?.[stepId]?.forEach(post))
   on('mission.completed', ({ missionId }) => missionById[missionId]?.story.complete.forEach(post))

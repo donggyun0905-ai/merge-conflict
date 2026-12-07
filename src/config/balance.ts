@@ -200,6 +200,11 @@ export const balance = {
     workEnd: 20 * 60,
     fatigueRate: 1.5,
     incidentGapDays: 1,
+    /** Each mission is due this many in-game minutes after it is handed out; missing it costs 마도진's affinity. */
+    limitMinutes: 240,
+    latePenalty: 5,
+    /** 한결's hints per day there. */
+    hintsPerDay: 1,
   },
   /** Mastery of each stack, 0 ~ 100 (game/mastery.ts). */
   mastery: {

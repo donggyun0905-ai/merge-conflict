@@ -3,7 +3,7 @@ import GameIcon from '../GameIcon.vue'
 import BossAvatar from '../BossAvatar.vue'
 import { computed } from 'vue'
 import { bosses } from '../../data/messages'
-import { ticket } from '../../game/work'
+import { currentMission, ticket } from '../../game/work'
 import { activeIncident, minutesLeft } from '../../game/incidents'
 import { performance, startExam } from '../../game/review'
 import { nextPromotion, requirementStatus, startInterview } from '../../game/promotion'
@@ -159,7 +159,10 @@ const services = computed(() => [
           <span :class="['requester', ticket.from]">
             <BossAvatar :boss="ticket.from" /> {{ bosses[ticket.from].name }} {{ bosses[ticket.from].title }} 요청
           </span>
-          <span class="count">{{ doneCount }}/{{ ticket.steps.length }}</span>
+          <span class="count">
+            <span v-if="ticket.due" class="due" :class="{ late: ticket.due.late }">{{ ticket.due.text }}</span>
+            {{ doneCount }}/{{ ticket.steps.length }}
+          </span>
         </div>
         <h3>{{ ticket.title }}</h3>
         <div class="progress">
@@ -171,11 +174,7 @@ const services = computed(() => [
             <span class="check">{{ step.done ? '✓' : '' }}</span>{{ step.label }}
           </li>
         </ol>
-        <StepHint
-          v-if="!ticket.completed && missionById[ticket.id]"
-          :mission="missionById[ticket.id]!"
-          :done="store.work.done"
-        />
+        <StepHint v-if="!ticket.completed && currentMission" :mission="currentMission" :done="store.work.done" />
         <p v-if="ticket.completed" class="complete"><GameIcon name="check" /> 업무 완료</p>
         <p v-if="store.work.queue.length" class="queued">대기 중인 업무 {{ store.work.queue.length }}건</p>
       </section>
@@ -507,6 +506,19 @@ h3 {
   line-height: 1.45;
 }
 
+.due {
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #121417;
+  color: var(--sky);
+  font-size: 12px;
+  font-weight: 700;
+}
+.due.late {
+  background: var(--sky);
+  color: #121417;
+}
 .ticket-head {
   display: flex;
   align-items: center;
