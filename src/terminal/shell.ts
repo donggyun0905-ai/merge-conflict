@@ -8,6 +8,7 @@ import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, sto
 import type { Workspace } from './workspace'
 import { PLAYER } from './account'
 import { HOME } from './fs'
+import { linuxCommands } from './linuxTools'
 import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
@@ -31,7 +32,7 @@ const HELP = `사내 PC 명령어
   cat <파일>            파일 내용 보기
   less <파일>           긴 파일 보기
   head / tail [-n 숫자] <파일>   앞 / 뒤 몇 줄만 보기
-  grep [-i -n -c -v -o -w -l -r] <글자> <파일>  글자가 든 줄 찾기 (-r: 폴더 전체)
+  grep [-i -n -c -v -o -w -l -r -q] <글자> <파일>  글자가 든 줄 찾기 (-r: 폴더 전체, -q: 찾았는지만)
   wc [-l -w -c] <파일>  줄 · 단어 · 바이트 수 세기
   sort [-r -n -u -k 열 -t 구분자]  줄 정렬
   uniq [-c -d]          이웃한 같은 줄 하나로 (보통 sort 다음에)
@@ -55,12 +56,18 @@ const HELP = `사내 PC 명령어
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
-  df -h · du -sh <경로>  디스크 사용량
-  systemctl status|restart <서비스>  서버 프로그램 관리
+  tr a-z A-Z · tr -d 글자 · tee [-a] 파일 · nl · rev · seq 1 10   글 바꾸기 · 저장하며 넘기기
+  stat · basename · dirname · which · date [+%F] · truncate -s 0 <파일>   파일 정보 · 비우기
+  df -h · du -sh <경로> · free -h · uptime   디스크 · 메모리 · 부하
+  ps aux · top -b · pgrep -f <이름> · kill [-9] <PID>   프로세스 보기 · 끝내기
+  systemctl status|restart|stop <서비스>  서버 프로그램 관리
+  journalctl -u <서비스> [-n 숫자] [-p err] [--grep 글자]   서비스 로그
   git ...               Git 명령 (git help 로 목록 보기)
   clear                 화면 지우기
 
-연결하기: 명령 | 명령 (앞 결과를 뒤로), 명령 > 파일 (저장), >> (덧붙이기)
+연결하기: 명령 | 명령 (앞 결과를 뒤로), 명령 > 파일 (저장), >> (덧붙이기), < 파일 (입력), 2>/dev/null (오류 버리기)
+이어 하기: A && B (A 가 성공하면 B), A || B (실패하면 B), A ; B (차례로)
+변수: NAME=값 · export NAME=값 · echo $NAME · $? (방금 결과) · $(명령) (결과를 그 자리에)
 Tip: Tab 키로 파일 이름 자동완성, ↑/↓ 키로 이전 명령 불러오기`
 
 /** A shell bound to one workspace: its disk, current folder and editor. */
@@ -68,6 +75,8 @@ export function createShell(io: TermIO, ws: Workspace) {
   const { fs, pfs, exists, isDir, readText } = ws.disk
   const runGit = createGit(ws)
   const screen = io
+  /** Outputs that end on the screen (not in a pipe or a file). */
+  const toScreen = new WeakSet<TermIO>()
 
   /** `stdin` is the previous stage's output in a pipeline. */
   type Command = (args: string[], io: TermIO, stdin: string | null) => Promise<void> | void
@@ -238,6 +247,14 @@ export function createShell(io: TermIO, ws: Workspace) {
       const [pattern, ...named] = args.filter((a) => !/^-[a-zA-Z]+$/.test(a))
       if (pattern === undefined) return println(io, 'usage: grep [-i -n -c -v -o -w -l -r] <글자> [파일]')
       const has = (f: string) => flags.includes(f)
+      if (has('q')) {
+        // -q: print nothing; the exit status says whether a line matched.
+        let found = ''
+        const quiet = args.map((a) => (/^-[a-zA-Z]+$/.test(a) ? a.replace(/q/g, '') : a)).filter((a) => a !== '-')
+        await commands.grep!(quiet, { write: (t) => (found += t), clear: () => {} }, stdin)
+        grepHit = !!plainText(found).trim() && !/그런 파일/.test(plainText(found))
+        return
+      }
       let source = pattern
       try {
         new RegExp(pattern)
@@ -794,6 +811,16 @@ else:
     },
   }
   commands.python = commands.python3
+  const env = new Map<string, string>([
+    ['HOME', HOME],
+    ['USER', 'intern'],
+    ['SHELL', '/bin/bash'],
+    ['PATH', '/usr/local/bin:/usr/bin:/bin'],
+    ['HOSTNAME', 'dativus-dev'],
+    ['LANG', 'ko_KR.UTF-8'],
+  ])
+  for (const [name, cmd] of Object.entries(linuxCommands({ ws, env, input, names: () => Object.keys(commands) })))
+    commands[name] ??= cmd
   commands.pip3 = commands.pip!
 
   /** redis-cli with a command on the line (no interactive mode: that is the Redis console app). */
@@ -830,7 +857,7 @@ else:
   commands['redis-cli'] = async (args, io) => {
     let host = '127.0.0.1'
     let port = '6379'
-    let raw = io !== screen // like the real one: plain output when piped
+    let raw = !toScreen.has(io) // like the real one: plain output when piped
     let scan = false
     let pattern = '*'
     let i = 0
@@ -979,31 +1006,166 @@ else:
     return out
   }
 
+  /** Exit status of the last command line part ($?). */
+  let status = 0
+  /** grep -q's answer for the stage that just ran (null: not a -q run). */
+  let grepHit: boolean | null = null
+
+  /** Split a line at ; && || outside quotes. */
+  function chain(line: string): { text: string; op: ';' | '&&' | '||' }[] {
+    const parts: { text: string; op: ';' | '&&' | '||' }[] = []
+    let cur = ''
+    let quote: string | null = null
+    let depth = 0
+    let op: ';' | '&&' | '||' = ';'
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]!
+      if (quote) {
+        if (ch === quote) quote = null
+        cur += ch
+      } else if (ch === '"' || ch === "'") {
+        quote = ch
+        cur += ch
+      } else if (ch === '$' && line[i + 1] === '(') {
+        depth++
+        cur += '$('
+        i++
+      } else if (ch === ')' && depth) {
+        depth--
+        cur += ch
+      } else if (!depth && (ch === ';' || (ch === '&' && line[i + 1] === '&') || (ch === '|' && line[i + 1] === '|'))) {
+        parts.push({ text: cur, op })
+        op = ch === ';' ? ';' : ch === '&' ? '&&' : '||'
+        if (ch !== ';') i++
+        cur = ''
+      } else cur += ch
+    }
+    parts.push({ text: cur, op })
+    return parts.filter((p) => p.text.trim())
+  }
+
+  /** $NAME, ${NAME}, $? and $(명령) outside single quotes. Unknown names stay as typed. */
+  async function substitute(line: string): Promise<string> {
+    let out = ''
+    let quote: string | null = null
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]!
+      if (quote === "'") {
+        if (ch === "'") quote = null
+        out += ch
+        continue
+      }
+      if (ch === "'" && !quote) quote = "'"
+      else if (ch === '"') quote = quote === '"' ? null : '"'
+      if (ch !== '$') {
+        out += ch
+        continue
+      }
+      if (line[i + 1] === '(') {
+        let depth = 1
+        let j = i + 2
+        for (; j < line.length && depth; j++) {
+          if (line[j] === '(') depth++
+          else if (line[j] === ')') depth--
+        }
+        const inner = line.slice(i + 2, j - 1)
+        let captured = ''
+        await pipeline(await substitute(inner), { write: (t) => (captured += t), clear: () => {} })
+        out += plainText(captured).replace(/\r/g, '').trim().replace(/\n+/g, ' ')
+        i = j - 1
+        continue
+      }
+      if (line[i + 1] === '?') {
+        out += String(status)
+        i++
+        continue
+      }
+      const m = /^\{([A-Za-z_]\w*)\}|^([A-Za-z_]\w*)/.exec(line.slice(i + 1))
+      const name = m?.[1] ?? m?.[2]
+      const value = name === 'PWD' ? ws.cwd : name ? env.get(name) : undefined
+      if (m && value !== undefined) {
+        out += value
+        i += m[0].length
+      } else out += ch
+    }
+    return out
+  }
+
+  /** Output that says the command failed (the shell has no exit codes of its own, so it reads them). */
+  const FAILED =
+    /그런 파일|명령을 찾을 수 없습니다|디렉터리입니다|^(fatal|error|usage):|사용법|허용하지 않음|올바른 식별자|could not be found|Unknown command|^Job for .* failed|^ERROR|^Traceback|^\S+: 알 수 없는 옵션/m
+
   async function run(line: string) {
+    for (const part of chain(line.trim())) {
+      if (part.op === '&&' && status !== 0) continue
+      if (part.op === '||' && status === 0) continue
+      const text = (await substitute(part.text)).trim()
+      // NAME=value on its own sets a shell variable.
+      const assign = /^([A-Za-z_]\w*)=(\S*)$/.exec(text) ?? /^([A-Za-z_]\w*)=(["'])(.*)\2$/.exec(text)
+      if (assign) {
+        env.set(assign[1]!, assign[3] ?? assign[2]!)
+        status = 0
+        continue
+      }
+      status = await pipeline(text, io)
+    }
+    ws.onCommand?.(line, 'shell')
+    await ws.afterChange()
+  }
+
+  /** One pipeline (a | b > file); returns its exit status. */
+  async function pipeline(line: string, io: TermIO): Promise<number> {
     const { stages, redirect } = parseLine(line.trim())
-    if (!stages[0]?.length) return
+    if (!stages[0]?.length) return 0
+    let failed = false
+    let lastName = ''
+    let lastOut = ''
     let stdin: string | null = null
     for (const [i, stage] of stages.entries()) {
       const [name, ...args] = await expand(stage)
       if (!name) break
+      // cmd < file: the file is the input.
+      const from = args.indexOf('<')
+      if (from >= 0) {
+        const file = args[from + 1]
+        args.splice(from, 2)
+        const path = resolvePath(file, ws.cwd)
+        if (!file || !(await exists(path)) || (await isDir(path))) {
+          println(io, `bash: ${file ?? ''}: 그런 파일이나 디렉터리가 없습니다`)
+          return 1
+        }
+        stdin = await readText(path)
+      }
       const last = i === stages.length - 1
       // Output goes on to the next command or into a file instead of the screen.
       let captured = ''
       const capture: TermIO = { write: (t) => (captured += t), clear: () => {} }
-      const out = last && !redirect ? io : capture
+      let seen = ''
+      const target = last && !redirect ? io : capture
+      const out: TermIO = { write: (t) => ((seen += t), target.write(t)), clear: () => target.clear() }
+      if (target === screen) toScreen.add(out)
       const cmd = commands[name]
-      if (!cmd) println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
-      else {
+      lastName = name
+      failed = false
+      grepHit = null
+      if (!cmd) {
+        println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
+        failed = true
+      } else {
         try {
           await cmd(args, out, stdin)
         } catch (e) {
           if (!(e instanceof ToolError)) throw e
           println(io, `${name}: ${e.message}`)
+          failed = true
         }
       }
+      lastOut = plainText(seen)
       stdin = plainText(captured)
     }
-    if (redirect) {
+    if (redirect && redirect.file === '/dev/null') {
+      /* thrown away */
+    } else if (redirect) {
       const path = resolvePath(redirect.file, ws.cwd)
       if (!redirect.file) println(io, 'bash: 구문 오류: 파일 이름이 없습니다')
       else if (await isDir(path)) println(io, `bash: ${redirect.file}: 디렉터리입니다`)
@@ -1013,8 +1175,12 @@ else:
         await ws.disk.writeText(path, before + sep + (stdin ?? ''))
       }
     }
-    ws.onCommand?.(line, 'shell')
-    await ws.afterChange()
+    if (failed || lastName === 'false') return 1
+    if (lastName === 'grep' && grepHit !== null) return grepHit ? 0 : 1
+    if (FAILED.test(lastOut)) return 1
+    // grep finds nothing: status 1 (grep -q prints nothing either way, so it is judged by its input).
+    if (lastName === 'grep' && !lastOut.trim() && !redirect) return 1
+    return 0
   }
 
   async function prompt(): Promise<string> {
