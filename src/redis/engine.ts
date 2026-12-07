@@ -1,5 +1,5 @@
 /**
- * A small Redis that lives in the browser: one database (db 0), about 80 commands, RESP2 replies.
+ * A small Redis that lives in the browser: one database (db 0), about 100 commands, RESP2 replies.
  * Replies and error texts follow the real server (Redis 7), so what the player learns here works there.
  * Commands outside this set answer "지원하지 않아요" rather than pretending.
  */
@@ -21,13 +21,36 @@ interface StreamEntry {
   fields: string[]
 }
 
+/** A delivered but not yet acknowledged entry (the group's Pending Entries List). */
+interface Pending {
+  id: string
+  consumer: string
+  /** Unix ms of the last delivery. */
+  at: number
+  count: number
+}
+
+/** A consumer group: where it has read up to, who is in it, and what is still pending. */
+interface StreamGroup {
+  name: string
+  last: string
+  consumers: { name: string; seen: number }[]
+  pel: Pending[]
+}
+
+interface StreamValue {
+  last: string
+  entries: StreamEntry[]
+  groups?: StreamGroup[]
+}
+
 type Value =
   | { type: 'string'; v: string }
   | { type: 'list'; v: string[] }
   | { type: 'hash'; v: Map<string, string> }
   | { type: 'set'; v: Set<string> }
   | { type: 'zset'; v: Map<string, number> }
-  | { type: 'stream'; v: { last: string; entries: StreamEntry[] } }
+  | { type: 'stream'; v: StreamValue }
 
 interface Entry {
   value: Value
@@ -167,7 +190,7 @@ const DENY_OOM = new Set(
 
 /** Commands that change nothing (no save needed, no WATCH touched). */
 const READ_ONLY = new Set(
-  'ping echo get mget strlen getrange exists type keys scan ttl pttl expiretime dbsize lrange llen lindex hget hmget hgetall hexists hlen hkeys hvals hstrlen smembers sismember smismember scard sinter sunion sdiff srandmember zscore zmscore zrank zrevrank zrange zrevrange zrangebyscore zrevrangebyscore zcard zcount xlen xrange xrevrange xread info memory config randomkey object time command'.split(
+  'ping echo get mget strlen getrange exists type keys scan hscan sscan zscan lpos xpending xinfo ttl pttl expiretime dbsize lrange llen lindex hget hmget hgetall hexists hlen hkeys hvals hstrlen smembers sismember smismember scard sinter sunion sdiff srandmember zscore zmscore zrank zrevrank zrange zrevrange zrangebyscore zrevrangebyscore zcard zcount xlen xrange xrevrange xread info memory config randomkey object time command'.split(
     ' ',
   ),
 )
@@ -177,7 +200,7 @@ export const redisReadOnly = (name: string) => READ_ONLY.has(name.toLowerCase())
 
 export const SUPPORTED = [
   ...READ_ONLY,
-  ...'set setnx setex psetex mset msetnx getset getdel append incr decr incrby decrby incrbyfloat del unlink rename renamenx expire pexpire expireat pexpireat persist flushdb flushall copy lpush rpush lpushx rpushx lpop rpop lrem ltrim lset linsert hset hmset hsetnx hdel hincrby hincrbyfloat sadd srem spop smove sinterstore sunionstore sdiffstore zadd zincrby zunionstore zinterstore zrem zremrangebyscore zremrangebyrank xadd xdel xtrim multi exec discard watch unwatch'.split(
+  ...'set setnx setex psetex mset msetnx getset getdel append incr decr incrby decrby incrbyfloat del unlink rename renamenx expire pexpire expireat pexpireat persist flushdb flushall copy lpush rpush lpushx rpushx lpop rpop lrem ltrim lset linsert hset hmset hsetnx hdel hincrby hincrbyfloat sadd srem spop smove sinterstore sunionstore sdiffstore zadd zincrby zunionstore zinterstore zrem zremrangebyscore zremrangebyrank xadd xdel xtrim multi exec discard watch unwatch zpopmin zpopmax lmove rpoplpush getex xgroup xreadgroup xack xclaim'.split(
     ' ',
   ),
 ].filter((c) => !['object', 'command'].includes(c))
@@ -1045,6 +1068,103 @@ export class Redis {
       }
       case 'xread':
         return this.xread(a)
+      case 'xgroup':
+        return this.xgroup(a, now)
+      case 'xreadgroup':
+        return this.xreadgroup(a, now)
+      case 'xack': {
+        const g = this.group(a[0]!, a[1]!, 'XACK')
+        if (!g) return int(0)
+        const ids = new Set(a.slice(2).map((id) => idText(parseId(id, 0))))
+        const before = g.pel.length
+        g.pel = g.pel.filter((p) => !ids.has(p.id))
+        const n = before - g.pel.length
+        if (n) this.touch(a[0]!)
+        return int(n)
+      }
+      case 'xpending':
+        return this.xpending(a, now)
+      case 'xclaim':
+        return this.xclaim(a, now)
+      case 'xinfo':
+        return this.xinfo(a, now)
+
+      // ---- walking a collection, popping and moving ----
+      case 'hscan': {
+        const h = this.get(a[0]!, 'hash')
+        const novalues = a.some((x, i) => i > 1 && x.toLowerCase() === 'novalues')
+        const rest = a.filter((x, i) => !(i > 1 && x.toLowerCase() === 'novalues'))
+        return scanItems(
+          [...(h?.v ?? [])].map(([f, v]) => (novalues ? [f] : [f, v])),
+          rest,
+        )
+      }
+      case 'sscan':
+        return scanItems(
+          [...(this.get(a[0]!, 'set')?.v ?? [])].sort().map((m) => [m]),
+          a,
+        )
+      case 'zscan':
+        return scanItems(
+          sortedZ(this.get(a[0]!, 'zset')?.v).map(([m, sc]) => [m, formatFloat(sc)]),
+          a,
+        )
+      case 'zpopmin':
+      case 'zpopmax': {
+        const z = this.get(a[0]!, 'zset')
+        const count = a[1] === undefined ? 1 : parseInt64(a[1])
+        if (count < 0) fail('ERR value is out of range, must be positive')
+        if (!z) return arr([])
+        const order = sortedZ(z.v)
+        if (name === 'zpopmax') order.reverse()
+        const picked = order.slice(0, count)
+        for (const [m] of picked) z.v.delete(m)
+        this.dropIfEmpty(a[0]!)
+        if (picked.length) this.touch(a[0]!)
+        return bulks(picked.flatMap(([m, sc]) => [m, formatFloat(sc)]))
+      }
+      case 'lmove':
+      case 'rpoplpush': {
+        const [from, to] = name === 'lmove' ? [a[2]!.toLowerCase(), a[3]!.toLowerCase()] : ['right', 'left']
+        if (![from, to].every((w) => w === 'left' || w === 'right')) fail(E.syntax)
+        const src = this.get(a[0]!, 'list')
+        this.get(a[1]!, 'list') // WRONGTYPE before anything moves
+        if (!src) return nil
+        const x = from === 'left' ? src.v.shift()! : src.v.pop()!
+        this.dropIfEmpty(a[0]!)
+        const dst = this.getOrCreate(a[1]!, 'list', () => [])
+        if (to === 'left') dst.v.unshift(x)
+        else dst.v.push(x)
+        this.touch(a[0]!)
+        this.touch(a[1]!)
+        return bulk(x)
+      }
+      case 'lpos':
+        return this.lpos(a)
+      case 'getex': {
+        const v = this.get(a[0]!, 'string')
+        const o = a[1]?.toLowerCase()
+        let at: number | undefined | null = null // null: leave the TTL alone
+        if (o === 'persist') {
+          if (a.length !== 2) fail(E.syntax)
+          at = undefined
+        } else if (o && ['ex', 'px', 'exat', 'pxat'].includes(o)) {
+          if (a.length !== 3) fail(E.syntax)
+          const n = parseInt64(a[2]!)
+          if (n <= 0) fail(`ERR invalid expire time in 'getex' command`)
+          at = o === 'ex' ? now + n * 1000 : o === 'px' ? now + n : o === 'exat' ? n * 1000 : n
+        } else if (o) fail(E.syntax)
+        if (!v) return nil
+        if (at !== null) {
+          const e = this.data.get(a[0]!)!
+          if (at !== undefined && at <= now) this.del(a[0]!)
+          else {
+            e.expireAt = at
+            this.touch(a[0]!)
+          }
+        }
+        return bulk(v.v)
+      }
       case 'xdel': {
         const st = this.get(a[0]!, 'stream')
         if (!st) return int(0)
@@ -1272,6 +1392,305 @@ export class Redis {
     return out.length ? arr(out) : nilArray
   }
 
+  /** LPOS key element [RANK r] [COUNT n] [MAXLEN m] */
+  private lpos(a: string[]): Reply {
+    let rank = 1
+    let count: number | null = null
+    let maxlen = 0
+    for (let i = 2; i < a.length; i += 2) {
+      const o = a[i]!.toLowerCase()
+      const v = a[i + 1]
+      if (v === undefined) fail(E.syntax)
+      const n = parseInt64(v!)
+      if (o === 'rank') {
+        if (n === 0)
+          fail(
+            "ERR RANK can't be zero: use 1 to start from the first match, 2 from the second ... or use negative to start from the end of the list",
+          )
+        rank = n
+      } else if (o === 'count') {
+        if (n < 0) fail("ERR COUNT can't be negative")
+        count = n
+      } else if (o === 'maxlen') {
+        if (n < 0) fail("ERR MAXLEN can't be negative")
+        maxlen = n
+      } else fail(E.syntax)
+    }
+    const l = this.get(a[0]!, 'list')?.v ?? []
+    const order = rank > 0 ? l.map((_, i) => i) : l.map((_, i) => l.length - 1 - i)
+    const look = maxlen ? order.slice(0, maxlen) : order
+    let skip = Math.abs(rank) - 1
+    const hits: number[] = []
+    for (const i of look) {
+      if (l[i] !== a[1]) continue
+      if (skip > 0) {
+        skip -= 1
+        continue
+      }
+      hits.push(i)
+      if (count === null || (count > 0 && hits.length >= count)) break
+    }
+    if (count === null) return hits.length ? int(hits[0]!) : nil
+    return arr(hits.map(int))
+  }
+
+  /** The stream and its group; NOGROUP when either is missing (null for XACK-like quiet misses). */
+  private group(key: string, name: string, cmd: string): StreamGroup | null {
+    const st = this.get(key, 'stream')
+    const g = st?.v.groups?.find((x) => x.name === name)
+    if (g) return g
+    if (cmd === 'XACK') return null
+    if (cmd === 'XREADGROUP')
+      return fail(`NOGROUP No such key '${key}' or consumer group '${name}' in XREADGROUP with GROUP option`)
+    return fail(`NOGROUP No such key '${key}' or consumer group '${name}'`)
+  }
+
+  private consumer(g: StreamGroup, name: string, now: number): boolean {
+    const c = g.consumers.find((x) => x.name === name)
+    if (c) {
+      c.seen = now
+      return false
+    }
+    g.consumers.push({ name, seen: now })
+    return true
+  }
+
+  private xgroup(a: string[], now: number): Reply {
+    const sub = a[0]!.toLowerCase()
+    const key = a[1]
+    const need: Record<string, number> = { create: 4, destroy: 3, createconsumer: 4, delconsumer: 4, setid: 4 }
+    if (!(sub in need)) return err(`ERR unknown subcommand '${a[0]}'. Try XGROUP HELP.`)
+    if (a.length < need[sub]!) fail(E.arity(`xgroup|${sub}`))
+    if (sub === 'create') {
+      const mk = a.slice(4).some((x) => x.toLowerCase() === 'mkstream')
+      if (!this.alive(key!)) {
+        if (!mk)
+          fail(
+            'ERR The XGROUP subcommand requires the key to exist. Note that for CREATE you may want to use the MKSTREAM option to create an empty stream automatically.',
+          )
+        this.getOrCreate(key!, 'stream', () => ({ last: '0-0', entries: [] }))
+      }
+      const st = this.get(key!, 'stream')!
+      st.v.groups ??= []
+      if (st.v.groups.some((g) => g.name === a[2])) fail('BUSYGROUP Consumer Group name already exists')
+      const from = a[3] === '$' ? st.v.last : idText(parseId(a[3]!, 0))
+      st.v.groups.push({ name: a[2]!, last: from, consumers: [], pel: [] })
+      this.touch(key!)
+      return ok
+    }
+    const st = this.get(key!, 'stream')
+    if (!st)
+      fail(
+        'ERR The XGROUP subcommand requires the key to exist. Note that for CREATE you may want to use the MKSTREAM option to create an empty stream automatically.',
+      )
+    if (sub === 'destroy') {
+      const before = st!.v.groups?.length ?? 0
+      st!.v.groups = (st!.v.groups ?? []).filter((g) => g.name !== a[2])
+      const n = before - st!.v.groups.length
+      if (n) this.touch(key!)
+      return int(n)
+    }
+    const g = st!.v.groups?.find((x) => x.name === a[2])
+    if (!g) return fail(`NOGROUP No such consumer group '${a[2]}' for key name '${key}'`)
+    this.touch(key!)
+    if (sub === 'setid') {
+      g.last = a[3] === '$' ? st!.v.last : idText(parseId(a[3]!, 0))
+      return ok
+    }
+    if (sub === 'createconsumer') return int(this.consumer(g, a[3]!, now) ? 1 : 0)
+    // delconsumer: its pending entries go with it; the reply is how many.
+    const pending = g.pel.filter((p) => p.consumer === a[3]).length
+    g.pel = g.pel.filter((p) => p.consumer !== a[3])
+    g.consumers = g.consumers.filter((c) => c.name !== a[3])
+    return int(pending)
+  }
+
+  private xreadgroup(a: string[], now: number): Reply {
+    if (a[0]!.toLowerCase() !== 'group' || a.length < 3) fail(E.syntax)
+    const [gname, cname] = [a[1]!, a[2]!]
+    let i = 3
+    let count = Infinity
+    let noack = false
+    while (i < a.length && a[i]!.toLowerCase() !== 'streams') {
+      const o = a[i]!.toLowerCase()
+      if (o === 'count') count = parseInt64(a[++i] ?? fail(E.syntax))
+      else if (o === 'block')
+        i += 1 // nothing waits here: answers right away
+      else if (o === 'noack') noack = true
+      else fail(E.syntax)
+      i += 1
+    }
+    const rest = a.slice(i + 1)
+    if (i >= a.length || !rest.length || rest.length % 2)
+      fail("ERR Unbalanced 'xreadgroup' list of streams: for each stream key an ID or '>' must be specified.")
+    const half = rest.length / 2
+    const out: Reply[] = []
+    let any = false
+    for (let j = 0; j < half; j++) {
+      const key = rest[j]!
+      const g = this.group(key, gname, 'XREADGROUP')!
+      const st = this.get(key, 'stream')!
+      this.consumer(g, cname, now)
+      const want = rest[half + j]!
+      if (want === '>') {
+        const after = parseId(g.last, 0)
+        const list = st.v.entries.filter((e) => cmpId(parseId(e.id, 0), after) > 0).slice(0, count)
+        if (!list.length) continue
+        g.last = list[list.length - 1]!.id
+        if (!noack)
+          for (const e of list) {
+            g.pel = g.pel.filter((p) => p.id !== e.id)
+            g.pel.push({ id: e.id, consumer: cname, at: now, count: 1 })
+          }
+        any = true
+        out.push(arr([bulk(key), arr(list.map(entryReply))]))
+      } else {
+        // History: this consumer's own pending entries after the id (deleted ones come back as nil).
+        const from = parseId(want, 0)
+        const mine = g.pel
+          .filter((p) => p.consumer === cname && cmpId(parseId(p.id, 0), from) > 0)
+          .sort((x, y) => cmpId(parseId(x.id, 0), parseId(y.id, 0)))
+          .slice(0, count)
+        for (const p of mine) {
+          p.at = now
+          p.count += 1
+        }
+        any = true
+        out.push(
+          arr([
+            bulk(key),
+            arr(
+              mine.map((p) => {
+                const e = st.v.entries.find((x) => x.id === p.id)
+                return e ? entryReply(e) : arr([bulk(p.id), nil])
+              }),
+            ),
+          ]),
+        )
+      }
+      this.touch(key)
+    }
+    return any ? arr(out) : nilArray
+  }
+
+  /** XPENDING key group: the summary; with start end count [consumer]: one row per entry. */
+  private xpending(a: string[], now: number): Reply {
+    const g = this.group(a[0]!, a[1]!, 'XPENDING')!
+    const sorted = [...g.pel].sort((x, y) => cmpId(parseId(x.id, 0), parseId(y.id, 0)))
+    if (a.length === 2) {
+      if (!sorted.length) return arr([int(0), nil, nil, nil])
+      const per = new Map<string, number>()
+      for (const p of sorted) per.set(p.consumer, (per.get(p.consumer) ?? 0) + 1)
+      return arr([
+        int(sorted.length),
+        bulk(sorted[0]!.id),
+        bulk(sorted[sorted.length - 1]!.id),
+        arr([...per].map(([c, n]) => bulks([c, String(n)]))),
+      ])
+    }
+    let i = 2
+    let minIdle = 0
+    if (a[i]?.toLowerCase() === 'idle') {
+      minIdle = parseInt64(a[i + 1] ?? fail(E.syntax))
+      i += 2
+    }
+    if (a.length < i + 3 || a.length > i + 4) fail(E.syntax)
+    const lo = a[i] === '-' ? [0, 0] : parseId(a[i]!, 0)
+    const hi = a[i + 1] === '+' ? [Infinity, Infinity] : parseId(a[i + 1]!, Infinity)
+    const count = parseInt64(a[i + 2]!)
+    const who = a[i + 3]
+    const rows = sorted
+      .filter((p) => cmpId(parseId(p.id, 0), lo) >= 0 && cmpId(parseId(p.id, 0), hi) <= 0)
+      .filter((p) => (!who || p.consumer === who) && now - p.at >= minIdle)
+      .slice(0, Math.max(0, count))
+    return arr(rows.map((p) => arr([bulk(p.id), bulk(p.consumer), int(now - p.at), int(p.count)])))
+  }
+
+  /** XCLAIM key group consumer min-idle-time id... [JUSTID]: take over entries idle long enough. */
+  private xclaim(a: string[], now: number): Reply {
+    const g = this.group(a[0]!, a[1]!, 'XCLAIM')!
+    const st = this.get(a[0]!, 'stream')!
+    const minIdle = parseInt64(a[3]!)
+    const rest = a.slice(4)
+    const justId = rest.some((x) => x.toLowerCase() === 'justid')
+    const ids = rest.filter((x) => x.toLowerCase() !== 'justid').map((id) => idText(parseId(id, 0)))
+    this.consumer(g, a[2]!, now)
+    const out: Reply[] = []
+    for (const id of ids) {
+      const p = g.pel.find((x) => x.id === id)
+      if (!p || now - p.at < minIdle) continue
+      const e = st.v.entries.find((x) => x.id === id)
+      if (!e) {
+        g.pel = g.pel.filter((x) => x !== p) // deleted from the stream: dropped from the list too
+        continue
+      }
+      p.consumer = a[2]!
+      p.at = now
+      if (!justId) p.count += 1
+      out.push(justId ? bulk(id) : entryReply(e))
+    }
+    this.touch(a[0]!)
+    return arr(out)
+  }
+
+  /** XINFO STREAM key · XINFO GROUPS key · XINFO CONSUMERS key group */
+  private xinfo(a: string[], now: number): Reply {
+    const sub = a[0]!.toLowerCase()
+    if (!['stream', 'groups', 'consumers'].includes(sub))
+      return err(`ERR unknown subcommand '${a[0]}'. Try XINFO HELP.`)
+    if (sub === 'consumers' && a.length !== 3) fail(E.arity('xinfo|consumers'))
+    if (sub !== 'consumers' && a.length !== 2) fail(E.arity(`xinfo|${sub}`))
+    const st = this.get(a[1]!, 'stream')
+    if (!st) fail(E.noKey)
+    const v = st!.v
+    const groups = v.groups ?? []
+    if (sub === 'stream') {
+      const first = v.entries[0]
+      const last = v.entries[v.entries.length - 1]
+      return arr([
+        bulk('length'),
+        int(v.entries.length),
+        bulk('last-generated-id'),
+        bulk(v.last),
+        bulk('groups'),
+        int(groups.length),
+        bulk('first-entry'),
+        first ? entryReply(first) : nil,
+        bulk('last-entry'),
+        last ? entryReply(last) : nil,
+      ])
+    }
+    if (sub === 'groups')
+      return arr(
+        groups.map((g) =>
+          arr([
+            bulk('name'),
+            bulk(g.name),
+            bulk('consumers'),
+            int(g.consumers.length),
+            bulk('pending'),
+            int(g.pel.length),
+            bulk('last-delivered-id'),
+            bulk(g.last),
+          ]),
+        ),
+      )
+    const g = groups.find((x) => x.name === a[2])
+    if (!g) return fail(`NOGROUP No such consumer group '${a[2]}' for key name '${a[1]}'`)
+    return arr(
+      g.consumers.map((c) =>
+        arr([
+          bulk('name'),
+          bulk(c.name),
+          bulk('pending'),
+          int(g.pel.filter((p) => p.consumer === c.name).length),
+          bulk('idle'),
+          int(Math.max(0, now - c.seen)),
+        ]),
+      ),
+    )
+  }
+
   private info(section?: string): string {
     const used = this.usedMemory()
     const keys = this.keys()
@@ -1329,12 +1748,15 @@ const ARITY: Record<string, number> = {
   zrevrange: 3, zrangebyscore: 3, zrevrangebyscore: 3, zcount: -3, zrem: 2, zremrangebyscore: -3,
   zremrangebyrank: -3, zunionstore: 3, zinterstore: 3,
   xadd: 4, xlen: -1, xrange: 3, xrevrange: 3, xread: 3, xdel: 2, xtrim: 3,
+  hscan: 2, sscan: 2, zscan: 2, zpopmin: 1, zpopmax: 1, lmove: -4, rpoplpush: -2, lpos: 2, getex: 1,
+  xgroup: 1, xreadgroup: 6, xack: 3, xpending: 2, xclaim: 5, xinfo: 2,
 }
 /** Most a command takes (when more than the minimum is allowed but not unlimited). */
 // prettier-ignore
 const MAX: Record<string, number> = {
   ping: 1, info: 1, scan: 7, copy: 4, expire: 3, pexpire: 3, expireat: 3, pexpireat: 3,
   lpop: 2, rpop: 2, srandmember: 2, spop: 2, xrange: 5, xrevrange: 5,
+  zpopmin: 2, zpopmax: 2, getex: 3, hscan: 7, sscan: 6, zscan: 6, xinfo: 3,
 }
 
 function checkArity(name: string, n: number): Reply | null {
@@ -1385,6 +1807,32 @@ function cmpId(a: number[], b: number[]) {
   return a[0]! - b[0]! || a[1]! - b[1]!
 }
 const entryReply = (e: StreamEntry): Reply => arr([bulk(e.id), bulks(e.fields)])
+const idText = (id: number[]) => `${id[0]}-${id[1]}`
+
+/**
+ * HSCAN / SSCAN / ZSCAN key cursor [MATCH p] [COUNT n]. Like the real server, a small collection
+ * (up to 128 items, kept as one listpack) comes back whole with cursor 0; bigger ones page by COUNT.
+ */
+function scanItems(items: string[][], a: string[]): Reply {
+  const cursor = parseInt64(a[1]!)
+  let match: RegExp | null = null
+  let count = 10
+  for (let i = 2; i < a.length; i += 2) {
+    const o = a[i]!.toLowerCase()
+    const v = a[i + 1]
+    if (v === undefined) fail(E.syntax)
+    if (o === 'match') match = globToRegExp(v!)
+    else if (o === 'count') {
+      count = parseInt64(v!)
+      if (count < 1) fail(E.syntax)
+    } else fail(E.syntax)
+  }
+  const small = items.length <= 128
+  const page = small ? (cursor === 0 ? items : []) : items.slice(cursor, cursor + count)
+  const next = small || cursor + count >= items.length ? 0 : cursor + count
+  const kept = page.filter((it) => !match || match.test(it[0]!))
+  return arr([bulk(String(next)), bulks(kept.flat())])
+}
 
 /** maxmemory values: 100, 100kb, 1mb, 2gb (Redis units: k=1000, kb=1024). */
 function parseMemory(s: string): number | null {
@@ -1407,7 +1855,15 @@ function encodeValue(v: Value): unknown {
     case 'zset':
       return { zset: sortedZ(v.v) }
     case 'stream':
-      return { stream: { last: v.v.last, entries: v.v.entries.map((e) => [e.id, ...e.fields]) } }
+      return {
+        stream: {
+          last: v.v.last,
+          entries: v.v.entries.map((e) => [e.id, ...e.fields]),
+          ...(v.v.groups?.length
+            ? { groups: v.v.groups.map((g) => ({ ...g, consumers: [...g.consumers], pel: [...g.pel] })) }
+            : {}),
+        },
+      }
   }
 }
 
@@ -1419,8 +1875,24 @@ function decodeValue(raw: unknown): Value | null {
     return { type: 'hash', v: new Map(Object.entries(o.hash as Record<string, string>)) }
   if (Array.isArray(o?.set)) return { type: 'set', v: new Set(o.set.map(String)) }
   if (Array.isArray(o?.zset)) return { type: 'zset', v: new Map(o.zset as [string, number][]) }
-  const s = o?.stream as { last: string; entries: string[][] } | undefined
+  const s = o?.stream as { last: string; entries: string[][]; groups?: StreamGroup[] } | undefined
   if (s)
-    return { type: 'stream', v: { last: s.last, entries: s.entries.map(([id, ...fields]) => ({ id: id!, fields })) } }
+    return {
+      type: 'stream',
+      v: {
+        last: s.last,
+        entries: s.entries.map(([id, ...fields]) => ({ id: id!, fields })),
+        ...(s.groups?.length
+          ? {
+              groups: s.groups.map((g) => ({
+                name: g.name,
+                last: g.last,
+                consumers: (g.consumers ?? []).map((c) => ({ ...c })),
+                pel: (g.pel ?? []).map((p) => ({ ...p })),
+              })),
+            }
+          : {}),
+      },
+    }
   return null
 }

@@ -328,4 +328,80 @@ export const redisEntries: RefEntry[] = [
     seeAlso: ['redis-scan', 'redis-expire'],
     pattern: /redis-cli\b[^|]*\b(INFO|MEMORY|CONFIG)\b/,
   },
+  {
+    id: 'redis-queue',
+    name: 'LMOVE · LPOS',
+    summary: '작업 큐: 꺼내면서 처리 중 목록으로 옮기기 · 위치 찾기',
+    syntax: ['LMOVE 원본 대상 LEFT|RIGHT LEFT|RIGHT', 'RPOPLPUSH 원본 대상', 'LPOS 키 값 [RANK n] [COUNT n]'],
+    body: '`LPOP` 으로 꺼내기만 하면, 처리하다 서버가 죽었을 때 그 작업은 사라져요. `LMOVE` 는 꺼내는 것과 처리 중 목록에 넣는 것을 한 번에 해서, 끝나면 `LREM` 으로 지우고 죽으면 처리 중 목록에서 다시 꺼내요. `LPOS` 는 값이 몇 번째에 있는지 찾아요.',
+    options: [
+      ['LMOVE a b LEFT RIGHT', 'a 의 앞에서 빼서 b 의 뒤에 넣기'],
+      ['RPOPLPUSH a b', 'LMOVE a b RIGHT LEFT 와 같음 (예전 이름)'],
+      ['LPOS RANK -1', '뒤에서부터 찾기'],
+      ['LPOS COUNT 0', '맞는 위치 전부'],
+    ],
+    examples: [
+      {
+        title: '꺼내서 처리 중 목록으로',
+        setup: ['redis-cli RPUSH jobs:mail j1 j2 j3'],
+        steps: [
+          { cmd: 'redis-cli LMOVE jobs:mail jobs:doing LEFT RIGHT', out: '"j1"' },
+          { cmd: 'redis-cli LRANGE jobs:doing 0 -1', out: '1) "j1"' },
+          { cmd: 'redis-cli LREM jobs:doing 1 j1', out: '(integer) 1' },
+          { cmd: 'redis-cli LPOS jobs:mail j3', out: '(integer) 1' },
+        ],
+      },
+    ],
+    cautions: ['처리 중 목록을 아무도 안 보면 그것도 쌓여요. 오래 머문 작업을 다시 큐로 돌리는 일도 같이 만들어요.'],
+    chapters: ['redis-lock'],
+    seeAlso: ['redis-list', 'redis-group'],
+    pattern: cli('LMOVE|RPOPLPUSH|LPOS'),
+  },
+  {
+    id: 'redis-group',
+    name: 'XGROUP · XREADGROUP · XACK',
+    summary: '스트림 컨슈머 그룹: 여러 워커가 나눠 받고, 처리한 건 확인',
+    syntax: [
+      'XGROUP CREATE 키 그룹 $|0 [MKSTREAM]',
+      'XREADGROUP GROUP 그룹 컨슈머 [COUNT n] STREAMS 키 >',
+      'XACK 키 그룹 ID [ID …]',
+      'XPENDING 키 그룹',
+    ],
+    body: '스트림에 그룹을 만들면, 같은 그룹의 컨슈머들이 메시지를 하나씩 나눠 받아요(Kafka 의 컨슈머 그룹과 같은 생각). 받은 메시지는 **대기 목록(PEL)** 에 남고, 처리를 마치고 `XACK` 해야 빠져요. 컨슈머가 죽으면 `XPENDING` 으로 남은 걸 보고 `XCLAIM` 으로 다른 컨슈머가 넘겨받아요.',
+    options: [
+      ['$ · 0', '그룹을 지금부터 · 처음부터 읽게'],
+      ['>', '아직 아무에게도 안 간 새 메시지'],
+      ['0 (XREADGROUP 에서)', '내가 받고 아직 XACK 안 한 것 다시 읽기'],
+      ['XCLAIM 키 그룹 컨슈머 밀리초 ID', '그 시간 넘게 처리 안 된 걸 넘겨받기'],
+    ],
+    examples: [
+      {
+        title: '두 워커가 나눠 받고 확인',
+        setup: ['redis-cli XADD orders 1-0 item a', 'redis-cli XADD orders 2-0 item b'],
+        steps: [
+          { cmd: 'redis-cli XGROUP CREATE orders shipping 0', out: 'OK' },
+          {
+            cmd: "redis-cli XREADGROUP GROUP shipping w1 COUNT 1 STREAMS orders '>'",
+            out: '1) 1) "orders"\n   2) 1) 1) "1-0"\n         2) 1) "item"\n            2) "a"',
+          },
+          {
+            cmd: "redis-cli XREADGROUP GROUP shipping w2 COUNT 1 STREAMS orders '>'",
+            out: '1) 1) "orders"\n   2) 1) 1) "2-0"\n         2) 1) "item"\n            2) "b"',
+          },
+          { cmd: 'redis-cli XACK orders shipping 1-0', out: '(integer) 1' },
+          {
+            cmd: 'redis-cli XPENDING orders shipping',
+            out: '1) (integer) 1\n2) "2-0"\n3) "2-0"\n4) 1) 1) "w2"\n      2) "1"',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '`XACK` 을 잊으면 대기 목록이 끝없이 쌓여요. 처리가 끝난 바로 그 자리에서 확인해요.',
+      "터미널에서는 `>` 가 파일로 보내기라서 `'>'` 처럼 따옴표로 감싸요. Redis 콘솔에서는 그냥 `>`.",
+    ],
+    chapters: ['redis-memory'],
+    seeAlso: ['redis-queue', 'redis-memory'],
+    pattern: cli('XGROUP|XREADGROUP|XACK|XPENDING|XCLAIM'),
+  },
 ]
