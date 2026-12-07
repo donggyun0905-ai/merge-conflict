@@ -37,6 +37,29 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Cloudflare 토큰 확인 (읽기만 해요)
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::Cloudflare 토큰이 없어서 업로드는 건너뛰어요."; exit 0; fi
+          ask() {
+            code=$(curl -s -o /tmp/cf.json -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$1")
+            echo "$2: HTTP $code $(jq -c '{success, errors: [.errors[]? | {code, message}], status: .result.status?}' /tmp/cf.json 2>/dev/null)"
+            [ "$code" = 200 ]
+          }
+          echo "토큰 길이 ${#CLOUDFLARE_API_TOKEN}자 (앞뒤 공백 $( [ "$CLOUDFLARE_API_TOKEN" = "$(echo "$CLOUDFLARE_API_TOKEN" | xargs)" ] && echo 없음 || echo 있음))"
+          ok=true
+          # A user token answers at /user/tokens/verify, an account token at /accounts/<id>/tokens/verify.
+          ask "https://api.cloudflare.com/client/v4/user/tokens/verify" "사용자 토큰으로 확인" || true
+          ask "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" "계정 토큰으로 확인" || true
+          ask "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database/$D1_DATABASE_ID" "이 계정의 D1 데이터베이스" || ok=false
+          if [ "$ok" != true ]; then
+            echo "::error::Cloudflare가 토큰을 받지 않아요. 위 오류 코드를 보세요 (1000/10000: 토큰 값이 틀림, 9109: IP 필터에 막힘, 7003/7403: 계정 ID나 권한)."
+            exit 1
+          fi
       - uses: actions/checkout@v5
         if: steps.keys.outputs.ready == 'true'
       - uses: actions/setup-node@v5
