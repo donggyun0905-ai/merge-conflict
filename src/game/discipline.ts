@@ -42,8 +42,11 @@ export type Call =
   | { type: 'event'; id: string }
   /** 마도진's affinity reached 0: the player is sent to the subsidiary (블랙기업 루트). */
   | { type: 'transfer' }
-  /** A cutscene from data/cutscenes (`arg` goes to its builder); it then stays in the album. */
-  | { type: 'cut'; id: string; arg?: string }
+  /**
+   * A cutscene from data/cutscenes (`arg` goes to its builder); it then stays in the album.
+   * `home`: an evening scene (a team dinner), played once the player is home instead of at work.
+   */
+  | { type: 'cut'; id: string; arg?: string; home?: boolean }
 
 /** A finished 시말서. */
 export interface LetterRecord {
@@ -81,6 +84,27 @@ export function quietMoment(): boolean {
     !ending.open
   )
 }
+
+/** The same quiet, at home in the evening (for evening scenes: a team dinner on the way home). */
+export function quietAtHome(): boolean {
+  return (
+    !store.title &&
+    store.introSeen &&
+    !store.paused &&
+    !store.visit &&
+    !store.banner &&
+    !store.examOpen &&
+    !store.bookOpen &&
+    !store.incident &&
+    store.view === 'home' &&
+    !stage.scene &&
+    !letter.open &&
+    !ending.open
+  )
+}
+
+/** Whether this call can play now: evening scenes at home, everything else at work. */
+const canPlay = (call: Call) => (call.type === 'cut' && call.home ? quietAtHome() : quietMoment())
 
 /** A 시말서 is waiting to be handed in. */
 export const letterWaiting = () => !!store.discipline.letterDue
@@ -158,8 +182,9 @@ function afterScold(call: Extract<Call, { type: 'scold' }>, result: SceneResult)
 
 /** Play the next waiting scene if this is a quiet moment. Returns whether one was played. */
 export async function playNextCall(opts?: Parameters<typeof playScene>[1]): Promise<boolean> {
-  if (!quietMoment()) return false
-  const call = store.discipline.queue.shift()
+  const at = store.discipline.queue.findIndex(canPlay)
+  if (at < 0) return false
+  const [call] = store.discipline.queue.splice(at, 1)
   if (!call) return false
   if (call.type === 'scold') {
     const result = await playScene(scoldScene(call.kind, call.target, call), opts)
@@ -177,11 +202,13 @@ export async function playNextCall(opts?: Parameters<typeof playScene>[1]): Prom
     }
   } else if (call.type === 'transfer') {
     await playScene(transferScene(store.profile.name), opts)
+    recordScene('black-transfer', store.career.day, store.career.rank)
     transferToSubsidiary()
   } else {
     const ev = companyEventById[call.id]
     if (ev) {
       await playScene(ev.scene, opts)
+      recordScene(ev.scene.id, store.career.day, store.career.rank)
       applyEvent(call.id)
     }
   }
@@ -233,9 +260,9 @@ export function setupDiscipline() {
     }
   }
   watch(
-    () => [store.discipline.queue.length, letterOverdue(), quietMoment()] as const,
-    ([n, late, quiet]) => {
-      if (quiet && (n || late)) void tryNext()
+    () => [store.discipline.queue.length, letterOverdue(), quietMoment(), quietAtHome()] as const,
+    ([n, late, quiet, home]) => {
+      if ((quiet && (n || late)) || (home && n)) void tryNext()
     },
     { immediate: true },
   )

@@ -52,6 +52,7 @@ export interface GameEvents {
   'promotion.started': { to: string }
   'career.promoted': { from: string; to: string }
   'contest.finished': { day: number; score: number; rank: number }
+  'capstone.finished': { round: number; rank: number; prize: number }
   'textbook.learned': { chapterId: string }
   /** The slot left the CTO path for another one, for good (game/path.ts). */
   'path.entered': { from: PathId; to: PathId; how: PathHow }
