@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
-import { recipes, sfxNames, isSfx } from '../audio/recipes'
+import { keyRecipes, keySounds, recipes, sfxNames, isSfx } from '../audio/recipes'
+import { ambienceLevel, ambiencePlace } from '../game/ambience'
 import { commandSound } from '../audio/terminalSound'
 import {
   SOUND_DEFAULTS,
@@ -10,6 +11,7 @@ import {
   setupSound,
   sfx,
   soundSettings,
+  typingSound,
   unlockAudio,
 } from '../game/sound'
 import { emit } from '../game/events'
@@ -94,6 +96,82 @@ describe('소리 엔진', () => {
     // A setting saved before music and voices existed keeps its values and gets the new defaults.
     localStorage.setItem('merge-conflict:sound', JSON.stringify({ master: 0.5, sfx: 0.2, muted: false }))
     expect(loadSoundSettings()).toEqual({ ...SOUND_DEFAULTS, master: 0.5, sfx: 0.2 })
+    // An unknown keyboard falls back to the pebble; ambience is clamped.
+    localStorage.setItem('merge-conflict:sound', JSON.stringify({ keySound: 'banjo', ambience: 3 }))
+    expect(loadSoundSettings()).toEqual({ ...SOUND_DEFAULTS, ambience: 1 })
+    localStorage.setItem('merge-conflict:sound', JSON.stringify({ keySound: 'typewriter' }))
+    expect(loadSoundSettings().keySound).toBe('typewriter')
+  })
+})
+
+describe('키보드 소리', () => {
+  it('기본은 조약돌이고, 고를 수 있는 키보드마다 일반 키와 엔터 소리가 바르게 만들어진다', () => {
+    expect(SOUND_DEFAULTS.keySound).toBe('pebble')
+    const ctx = new FakeContext()
+    for (const k of keySounds) {
+      if (k === 'off') continue
+      for (const which of ['key', 'enter'] as const) {
+        calls.length = 0
+        keyRecipes[k][which]({
+          ctx: ctx as unknown as BaseAudioContext,
+          out: new FakeNode() as unknown as AudioNode,
+          t: 10,
+        })
+        const stops = calls.filter((c) => c.kind === 'stop')
+        expect(stops.length, `${k} ${which}`).toBeGreaterThan(0)
+        expect(Math.max(...stops.map((c) => c.time)) - 10, `${k} ${which}`).toBeLessThan(1)
+        for (const c of calls.filter((c) => c.kind === 'exp')) expect(c.value!).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('고른 키보드로 소리를 내고, 끄기면 타자 소리만 조용하다', () => {
+    installFakeAudio()
+    unlockAudio()
+    soundSettings.keySound = 'off'
+    const before = audit.nodes
+    sfx('key')
+    expect(audit.nodes).toBe(before)
+    soundSettings.keySound = 'thock'
+    sfx('enter')
+    expect(audit.nodes).toBeGreaterThan(before)
+  })
+
+  it('글자 입력 칸에서 친 글자 · 지우기 · 엔터만 소리 낸다 (단축키 · 화살표 · 입력 칸 밖은 조용)', () => {
+    const k = (key: string, mod: Partial<KeyboardEvent> = {}) => ({
+      key,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      repeat: false,
+      ...mod,
+    })
+    expect(typingSound(k('a'), true)).toBe('key')
+    expect(typingSound(k('한'), true)).toBe('key')
+    expect(typingSound(k('Backspace'), true)).toBe('key')
+    expect(typingSound(k('Enter'), true)).toBe('enter')
+    expect(typingSound(k('ArrowUp'), true)).toBeNull()
+    expect(typingSound(k('c', { ctrlKey: true }), true)).toBeNull()
+    expect(typingSound(k('a'), false)).toBeNull()
+  })
+})
+
+describe('환경음', () => {
+  it('있는 곳에 따라 방이 바뀌고, PC 앞에서는 작게, 끄면 0', () => {
+    store.introSeen = true
+    store.view = 'office'
+    expect(ambiencePlace()).toBe('office')
+    const office = ambienceLevel('office', false)
+    expect(office).toBeGreaterThan(0)
+    expect(ambienceLevel('office', true)).toBeLessThan(office)
+    store.home.at = true
+    expect(ambiencePlace()).toBe('home')
+    store.home.at = false
+    store.title = true
+    expect(ambiencePlace()).toBe('none')
+    expect(ambienceLevel('none', false)).toBe(0)
+    soundSettings.ambience = 0
+    expect(ambienceLevel('office', false)).toBe(0)
   })
 })
 

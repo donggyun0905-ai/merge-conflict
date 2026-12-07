@@ -1,6 +1,6 @@
 import { reactive, watch } from 'vue'
-import { isSfx, recipes } from '../audio/recipes'
-import type { SfxName } from '../audio/recipes'
+import { isSfx, keyRecipes, keySounds, recipes } from '../audio/recipes'
+import type { KeySound, SfxName } from '../audio/recipes'
 import { on } from './events'
 import { stage } from './scene'
 import { store } from './store'
@@ -27,6 +27,10 @@ export interface SoundSettings {
   muted: boolean
   /** Lines read out loud by the browser's speech (off by default: voices differ a lot between browsers). */
   readAloud: boolean
+  /** What typing sounds like (in every text field: terminal, editor, SQL, notes, forms). */
+  keySound: KeySound
+  /** The room behind everything: office air and far-off typing, a quiet home. 0 ~ 1, under effects. */
+  ambience: number
 }
 
 export const SOUND_DEFAULTS: SoundSettings = {
@@ -36,6 +40,8 @@ export const SOUND_DEFAULTS: SoundSettings = {
   voice: 0.6,
   muted: false,
   readAloud: false,
+  keySound: 'pebble',
+  ambience: 0.5,
 }
 const clamp01 = (v: unknown, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback
@@ -52,6 +58,8 @@ export function loadSoundSettings(): SoundSettings {
       voice: clamp01(v.voice, d.voice),
       muted: bool(v.muted, d.muted),
       readAloud: bool(v.readAloud, d.readAloud),
+      keySound: (keySounds as readonly string[]).includes(v.keySound as string) ? (v.keySound as KeySound) : d.keySound,
+      ambience: clamp01(v.ambience, d.ambience),
     }
   } catch {
     return { ...d }
@@ -137,7 +145,39 @@ export function sfx(name: SfxName) {
   heard.push(name)
   if (heard.length > 50) heard.shift()
   const a = audioOut('sfx')
-  if (a) recipes[name]({ ctx: a.ctx, out: a.out, t: a.ctx.currentTime + 0.005 })
+  if (!a) return
+  const play = name === 'key' || name === 'enter' ? keyRecipe(name) : recipes[name]
+  play?.({ ctx: a.ctx, out: a.out, t: a.ctx.currentTime + 0.005 })
+}
+
+/** The chosen keyboard's sound for a key or Enter (none when typing sounds are off). */
+function keyRecipe(name: 'key' | 'enter') {
+  const k = soundSettings.keySound
+  return k === 'off' ? null : keyRecipes[k][name]
+}
+
+/** Typing into a text field (not shortcuts, not arrows): which sound, if any. */
+export function typingSound(
+  e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'repeat'>,
+  editable: boolean,
+) {
+  if (!editable || e.ctrlKey || e.metaKey || e.altKey) return null
+  if (e.key === 'Enter') return 'enter' as const
+  if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Tab') return 'key' as const
+  return null
+}
+
+const isEditable = (t: EventTarget | null) => {
+  const el = t as HTMLElement | null
+  if (!el || typeof el.closest !== 'function') return false
+  if (el instanceof HTMLTextAreaElement) return !el.readOnly && !el.disabled
+  if (el instanceof HTMLInputElement)
+    return (
+      !el.readOnly &&
+      !el.disabled &&
+      !['range', 'checkbox', 'radio', 'button', 'submit', 'file', 'color'].includes(el.type)
+    )
+  return el.isContentEditable
 }
 
 /** For tests: forget the context and what was played. */
@@ -168,6 +208,15 @@ export function setupSound() {
     const unlock = () => unlockAudio()
     window.addEventListener('pointerdown', unlock, true)
     window.addEventListener('keydown', unlock, true)
+    // Every text field types with the chosen keyboard sound (IME composition counts as typing too).
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        const name = typingSound(e, isEditable(e.target))
+        if (name) sfx(name)
+      },
+      true,
+    )
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return
       if (document.hidden) void ctx.suspend()

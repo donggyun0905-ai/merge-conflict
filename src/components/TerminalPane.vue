@@ -171,9 +171,7 @@ onMounted(async () => {
   // Handle keystrokes strictly in order, even while a command is still running.
   let queue: Promise<void> = Promise.resolve()
   t.onData((data) => {
-    // Keys the player presses click (a paste clicks once).
-    if (data === '\r') sfx('enter')
-    else if (!data.startsWith('\x1b')) sfx('key')
+    // Key sounds come from the page-wide typing listener (game/sound.ts): xterm types into a textarea.
     queue = queue.then(() => handleInput(data)).catch((e) => println(io, color.red(String(e))))
   })
 
