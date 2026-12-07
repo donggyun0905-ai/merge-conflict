@@ -14,6 +14,7 @@ import { addBondAll } from './bond'
 import { adjustCondition } from './condition'
 import { on } from './events'
 import { adjustAffinity, note, store } from './store'
+import { onPath } from './path'
 import { workEnd } from './black'
 import { earn, spend } from './wallet'
 
@@ -79,7 +80,7 @@ export function applyEvent(id: string) {
 export function installCalendarRules() {
   on('day.started', ({ day }) => {
     if (isMonday(day) && !store.calendar.weekend) store.calendar.weekend = { day, picks: [] }
-    const id = dueEvent(day)
+    const id = onPath('founder') ? null : dueEvent(day)
     if (id) {
       store.calendar.events[id] = day
       store.discipline.queue.push({ type: 'event', id })

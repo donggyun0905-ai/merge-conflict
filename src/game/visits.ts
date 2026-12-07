@@ -7,6 +7,7 @@ import { clockOut } from './career'
 import { adjustCondition } from './condition'
 import { emit, on } from './events'
 import { adjustAffinity, note, store } from './store'
+import { onPath } from './path'
 import { hasOpenWork } from './work'
 
 let random = Math.random
@@ -111,7 +112,7 @@ export function installVisitRules() {
   })
 
   on('clock.tick', () => {
-    if (store.home.at) return // nobody from the office comes to your home
+    if (store.home.at || onPath('founder')) return // nobody from the office comes to your home (or your own office)
     if (store.view === 'computer') {
       counters.satDownToday = true
       counters.away = 0

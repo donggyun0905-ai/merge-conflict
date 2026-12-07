@@ -12,6 +12,7 @@ import { emit, on } from './events'
 import { expertFor } from '../data/staff'
 import { solutionLines } from './solution'
 import { adjustAffinity, note, post, say, store } from './store'
+import { onPath } from './path'
 import { incidentGapDays, workEnd } from './black'
 import { earn, won } from './wallet'
 import { mainWorkspace } from './workspaces'
@@ -149,7 +150,8 @@ export function installIncidentRules() {
       if (minute >= store.incident.deadline) void failIncident()
       return
     }
-    if (store.home.at || store.visit || !atWork(minute)) return
+    // No incidents at your own company: there is no service running yet.
+    if (store.home.at || store.visit || !atWork(minute) || onPath('founder')) return
     if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < incidentGapDays()) return
     const due = incidents.find(
       (i) =>

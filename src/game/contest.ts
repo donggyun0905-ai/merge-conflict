@@ -6,12 +6,15 @@ import { judge } from '../contest/judge'
 import type { JudgeResult } from '../contest/judge'
 import { emit, on } from './events'
 import { adjustAffinity, note, say, store } from './store'
+import { onPath } from './path'
 import { staffLabel } from '../data/staff'
 import { earn, won } from './wallet'
 
 const C = balance.contest
 
-export const isContestDay = (day: number) => day >= C.firstDay && (day - C.firstDay) % C.everyDays === 0
+/** A company event: not for someone who has left (창업자 루트). */
+export const isContestDay = (day: number) =>
+  !onPath('founder') && day >= C.firstDay && (day - C.firstDay) % C.everyDays === 0
 
 /** The next contest on or after `day`. */
 export function nextContestDay(day: number): number {
@@ -200,7 +203,7 @@ export function closeContest() {
 
 export function installContestRules() {
   on('day.started', ({ day }) => {
-    if (nextContestDay(day) - day === C.announceDaysBefore) {
+    if (!onPath('founder') && nextContestDay(day) - day === C.announceDaysBefore) {
       note('angel', `${staffLabel('eunbi')}: Day ${nextContestDay(day)} 사내 코딩 대회 · 1위 상금 ${won(C.prizes[0]!)}`)
       say(
         'angel',

@@ -1,6 +1,7 @@
 import { balance } from '../config/balance'
 import { emit, on } from './events'
 import { note, say, stamp, store } from './store'
+import { onPath } from './path'
 
 const LEDGER_SIZE = 30
 
@@ -45,6 +46,7 @@ export function payday() {
 
 export function installWalletRules() {
   on('day.ended', ({ day }) => {
-    if (day % balance.payEveryDays === 0) payday()
+    // No salary after resigning (창업자 루트).
+    if (day % balance.payEveryDays === 0 && !onPath('founder')) payday()
   })
 }

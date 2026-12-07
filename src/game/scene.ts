@@ -93,7 +93,7 @@ export const stage = reactive({
 type Delay = (ms: number) => Promise<void>
 const realDelay: Delay = (ms) => new Promise((r) => setTimeout(r, ms))
 
-interface PlayOptions {
+export interface PlayOptions {
   /** How time passes (tests pass an instant one). */
   delay?: Delay
   /** Walks and shakes happen at once (the "reduce motion" setting). */
