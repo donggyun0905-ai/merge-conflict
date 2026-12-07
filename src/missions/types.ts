@@ -61,6 +61,10 @@ export interface MissionDef {
   parCommands: number
   /** Where the work happens: the terminal and editor (default) or the SQL console. */
   tool?: 'terminal' | 'sql'
+  /** Work handed out only on this path (블랙기업 전용 업무); unset: every path. */
+  path?: 'black'
+  /** What changed at the company once it was done (the black ending's 바꾼 문화). */
+  culture?: string
   /** Put a fresh copy of the starting files on a practice disk. */
   setup(disk: Disk): Promise<void>
   /**

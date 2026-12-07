@@ -1,5 +1,5 @@
-import { campaign, carryOverMorning, planFor, rankTrack } from '../data/campaign'
-import { blackAssignLine, installBlackRules } from './black'
+import { blackTrackUpTo, campaign, carryOverMorning, planFor, rankTrack } from '../data/campaign'
+import { blackAssignLine, installBlackRules, onBlack } from './black'
 import type { BossId, Line } from '../data/messages'
 import { missionById } from '../missions'
 import { on } from './events'
@@ -105,7 +105,9 @@ export function installRules() {
 /** The next rank-track mission not done, assigned or queued yet. */
 export function nextTrackMission(): string | null {
   const taken = new Set([store.work.current, ...store.work.queue])
-  return (rankTrack[store.career.rank] ?? []).find((id) => !store.records[id] && !taken.has(id)) ?? null
+  // On the black path its own work comes first, up to this rank (a late transfer still gets the earlier ones).
+  const black = onBlack() ? blackTrackUpTo(store.career.rank) : []
+  return [...black, ...(rankTrack[store.career.rank] ?? [])].find((id) => !store.records[id] && !taken.has(id)) ?? null
 }
 
 /** A morning with no new work: say what is left before the next promotion, so the day has a direction. */

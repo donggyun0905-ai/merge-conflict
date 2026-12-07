@@ -14,7 +14,8 @@ import { adjustAffinity, note, say, store } from './store'
  *   (한결, and the rumour from a coworker); at 0 the transfer scene is queued, and after it the
  *   slot is on the path for good (`transferToSubsidiary`).
  * - On the path: lower pay, the day ends later, the PC wears you down faster, emergencies come
- *   closer together. Mission variants and the path's own work and ending come with later PRs.
+ *   closer together; handed-out work gets the black variant (blackVariant.ts), the path has its
+ *   own work (src/missions/black) and ends at 블랙기업 CTO (ending.ts).
  */
 
 const B = () => balance.black

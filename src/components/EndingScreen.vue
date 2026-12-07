@@ -8,18 +8,27 @@ import { closeEnding, ending, retrospective, routes } from '../game/ending'
 import { store } from '../game/store'
 import { won } from '../game/wallet'
 import { careerRecord } from '../game/record'
+import { SUBSIDIARY } from '../data/black'
 
 // The first time each look back opens, it leads back to work.
 const firstLook = computed(() => (ending.mode === 'epilogue' ? !store.ending.epilogue : !store.ending.seen))
 
 // Recomputed each time the screen opens.
 const r = computed(() => (ending.open ? retrospective() : null))
-const route = computed(() => (r.value ? routes[r.value.route] : null))
+const route = computed(() => (r.value ? (r.value.black ?? routes[r.value.route]) : null))
+const black = computed(() => r.value?.black ?? null)
 const stats = computed(() => {
   const x = r.value
   if (!x) return []
+  const b = x.black
   return [
-    { label: '근무', value: `${x.days}일` },
+    { label: '근무', value: `${x.days}일`, sub: b ? `자회사 Day ${b.since}부터` : '' },
+    ...(b
+      ? [
+          { label: '야근', value: `${b.lateDays}일` },
+          { label: '바꾼 문화', value: `${b.culture.length}/${b.cultureTotal}` },
+        ]
+      : []),
     { label: '끝낸 업무', value: `${x.missions}건`, sub: `별 ${x.stars}개` },
     {
       label: '장애 대응',
@@ -39,7 +48,7 @@ const stats = computed(() => {
     {
       label: '커리어 점수',
       value: (careerRecord.value.career?.score ?? 0).toLocaleString('ko-KR'),
-      sub: `야근 ${careerRecord.value.lateDays}일`,
+      sub: b ? '' : `야근 ${careerRecord.value.lateDays}일`,
     },
   ]
 })
@@ -48,9 +57,20 @@ const stats = computed(() => {
 <template>
   <Transition name="ending">
     <div v-if="ending.open && r && route" class="veil">
-      <section class="paper" role="dialog" aria-label="CTO 엔딩 · 커리어 회고">
+      <section
+        class="paper"
+        :class="{ black }"
+        role="dialog"
+        :aria-label="black ? '블랙기업 CTO 엔딩 · 커리어 회고' : 'CTO 엔딩 · 커리어 회고'"
+      >
         <header class="hero">
-          <p class="kicker">(주)다티부스 · {{ ending.mode === 'epilogue' ? 'CTO 1년 차 회고' : '커리어 회고' }}</p>
+          <p class="kicker">
+            {{
+              black
+                ? `${SUBSIDIARY} · 블랙기업 회고`
+                : `(주)다티부스 · ${ending.mode === 'epilogue' ? 'CTO 1년 차 회고' : '커리어 회고'}`
+            }}
+          </p>
           <h2>{{ route.title }}</h2>
           <p class="desc">
             {{
@@ -79,6 +99,16 @@ const stats = computed(() => {
             </div>
           </dl>
 
+          <section v-if="black" class="decisions culture" aria-label="바꾼 문화">
+            <h3>바꾼 문화</h3>
+            <ol v-if="black.culture.length">
+              <li v-for="c in black.culture" :key="c.title">
+                <span>{{ c.line }}</span><small>{{ c.title }}</small>
+              </li>
+            </ol>
+            <p v-else class="none">바꾼 것은 없어요. 대신 끝까지 남았어요.</p>
+          </section>
+
           <section v-if="r.decisions.length" class="decisions" aria-label="CTO 로서 내린 결정">
             <h3>CTO 로서 내린 결정</h3>
             <ol>
@@ -100,7 +130,7 @@ const stats = computed(() => {
           </div>
 
           <section v-if="r.farewells.length" class="farewells" aria-label="함께한 동료">
-            <h3>함께한 동료</h3>
+            <h3>{{ black ? '끝까지 지킨 사람' : '함께한 동료' }}</h3>
             <article v-for="f in r.farewells" :key="f.id" class="letter">
               <span class="avatar"><PersonAvatar :id="f.id" size="100%" /></span>
               <div>
@@ -262,6 +292,14 @@ dd small {
   margin-left: 8px;
   font-weight: 400;
   color: var(--muted);
+}
+.decisions .none {
+  margin: 0;
+  font-size: 14px;
+}
+/* 블랙기업: the hero keeps a sky rule under it, the one mark of the subsidiary. */
+.paper.black .hero {
+  border-bottom: 4px solid var(--sky);
 }
 .letters {
   display: grid;

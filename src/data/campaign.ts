@@ -64,6 +64,24 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
   cto: ['cto-error-budget', 'cto-cloud-cost', 'cto-roadmap'],
 }
 
+/**
+ * 블랙기업 전용 업무 (src/missions/black): on the black path, handed out before the rank's own
+ * work, two a rank. Never on the other paths.
+ */
+export const blackTrack: Partial<Record<RankId, string[]>> = {
+  intern: ['black-crunch-schedule', 'black-silent-spec'],
+  junior: ['black-night-deploy', 'black-overtime-ledger'],
+  mid: ['black-weekend-hotfix', 'black-request-flood'],
+  senior: ['black-oncall-roster', 'black-hidden-outage'],
+  lead: ['black-hiring-case', 'black-working-agreement'],
+}
+
+/** The black path's work from the first rank up to `rank`, in order. */
+export function blackTrackUpTo(rank: RankId): string[] {
+  const order: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
+  return order.slice(0, order.indexOf(rank) + 1).flatMap((r) => blackTrack[r] ?? [])
+}
+
 /** The data platform team's work (Redis · MongoDB · DuckDB · Kafka): the senior promotion asks for some of it. */
 export const dataPlatformMissions = [
   'cache-ttl-stale',

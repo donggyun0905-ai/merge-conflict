@@ -49,6 +49,7 @@ import { paymentOnce } from './paymentOnce'
 import { kafkaDisk } from './kafkaDisk'
 import { rebalanceStorm } from './rebalanceStorm'
 import { leadRealtime } from './leadRealtime'
+import { blackMissions } from './black'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -104,6 +105,8 @@ export const missions: MissionDef[] = [
   ctoSlo,
   ctoCloudCost,
   ctoRoadmap,
+  // 블랙기업 전용 (blackTrack in data/campaign.ts)
+  ...blackMissions,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>
