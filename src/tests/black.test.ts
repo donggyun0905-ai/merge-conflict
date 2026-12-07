@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
 import { blackTexts, transferScene } from '../data/black'
+import { blackLeadTexts } from '../data/blackCast'
 import { promotionFrom } from '../data/promotions'
 import { rankById } from '../data/ranks'
 import { blackPay, dueText, fatigueRate, incidentGapDays, rankFloor, startBlack, workEnd } from '../game/black'
@@ -89,7 +90,7 @@ describe('블랙기업 루트로 가는 길', () => {
     expect(store.wallet.salary).toBe(40_000_000)
     expect(store.affinity.devil).toBe(balance.black.afterTransfer)
     expect(texts('devil').at(-1)).toBe(blackTexts.transferDevil)
-    expect(texts('angel').at(-1)).toBe(blackTexts.transferAngel)
+    expect(texts('angel').at(-1)).toBe(blackLeadTexts.transfer)
 
     // Already there: 0 again sends nobody anywhere.
     adjustAffinity('devil', -100)
@@ -221,11 +222,12 @@ describe('블랙 변형 업무', () => {
   })
 
   // Each hint waits 0.9 s of "typing", three times.
-  it('한결 팀장 힌트는 자회사에서 하루 한 번', { timeout: 15_000 }, async () => {
+  it('팀장 힌트는 자회사에서 하루 한 번 (구태호 말투, 명령은 그대로)', { timeout: 15_000 }, async () => {
     startBlack()
     assign(DUST)
     expect(await askAngelForHint()).toBe(true)
-    expect(texts('angel')).toContain(currentMission.value!.steps[0]!.hint)
+    const code = currentMission.value!.steps[0]!.hint.match(/`[^`]+`/)![0]
+    expect(texts('angel').some((t) => t.includes(code))).toBe(true)
     expect(await askAngelForHint()).toBe(true)
     expect(texts('angel').at(-1)).toContain('하루 한 번')
     store.career.day += 1
@@ -243,5 +245,71 @@ describe('자회사 사무실', () => {
       const lines = blackOfficeReactions[id]!(reactionContext()).filter(Boolean)
       expect(lines.length, id).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('자회사 사람들', () => {
+  it('블랙기업 루트에서는 팀장 자리가 구태호, 동료 자리는 자회사 사람이고, 루트를 벗어나면 본사 사람으로 돌아온다', async () => {
+    const { cast, blackCast } = await import('../data/blackCast')
+    const { staffById, roomName } = await import('../data/staff')
+    const { bosses } = await import('../data/messages')
+    expect(cast.black).toBe(false)
+    expect(bosses.angel.name).toBe('한결')
+    store.career.day = 1
+    startBlack()
+    expect(cast.black).toBe(true)
+    expect(bosses.angel.name).toBe('구태호')
+    expect(staffById.angel.name).toBe('구태호')
+    expect(roomName('park')).toBe('염동석 과장')
+    expect(staffById.park.dept).toBe('service') // same role, same team
+    expect(texts('angel').at(-1)).toBe(blackLeadTexts.start)
+    for (const [id, p] of Object.entries(blackCast)) {
+      expect(p!.talk.length, id).toBeGreaterThan(0)
+      expect(p!.look.outfit, id).toBeTruthy()
+    }
+    store.path = { id: 'cto', since: 1, how: 'start' }
+    expect(cast.black).toBe(false)
+    expect(roomName('park')).toBe('박지훈 대리')
+  })
+
+  it('말투는 바뀌어도 명령 · 경로 · 파일 이름은 그대로, 위로하는 말은 빠지고, 실장 말은 그대로', async () => {
+    const { blackVoice } = await import('../data/blackCast')
+    const said = blackVoice(
+      'angel',
+      '천천히 해도 괜찮아요. `grep -n ERROR app.log` 로 찾아 봐요! ~/daily/app.py 도 확인해 볼까요?',
+    )
+    expect(said).toContain('`grep -n ERROR app.log`')
+    expect(said).toContain('~/daily/app.py')
+    expect(said).not.toContain('괜찮아요')
+    expect(said).not.toContain('!')
+    expect(said).toContain('하세요.')
+    // A kind sentence that carries the hint stays.
+    expect(blackVoice('angel', '같이 해 봐요: `ls -al`')).toContain('`ls -al`')
+    // The same line always reads the same.
+    expect(blackVoice('yuna', '배포 전에 테스트를 돌려 봐요.')).toBe(
+      blackVoice('yuna', '배포 전에 테스트를 돌려 봐요.'),
+    )
+    expect(blackVoice('devil', '나가 봐요!')).toBe('나가 봐요!')
+  })
+
+  it('메신저 말과 장면 대사가 자회사 사람 말투로 나온다', async () => {
+    const { cast } = await import('../data/blackCast')
+    const { say } = await import('../game/store')
+    const { playScene } = await import('../game/scene')
+    store.career.day = 1
+    startBlack()
+    expect(cast.black).toBe(true)
+    say('angel', '잘했어요! 이제 `git push` 하면 돼요.')
+    expect(texts('angel').at(-1)).not.toContain('잘했어요')
+    expect(texts('angel').at(-1)).toContain('`git push`')
+    const run = playScene(
+      { id: 't', title: 't', steps: [{ say: 'angel', text: '잘했어요! 다음은 `git log` 를 봐 볼까요?' }] },
+      { delay: () => Promise.resolve() },
+    )
+    for (let i = 0; i < 20 && !stage.line; i++) await new Promise((r) => setTimeout(r, 0))
+    expect(stage.line?.text).toContain('`git log`')
+    expect(stage.line?.text).not.toContain('잘했어요')
+    advance()
+    await run
   })
 })

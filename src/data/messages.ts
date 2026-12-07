@@ -1,3 +1,4 @@
+import { blackCast, cast } from './blackCast'
 import type { StaffId } from './staff'
 
 export type BossId = 'angel' | 'devil'
@@ -32,6 +33,13 @@ export interface Line {
 }
 
 export const bosses: Record<BossId, Boss> = {
-  angel: { id: 'angel', name: '한결', title: '팀장' },
+  // On the 블랙기업 path the 팀장 is the subsidiary's 구태호 (blackCast.ts).
+  angel: {
+    id: 'angel',
+    get name() {
+      return cast.black ? (blackCast.angel?.name ?? '한결') : '한결'
+    },
+    title: '팀장',
+  },
   devil: { id: 'devil', name: '마도진', title: '실장' },
 }

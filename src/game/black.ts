@@ -4,7 +4,9 @@ import { paths } from '../data/paths'
 import { rankById } from '../data/ranks'
 import { on } from './events'
 import { cannotEnter, enterPath, onPath } from './path'
-import { adjustAffinity, note, say, store } from './store'
+import { adjustAffinity, note, say, stamp, store } from './store'
+import { watch } from 'vue'
+import { blackLeadTexts, cast } from '../data/blackCast'
 
 /**
  * 블랙기업 루트: how a slot gets there, and what is harder once it is.
@@ -98,17 +100,23 @@ export const blackPay = (salary: number) => Math.round((salary * B().salaryRate)
 export const rankFloor = (rank: keyof typeof rankById) =>
   onBlack() ? blackPay(rankById[rank].salary) : rankById[rank].salary
 
+/** 구태호's own words, as written (not passed through his voice again). */
+function lead(text: string) {
+  store.messages.push({ from: 'angel', time: stamp(), text })
+}
+
 /** Pay cut and the first words, once the slot is on the path. */
 function arrive(how: 'start' | 'transfer') {
+  cast.black = true
   store.wallet.salary = blackPay(store.wallet.salary)
   note('devil', `${SUBSIDIARY} 소속 · 연봉 ${Math.round(store.wallet.salary / 10_000).toLocaleString('ko-KR')}만 원`)
   if (how === 'transfer') {
     store.affinity.devil = B().afterTransfer
     say('devil', blackTexts.transferDevil)
-    say('angel', blackTexts.transferAngel)
+    lead(blackLeadTexts.transfer)
   } else {
     say('devil', blackTexts.startDevil)
-    say('angel', blackTexts.startAngel)
+    lead(blackLeadTexts.start)
   }
 }
 
@@ -132,6 +140,8 @@ const canBeSent = () => paths.black.playable && !cannotEnter('black')
 
 export function installBlackRules() {
   on('clock.tick', checkDeadline)
+  // The subsidiary's people are on whenever the slot is on the path (a loaded save included).
+  watch(onBlack, (black) => (cast.black = black), { immediate: true, flush: 'sync' })
 
   on('affinity.changed', ({ boss }) => {
     if (boss !== 'devil' || !canBeSent()) return

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { bossLooks, staffLooks } from '../../data/looks'
+import { blackLead, bossLooks, staffLooks } from '../../data/looks'
 import type { Look, Mark } from '../../data/looks'
 import { deptById, roomName, staffById } from '../../data/staff'
 import { playerLook } from '../../game/look'
@@ -20,10 +20,12 @@ const LEFT: Record<Spot, string> = { offLeft: '-14%', left: '24%', center: '50%'
 
 const lookOf = (id: ActorId): { look: Look; mark?: Mark } => {
   if (id === 'player') return { look: playerLook.value }
+  const lead = id === 'angel' ? blackLead() : null
+  if (lead) return { look: lead, mark: lead.mark }
   if (id === 'angel' || id === 'devil') return { look: bossLooks[id], mark: bossLooks[id].mark }
   return { look: staffLooks[id] }
 }
-const bossOf = (id: ActorId) => (id === 'angel' || id === 'devil' ? id : null)
+const bossOf = (id: ActorId) => (id === 'devil' || (id === 'angel' && !blackLead()) ? id : null)
 /** The round avatar's background: the player's own sky blue, else their department's color. */
 const bgOf = (id: ActorId) => (id === 'player' ? '#e4f2fb' : deptById[staffById[id].dept].color)
 const nameOf = (id: ActorId) => (id === 'player' ? (store.profile.name ?? '나') : roomName(id))

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { departments, staff } from '../../data/staff'
+import { departments, staff, staffById } from '../../data/staff'
+import { cast } from '../../data/blackCast'
 import type { DeptId, StaffId } from '../../data/staff'
 import { rankName } from '../../game/career'
 import PersonAvatar from '../PersonAvatar.vue'
@@ -20,7 +21,7 @@ const pick = ref<DeptId | 'all'>('all')
 const shown = computed(() =>
   departments
     .filter((d) => pick.value === 'all' || d.id === pick.value)
-    .map((d) => ({ dept: d, people: staff.filter((s) => s.dept === d.id) }))
+    .map((d) => ({ dept: d, people: staff.filter((s) => s.dept === d.id).map((s) => staffById[s.id]) }))
     .filter((g) => g.people.length),
 )
 function message(id: StaffId) {
@@ -33,7 +34,7 @@ const count = (id: DeptId) => staff.filter((s) => s.dept === id).length + (id ==
 <template>
   <div class="directory">
     <aside class="depts">
-      <p class="head">(주)다티부스 조직도</p>
+      <p class="head">{{ cast.black ? '(주)다티부스 솔루션즈 조직도' : '(주)다티부스 조직도' }}</p>
       <button :class="{ on: pick === 'all' }" @click="pick = 'all'">
         전체 <small>{{ staff.length + 1 }}</small>
       </button>
