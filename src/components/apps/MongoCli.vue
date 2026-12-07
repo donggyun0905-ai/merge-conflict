@@ -52,6 +52,10 @@ const HELP = [
   'db.<컬렉션>.deleteOne / deleteMany({ 조건 }) · replaceOne',
   'db.<컬렉션>.aggregate([ { $match }, { $group }, { $sort }, { $lookup }, { $out } ])',
   'db.<컬렉션>.createIndex({ 필드: 1 }, { unique: true }) · getIndexes() · dropIndex("이름")',
+  '  옵션: { sparse: true } · { expireAfterSeconds: 초 } (TTL) · { partialFilterExpression: { ... } }',
+  'db.<컬렉션>.bulkWrite([ { insertOne: … }, { updateOne: … }, { deleteOne: … } ]) · findOneAndReplace · stats()',
+  'db.createCollection("이름", { validator: { $jsonSchema: { required: [...], properties: { ... } } } })',
+  'db.runCommand({ collMod: "이름", validator: { ... } }) · db.getCollectionInfos()     검증 규칙',
   'db.<컬렉션>.find({ ... }).explain("executionStats")     IXSCAN 인지 COLLSCAN 인지',
   'it    결과가 20개를 넘으면 다음 20개',
 ]

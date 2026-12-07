@@ -1,6 +1,7 @@
 import { Query, aggregate as mingoAggregate, find as mingoFind, update as mingoUpdate } from 'mingo'
 import type { Node, Statement } from './parse'
 import { parse } from './parse'
+import { checkSchemaKeywords, schemaProblem } from './schema'
 import { MongoError, ObjectId, bsonSize, clone, fromEjson, inspect, isPlainObject, keyOf, toEjson } from './values'
 import type { Doc } from './values'
 
@@ -14,15 +15,29 @@ export interface IndexDef {
   name: string
   key: [string, 1 | -1][]
   unique?: boolean
+  /** Leave out documents that do not have the field. */
+  sparse?: boolean
+  /** Only documents matching this filter are in the index (saved as Extended JSON). */
+  partialFilterExpression?: Doc
+  /** TTL: documents whose date field is older than this many seconds are deleted. */
+  expireAfterSeconds?: number
+}
+
+/** A collection's validation rules (createCollection / collMod). */
+export interface Validation {
+  validator: Doc
+  /** error: refuse the write; warn: let it through (the server only logs it). */
+  action: 'error' | 'warn'
 }
 
 interface Collection {
   docs: Doc[]
   indexes: IndexDef[]
+  validation?: Validation
 }
 
 export interface MongoDump {
-  dbs: Record<string, Record<string, { docs: unknown[]; indexes: IndexDef[] }>>
+  dbs: Record<string, Record<string, { docs: unknown[]; indexes: IndexDef[]; validation?: unknown }>>
   counter: number
 }
 
@@ -125,6 +140,8 @@ class Method {
 }
 
 const DB_METHODS = new Set([
+  'runCommand',
+  'getCollectionInfos',
   'getName',
   'getCollectionNames',
   'getCollection',
@@ -156,6 +173,9 @@ const COLL_METHODS = new Set([
   'renameCollection',
   'findOneAndUpdate',
   'findOneAndDelete',
+  'findOneAndReplace',
+  'bulkWrite',
+  'stats',
 ])
 const CURSOR_METHODS = new Set(['sort', 'skip', 'limit', 'count', 'toArray', 'pretty', 'explain', 'size', 'itcount'])
 
@@ -175,7 +195,18 @@ export class Mongo {
     const dbs: MongoDump['dbs'] = {}
     for (const [db, colls] of this.dbs) {
       dbs[db] = {}
-      for (const [name, c] of colls) dbs[db]![name] = { docs: c.docs.map(toEjson), indexes: c.indexes }
+      for (const [name, c] of colls)
+        dbs[db]![name] = {
+          docs: c.docs.map(toEjson),
+          indexes: c.indexes.map((i) =>
+            i.partialFilterExpression
+              ? { ...i, partialFilterExpression: toEjson(i.partialFilterExpression) as Doc }
+              : i,
+          ),
+          ...(c.validation
+            ? { validation: { validator: toEjson(c.validation.validator), action: c.validation.action } }
+            : {}),
+        }
     }
     return { dbs, counter: this.counter }
   }
@@ -184,8 +215,25 @@ export class Mongo {
     this.dbs.clear()
     for (const [db, colls] of Object.entries(d.dbs ?? {})) {
       const m = new Map<string, Collection>()
-      for (const [name, c] of Object.entries(colls))
-        m.set(name, { docs: c.docs.map((x) => fromEjson(x) as Doc), indexes: c.indexes ?? [ID_INDEX] })
+      for (const [name, c] of Object.entries(colls)) {
+        const v = c.validation as { validator?: unknown; action?: string } | undefined
+        m.set(name, {
+          docs: c.docs.map((x) => fromEjson(x) as Doc),
+          indexes: (c.indexes ?? [ID_INDEX]).map((i) =>
+            i.partialFilterExpression
+              ? { ...i, partialFilterExpression: fromEjson(i.partialFilterExpression) as Doc }
+              : i,
+          ),
+          ...(v && isPlainObject(v.validator)
+            ? {
+                validation: {
+                  validator: fromEjson(v.validator) as Doc,
+                  action: v.action === 'warn' ? 'warn' : 'error',
+                },
+              }
+            : {}),
+        })
+      }
       this.dbs.set(db, m)
     }
     this.counter = d.counter ?? 0
@@ -209,6 +257,46 @@ export class Mongo {
   }
   collections(db: string): string[] {
     return [...(this.dbs.get(db)?.keys() ?? [])].sort()
+  }
+  /** The collection's validation rules, if it has any. */
+  validation(db: string, coll: string): Validation | null {
+    const v = this.dbs.get(db)?.get(coll)?.validation
+    return v ? { validator: clone(v.validator), action: v.action } : null
+  }
+  /** Documents that break a validator, each with the reason (the explorer's Validation tab). */
+  invalidDocs(db: string, coll: string, validator: Doc): { doc: Doc; why: string }[] {
+    const out: { doc: Doc; why: string }[] = []
+    for (const d of this.dbs.get(db)?.get(coll)?.docs ?? []) {
+      const why = this.validationProblem(validator, d)
+      if (why) out.push({ doc: clone(d), why })
+    }
+    return out
+  }
+
+  /**
+   * The TTL monitor: delete documents whose TTL index date has passed. The real server does this
+   * every 60 seconds in the background; here it runs whenever the server is opened.
+   */
+  expire(): number {
+    let n = 0
+    const now = this.now()
+    for (const colls of this.dbs.values())
+      for (const c of colls.values())
+        for (const idx of c.indexes) {
+          if (idx.expireAfterSeconds === undefined) continue
+          const field = idx.key[0]![0]
+          const before = c.docs.length
+          c.docs = c.docs.filter((d) => {
+            const v = getPath(d, field)
+            const dates = (Array.isArray(v) ? v : [v]).filter((x): x is Date => x instanceof Date)
+            if (!dates.length) return true // not a date: never expires
+            const first = Math.min(...dates.map((x) => x.getTime()))
+            return first + idx.expireAfterSeconds! * 1000 > now
+          })
+          n += before - c.docs.length
+        }
+    if (n) this.dirty = true
+    return n
   }
 
   /** Put documents straight in (missions lay out their data this way). */
@@ -265,6 +353,12 @@ export class Mongo {
     return this.collMethod(new CollRef(db, coll), name, args, newMongoSession(db))
   }
 
+  /** A database method, as `db.<name>(...args)` would run it. */
+  callDb(db: string, name: string, args: unknown[]): unknown {
+    if (!DB_METHODS.has(name)) throw new MongoError('TypeError', `db.${name} is not a function`)
+    return this.dbMethod(new DbRef(db), name, args)
+  }
+
   /** find() with the explorer's options. */
   findDocs(db: string, coll: string, q: FindOptions): Doc[] {
     return this.runCursor(this.cursorFor(db, coll, q))
@@ -287,6 +381,7 @@ export class Mongo {
 
   /** Run a typed line: what mongosh would print, as lines. */
   run(line: string, session: MongoSession): string[] {
+    this.expire()
     let stmts: Statement[]
     try {
       stmts = parse(line)
@@ -490,8 +585,41 @@ export class Mongo {
       case 'createCollection': {
         const ref = new CollRef(db.name, String(a[0]))
         if (this.coll(ref)) throw serverError(`Collection ${ref.ns} already exists.`)
-        this.coll(ref, true)
+        const opts = isPlainObject(a[1]) ? a[1] : {}
+        const validation = this.validationFrom(opts)
+        const c = this.coll(ref, true)!
+        if (validation) c.validation = validation
         return { ok: 1 }
+      }
+      case 'runCommand': {
+        const cmd = a[0]
+        if (!isPlainObject(cmd)) throw new MongoError('MongoInvalidArgumentError', 'Command must be an object')
+        const name = Object.keys(cmd)[0]
+        if (name === 'ping') return { ok: 1 }
+        if (name === 'collMod') {
+          const c = this.coll(new CollRef(db.name, String(cmd.collMod)))
+          if (!c) throw serverError(`ns does not exist: ${db.name}.${String(cmd.collMod)}`)
+          const validation = this.validationFrom(cmd, c.validation)
+          if (validation) c.validation = validation
+          else delete c.validation
+          this.dirty = true
+          return { ok: 1 }
+        }
+        throw serverError(`no such command: '${name}'`)
+      }
+      case 'getCollectionInfos': {
+        const want = isPlainObject(a[0]) && typeof a[0].name === 'string' ? a[0].name : null
+        return this.collections(db.name)
+          .filter((n) => !want || n === want)
+          .map((n) => {
+            const v = this.dbs.get(db.name)!.get(n)!.validation
+            return {
+              name: n,
+              type: 'collection',
+              options: v ? { validator: v.validator, validationLevel: 'strict', validationAction: v.action } : {},
+              info: { readOnly: false },
+            }
+          })
       }
       case 'dropDatabase':
         this.dbs.delete(db.name)
@@ -612,6 +740,8 @@ export class Mongo {
       sorted: null,
     }
     for (const idx of c.indexes) {
+      // A partial index only answers queries that ask for (at least) its own filter's fields.
+      if (idx.partialFilterExpression && !Object.keys(idx.partialFilterExpression).every((f) => f in filter)) continue
       const fields: string[] = []
       for (const [f] of idx.key) {
         if (!usable(f)) break
@@ -672,12 +802,61 @@ export class Mongo {
 
   // ---- writing ----
 
+  /** validator · validationAction from createCollection / collMod options (null: no rules). */
+  private validationFrom(opts: Doc, current?: Validation): Validation | undefined {
+    const action = opts.validationAction ?? current?.action ?? 'error'
+    if (action !== 'error' && action !== 'warn')
+      throw serverError(`Enumeration value '${String(action)}' for field 'validationAction' is not a valid value.`)
+    if (!('validator' in opts)) return current ? { ...current, action } : undefined
+    const v = opts.validator
+    if (!isPlainObject(v)) throw serverError("'validator' option must be a document")
+    if (!Object.keys(v).length) return undefined
+    if ('$jsonSchema' in v) checkSchemaKeywords(v.$jsonSchema)
+    // Other operators are checked by building the query (a bad one is an error now, not later).
+    const rest = Object.fromEntries(Object.entries(v).filter(([k]) => k !== '$jsonSchema'))
+    mingoCall(() => new Query(rest))
+    return { validator: clone(v), action }
+  }
+
+  /** Why a document breaks a validator, or null. */
+  private validationProblem(validator: Doc, d: Doc): string | null {
+    if (isPlainObject(validator.$jsonSchema)) {
+      const p = schemaProblem(validator.$jsonSchema, d)
+      if (p) return p
+    }
+    const rest = Object.fromEntries(Object.entries(validator).filter(([k]) => k !== '$jsonSchema'))
+    if (Object.keys(rest).length && !mingoCall(() => new Query(rest).test(d)))
+      return `조건 ${inspect(rest)} 에 맞지 않아요`
+    return null
+  }
+
+  /** A write the validator refuses (validationAction 'warn' lets it through). */
+  private validate(c: Collection, docs: Doc[]) {
+    if (!c.validation || c.validation.action === 'warn') return
+    for (const d of docs) {
+      const why = this.validationProblem(c.validation.validator, d)
+      if (why)
+        throw new MongoError(
+          'MongoServerError',
+          `Document failed validation\nAdditional information: { failingDocumentId: ${inspect(d._id ?? null)}, reason: '${why}' }`,
+        )
+    }
+  }
+
+  /** Whether a document is in an index (sparse: has the field; partial: matches the filter). */
+  private inIndex(idx: IndexDef, d: Doc): boolean {
+    if (idx.sparse && idx.key.every(([f]) => getPath(d, f) === undefined)) return false
+    if (idx.partialFilterExpression && !mingoCall(() => new Query(idx.partialFilterExpression!).test(d))) return false
+    return true
+  }
+
   /** The first unique index the documents break, if any. */
   private uniqueViolation(c: Collection, docs: Doc[]): { index: IndexDef; doc: Doc } | null {
     for (const idx of c.indexes) {
       if (!(idx.unique || idx.name === '_id_')) continue
       const seen = new Set<string>()
       for (const d of docs) {
+        if (!this.inIndex(idx, d)) continue
         const k = keyOf(idx.key.map(([f]) => getPath(d, f) ?? null))
         if (seen.has(k)) return { index: idx, doc: d }
         seen.add(k)
@@ -697,6 +876,7 @@ export class Mongo {
     if (!isPlainObject(raw)) throw new MongoError('MongoInvalidArgumentError', 'Document must be an object')
     const c = this.coll(ref, true)!
     const doc: Doc = raw._id === undefined ? { _id: this.oid(), ...clone(raw) } : clone(raw)
+    this.validate(c, [doc])
     const v = this.uniqueViolation(c, [...c.docs, doc])
     if (v) throw this.dupError(ref, v, bulk ? 'MongoBulkWriteError' : 'MongoServerError')
     c.docs.push(doc)
@@ -754,6 +934,7 @@ export class Mongo {
         modified += 1
       }
     }
+    this.validate(c!, [...next.values()])
     const after = c!.docs.map((d) => next.get(d) ?? d)
     const v = this.uniqueViolation(c!, after)
     if (v) throw this.dupError(ref, v)
@@ -766,6 +947,64 @@ export class Mongo {
       modifiedCount: modified,
       upsertedCount: 0,
     }
+  }
+
+  /** bulkWrite([{ insertOne: … }, { updateOne: … }, …], { ordered }): one result for all of them. */
+  private bulkWrite(ref: CollRef, ops: unknown, opts: unknown): Doc {
+    if (!Array.isArray(ops) || !ops.length)
+      throw new MongoError('MongoInvalidArgumentError', 'Invalid BulkOperation, Batch cannot be empty')
+    const ordered = !(isPlainObject(opts) && opts.ordered === false)
+    const r = {
+      insertedCount: 0,
+      matchedCount: 0,
+      modifiedCount: 0,
+      deletedCount: 0,
+      upsertedCount: 0,
+      insertedIds: {} as Doc,
+      upsertedIds: {} as Doc,
+    }
+    const errors: string[] = []
+    ops.forEach((op, i) => {
+      if (errors.length && ordered) return
+      try {
+        if (!isPlainObject(op) || Object.keys(op).length !== 1)
+          throw new MongoError('MongoInvalidArgumentError', 'Invalid BulkOperation, Batch cannot be empty')
+        const [kind, body] = Object.entries(op)[0]!
+        const b = isPlainObject(body) ? body : {}
+        const f = isPlainObject(b.filter) ? b.filter : {}
+        if (kind === 'insertOne') {
+          r.insertedIds[String(i)] = this.insert(ref, b.document, true)
+          r.insertedCount += 1
+        } else if (kind === 'updateOne' || kind === 'updateMany' || kind === 'replaceOne') {
+          const res = this.write(
+            ref,
+            f,
+            kind === 'replaceOne' ? b.replacement : b.update,
+            { upsert: b.upsert === true },
+            kind === 'updateMany',
+            kind === 'replaceOne',
+          )
+          r.matchedCount += Number(res.matchedCount)
+          r.modifiedCount += Number(res.modifiedCount)
+          if (res.upsertedCount) {
+            r.upsertedCount += 1
+            r.upsertedIds[String(i)] = res.insertedId
+          }
+        } else if (kind === 'deleteOne' || kind === 'deleteMany') {
+          const res = this.collMethod(ref, kind, [f], newMongoSession(ref.db)) as Doc
+          r.deletedCount += Number(res.deletedCount)
+        } else throw new MongoError('MongoInvalidArgumentError', `Invalid BulkWriteOperation: ${kind}`)
+      } catch (e) {
+        if (!(e instanceof MongoError)) throw e
+        errors.push(`op ${i}: ${e.message.split('\n')[0]}`)
+      }
+    })
+    if (errors.length)
+      throw new MongoError(
+        'MongoBulkWriteError',
+        `${errors[0]!.replace(/^op \d+: /, '')}${errors.length > 1 ? ` (and ${errors.length - 1} more)` : ''}\nAdditional information: { insertedCount: ${r.insertedCount}, matchedCount: ${r.matchedCount}, modifiedCount: ${r.modifiedCount}, deletedCount: ${r.deletedCount}, upsertedCount: ${r.upsertedCount} }`,
+      )
+    return { acknowledged: true, ...r }
   }
 
   private collMethod(ref: CollRef, name: string, a: unknown[], session: MongoSession): unknown {
@@ -809,6 +1048,33 @@ export class Mongo {
           this.dirty = true
         }
         return { acknowledged: true, deletedCount: gone.size }
+      }
+      case 'findOneAndReplace': {
+        const col = c()
+        const [d] = this.matches(col, filterArg(0))
+        if (!d) return null
+        const before = clone(d)
+        this.write(ref, { _id: d._id }, a[1], {}, false, true)
+        const ret = isPlainObject(a[2]) && a[2].returnDocument === 'after'
+        return ret ? (this.docs(ref.db, ref.name).find((x) => keyOf(x._id) === keyOf(d._id)) ?? null) : before
+      }
+      case 'bulkWrite':
+        return this.bulkWrite(ref, a[0], a[1])
+      case 'stats': {
+        const col = c()
+        if (!col) throw serverError(`Collection [${ref.ns}] not found.`)
+        const size = col.docs.reduce((n, d) => n + bsonSize(d), 0)
+        return {
+          ns: ref.ns,
+          count: col.docs.length,
+          size,
+          avgObjSize: col.docs.length ? Math.round(size / col.docs.length) : 0,
+          storageSize: Math.ceil((size + 4096) / 4096) * 4096,
+          nindexes: col.indexes.length,
+          totalIndexSize: col.indexes.length * 4096,
+          indexSizes: Object.fromEntries(col.indexes.map((i) => [i.name, 4096])),
+          ok: 1,
+        }
       }
       case 'findOneAndUpdate':
       case 'findOneAndDelete': {
@@ -873,14 +1139,41 @@ export class Mongo {
         })
         const opts = isPlainObject(a[1]) ? a[1] : {}
         const nm = typeof opts.name === 'string' ? opts.name : indexName(key)
+        const ttl = opts.expireAfterSeconds
+        if (ttl !== undefined) {
+          if (typeof ttl !== 'number' || !Number.isInteger(ttl) || ttl < 0)
+            throw serverError("TTL index 'expireAfterSeconds' option must be a non-negative whole number")
+          if (key.length > 1)
+            throw serverError('TTL indexes are single-field indexes, compound indexes do not support TTL')
+        }
+        if (opts.sparse && opts.partialFilterExpression !== undefined)
+          throw serverError('cannot mix "partialFilterExpression" and "sparse" options')
+        if (opts.partialFilterExpression !== undefined) {
+          if (!isPlainObject(opts.partialFilterExpression))
+            throw serverError('partialFilterExpression must be an object')
+          mingoCall(() => new Query(opts.partialFilterExpression as Doc))
+        }
+        const idx: IndexDef = {
+          name: nm,
+          key,
+          ...(opts.unique ? { unique: true } : {}),
+          ...(opts.sparse ? { sparse: true } : {}),
+          ...(isPlainObject(opts.partialFilterExpression)
+            ? { partialFilterExpression: clone(opts.partialFilterExpression) }
+            : {}),
+          ...(ttl !== undefined ? { expireAfterSeconds: ttl as number } : {}),
+        }
         const col = this.coll(ref, true)!
         const same = col.indexes.find((i) => keyOf(i.key) === keyOf(key))
         if (same) {
-          if (!!same.unique !== !!opts.unique)
-            throw serverError(`An existing index has the same name as the requested index. Requested index: ${nm}`)
+          const sig = (i: IndexDef) =>
+            keyOf([!!i.unique, !!i.sparse, i.partialFilterExpression ?? null, i.expireAfterSeconds ?? null])
+          if (sig(same) !== sig(idx))
+            throw serverError(
+              `An existing index has the same name as the requested index. When index names are not specified, they are auto generated and can cause conflicts. Requested index: ${nm}, existing index: ${same.name}`,
+            )
           return same.name
         }
-        const idx: IndexDef = { name: nm, key, ...(opts.unique ? { unique: true } : {}) }
         const v = this.uniqueViolation({ docs: col.docs, indexes: [idx] }, col.docs)
         if (v) throw this.dupError(ref, v)
         col.indexes.push(idx)
@@ -893,6 +1186,9 @@ export class Mongo {
           key: Object.fromEntries(i.key),
           name: i.name,
           ...(i.unique ? { unique: true } : {}),
+          ...(i.sparse ? { sparse: true } : {}),
+          ...(i.partialFilterExpression ? { partialFilterExpression: i.partialFilterExpression } : {}),
+          ...(i.expireAfterSeconds !== undefined ? { expireAfterSeconds: i.expireAfterSeconds } : {}),
         }))
       case 'dropIndex': {
         const col = c()

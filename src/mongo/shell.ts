@@ -21,6 +21,7 @@ export function withMongo<T>(disk: Disk, fn: (m: Mongo) => T | Promise<T>, now?:
         // Unreadable data files start empty, like a fresh dbPath.
       }
     }
+    m.expire()
     const out = await fn(m)
     if (m.dirty) {
       await disk.mkdirp(MONGO_DIR)
