@@ -1,3 +1,5 @@
+import type { AiBy } from '../game/ai'
+import type { AiReview } from '../founder/rubric'
 import type { SceneDef } from '../game/scene'
 
 /**
@@ -17,7 +19,7 @@ export const founderStages: { id: FounderStage; name: string; how: string }[] = 
   { id: 'demo', name: '데모', how: '데모데이에 발표해요' },
 ]
 
-/** The six parts of the 100 points. `ai` is 0 until the AI review comes (founder PR 7). */
+/** The six parts of the 100 points. `ai` is the AI review (0 without one). */
 export interface FounderPoints {
   behavior: number
   tests: number
@@ -41,8 +43,9 @@ export interface FounderDemo {
   day: number
   points: FounderPoints
   total: number
-  /** Who did the AI review: none yet (founder PR 7 adds the player's own key and the server). */
-  ai: 'none'
+  /** Who did the AI review: the player's own key, our server, or nobody. */
+  ai: AiBy
+  review?: AiReview | null
 }
 
 /** What the board shows after "점검하기": the points and the checks behind them. */
@@ -52,6 +55,8 @@ export interface FounderCheck {
   total: number
   /** Short lines of what is missing, most points first. */
   todo: string[]
+  /** The AI review behind `points.ai` (absent in checks saved before it existed). */
+  ai?: { by: AiBy; review: AiReview | null; note: string }
 }
 
 /** How the ending is titled, by the best demo day. */

@@ -18,6 +18,10 @@ import type { FounderTopic } from '../founder'
 import { projectDir, readProject, scoreProject } from '../founder/score'
 import type { ProjectScore } from '../founder/score'
 import { tagsOf } from '../notes/markdown'
+import { criteria } from '../founder/rubric'
+import type { Material } from '../founder/rubric'
+import { reviewProject } from './ai'
+import type { AiResult } from './ai'
 import { zip } from '../notes/zip'
 import type { ZipFile } from '../notes/zip'
 import type { Disk } from '../terminal/fs'
@@ -192,24 +196,63 @@ function todoOf(s: ProjectScore): string[] {
   else for (const c of s.quality) if (!c.ok) out.push(`품질: ${c.label}`)
   for (const c of s.docs) if (!c.ok) out.push(`README: ${c.label}`)
   for (const c of s.records) if (!c.ok) out.push(`기록: ${c.label}`)
-  out.push('설계 · 완성도(AI 심사)는 아직 없어요: 지금은 최대 80점')
   return out
 }
 
-const pointsOf = (s: ProjectScore): FounderPoints => ({ ...s.points, ai: 0 })
+/** The AI's lines for the to-do list: what it marked down, or why there was no review. */
+function aiTodo(ai: AiResult): string[] {
+  if (!ai.review) return [`AI 심사: ${ai.note || 'AI 심사 없이 최대 80점'}`]
+  return ai.review.criteria
+    .filter((c) => c.failed || c.score < 5)
+    .map((c) => {
+      const name = criteria.find((x) => x.id === c.id)!.name
+      return c.failed ? `AI · ${name}: AI 심사 실패 (0점)` : `AI · ${name} ${c.score}/5: ${c.reason}`
+    })
+}
+
 const totalOf = (p: FounderPoints) => Object.values(p).reduce((a, b) => a + b, 0)
 
-/** Score the project as it is on the disk, and move the board's stages on. */
-async function judgeNow(disk: Disk): Promise<{ score: ProjectScore; check: FounderCheck } | null> {
+/** What the AI reads: the project files and the ADR notes with its tag. */
+export async function materialOf(disk: Disk, t: FounderTopic): Promise<Material> {
+  const files = await readProject(disk, t)
+  const spec = await disk.readText(`${projectDir(t)}/SPEC.md`).catch(() => '')
+  const adrs = store.notes.items
+    .filter((n) => n.template === 'adr' && tagsOf(n.body).includes(t.tag.toLowerCase()))
+    .slice(-10)
+    .map(
+      (n) => `# ${n.title}
+${n.body}`,
+    )
+  return { title: t.title, spec, code: files.code, codeFile: t.codeFile, readme: files.readme, adrs }
+}
+
+/**
+ * Score the project as it is on the disk, and move the board's stages on. The AI review runs when
+ * the automatic part is far enough along: with the player's key on every check, with the server's
+ * only on demo days.
+ */
+async function judgeNow(
+  disk: Disk,
+  allowServer: boolean,
+): Promise<{ score: ProjectScore; check: FounderCheck; ai: AiResult } | null> {
   const t = founderTopic.value
   if (!t) return null
-  const score = await scoreProject(disk, t, await readProject(disk, t), store.notes.items)
+  const files = await readProject(disk, t)
+  const score = await scoreProject(disk, t, files, store.notes.items)
   if (planned(t)) reach('plan')
   if (score.behavior.groups.basic.passed === score.behavior.groups.basic.total) reach('build')
   if (score.tests.pass && score.tests.caught.length > 0) reach('test')
   if (score.docs.filter((c) => c.ok).length >= 3) reach('docs')
-  const points = pointsOf(score)
-  return { score, check: { day: store.career.day, points, total: totalOf(points), todo: todoOf(score) } }
+  const ai = await reviewProject(await materialOf(disk, t), score.auto, { allowServer })
+  const points: FounderPoints = { ...score.points, ai: ai.review?.points ?? 0 }
+  const check: FounderCheck = {
+    day: store.career.day,
+    points,
+    total: totalOf(points),
+    todo: [...todoOf(score), ...aiTodo(ai)],
+    ai: { by: ai.by, review: ai.review, note: ai.note },
+  }
+  return { score, check, ai }
 }
 
 /** The board's "점검하기" (and a demo's score). Only one runs at a time. */
@@ -219,7 +262,7 @@ export async function checkProject(disk: Disk = mainWorkspace.disk): Promise<Fou
   if (judging.busy) return null
   judging.busy = true
   try {
-    const r = await judgeNow(disk)
+    const r = await judgeNow(disk, false)
     if (r) store.founder.lastCheck = r.check
     return r?.check ?? null
   } finally {
@@ -241,10 +284,16 @@ export async function presentDemo(disk: Disk = mainWorkspace.disk): Promise<Foun
   if (!demoOpen() || judging.busy) return null
   judging.busy = true
   try {
-    const r = await judgeNow(disk)
+    const r = await judgeNow(disk, true)
     if (!r) return null
     store.founder.lastCheck = r.check
-    const demo: FounderDemo = { day: store.career.day, points: r.check.points, total: r.check.total, ai: 'none' }
+    const demo: FounderDemo = {
+      day: store.career.day,
+      points: r.check.points,
+      total: r.check.total,
+      ai: r.ai.by,
+      review: r.ai.review,
+    }
     store.founder.demos.push(demo)
     store.founder.demoLeft -= 1
     store.founder.nextDemo = store.career.day + F().demoEvery

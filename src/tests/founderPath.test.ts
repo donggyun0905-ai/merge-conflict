@@ -195,7 +195,7 @@ describe('프로젝트와 데모데이', () => {
     await chooseTopic('departure', disk)
     const kit = await checkProject(disk)
     expect(kit!.total).toBeLessThan(20)
-    expect(kit!.todo.at(-1)).toMatch(/최대 80점/)
+    expect(kit!.todo.at(-1)).toMatch(/^AI 심사: 자동 점수가 40점을 넘으면/)
     expect(store.founder.stages.build).toBeUndefined()
 
     const t = founderTopicById.departure!
