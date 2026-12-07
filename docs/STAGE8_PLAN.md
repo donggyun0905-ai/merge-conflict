@@ -160,6 +160,7 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 반복 장면: `takeVariant(pool, variants, cutCtx({ with }))` (`game/cutscene.ts`) 가 SceneDef 나 null (그날 이미 봄 → 숫자만) 을 줘요. 변형의 `id` 와 만든 SceneDef 의 `id` 를 같게 해야 "본 적 있음 → 짧은 판" 이 돼요. 반복 장면을 앨범에 남기려면 변형마다 `CutsceneEntry` 도 하나씩 만들어 큐로 보내요.
 - `store.cutscenes` (최근 본 변형, 묶음별 마지막 날) 는 새 맨 위 키라 마이그레이션이 없어요. `store.prefs.shortScenes` 는 예전 세이브에 없으면 켜짐으로 봐요 (일시정지 화면의 "반복 장면 짧게").
 - 앨범 수집률은 `dev: true` (데모) 장면을 세지 않아요.
+- 그림 배경 장소 (`place-*.webp` 가 있는 곳) 에서는 `stage.still`: 사람이 걷지 않고 나타나고 사라지며 발소리 (`footsteps`) 만 나요. 플레이어는 그리지 않아요 (1인칭). 사람은 서 있는 그림 `src/assets/sprites/<사람 id>-<표정>.webp` 이 있으면 그 그림, 없으면 SVG 인물이에요 (블랙기업 루트는 SVG).
 
 ---
 

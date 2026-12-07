@@ -19,3 +19,22 @@ export const artUrl = (id: string | undefined): string | undefined => (id ? scen
 
 /** The people-free backdrop of a place (`place-<place>`), if it was made. */
 export const placeArt = (place: string): string | undefined => sceneArt[`place-${place}`]
+
+/** The backdrop picture the stage shows: the head office's; the subsidiary's desk stays drawn. */
+export const backdropArt = (place: string, black: boolean): string | undefined =>
+  black && place === 'desk' ? undefined : placeArt(place)
+
+const spriteFiles = import.meta.glob<string>('../assets/sprites/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+
+/** Standing pictures of people for scenes on a picture backdrop: `<person>-<mood>.webp`. */
+export const sprites: Record<string, string> = Object.fromEntries(
+  Object.entries(spriteFiles).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url]),
+)
+
+/** A person's standing picture in a mood (else their usual one), or undefined (then the drawn figure). */
+export const spriteUrl = (person: string, mood: string): string | undefined =>
+  sprites[`${person}-${mood}`] ?? sprites[`${person}-neutral`]

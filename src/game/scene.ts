@@ -3,7 +3,7 @@ import type { Mood } from '../data/looks'
 import type { StaffId } from '../data/staff'
 import { blackVoice, cast } from '../data/blackCast'
 import type { TrackId } from '../audio/music'
-import { artUrl } from './sceneArt'
+import { artUrl, backdropArt } from './sceneArt'
 
 /**
  * Scenes: short staged moments (called to the 실장's office, praise at the desk, a promotion…).
@@ -97,6 +97,11 @@ export const stage = reactive({
   art: null as { id: string; url: string; caption?: string } | null,
   /** Played again from the album: nothing it does counts, and it can always be skipped. */
   replay: false,
+  /**
+   * The place is a picture: people do not walk (they appear and leave, with footsteps), and the
+   * player is not drawn (scenes on pictures are seen through the player's eyes).
+   */
+  still: false,
   /** The line being said (waits for `advance`). */
   line: null as { who: ActorId; text: string } | null,
   /** Choices on screen (wait for `choose`). */
@@ -167,6 +172,10 @@ async function walk(id: ActorId, to: Spot) {
   const facing = facingFor(a.spot, to)
   if (facing) a.facing = facing
   a.spot = to
+  if (stage.still) {
+    if (id !== 'player' && !stage.skipping) stage.sounds.push('footsteps')
+    return
+  }
   if (options.reducedMotion) return
   a.walking = true
   await pause(TIMING.walk)
@@ -182,6 +191,7 @@ async function runStep(step: SceneStep, queue: SceneStep[]) {
     // Whoever was standing in the old place is not in the new one.
     stage.actors = {}
     stage.art = null
+    stage.still = !!backdropArt(step.place, cast.black)
     await pause(TIMING.place)
   } else if ('art' in step) {
     const url = artUrl(step.art)
@@ -254,6 +264,7 @@ export async function playScene(def: SceneDef, opts: PlayOptions = {}): Promise<
       actors: {},
       art: null,
       replay: options.replay,
+      still: false,
       line: null,
       choices: null,
       effect: null,
@@ -269,6 +280,7 @@ export async function playScene(def: SceneDef, opts: PlayOptions = {}): Promise<
     stage.actors = {}
     stage.art = null
     stage.replay = false
+    stage.still = false
     stage.skipping = false
     return result
   })()

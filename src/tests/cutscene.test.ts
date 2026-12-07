@@ -4,7 +4,7 @@ import { cutCtx, pickVariant, playedToday, takeVariant } from '../game/cutscene'
 import type { CutCtx, CutsceneVariant } from '../game/cutscene'
 import { playNextCall } from '../game/discipline'
 import { collection, gallery, resetGallery, sceneOpen } from '../game/gallery'
-import { advance, choose, playScene, places, stage } from '../game/scene'
+import { TIMING, advance, choose, playScene, places, stage } from '../game/scene'
 import type { SceneDef } from '../game/scene'
 import { artUrl, placeArt, sceneArt } from '../game/sceneArt'
 import { initialProgress, store } from '../game/store'
@@ -191,5 +191,33 @@ describe('그림 층', () => {
     await run
     expect(arts).toEqual([null, 'bond-angel-100', null])
     expect(stage.art).toBeNull()
+  })
+
+  it('그림 배경에서는 걷지 않고 발소리만 낸다, SVG 장소에서는 걷는다', async () => {
+    const delays: number[] = []
+    const delay = (ms: number) => (delays.push(ms), Promise.resolve())
+    const walkOn = (place: 'rooftop' | 'hallway'): SceneDef => ({
+      id: `walk-${place}`,
+      title: place,
+      steps: [
+        { place },
+        { enter: 'angel', at: 'right' },
+        { say: 'angel', text: '안녕' },
+        { exit: 'angel', to: 'right' },
+      ],
+    })
+    const run = playScene(walkOn('rooftop'), { delay, reducedMotion: false })
+    for (let i = 0; i < 50 && !stage.line; i++) await tick()
+    expect(stage.still).toBe(true)
+    expect(stage.actors.angel?.spot).toBe('right')
+    advance()
+    await run
+    expect(stage.sounds.filter((x) => x === 'footsteps')).toHaveLength(2)
+    expect(delays).not.toContain(TIMING.walk)
+
+    delays.length = 0
+    await drive(playScene(walkOn('hallway'), { delay, reducedMotion: false }))
+    expect(delays).toContain(TIMING.walk)
+    expect(stage.still).toBe(false)
   })
 })

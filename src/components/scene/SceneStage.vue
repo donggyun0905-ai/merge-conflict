@@ -5,6 +5,8 @@ import type { Look, Mark } from '../../data/looks'
 import { deptById, roomName, staffById } from '../../data/staff'
 import { playerLook } from '../../game/look'
 import { advance, choose, prefersReducedMotion, skipScene, stage } from '../../game/scene'
+import { spriteUrl } from '../../game/sceneArt'
+import { cast } from '../../data/blackCast'
 import type { ActorId, Spot } from '../../game/scene'
 import { store } from '../../game/store'
 import { readLine, stopReading, voiceLetter, voiceLine } from '../../game/voice'
@@ -29,7 +31,14 @@ const bossOf = (id: ActorId) => (id === 'devil' || (id === 'angel' && !blackLead
 /** The round avatar's background: the player's own sky blue, else their department's color. */
 const bgOf = (id: ActorId) => (id === 'player' ? '#e4f2fb' : deptById[staffById[id].dept].color)
 const nameOf = (id: ActorId) => (id === 'player' ? (store.profile.name ?? '나') : roomName(id))
-const actors = computed(() => Object.entries(stage.actors).map(([id, a]) => ({ id: id as ActorId, ...a! })))
+const actors = computed(() =>
+  Object.entries(stage.actors)
+    .map(([id, a]) => ({ id: id as ActorId, ...a! }))
+    // On a picture backdrop the scene is seen through the player's eyes.
+    .filter((a) => !(stage.still && a.id === 'player')),
+)
+/** A person's standing picture on a picture backdrop (head office only), else the drawn figure. */
+const spriteOf = (id: ActorId, mood: string) => (stage.still && !cast.black ? spriteUrl(id, mood) : undefined)
 
 // ── The line, typed out a few letters at a time ──
 const shown = ref(0)
@@ -124,7 +133,13 @@ onUnmounted(() => {
   <div
     v-if="stage.scene"
     class="scene"
-    :class="{ shaking: shaking && !reduced, tint: shaking && reduced, reduced, replay: stage.replay }"
+    :class="{
+      shaking: shaking && !reduced,
+      tint: shaking && reduced,
+      reduced,
+      replay: stage.replay,
+      still: stage.still,
+    }"
     role="dialog"
     :aria-label="stage.scene.title"
     @click="next"
@@ -148,7 +163,9 @@ onUnmounted(() => {
         :class="{ speaking: stage.line?.who === a.id }"
         :style="{ left: LEFT[a.spot] }"
       >
+        <img v-if="spriteOf(a.id, a.mood)" class="sprite" :src="spriteOf(a.id, a.mood)" :alt="nameOf(a.id)" />
         <PersonFigure
+          v-else
           v-bind="lookOf(a.id)"
           :mood="a.mood"
           :gesture="a.gesture"
@@ -258,6 +275,32 @@ onUnmounted(() => {
 }
 .reduced .actor {
   transition: none;
+}
+/* On a picture backdrop people do not walk: they fade in where they stand. */
+.still .actor {
+  transition: none;
+  animation: appear 0.35s ease-out;
+}
+.reduced.still .actor {
+  animation: none;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+/* Standing pictures are bigger than the drawn figures and stand on the bottom edge. */
+.still .actor:has(.sprite) {
+  bottom: 0;
+  width: clamp(240px, 30vw, 460px);
+  aspect-ratio: 2 / 3;
+}
+.sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
 }
 .actor.speaking {
   z-index: 1;
