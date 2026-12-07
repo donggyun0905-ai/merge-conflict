@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { accidentDefs } from '../data/accidents'
 import { LETTER_MIN, LETTER_PENALTY, letterFields } from '../data/discipline'
 import { rankById } from '../data/ranks'
-import { letter, shortFields, submitLetter } from '../game/discipline'
+import { closeLetter, letter, letterOverdue, shortFields, submitLetter } from '../game/discipline'
 import { store } from '../game/store'
 
 /** The 시말서: four short sections about an accident, handed to the 실장. */
@@ -19,6 +19,13 @@ const count = (id: (typeof letterFields)[number]['id']) => letter.text[id].trim(
       <form class="paper" @submit.prevent="submitLetter">
         <header>
           <h1 id="letter-title">시말서</h1>
+          <p class="when" :class="{ late: letterOverdue() }">
+            {{
+              letterOverdue()
+                ? `Day ${due.day ?? store.career.day} 에 냈어야 하는 시말서예요. 지금 써서 내요.`
+                : '퇴근 전까지 내요. 먼저 되돌릴 게 있으면 나중에 써도 돼요.'
+            }}
+          </p>
           <dl class="meta">
             <dt>소속 · 직급</dt>
             <dd>개발팀 · {{ rankById[store.career.rank].name }}</dd>
@@ -46,7 +53,10 @@ const count = (id: (typeof letterFields)[number]['id']) => letter.text[id].trim(
             위와 같이 사고 경위를 밝히고, 재발하지 않도록 하겠습니다. 이번 분기 평가에서 {{ LETTER_PENALTY }}점이
             빠져요.
           </p>
-          <button type="submit" :disabled="short.length > 0">제출</button>
+          <div class="actions">
+            <button v-if="!letterOverdue()" type="button" class="later" @click="closeLetter">나중에 쓰기</button>
+            <button type="submit" :disabled="short.length > 0">제출</button>
+          </div>
         </footer>
       </form>
     </div>
@@ -85,6 +95,16 @@ h1 {
   font-size: 26px;
   letter-spacing: 0.5em;
   text-align: center;
+}
+.when {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+.when.late {
+  color: #111418;
+  font-weight: 700;
 }
 .meta {
   display: grid;
@@ -158,6 +178,15 @@ footer button {
   color: #fff;
   font-weight: 700;
   cursor: pointer;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+footer button.later {
+  background: transparent;
+  color: #111418;
+  box-shadow: inset 0 0 0 1px rgba(17, 20, 24, 0.25);
 }
 footer button:disabled {
   opacity: 0.4;

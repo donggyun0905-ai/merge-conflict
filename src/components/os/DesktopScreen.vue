@@ -24,6 +24,7 @@ import { hasSideBySide } from '../../game/shop'
 import type { RoomId } from '../../data/messages'
 import { roomName, roomOrder } from '../../data/staff'
 import { store, totalUnread } from '../../game/store'
+import { letter } from '../../game/discipline'
 import { saveInfo, startNewGame } from '../../game/save'
 import { rankName } from '../../game/career'
 import StatusChips from '../StatusChips.vue'
@@ -287,7 +288,7 @@ const appDesc: Record<string, string> = {
         <PairApp v-else-if="win.app === 'pair'" />
       </AppWindow>
 
-      <TransitionGroup name="toast" tag="div" class="toasts">
+      <TransitionGroup v-show="!letter.open" name="toast" tag="div" class="toasts">
         <button v-for="t in desktop.toasts" :key="t.id" class="toast" @click="openToast(t.id, t.from)">
           <span :class="['avatar', t.from]"><PersonAvatar :id="t.from" size="100%" /></span>
           <span class="toast-text">

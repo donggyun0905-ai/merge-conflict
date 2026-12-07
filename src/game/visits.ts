@@ -9,6 +9,7 @@ import { emit, on } from './events'
 import { adjustAffinity, note, store } from './store'
 import { onPath } from './path'
 import { hasOpenWork } from './work'
+import { letterBlocksLeaving } from './discipline'
 
 let random = Math.random
 /** Replace the dice (tests). */
@@ -99,6 +100,7 @@ export function closeVisit() {
 
 /** The player wants to go home: someone may stop them on the way out. */
 export function requestClockOut() {
+  if (letterBlocksLeaving()) return
   if (!tryVisits('leave')) clockOut()
 }
 
