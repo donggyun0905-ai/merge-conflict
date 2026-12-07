@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>그림 도구 · Merge Conflict</title>
+    <style>
+      :root {
+        --sky: #8fcdf0;
+        --sky-pale: #e4f2fb;
+        --sky-deep: #2f8fd0;
+        --ink: #121417;
+        --grey: #5a6672;
+        --line: #d5dde4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: #f7f9fb;
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        height: 100vh;
+      }
+      aside {
+        background: var(--ink);
+        color: #fff;
+        overflow: auto;
+        padding: 12px 0;
+      }
+      aside h1 {
+        font-size: 15px;
+        margin: 0 16px 8px;
+      }
+      aside h2 {
+        font-size: 12px;
+        color: var(--sky);
+        margin: 14px 16px 4px;
+        font-weight: 600;
+      }
+      aside button {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        border: 0;
+        background: none;
+        color: #fff;
+        text-align: left;
+        padding: 4px 16px;
+        cursor: pointer;
+        font: inherit;
+      }
+      aside button:hover,
+      aside button.on {
+        background: #232830;
+      }
+      aside button.on {
+        box-shadow: inset 3px 0 var(--sky);
+      }
+      .tag {
+        font-size: 11px;
+        color: var(--sky);
+      }
+      .tag.wait {
+        color: #9aa4ae;
+      }
+      main {
+        overflow: auto;
+        padding: 20px 28px 60px;
+      }
+      h3 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      .muted {
+        color: var(--grey);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      select,
+      input,
+      .btn {
+        font: inherit;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+      }
+      .btn {
+        cursor: pointer;
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+      .btn.light {
+        background: var(--sky-pale);
+        color: var(--ink);
+        border-color: var(--sky);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      code.cli {
+        display: inline-block;
+        background: var(--ink);
+        color: var(--sky);
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+      }
+      details {
+        margin: 8px 0 16px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 12px;
+      }
+      .refs img {
+        height: 96px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .card img {
+        width: 100%;
+        display: block;
+        cursor: zoom-in;
+      }
+      .card .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 10px;
+      }
+      .final {
+        border: 2px solid var(--sky-deep);
+      }
+      .msg {
+        padding: 8px 12px;
+        border-radius: 6px;
+        background: var(--sky-pale);
+        border: 1px solid var(--sky);
+      }
+      .msg.err {
+        background: #fff;
+        border-color: var(--ink);
+      }
+      #zoom {
+        position: fixed;
+        inset: 0;
+        background: rgba(18, 20, 23, 0.9);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: zoom-out;
+      }
+      #zoom img {
+        max-width: 96vw;
+        max-height: 96vh;
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1>그림 도구</h1>
+      <div id="list"></div>
+    </aside>
+    <main id="main"><p class="muted">왼쪽에서 그림을 골라요.</p></main>
+    <div id="zoom" onclick="this.style.display = 'none'"><img alt="" /></div>
+    <script type="module">
+      const $ = (s) => document.querySelector(s)
+      const esc = (s) =>
+        String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+      let items = []
+      let models = []
+      let sizes = []
+      let current = null
+      const opts = { n: 3, model: 'pro', size: '2K' }
+      let message = null
+
+      async function loadList() {
+        const r = await (await fetch('/api/items')).json()
+        ;({ items, models, sizes } = r)
+        let group = ''
+        let html = ''
+        for (const it of items) {
+          if (it.group !== group) html += `<h2>${esc((group = it.group))}</h2>`
+          const tag = it.done
+            ? '<span class="tag">넣음</span>'
+            : it.candidates
+              ? `<span class="tag wait">후보 ${it.candidates}</span>`
+              : ''
+          html += `<button data-id="${it.id}" class="${it.id === current ? 'on' : ''}"><span>${esc(it.id)}${it.special ? ' *' : ''}</span>${tag}</button>`
+        }
+        $('#list').innerHTML = html
+        $('#list')
+          .querySelectorAll('button')
+          .forEach((b) => (b.onclick = () => open(b.dataset.id)))
+      }
+
+      async function open(id) {
+        current = id
+        if (message?.id !== id) message = null
+        await loadList()
+        const d = await (await fetch(`/api/item/${id}?model=${opts.model}&size=${opts.size}`)).json()
+        if (d.error) return ($('#main').innerHTML = `<p class="msg err">${esc(d.error)}</p>`)
+        const cands = [...d.candidates].reverse()
+        const option = (list, v) => list.map((x) => `<option ${x == v ? 'selected' : ''}>${x}</option>`).join('')
+        $('#main').innerHTML = `
+          <h3>${esc(id)}</h3>
+          <div class="muted">${esc(d.item.group)} · ${d.item.kind === 'cast' ? '캐릭터 시트' : d.item.special ? '특별 CG' : d.item.kind} · 넣는 곳 ${esc(d.target)} ${d.done ? '(넣음)' : ''}</div>
+          ${message ? `<p class="msg ${message.err ? 'err' : ''}">${esc(message.text)}</p>` : ''}
+          ${d.refs.length ? `<div class="row refs">참고 그림 ${d.refs.map((r) => `<img src="/refs/${r}.webp" title="${r}" alt="${r}">`).join('')}</div>` : ''}
+          ${d.missing.length ? `<p class="msg err">시트가 없는 사람: ${esc(d.missing.join(', '))}</p>` : ''}
+          <div class="row">
+            <label>장 수 <input id="n" type="number" min="1" max="8" value="${opts.n}" style="width:60px"></label>
+            <label>모델 <select id="model">${option(models, opts.model)}</select></label>
+            <label>크기 <select id="size">${option(sizes, opts.size)}</select></label>
+            <button class="btn" id="gen" ${d.running ? 'disabled' : ''}>${d.running ? `뽑는 중 (${d.running}장)` : '후보 뽑기'}</button>
+            <code class="cli">node tools/art/art.mjs gen ${esc(id)} --n ${opts.n} --model ${opts.model} --size ${opts.size}</code>
+          </div>
+          <details><summary>보내는 프롬프트 (${esc(d.model)}, ${esc(d.aspect)})</summary><pre>${esc(d.text)}</pre></details>
+          ${d.done ? `<h4>지금 게임에 들어간 그림</h4><div class="grid"><div class="card final"><img src="/final/${id}?t=${Date.now()}" alt=""></div></div>` : ''}
+          <h4>후보 ${cands.length}장</h4>
+          <div class="grid">${cands
+            .map(
+              (c) => `<div class="card"><img src="/out/${c}" alt=""><div class="foot">
+                <span class="muted">${esc(c.split('/')[1])}</span>
+                <span><code class="cli">pick ${esc(id)} ${d.candidates.indexOf(c) + 1}</code>
+                <button class="btn light" data-pick="${esc(c)}">이걸로 정하기</button></span></div></div>`,
+            )
+            .join('')}</div>`
+        $('#n').onchange = (e) => ((opts.n = Number(e.target.value)), open(id))
+        $('#model').onchange = (e) => ((opts.model = e.target.value), open(id))
+        $('#size').onchange = (e) => ((opts.size = e.target.value), open(id))
+        $('#gen').onclick = () => gen(id)
+        $('#main')
+          .querySelectorAll('[data-pick]')
+          .forEach((b) => (b.onclick = () => choose(id, b.dataset.pick)))
+        $('#main')
+          .querySelectorAll('.card img')
+          .forEach((img) => (img.onclick = () => zoom(img.src)))
+      }
+
+      async function gen(id) {
+        $('#gen').disabled = true
+        $('#gen').textContent = `뽑는 중 (${opts.n}장) …`
+        const r = await (await fetch('/api/gen', { method: 'POST', body: JSON.stringify({ id, ...opts }) })).json()
+        const fails = (r.results ?? []).filter((x) => x.error)
+        message = r.error
+          ? { id, err: true, text: r.error }
+          : {
+              id,
+              err: fails.length > 0,
+              text: `${r.results.length - fails.length}장 뽑았어요.${fails.length ? ` 실패 ${fails.length}장: ${fails[0].error}` : ''}`,
+            }
+        if (current === id) open(id)
+      }
+
+      async function choose(id, file) {
+        const r = await (await fetch('/api/pick', { method: 'POST', body: JSON.stringify({ id, file }) })).json()
+        message = r.error
+          ? { id, err: true, text: r.error }
+          : { id, text: `${r.file} 에 넣었어요 (${r.kb}KB, 품질 ${r.quality}).` }
+        open(id)
+      }
+
+      function zoom(src) {
+        $('#zoom img').src = src
+        $('#zoom').style.display = 'flex'
+      }
+
+      loadList()
+    </script>
+  </body>
+</html>

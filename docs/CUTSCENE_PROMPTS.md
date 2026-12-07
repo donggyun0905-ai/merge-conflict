@@ -1,140 +1,200 @@
-# 컷신 그림 프롬프트 (Gemini 용)
+# 컷신 그림 프롬프트
 
-사용자가 Gemini 에 넣어 그림을 만들고, 저장소에 넣는 데 쓰는 문서예요.
+컷신 · 장소 배경 · 바탕화면 그림을 만드는 문서예요. **그림 도구 (`tools/art/`) 가 이 문서를 그대로 읽어요.** 표의 줄을 고치면 도구에도 바로 반영돼요.
 코드는 그림이 없어도 돌아가요 ([STAGE8_PLAN.md](STAGE8_PLAN.md) 4장). 그림이 생기는 대로 하나씩 넣으면 돼요.
 
-## 0. 쓰는 법
+## 0. 정해진 것 (2026-12-07, 사용자와 시험 그림을 보며 정함)
 
-1. **먼저 1장의 "캐릭터 시트" 를 만들어요.** 마음에 드는 시트가 나오면 그 그림을 저장해 두고, 이후 모든 장면 요청에 **그 그림을 같이 올리고** "use the attached character sheet for faces, hair and clothes" 를 붙여요. 같은 사람이 장면마다 다르게 나오는 걸 막아요.
-2. 장면 프롬프트는 `[스타일]` + 장면 문장 순서로 넣어요. `[스타일]` 은 아래 블록을 그대로 복사해요.
-3. 결과를 1600×900 으로 자르고 webp (품질 80, 250KB 아래) 로 저장해요.
-4. 파일 이름은 표의 `파일` 칸 그대로, `src/assets/scenes/` 에 넣어요. 바탕화면은 `src/assets/wallpapers/`.
-5. 넣은 그림은 4장 표의 "그림" 칸에 표시해요 (PR 하나에 여러 장 모아도 돼요).
+| 주제        | 결정                                                                                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 화풍        | **가챠 일러스트풍 애니** (큰 눈 · 여러 겹 하이라이트 · 빛 번짐). 평소 게임 화면 (사무실 · PC · 집) 은 지금 SVG 그대로, 컷신만 그림이에요.                   |
+| 세 층       | 일상 컷신 = 배경 + 인물 · 특별 CG = 인연 100 · 어려운 업적 보상 한 장 그림 · 단체 CG = 대회 우승 · 회식처럼 여럿이 모인 그림.                               |
+| 시점        | **1인칭.** 플레이어는 얼굴을 고르는 사람이라 그리지 않아요. 꼭 필요하면 손이나 뒷모습만.                                                                    |
+| 수위        | **설렘까지.** 모두 성인이고 옷은 다 입어요. 매력은 구도 · 시선 · 조명 · 볼 홍조 · 풀린 넥타이 같은 분위기로 내요.                                           |
+| 남녀        | 본사 13명 = 여 6 (한결 · 유나 · 하늘 · 지윤 · 보라 · 은비), 남 7. 특별 CG 도 남녀를 같은 비율로 만들어요. **한결 (천사 상사) 은 여자예요.**                 |
+| 안경        | 사용자가 안경을 싫어해서 **CTO 백도윤만** 안경을 써요. 게임 안 얼굴 (`src/data/looks.ts`) 도 같이 맞췄어요.                                                 |
+| 색          | 하늘색 · 남색 · 흰색 · 검정 · 회색이 주인공. 빨강 · 초록 · 노랑 · 보라 강조는 쓰지 않아요.                                                                  |
+| 모델 · 크기 | Gemini `gemini-3-pro-image` (Pro), 2K 로 뽑아 webp 로 줄여 넣어요. 싸게 많이 뽑아 볼 때는 `--model flash` (`gemini-3.1-flash-image`).                       |
+| 참고 그림   | 2장의 캐릭터 시트 (`tools/art/refs/<id>.webp`) 를 장면에 나오는 사람마다 같이 보내서 얼굴 · 머리 · 옷을 맞춰요. 다른 회사 게임 그림은 참고로 보내지 않아요. |
 
-### 스타일 블록 (모든 요청 앞에 붙여요)
+## 1. 그림 도구 쓰는 법
 
-```text
-[STYLE] Flat 2D vector illustration for a cozy office-life video game. Clean shapes, soft thick dark outlines,
-gentle flat shading, no gradients except very subtle ones in the sky. Strict limited palette: light sky blue
-(#8FCDF0, #E4F2FB, #2F8FD0), near-black (#121417), greys (#5A6672, #9AA4AE, #EEF2F5), white, and natural muted
-skin tones. No other accent colors (no red, green, yellow, orange, purple). No text, no letters, no logos,
-no emoji, no speech bubbles, no watermark. Characters are adult Korean office workers drawn with simple friendly
-faces (dot-like eyes, small mouth), slightly chibi proportions (head about 1/4 of height). Wide 16:9
-composition, people in the middle third, calm empty space at the top for subtitles at the bottom.
-```
+키는 **채팅에 붙이지 않아요.** 클라우드 세션은 환경의 Network secrets (`generativelanguage.googleapis.com`, 헤더 `x-goog-api-key`) 에 넣어 두었어요. 내 컴퓨터에서는 환경 변수 `GEMINI_API_KEY` 를 넣어요. 무료 등급은 이미지 모델 한도가 0 이라 결제를 연결해야 해요.
 
----
+CLI (`node tools/art/art.mjs …`):
 
-## 1. 캐릭터 시트 (먼저 한 장)
+| 명령                        | 하는 일                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `list`                      | 이 문서의 그림 목록과 넣었는지 (`[넣음]`)                                     |
+| `show bond-angel-100`       | 보낼 프롬프트 전문과 같이 보낼 참고 그림                                      |
+| `gen bond-angel-100 --n 3`  | 후보 3장을 `tools/art/out/<id>/` 에 저장 (`--model flash`, `--size 1K/2K/4K`) |
+| `pick bond-angel-100 2`     | 후보 2번을 webp 로 바꿔 게임 자리에 넣어요 (아래 "넣는 곳")                   |
+| `candidates bond-angel-100` | 뽑아 둔 후보 목록                                                             |
 
-성별 · 나이는 게임에 정해진 게 없어서 아래처럼 정했어요. 바꾸고 싶으면 문장만 고쳐요.
-옷 색은 게임 안 얼굴 그림 (`src/data/looks.ts`) 과 맞췄어요.
+GUI: `node tools/art/server.mjs` → `http://localhost:5180/`. 왼쪽에서 그림을 고르고 "후보 뽑기", 마음에 드는 후보에서 "이걸로 정하기". 화면마다 같은 일을 하는 CLI 명령을 보여 줘요. GUI 와 CLI 는 같은 엔진 (`tools/art/engine.mjs`) 을 써요.
 
-```text
-[STYLE] A character model sheet, plain white background, 13 full-body characters standing in two rows,
-front view, each separated with space. Same art style for all.
-1. CTO Baek: man in his 50s, short grey hair, thin glasses, slate-grey turtleneck, calm.
-2. Director Ma (strict division head): man in his 40s, black hair slicked back, sharp eyebrows, black suit,
-   arms crossed, stern face.
-3. Team lead Han: person in their late 30s, neat short brown hair, warm smile, light sky-blue cardigan over white shirt.
-4. Park (backend, chatty): man around 30, curly dark-brown hair, white shirt with rolled sleeves, grinning.
-5. Seojun (intern, same year as the player): man in his mid 20s, short light-brown hair, white hoodie, excited.
-6. Yuna (git and deploy, precise): woman around 30, black bob cut, glasses, pale sky-blue knit sweater, composed.
-7. Sungho (senior DBA, worrier): man in his 40s, buzz cut, glasses, sky-blue shirt, holding a thermos.
-8. Haneul (data engineer, morning person): woman in her late 20s, light-brown ponytail, sky-blue t-shirt, cheerful.
-9. Jaehyun (Redis, slow and calm): man in his late 30s, short dark-brown hair, glasses, deep sky-blue shirt.
-10. Jiyoon (Kafka, fast talker): woman around 30, black ponytail, black hoodie, headphones around neck.
-11. Taesik (infra, very few words): man in his 40s, buzz cut, grey t-shirt, cap, tanned skin.
-12. Bora (security, sharp): woman in her 30s, long straight black hair, black jacket, checking a phone.
-13. Eunbi (HR manager, polite): woman in her early 30s, long brown hair, white blazer, holding a tablet.
-```
+넣는 곳 (`pick` 이 알아서 해요):
 
-플레이어는 얼굴을 고를 수 있어서 **그림에서는 뒷모습이나 어깨 너머** 로만 그려요: "the player seen from behind: short dark hair, grey hoodie, lanyard with a sky-blue badge".
+| 종류              | 파일                              | 크기                 |
+| ----------------- | --------------------------------- | -------------------- |
+| 장면 · 장소 배경  | `src/assets/scenes/<id>.webp`     | 1600×900, 250KB 아래 |
+| 바탕화면 (`wp-`)  | `src/assets/wallpapers/<id>.webp` | 1920×1080            |
+| 캐릭터 시트 (2장) | `tools/art/refs/<id>.webp`        | 768×1024             |
 
----
+넣은 그림은 7장 진행 표에 적어요.
 
-## 2. 장소 배경 (사람 없이, 선택)
+## 2. 스타일 블록
 
-SVG 장소 대신 쓸 수 있는 배경이에요. 없어도 돼요. 파일 `src/assets/scenes/place-<id>.webp`.
-
-| 파일              | 프롬프트 (스타일 블록 뒤에)                                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| place-meetingRoom | Empty small meeting room, long white table, six grey chairs, whiteboard with blank sky-blue sticky notes, glass wall. |
-| place-pantry      | Office pantry, coffee machine, water purifier, small round table, snack shelf with plain boxes, window with daylight. |
-| place-rooftop     | Office building rooftop at dusk, railing, a bench, city skyline silhouettes in grey, wide pale sky.                   |
-| place-street      | Evening street outside the office, crosswalk, street lamps, bus stop, office tower behind, soft blue night.           |
-| place-restaurant  | Korean barbecue restaurant interior, round metal tables with grills, warm but drawn only in greys and sky blue.       |
-
----
-
-## 3. 장면 프롬프트
-
-각 줄: `파일` · 언제 나오나 · 프롬프트 (스타일 블록 + 캐릭터 시트를 같이 올린 뒤).
-
-### 3-1. 인연 100 (13장)
-
-| 파일             | 사람   | 선물 (책상 물건 · 칭호)                   | 프롬프트                                                                                                                                      |
-| ---------------- | ------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| bond-angel-100   | 한결   | 첫 코드 리뷰 노트 · "한결의 사람"         | Team lead Han and the player sit on the rooftop bench at sunset, Han hands over an old worn notebook, both smiling quietly.                   |
-| bond-devil-100   | 마도진 | 만년필 · "실장이 인정한"                  | Director Ma in his office, standing by the window, for the first time giving a small nod and a slight smile to the player, a pen on the desk. |
-| bond-cto-100     | 백도윤 | 낡은 노트북 스티커 · "CTO 의 자전거 친구" | CTO Baek and the player walking bicycles along a riverside path in the morning, Baek pointing ahead.                                          |
-| bond-park-100    | 박지훈 | 제육 맛집 쿠폰 액자 · "점심 메이트"       | Park and the player laughing at a small restaurant table with two bowls of spicy pork rice, Park mid-joke.                                    |
-| bond-seojun-100  | 이서준 | 동기 사진 액자 · "인턴 동기"              | Seojun and the player on the office rooftop at night, sitting on the floor with two cup ramen, looking at city lights.                        |
-| bond-yuna-100    | 최유나 | 손글씨 Git 치트시트 · "깔끔한 커밋"       | Yuna and the player in front of a big monitor showing a clean branch graph drawn as simple lines, Yuna giving a small thumbs up.              |
-| bond-sungho-100  | 윤성호 | 보리차 보온병 · "백업 지킴이"             | Sungho pouring barley tea from a thermos into the player's cup in a quiet server room corridor, relieved expression.                          |
-| bond-haneul-100  | 김하늘 | 편의점 신상 스티커 · "새벽 러닝 크루"     | Haneul and the player jogging by the Han river at dawn, both in running clothes, Haneul waving energetically.                                 |
-| bond-jaehyun-100 | 문재현 | 작은 몬스테라 · "캐시는 냉장고"           | Jaehyun handing a small potted monstera to the player at his desk, calm smile, a big monstera behind him.                                     |
-| bond-jiyoon-100  | 서지윤 | 손글씨 Kafka 치트시트 액자 · "멱등하게"   | Jiyoon and the player at a football stadium stand, cheering, scarves in sky blue and black.                                                   |
-| bond-taesik-100  | 오태식 | 낚시찌 모형 · "말없이 통하는"             | Taesik and the player fishing side by side on a quiet pier at dawn, saying nothing, one small fish in a bucket.                               |
-| bond-bora-100    | 강보라 | 보안 키 모형 · "의심 많은 동료"           | Bora handing the player a small security key in a dim security office with many monitors, a rare smile.                                       |
-| bond-eunbi-100   | 나은비 | 사원 기념 배지 · "인사팀 단골"            | Eunbi presenting a small framed badge to the player at the HR desk, a calendar with marked dates on the wall.                                 |
-
-### 3-2. 진급 (5장)
-
-| 파일         | 프롬프트                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| promo-junior | The player receiving a new sky-blue employee badge from Team lead Han in a hallway, Seojun clapping in the background.          |
-| promo-mid    | The player at their desk explaining code to a nervous new intern, a monitor with simple code lines, proud posture.              |
-| promo-senior | The player leading a design review in the meeting room, pointing at a whiteboard diagram of boxes and arrows, team listening.   |
-| promo-lead   | The player standing in front of their whole team in an open office, the team applauding, Director Ma at the side, arms crossed. |
-| promo-cto    | The player alone in an empty CTO office with a big window over the city at dusk, CTO Baek's old laptop left on the desk.        |
-
-### 3-3. 회사 일 (7장)
-
-| 파일           | 언제                | 프롬프트                                                                                                                   |
-| -------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| contest-win    | 사내 대회 1등       | An award stage in a company hall, the player holding a plain trophy, colleagues cheering, confetti in sky blue and white.  |
-| capstone-win   | 캡스톤 입상         | The player presenting on a stage with a big blank screen behind, a judges' table with three people nodding.                |
-| dinner-team    | 팀 회식             | Korean barbecue night, the service team around one table raising glasses for a toast, Park laughing loudest.               |
-| dinner-all     | 개발본부 전체 회식  | A big restaurant hall, three long tables, many colleagues, Director Ma standing for a toast, the player in the middle.     |
-| dinner-black   | 블랙기업 회식 (2차) | A crowded late-night karaoke hallway, tired employees, a boss figure pulling the player by the arm, gloomy grey tones.     |
-| vacation-hotel | 호캉스              | The player lying on a hotel bed, phone face-down, a big window with a city night view, relaxed.                            |
-| vacation-jeju  | 제주 여행           | The player standing on a basalt beach in Jeju with the sea and a volcano silhouette, wind in their hair, seen from behind. |
-
-### 3-4. 집 · 이사 (4장)
-
-| 파일           | 프롬프트                                                                                                                                            |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| move-officetel | The player in a small new officetel among cardboard boxes, opening the first box, a desk by the window.                                             |
-| move-tworoom   | The player arranging a new two-room apartment, a separate small work room with a PC desk, boxes half unpacked.                                      |
-| move-apartment | A housewarming party in a bright apartment living room, five colleagues sitting on the floor around a low table.                                    |
-| heir-first-day | Morning at the office entrance, an older parent (the previous player, seen from behind) sending off a young adult child wearing a new intern badge. |
-
-### 3-5. 인수 (1장, 회사가 정해지면 회사마다 1장 더)
-
-| 파일            | 프롬프트                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------- |
-| acquire-generic | The player shaking hands with a young startup founder in a small loft office, a few developers watching from desks. |
-
----
-
-## 4. 바탕화면 (8장, 다티몰 판매용)
-
-파일 `src/assets/wallpapers/<id>.webp`, 1920×1080. 사람 없이, 아이콘이 잘 보이게 가운데를 비워요.
+도구가 그림 종류에 맞게 아래 블록을 앞에 붙여요. `[이름]` 은 도구가 찾는 표시라 지우지 않아요.
 
 ```text
-[STYLE 앞부분만 사용, 마지막 문장 대신] Desktop wallpaper, 16:9, calm, lots of empty space in the center for icons.
+[STYLE] Top-tier anime gacha game illustration quality, extremely beautiful and handsome faces, large luminous eyes with
+layered highlights and detailed irises, flawless glowing skin, silky hair with strong shine and flyaway strands, soft rim
+lighting, gentle bloom and bokeh, ultra detailed, masterpiece. All characters are clearly adults (20s to 50s) with adult
+faces and body proportions, fully clothed. Color mood dominated by sky blue, navy and white with near-black and greys;
+natural skin and hair colors; no strong red, green, yellow, orange or purple accents. No glasses or eyewear unless the
+character description says so. No text, no letters, no numbers, no logos, no watermark, no speech bubbles, no UI.
 ```
+
+```text
+[PLAYER] First-person visual novel view: "the player" is the viewer and is not shown. If the scene needs the player, show
+only their hands or a figure seen from behind (short dark hair, grey hoodie or office shirt, sky-blue ID lanyard).
+Wide 16:9 composition.
+```
+
+```text
+[SPECIAL] Special reward event CG: the main character is close to the viewer, attractive and charming, with a rare
+intimate expression (soft smile, faint blush, direct eye contact), cinematic lighting, sparkles of light. Tasteful and
+fully clothed, the charm comes from mood, pose and lighting.
+```
+
+```text
+[PLACE] Visual novel background art with no people, wide 16:9, detailed but calm, soft light, empty space in the middle
+where a character sprite can stand.
+```
+
+```text
+[WALLPAPER] Desktop wallpaper with no people, 16:9, calm, lots of empty space in the center for icons.
+```
+
+```text
+[SHEET] Character reference sheet: one person only, knee-up front view standing, relaxed natural pose, plain very light
+sky-blue (#E4F2FB) background with a soft glow, no props except those described.
+```
+
+## 3. 캐릭터 (참고 그림)
+
+`찾는 말` 이 장면 프롬프트에 들어 있으면 그 사람의 참고 그림과 설명을 같이 보내요. 그래서 장면 프롬프트에서는 이 말을 그대로 써요 (`Team lead Han`, `Director Ma`, `CTO Baek` 처럼).
+참고 그림을 다시 만들려면 `gen han` 처럼 id 를 주면 돼요 (`[SHEET]` 로 뽑아요).
+
+| id      | 이름   | 찾는 말       | 모습                                                                                                                                                                              |
+| ------- | ------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| baek    | 백도윤 | CTO Baek      | Distinguished handsome Korean man in his 50s with charisma, neatly styled silver-grey hair, thin rimless glasses, slate-grey turtleneck under a charcoal blazer, calm wise smile. |
+| ma      | 마도진 | Director Ma   | Strict handsome Korean man in his 40s, black hair slicked back with one loose strand, sharp eyebrows and sharp eyes, black suit, white shirt, black tie, stern but attractive.    |
+| han     | 한결   | Team lead Han | Warm kind beautiful Korean woman in her late 30s who looks youthful, soft brown long hair tied low at the nape, light sky-blue cardigan over a white blouse, gentle smile.        |
+| park    | 박지훈 | Park          | Friendly handsome Korean man around 30, curly dark-brown hair, white shirt with rolled sleeves, navy slacks, big confident grin.                                                  |
+| seojun  | 이서준 | Seojun        | Bright handsome Korean man in his mid 20s, intern, short light-brown hair, white hoodie, company ID lanyard, excited smile.                                                       |
+| yuna    | 최유나 | Yuna          | Composed precise beautiful Korean woman around 30, glossy black bob cut, no glasses, pale sky-blue knit sweater, navy slacks, calm faint smile.                                   |
+| sungho  | 윤성호 | Sungho        | Handsome gentle Korean man in his early 40s, neat short black hair with soft side-parted bangs, no glasses, sky-blue shirt under a navy knit vest, navy thermos, warm shy smile.  |
+| haneul  | 김하늘 | Haneul        | Cheerful beautiful Korean woman in her late 20s, light-brown high ponytail, sky-blue t-shirt under an open white shirt, bright energetic smile.                                   |
+| jaehyun | 문재현 | Jaehyun       | Calm handsome Korean man in his late 30s, soft slightly messy dark-brown hair, no glasses, gentle sleepy eyes, deep sky-blue button shirt, coffee mug, easygoing smile.           |
+| jiyoon  | 서지윤 | Jiyoon        | Quick witty beautiful Korean woman around 30, black ponytail, black hoodie, headphones around her neck, playful smirk.                                                            |
+| taesik  | 오태식 | Taesik        | Quiet rugged handsome Korean man in his 40s, short cropped black hair under a navy cap, lightly tanned skin, grey t-shirt, dark work pants, slight nod.                           |
+| bora    | 강보라 | Bora          | Sharp cool beautiful Korean woman in her 30s, long straight black hair, black jacket over a white top, holding a phone, confident cool look.                                      |
+| eunbi   | 나은비 | Eunbi         | Polite elegant beautiful Korean woman in her early 30s, long wavy brown hair, white blazer, navy skirt, holding a tablet, polite smile.                                           |
+
+블랙기업 루트 사람들 (`src/data/blackCast.ts`) 은 아직 시트가 없어요. 그 루트 장면을 만들 때 같은 표에 더해요.
+
+---
+
+## 4. 장소 배경 (사람 없이)
+
+일상 컷신의 배경이에요. 인물은 그 위에 올려요.
+
+| id                | 프롬프트                                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| place-desk        | An open-plan developer office, the viewer's own desk with two monitors and a keyboard in front, colleagues' desks behind, daylight. |
+| place-meetingRoom | Empty small meeting room, long white table, six grey chairs, whiteboard with blank sky-blue sticky notes, glass wall.               |
+| place-pantry      | Office pantry, coffee machine, water purifier, small round table, snack shelf with plain boxes, window with daylight.               |
+| place-rooftop     | Office building rooftop at dusk, railing, a bench, city skyline, wide pale sky with soft clouds.                                    |
+| place-street      | Evening street outside the office, crosswalk, street lamps, bus stop, office tower behind, soft blue night.                         |
+| place-restaurant  | Korean barbecue restaurant interior, round metal tables with grills, cozy, drawn in sky blue, navy and grey tones.                  |
+
+---
+
+## 5. 장면 프롬프트
+
+각 줄은 `[STYLE]` + `[PLAYER]` + 나오는 사람의 설명 · 참고 그림 + 이 프롬프트로 보내요. 인연 100 과 특별 CG 는 `[SPECIAL]` 도 붙어요.
+
+### 5-1. 인연 100 (13장, 특별 CG)
+
+| id               | 사람   | 선물 (책상 물건 · 칭호)                   | 프롬프트                                                                                                                                                                                                   |
+| ---------------- | ------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| bond-angel-100   | 한결   | 첫 코드 리뷰 노트 · "한결의 사람"         | On the office rooftop bench at sunset, Team lead Han sits beside the viewer, turned toward them, holding out an old worn notebook with both hands, a quiet proud smile.                                    |
+| bond-devil-100   | 마도진 | 만년필 · "실장이 인정한"                  | Evening in his office with a big window over the city, Director Ma, jacket off and tie loosened, leans on the desk toward the viewer, for the first time a small approving smile, a fountain pen held out. |
+| bond-cto-100     | 백도윤 | 낡은 노트북 스티커 · "CTO 의 자전거 친구" | Morning riverside bicycle path, CTO Baek walking his bicycle beside the viewer, turning back with a warm smile and pointing ahead at the rising sun.                                                       |
+| bond-park-100    | 박지훈 | 제육 맛집 쿠폰 액자 · "점심 메이트"       | Across a small restaurant table with two bowls of spicy pork rice, Park leans in laughing mid-joke, chopsticks in hand, looking straight at the viewer.                                                    |
+| bond-seojun-100  | 이서준 | 동기 사진 액자 · "인턴 동기"              | Night on the office rooftop, Seojun sits on the floor next to the viewer with a cup of ramen, city lights behind, turning with a bright shy grin.                                                          |
+| bond-yuna-100    | 최유나 | 손글씨 Git 치트시트 · "깔끔한 커밋"       | Late night in the empty office lit by monitors and city lights, Yuna sits on the edge of a desk leaning toward the viewer, tucking hair behind her ear, a rare soft smile and faint blush.                 |
+| bond-sungho-100  | 윤성호 | 보리차 보온병 · "백업 지킴이"             | A quiet server room corridor in blue light, Sungho pours barley tea from his thermos into the viewer's cup, looking up with a relieved gentle smile.                                                       |
+| bond-haneul-100  | 김하늘 | 편의점 신상 스티커 · "새벽 러닝 크루"     | Dawn by the Han river, Haneul in running clothes jogs just ahead and turns back to wave at the viewer, ponytail swinging, glowing morning light.                                                           |
+| bond-jaehyun-100 | 문재현 | 작은 몬스테라 · "캐시는 냉장고"           | At his desk by a big monstera plant, Jaehyun hands a small potted monstera to the viewer, sleeves rolled up, calm warm smile and gentle eyes.                                                              |
+| bond-jiyoon-100  | 서지윤 | 손글씨 Kafka 치트시트 액자 · "멱등하게"   | In a football stadium stand at night, Jiyoon in a sky-blue and black scarf cheers next to the viewer, turning to them with a playful wink.                                                                 |
+| bond-taesik-100  | 오태식 | 낚시찌 모형 · "말없이 통하는"             | A quiet pier at dawn, Taesik sits fishing beside the viewer, cap pushed back, glancing over with a rare small smile, one small fish in a bucket.                                                           |
+| bond-bora-100    | 강보라 | 보안 키 모형 · "의심 많은 동료"           | A dim security office glowing with many monitors, Bora leans close and presses a small security key into the viewer's hand, a rare smile.                                                                  |
+| bond-eunbi-100   | 나은비 | 사원 기념 배지 · "인사팀 단골"            | At the HR desk in soft afternoon light, Eunbi holds out a small framed badge to the viewer with both hands, a warm bright smile.                                                                           |
+
+### 5-2. 특별 CG (어려운 업적 보상, 4장)
+
+남녀 2장씩. 어떤 업적에 붙일지는 8-8 (업적 상) 에서 정해요.
+
+| id                   | 프롬프트                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| special-ma-office    | Night in a sleek executive office, Director Ma with sleeves rolled up and tie loosened leans both hands on the desk close to the viewer, a slight confident smile. |
+| special-bora-rain    | A rainy evening under one umbrella outside the office, Bora holds the umbrella over the viewer, rain drops glowing in street lights, a teasing smile.              |
+| special-jaehyun-cafe | A cozy cafe window seat on a rainy afternoon, Jaehyun rests his chin on his hand across the table, looking at the viewer with a soft sleepy smile.                 |
+| special-eunbi-party  | The company year-end party, Eunbi in an elegant navy dress on a balcony with city lights, turning to the viewer with a gentle smile, holding a glass.              |
+
+### 5-3. 진급 (5장)
+
+| id           | 프롬프트                                                                                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| promo-junior | In a hallway, Team lead Han hands a new sky-blue employee badge to the viewer with a proud smile, Seojun clapping in the background.                        |
+| promo-mid    | At the viewer's desk, a nervous new intern looks at the monitor while the viewer's hand points at simple code lines, Park giving a thumbs up behind.        |
+| promo-senior | The meeting room during a design review, a whiteboard with boxes and arrows, Yuna and Park listening and nodding toward the viewer.                         |
+| promo-lead   | The whole team in an open office applauding toward the viewer, Team lead Han smiling in front, Director Ma at the side with arms crossed and a faint smile. |
+| promo-cto    | An empty CTO office with a big window over the city at dusk, CTO Baek's old laptop left on the desk with a small note, seen from the doorway.               |
+
+### 5-4. 회사 일 (7장, 단체 CG 포함)
+
+| id             | 언제                | 프롬프트                                                                                                                                                                                                                                                                             |
+| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| contest-win    | 사내 대회 1등       | Group celebration on a stage with soft blue spotlights and white and sky-blue confetti, Team lead Han holds a silver trophy in the middle, Park grinning with a thumbs up, Seojun jumping with joy, Jiyoon making a peace sign, Haneul clapping and laughing, all facing the viewer. |
+| capstone-win   | 캡스톤 입상         | A presentation stage with a big blank screen, a judges' table where CTO Baek and Director Ma nod and applaud toward the viewer.                                                                                                                                                      |
+| dinner-team    | 팀 회식             | Korean barbecue night, Team lead Han, Park, Seojun and Yuna around one table raising glasses toward the viewer for a toast, Park laughing loudest.                                                                                                                                   |
+| dinner-all     | 개발본부 전체 회식  | A big restaurant hall with long tables and many colleagues, Director Ma standing for a toast, Haneul and Jiyoon cheering near the viewer.                                                                                                                                            |
+| dinner-black   | 블랙기업 회식 (2차) | A crowded late-night karaoke hallway, tired employees, a stern boss figure pulling the viewer's arm, gloomy grey and navy tones.                                                                                                                                                     |
+| vacation-hotel | 호캉스              | A hotel room at night, a big window with a city night view, the viewer's phone lying face-down on the white bed, calm and relaxed.                                                                                                                                                   |
+| vacation-jeju  | 제주 여행           | A basalt beach in Jeju with the sea and a volcano silhouette, the player seen from behind with wind in their hair.                                                                                                                                                                   |
+
+### 5-5. 집 · 이사 (4장)
+
+| id             | 프롬프트                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| move-officetel | A small new officetel among cardboard boxes, the viewer's hands opening the first box, a desk by the window.                                                       |
+| move-tworoom   | A new two-room apartment, a separate small work room with a PC desk, boxes half unpacked, afternoon light.                                                         |
+| move-apartment | A housewarming party in a bright apartment living room, Park, Seojun, Haneul, Jiyoon and Yuna sitting on the floor around a low table, raising cups to the viewer. |
+| heir-first-day | Morning at the office entrance, an older parent (the previous player, seen from behind) sending off a young adult child wearing a new intern badge.                |
+
+### 5-6. 인수 (1장, 회사가 정해지면 회사마다 1장 더)
+
+| id              | 프롬프트                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| acquire-generic | A small loft office, a young startup founder reaching out to shake the viewer's hand, a few developers watching from desks. |
+
+---
+
+## 6. 바탕화면 (8장, 다티몰 판매용)
 
 | id              | 프롬프트                                                                                 |
 | --------------- | ---------------------------------------------------------------------------------------- |
@@ -149,23 +209,18 @@ SVG 장소 대신 쓸 수 있는 배경이에요. 없어도 돼요. 파일 `src/
 
 ---
 
-## 5. API 로 뽑기 (선택)
+## 7. 진행 표
 
-- 키는 **채팅에 붙이지 않아요.** 쓰려면 사용자가 자기 터미널에서 환경 변수 `GEMINI_API_KEY` 를 넣어요.
-- 그러면 AI 가 `tools/art/gemini.mjs` (아직 없음) 를 만들 수 있어요: 이 문서의 표를 읽어, 스타일 블록 + 캐릭터 시트 그림 + 장면 문장을 보내고, 결과를 자르고 webp 로 저장해요. 모델 이름은 만들 때 Gemini 문서에서 확인해요.
-- 그림은 한 장씩 사람이 보고 골라야 해서, 지금은 Gemini 앱에서 직접 하는 쪽을 추천해요.
+`node tools/art/art.mjs list` 가 실제로 넣은 파일을 세요. 이 표는 묶음별로 사람이 고쳐요.
 
----
-
-## 6. 진행 표
-
-| 묶음        | 장 수 | 넣은 것 |
-| ----------- | ----- | ------- |
-| 캐릭터 시트 | 1     | -       |
-| 장소 배경   | 5     | -       |
-| 인연 100    | 13    | -       |
-| 진급        | 5     | -       |
-| 회사 일     | 7     | -       |
-| 집 · 이사   | 4     | -       |
-| 인수        | 1+    | -       |
-| 바탕화면    | 8     | -       |
+| 묶음        | 장 수 | 넣은 것                      |
+| ----------- | ----- | ---------------------------- |
+| 캐릭터 시트 | 13    | 13 (2026-12-07, 사용자 고름) |
+| 장소 배경   | 6     | -                            |
+| 인연 100    | 13    | -                            |
+| 특별 CG     | 4     | -                            |
+| 진급        | 5     | -                            |
+| 회사 일     | 7     | -                            |
+| 집 · 이사   | 4     | -                            |
+| 인수        | 1+    | -                            |
+| 바탕화면    | 8     | -                            |
