@@ -373,4 +373,106 @@ export const mongoEntries: RefEntry[] = [
     seeAlso: ['mongo-index', 'mongo-sort'],
     pattern: call('explain'),
   },
+  {
+    id: 'mongo-validation',
+    name: '$jsonSchema 검증',
+    summary: '컬렉션에 들어올 문서 모양 정하기',
+    syntax: [
+      'db.createCollection("이름", { validator: { $jsonSchema: { … } } })',
+      'db.runCommand({ collMod: "이름", validator: { … }, validationAction: "error" })',
+    ],
+    body: '스키마가 자유로운 대신 모양이 뒤섞이기 쉬워요. **validator** 를 걸면 쓰기마다 서버가 검사해서 어긋난 문서는 `Document failed validation` 으로 거절해요. 이미 있는 컬렉션에는 `collMod` 로 걸고, 지금 규칙은 `db.getCollectionInfos()` 로 봐요.',
+    options: [
+      ['required: ["a", "b"]', '꼭 있어야 하는 필드'],
+      ['properties: { a: { bsonType: "int", minimum: 0 } }', '필드마다 타입 · 범위 · 길이 · 패턴'],
+      ['enum: ["paid", "refunded"]', '정해진 값만'],
+      ['additionalProperties: false', '정한 필드 말고는 못 넣음 (_id 는 됨)'],
+      ['validationAction: "warn"', '거절하지 않고 기록만 (옮기는 중일 때)'],
+    ],
+    examples: [
+      {
+        title: '규칙을 걸고 어긋난 문서 넣어 보기',
+        steps: [
+          {
+            cmd: m(
+              'shop',
+              'db.createCollection("payments", { validator: { $jsonSchema: { required: ["user", "amount"], properties: { amount: { bsonType: "int", minimum: 1 }, status: { enum: ["paid", "refunded"] } } } } })',
+            ),
+            out: '{ ok: 1 }',
+          },
+          {
+            cmd: m('shop', 'db.payments.insertOne({ _id: 1, user: 1, amount: 12000, status: "paid" })'),
+            out: '{ acknowledged: true, insertedId: 1 }',
+          },
+          {
+            cmd: m('shop', 'db.payments.insertOne({ _id: 2, user: 2, amount: 0 })'),
+            out: "MongoServerError: Document failed validation\nAdditional information: { failingDocumentId: 2, reason: 'amount 는 1 이상이어야 해요 (지금 0)' }",
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '규칙을 새로 걸어도 이미 있는 문서는 그대로예요. 그 문서를 고칠 때 규칙에 맞춰야 해요.',
+      '숫자를 그냥 쓰면 int 로 들어가요. 소수가 섞이면 bsonType 을 "number" 로 두세요.',
+    ],
+    chapters: ['mongo-migration'],
+    seeAlso: ['mongo-insert', 'mongo-index'],
+    pattern: /\$jsonSchema|collMod|getCollectionInfos/,
+  },
+  {
+    id: 'mongo-ttl',
+    name: 'TTL · sparse · partial 인덱스',
+    summary: '오래된 문서 자동 삭제, 일부 문서만 담는 인덱스',
+    syntax: [
+      'db.컬렉션.createIndex({ 날짜필드: 1 }, { expireAfterSeconds: 초 })',
+      'db.컬렉션.createIndex({ 필드: 1 }, { unique: true, partialFilterExpression: { … } })',
+    ],
+    body: '**TTL** 인덱스는 날짜 필드가 정한 초보다 오래된 문서를 서버가 알아서 지워요 (세션 · 인증 코드 · 로그). **sparse** 는 필드가 없는 문서를 빼고, **partial** 은 필터에 맞는 문서만 인덱스에 넣어요. unique 와 같이 쓰면 "활성 회원끼리만 이메일이 겹치면 안 됨" 같은 규칙이 돼요.',
+    options: [
+      ['expireAfterSeconds: 3600', '한 시간 지난 문서 삭제 (필드 하나짜리 인덱스만)'],
+      ['sparse: true', '필드가 없는 문서는 인덱스에서 빠짐'],
+      ['partialFilterExpression: { active: true }', '맞는 문서만 인덱스에 (sparse 와 같이 못 씀)'],
+    ],
+    examples: [
+      {
+        title: '활성 회원끼리만 이메일이 겹치지 않게',
+        steps: [
+          {
+            cmd: m(
+              'shop',
+              'db.members.createIndex({ email: 1 }, { unique: true, partialFilterExpression: { active: true } })',
+            ),
+            out: 'email_1',
+          },
+          {
+            cmd: m(
+              'shop',
+              'db.members.insertMany([{ _id: 1, email: "a@x.kr", active: false }, { _id: 2, email: "a@x.kr", active: true }])',
+            ),
+            out: "{ acknowledged: true, insertedIds: { '0': 1, '1': 2 } }",
+          },
+          {
+            cmd: m('shop', 'db.members.insertOne({ _id: 3, email: "a@x.kr", active: true })'),
+            out: 'MongoServerError: E11000 duplicate key error collection: shop.members index: email_1 dup key: { email: "a@x.kr" }',
+          },
+        ],
+      },
+      {
+        title: '세션은 30분 뒤 지우기',
+        steps: [
+          {
+            cmd: m('shop', 'db.sessions.createIndex({ createdAt: 1 }, { expireAfterSeconds: 1800 })'),
+            out: 'createdAt_1',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      'TTL 은 날짜(Date) 값에만 걸려요. 문자열 날짜는 영원히 안 지워져요.',
+      '진짜 서버는 60초마다 지우니 시간이 지나도 잠깐 남아 있을 수 있어요.',
+    ],
+    chapters: ['mongo-index'],
+    seeAlso: ['mongo-index', 'mongo-validation'],
+    pattern: /expireAfterSeconds|partialFilterExpression|sparse/,
+  },
 ]

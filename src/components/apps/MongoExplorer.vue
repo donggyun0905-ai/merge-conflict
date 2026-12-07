@@ -2,6 +2,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { errorText } from '../../mongo/engine'
 import type { FindOptions, IndexDef, Mongo } from '../../mongo/engine'
+import { analyzeSchema, suggestSchema } from '../../mongo/schema'
+import type { FieldStats } from '../../mongo/schema'
 import { withMongo } from '../../mongo/shell'
 import { ObjectId, inspect, inspectLine, isPlainObject } from '../../mongo/values'
 import type { Doc } from '../../mongo/values'
@@ -9,8 +11,10 @@ import type { Workspace } from '../../terminal/workspace'
 
 /**
  * The collection explorer, laid out the way GUI clients such as MongoDB Compass do it: pick a
- * collection on the left, then work in three tabs. Documents (query bar, edit, insert, explain),
- * Aggregations (a stage-by-stage pipeline builder with previews) and Indexes.
+ * collection on the left, then work in tabs. Documents (query bar, list or table, edit, insert,
+ * explain, bulk update and delete), Aggregations (a stage-by-stage pipeline builder with
+ * previews), Schema (what the fields look like), Indexes (with unique, sparse, TTL and partial
+ * options) and Validation (a $jsonSchema the server enforces).
  * Every action is the same call the shell makes, and the mongosh line for it is shown underneath.
  */
 
@@ -25,7 +29,7 @@ interface CollRow {
 }
 const tree = ref<{ db: string; colls: CollRow[] }[]>([])
 const at = ref<{ db: string; coll: string } | null>(null)
-const tab = ref<'docs' | 'agg' | 'idx'>('docs')
+const tab = ref<'docs' | 'agg' | 'schema' | 'idx' | 'valid'>('docs')
 const error = ref('')
 const shellLine = ref('')
 
@@ -73,8 +77,45 @@ async function choose(db: string, coll: string) {
   stages.value = [{ id: ++stageId, op: '$match', body: '{ }', on: true }]
   aggResult.value = null
   explain.value = null
+  bulk.value = null
   await find()
   await loadIndexes()
+  if (tab.value === 'schema') await loadSchema()
+  if (tab.value === 'valid') await loadValidation()
+}
+
+// ---- collections (sidebar) ----
+
+const creating = ref(false)
+const freshColl = reactive({ db: 'test', name: '' })
+const droppingColl = ref(false)
+
+function openCreate() {
+  freshColl.db = at.value?.db ?? tree.value[0]?.db ?? 'test'
+  freshColl.name = ''
+  creating.value = true
+}
+
+async function createCollection() {
+  const db = freshColl.db.trim()
+  const name = freshColl.name.trim()
+  if (!db || !name) return
+  const line = `${db === (at.value?.db ?? 'test') ? 'db' : `db.getSiblingDB('${db}')`}.createCollection('${name}')`
+  if (await write(line, (m) => m.callDb(db, 'createCollection', [name]))) {
+    creating.value = false
+    await choose(db, name)
+  }
+}
+
+async function dropCollection() {
+  const c = at.value
+  if (!c) return
+  if (await write(`${collExpr.value}.drop()`, (m) => m.callColl(c.db, c.coll, 'drop', []))) {
+    droppingColl.value = false
+    at.value = null
+    const first = tree.value.find((d) => d.colls.length)
+    if (first) await choose(first.db, first.colls[0]!.name)
+  }
 }
 
 // ---- documents ----
@@ -144,6 +185,50 @@ async function runExplain() {
 function reset() {
   Object.assign(query, { filter: '', projection: '', sort: '', skip: '', limit: '' })
   void find()
+}
+
+/** List (one card per document) or table (one column per top-level field). */
+const view = ref<'list' | 'table'>('list')
+const columns = computed(() => {
+  const seen: string[] = []
+  for (const d of pageDocs.value) for (const k of Object.keys(d)) if (!seen.includes(k)) seen.push(k)
+  return seen.slice(0, 12)
+})
+const cell = (d: Doc, k: string) => (k in d ? inspectLine(d[k]) : '')
+
+/** updateMany / deleteMany on everything the filter matches, after a count and a confirm. */
+const bulk = ref<{ kind: 'update' | 'delete'; update: string; count: number; filter: Doc } | null>(null)
+
+async function openBulk(kind: 'update' | 'delete') {
+  const c = at.value
+  if (!c) return
+  const out = await server((m) => {
+    const filter = options(m).filter ?? {}
+    return { filter, count: m.callColl(c.db, c.coll, 'countDocuments', [filter]) as number }
+  })
+  if (out) bulk.value = { kind, update: '{ $set: { } }', ...out }
+}
+
+function bulkLine(b: NonNullable<typeof bulk.value>) {
+  return b.kind === 'delete'
+    ? `${collExpr.value}.deleteMany(${inspectLine(b.filter)})`
+    : `${collExpr.value}.updateMany(${inspectLine(b.filter)}, ${b.update.replace(/\s+/g, ' ').trim()})`
+}
+
+async function runBulk() {
+  const c = at.value
+  const b = bulk.value
+  if (!c || !b) return
+  const ok = await write(bulkLine(b), (m) =>
+    b.kind === 'delete'
+      ? m.callColl(c.db, c.coll, 'deleteMany', [b.filter])
+      : m.callColl(c.db, c.coll, 'updateMany', [b.filter, m.value(b.update)]),
+  )
+  if (ok) {
+    bulk.value = null
+    await find()
+    shellLine.value = bulkLine(b)
+  }
 }
 
 /** The plan as a list of stages, innermost last (what Compass draws as a tree). */
@@ -373,7 +458,13 @@ async function runAggregate() {
 // ---- indexes ----
 
 const indexes = ref<IndexDef[]>([])
-const fresh = reactive({ fields: [{ name: '', dir: 1 as 1 | -1 }], unique: false })
+const fresh = reactive({
+  fields: [{ name: '', dir: 1 as 1 | -1 }],
+  unique: false,
+  sparse: false,
+  ttl: '',
+  partial: '',
+})
 const dropping = ref<string | null>(null)
 
 async function loadIndexes() {
@@ -388,10 +479,21 @@ async function createIndex() {
   const fields = fresh.fields.filter((f) => f.name.trim())
   if (!c || !fields.length) return
   const keys = Object.fromEntries(fields.map((f) => [f.name.trim(), f.dir]))
-  const opts = fresh.unique ? { unique: true } : undefined
-  const line = `${collExpr.value}.createIndex(${inspectLine(keys)}${opts ? `, ${inspectLine(opts)}` : ''})`
-  if (await write(line, (m) => m.callColl(c.db, c.coll, 'createIndex', opts ? [keys, opts] : [keys]))) {
-    Object.assign(fresh, { fields: [{ name: '', dir: 1 }], unique: false })
+  const opts: Doc = {}
+  if (fresh.unique) opts.unique = true
+  if (fresh.sparse) opts.sparse = true
+  if (fresh.ttl.trim()) opts.expireAfterSeconds = Number(fresh.ttl)
+  const optText = () =>
+    Object.keys(opts).length || fresh.partial.trim()
+      ? `, ${inspectLine(opts).replace(/ }$/, '')}${fresh.partial.trim() ? `${Object.keys(opts).length ? ',' : '{'} partialFilterExpression: ${fresh.partial.trim()}` : ''} }`
+      : ''
+  const line = `${collExpr.value}.createIndex(${inspectLine(keys)}${optText()})`
+  const ok = await write(line, (m) => {
+    if (fresh.partial.trim()) opts.partialFilterExpression = m.value(fresh.partial)
+    return m.callColl(c.db, c.coll, 'createIndex', Object.keys(opts).length ? [keys, opts] : [keys])
+  })
+  if (ok) {
+    Object.assign(fresh, { fields: [{ name: '', dir: 1 }], unique: false, sparse: false, ttl: '', partial: '' })
     await loadIndexes()
   }
 }
@@ -402,6 +504,99 @@ async function dropIndex(name: string) {
   if (await write(`${collExpr.value}.dropIndex('${name}')`, (m) => m.callColl(c.db, c.coll, 'dropIndex', [name]))) {
     dropping.value = null
     await loadIndexes()
+  }
+}
+
+/** What an index does besides sorting, as short badges. */
+function badges(ix: IndexDef): string[] {
+  const out: string[] = []
+  if (ix.unique || ix.name === '_id_') out.push('UNIQUE')
+  if (ix.sparse) out.push('SPARSE')
+  if (ix.expireAfterSeconds !== undefined) out.push(`TTL ${ix.expireAfterSeconds}초`)
+  if (ix.partialFilterExpression) out.push(`PARTIAL ${inspectLine(ix.partialFilterExpression)}`)
+  return out
+}
+
+// ---- schema ----
+
+const schema = ref<FieldStats[]>([])
+const sampled = ref(0)
+
+async function loadSchema() {
+  const c = at.value
+  if (!c) return
+  const out = await server((m) => {
+    const all = m.docs(c.db, c.coll)
+    return { stats: analyzeSchema(all), n: all.length }
+  })
+  if (!out) return
+  schema.value = out.stats
+  sampled.value = out.n
+  shellLine.value = `${collExpr.value}.aggregate([{ $sample: { size: ${out.n} } }])  // 필드마다 세어 봤어요`
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`
+const leaf = (p: string) => p.slice(p.lastIndexOf('.') + 1)
+function range(f: FieldStats) {
+  if (f.min === undefined) return ''
+  const show = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v))
+  return f.min === f.max ? show(f.min) : `${show(f.min)} ~ ${show(f.max)}`
+}
+
+// ---- validation ----
+
+const rules = reactive({ text: '', action: 'error' as 'error' | 'warn', had: false })
+const check = ref<{ n: number; sample: { id: string; why: string }[] } | null>(null)
+
+async function loadValidation() {
+  const c = at.value
+  if (!c) return
+  const v = await server((m) => m.validation(c.db, c.coll))
+  if (v === undefined) return
+  rules.text = v ? inspect(v.validator) : ''
+  rules.action = v?.action ?? 'error'
+  rules.had = !!v
+  check.value = null
+  shellLine.value = `db.getCollectionInfos({ name: '${c.coll}' })`
+}
+
+function draftFromSchema() {
+  const stats = schema.value.length ? schema.value : null
+  void server((m) => {
+    const s = stats ?? analyzeSchema(m.docs(at.value!.db, at.value!.coll))
+    rules.text = inspect({ $jsonSchema: suggestSchema(s) })
+  })
+}
+
+/** How many documents already in the collection the rules would refuse. */
+async function checkRules() {
+  const c = at.value
+  if (!c) return
+  const out = await server((m) => {
+    const v = m.value(rules.text, {})
+    if (!isPlainObject(v)) throw new Error('규칙은 { ... } 문서로 넣어 주세요')
+    const bad = m.invalidDocs(c.db, c.coll, v)
+    return { n: bad.length, sample: bad.slice(0, 5).map((b) => ({ id: inspectLine(b.doc._id), why: b.why })) }
+  })
+  if (out) check.value = out
+}
+
+function collModLine() {
+  const body = rules.text.replace(/\s+/g, ' ').trim() || '{}'
+  return `db.runCommand({ collMod: '${at.value?.coll}', validator: ${body}, validationAction: '${rules.action}' })`
+}
+
+async function applyRules() {
+  const c = at.value
+  if (!c) return
+  const ok = await write(collModLine(), (m) =>
+    m.callDb(c.db, 'runCommand', [
+      { collMod: c.coll, validator: m.value(rules.text, {}), validationAction: rules.action },
+    ]),
+  )
+  if (ok) {
+    await loadValidation()
+    shellLine.value = collModLine()
   }
 }
 
@@ -428,6 +623,8 @@ function fields(d: Doc) {
 watch(tab, (t) => {
   if (t === 'agg') void preview()
   if (t === 'idx') void loadIndexes()
+  if (t === 'schema') void loadSchema()
+  if (t === 'valid') void loadValidation()
 })
 watch(
   () => props.active,
@@ -446,6 +643,15 @@ defineExpose({ choose, find, refreshTree })
 <template>
   <div class="explorer">
     <nav class="side" aria-label="데이터베이스와 컬렉션">
+      <button v-if="!creating" class="new-coll" @click="openCreate">+ 새 컬렉션</button>
+      <form v-else class="new-coll-form" @submit.prevent="createCollection">
+        <input v-model="freshColl.db" aria-label="데이터베이스 이름" placeholder="데이터베이스" spellcheck="false" />
+        <input v-model="freshColl.name" aria-label="컬렉션 이름" placeholder="컬렉션 이름" spellcheck="false" />
+        <div class="row">
+          <button type="button" @click="creating = false">취소</button>
+          <button type="submit" class="primary">만들기</button>
+        </div>
+      </form>
       <p v-if="!tree.length" class="empty">데이터베이스가 없어요. mongosh 탭에서 insertOne 으로 문서를 넣어 보세요.</p>
       <div v-for="d in tree" :key="d.db" class="db">
         <p class="db-name">{{ d.db }}</p>
@@ -468,8 +674,17 @@ defineExpose({ choose, find, refreshTree })
         <div class="tabs" role="tablist">
           <button role="tab" :aria-selected="tab === 'docs'" @click="tab = 'docs'">문서</button>
           <button role="tab" :aria-selected="tab === 'agg'" @click="tab = 'agg'">집계</button>
+          <button role="tab" :aria-selected="tab === 'schema'" @click="tab = 'schema'">스키마</button>
           <button role="tab" :aria-selected="tab === 'idx'" @click="tab = 'idx'">인덱스</button>
+          <button role="tab" :aria-selected="tab === 'valid'" @click="tab = 'valid'">검증</button>
         </div>
+        <span class="grow" />
+        <button v-if="!droppingColl" class="small" @click="droppingColl = true">컬렉션 지우기</button>
+        <span v-else class="confirm">
+          문서와 인덱스까지 모두 지울까요?
+          <button class="danger" @click="dropCollection">지우기</button>
+          <button @click="droppingColl = false">취소</button>
+        </span>
       </header>
 
       <!-- documents -->
@@ -529,6 +744,12 @@ defineExpose({ choose, find, refreshTree })
 
         <div class="doc-bar">
           <button @click="openInsert()">+ 문서 추가</button>
+          <button @click="openBulk('update')">맞는 문서 모두 고치기</button>
+          <button @click="openBulk('delete')">맞는 문서 모두 지우기</button>
+          <span class="seg" role="group" aria-label="보기">
+            <button :aria-pressed="view === 'list'" @click="view = 'list'">목록</button>
+            <button :aria-pressed="view === 'table'" @click="view = 'table'">표</button>
+          </span>
           <span class="muted">
             {{ docs.length ? `${page * PAGE + 1}–${Math.min(docs.length, (page + 1) * PAGE)}` : 0 }} / 결과
             {{ docs.length }}개 (컬렉션 {{ total }}개)
@@ -539,6 +760,27 @@ defineExpose({ choose, find, refreshTree })
           </span>
         </div>
 
+        <form v-if="bulk" class="editor bulk" @submit.prevent="runBulk">
+          <p>
+            필터 <code>{{ inspectLine(bulk.filter) }}</code> 에 맞는 문서 <strong>{{ bulk.count }}개</strong>를
+            {{ bulk.kind === 'delete' ? '지워요. 되돌릴 수 없어요.' : '고쳐요.' }}
+          </p>
+          <textarea
+            v-if="bulk.kind === 'update'"
+            v-model="bulk.update"
+            aria-label="바꿀 내용 (업데이트 연산자)"
+            spellcheck="false"
+            rows="3"
+          />
+          <code class="muted bulk-line">{{ bulkLine(bulk) }}</code>
+          <div class="actions">
+            <button type="button" @click="bulk = null">취소</button>
+            <button type="submit" :class="bulk.kind === 'delete' ? 'danger' : 'primary'" :disabled="!bulk.count">
+              {{ bulk.kind === 'delete' ? `${bulk.count}개 지우기` : `${bulk.count}개 고치기` }}
+            </button>
+          </div>
+        </form>
+
         <form v-if="inserting" class="editor" @submit.prevent="insert">
           <p class="muted">문서 하나는 { ... }, 여러 개는 [ { ... }, { ... } ]. _id 를 빼면 ObjectId 가 붙어요.</p>
           <textarea v-model="insertText" aria-label="넣을 문서" spellcheck="false" rows="6" />
@@ -548,7 +790,23 @@ defineExpose({ choose, find, refreshTree })
           </div>
         </form>
 
-        <ul class="docs">
+        <div v-if="view === 'table' && pageDocs.length" class="table-wrap">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th v-for="k in columns" :key="k">{{ k }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(d, i) in pageDocs" :key="inspectLine(d._id) + i">
+                <td v-for="k in columns" :key="k" :title="cell(d, k)" :class="{ missing: !(k in d) }">
+                  {{ k in d ? cell(d, k) : '—' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul v-else class="docs">
           <li v-for="(d, i) in pageDocs" :key="inspectLine(d._id) + i" class="doc">
             <template v-if="editing === i">
               <textarea
@@ -628,8 +886,47 @@ defineExpose({ choose, find, refreshTree })
         </div>
       </div>
 
+      <!-- schema -->
+      <div v-else-if="tab === 'schema'" class="pane">
+        <p class="muted">
+          문서 {{ sampled }}개를 모두 살펴봤어요. 필드가 몇 %의 문서에 있는지, 어떤 타입인지 보여 줘요.
+        </p>
+        <table class="idx schema">
+          <thead>
+            <tr>
+              <th>필드</th>
+              <th>있는 문서</th>
+              <th>타입</th>
+              <th>값</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="f in schema" :key="f.path">
+              <td class="mono" :style="{ paddingLeft: `${8 + f.depth * 16}px` }" :title="f.path">{{ leaf(f.path) }}</td>
+              <td>
+                <span class="bar" :aria-label="pct(f.presence)"><span :style="{ width: pct(f.presence) }" /></span>
+                <span class="muted">{{ pct(f.presence) }}</span>
+              </td>
+              <td>
+                <span v-for="[t, n] in f.types" :key="t" :class="['badge', { mixed: f.types.length > 1 }]">{{
+                  f.types.length > 1 ? `${t} ${n}` : t
+                }}</span>
+              </td>
+              <td class="mono small-text">
+                <template v-if="range(f)">{{ range(f) }}</template>
+                <template v-else-if="f.top">{{ f.top.map(([v, n]) => `${v} (${n})`).join(', ') }}</template>
+                <template v-else-if="f.avgLength !== undefined">평균 {{ f.avgLength }}개</template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="schema.some((f) => f.types.length > 1)" class="verdict warn">
+          타입이 섞인 필드가 있어요. 검증 탭에서 규칙을 걸면 앞으로는 한 타입만 들어와요.
+        </p>
+      </div>
+
       <!-- indexes -->
-      <div v-else class="pane">
+      <div v-else-if="tab === 'idx'" class="pane">
         <table class="idx">
           <thead>
             <tr>
@@ -643,7 +940,9 @@ defineExpose({ choose, find, refreshTree })
             <tr v-for="ix in indexes" :key="ix.name">
               <td class="mono">{{ ix.name }}</td>
               <td class="mono">{{ inspectLine(Object.fromEntries(ix.key)) }}</td>
-              <td>{{ ix.unique || ix.name === '_id_' ? 'UNIQUE' : '' }}</td>
+              <td>
+                <span v-for="b in badges(ix)" :key="b" class="badge">{{ b }}</span>
+              </td>
               <td class="acts">
                 <template v-if="ix.name !== '_id_'">
                   <button v-if="dropping !== ix.name" @click="dropping = ix.name">삭제</button>
@@ -670,10 +969,63 @@ defineExpose({ choose, find, refreshTree })
               + 필드 더 (복합 인덱스)
             </button>
             <label class="toggle"><input v-model="fresh.unique" type="checkbox" /> unique</label>
-            <span class="grow" />
+            <label class="toggle"><input v-model="fresh.sparse" type="checkbox" /> sparse</label>
+          </div>
+          <div class="row">
+            <label for="mongo-ttl" class="muted">TTL (초)</label>
+            <input id="mongo-ttl" v-model="fresh.ttl" class="num" inputmode="numeric" placeholder="비움" />
+            <label for="mongo-partial" class="muted">partial 필터</label>
+            <input id="mongo-partial" v-model="fresh.partial" placeholder="{ active: true }" spellcheck="false" />
             <button type="submit" class="primary">만들기</button>
           </div>
+          <p class="muted hint">
+            TTL 은 날짜 필드 하나에만 걸 수 있고, 그 시간이 지난 문서는 서버가 알아서 지워요. sparse 는 필드가 없는
+            문서를 빼고, partial 은 필터에 맞는 문서만 인덱스에 넣어요 (둘은 같이 못 써요).
+          </p>
         </form>
+      </div>
+
+      <!-- validation -->
+      <div v-else-if="tab === 'valid'" class="pane">
+        <p class="muted">
+          {{
+            rules.had
+              ? '이 컬렉션에는 규칙이 있어요. 쓰기마다 서버가 검사해요.'
+              : '아직 규칙이 없어요. 어떤 문서든 들어가요.'
+          }}
+        </p>
+        <textarea
+          v-model="rules.text"
+          aria-label="검증 규칙 (validator)"
+          spellcheck="false"
+          :rows="Math.max(6, Math.min(12, rules.text.split('\n').length + 1))"
+          placeholder="{ $jsonSchema: { required: ['name'], properties: { name: { bsonType: 'string' } } } }"
+        />
+        <div class="row">
+          <button @click="draftFromSchema">지금 문서들로 초안 만들기</button>
+          <button @click="checkRules">기존 문서 검사</button>
+          <span class="grow" />
+          <label for="mongo-action" class="muted">어긋나면</label>
+          <select id="mongo-action" v-model="rules.action">
+            <option value="error">error (쓰기 거절)</option>
+            <option value="warn">warn (기록만 남김)</option>
+          </select>
+          <button class="primary" @click="applyRules">적용</button>
+        </div>
+        <div v-if="check" class="check" aria-live="polite">
+          <p v-if="!check.n">지금 있는 문서는 모두 규칙에 맞아요.</p>
+          <template v-else>
+            <p>
+              지금 있는 문서 중 <strong>{{ check.n }}개</strong>가 규칙에 어긋나요. 적용해도 그 문서들은 그대로 남지만,
+              고칠 때 규칙에 맞춰야 해요.
+            </p>
+            <ul>
+              <li v-for="b in check.sample" :key="b.id">
+                <code>{{ b.id }}</code> <span>{{ b.why }}</span>
+              </li>
+            </ul>
+          </template>
+        </div>
       </div>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -1114,5 +1466,140 @@ button:focus-visible {
   text-overflow: ellipsis;
   color: #8fcdf0;
   font-family: var(--mono);
+}
+.new-coll {
+  width: calc(100% - 16px);
+  margin: 0 8px 6px;
+}
+.new-coll-form {
+  display: grid;
+  gap: 4px;
+  margin: 0 8px 8px;
+}
+.new-coll-form input {
+  min-width: 0;
+  font-family: var(--mono);
+}
+.small {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.seg {
+  display: flex;
+}
+.seg button {
+  border-radius: 0;
+}
+.seg button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.seg button:last-child {
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+}
+.seg button[aria-pressed='true'] {
+  background: #111418;
+  border-color: #111418;
+  color: #fff;
+}
+.bulk {
+  border-color: #7cc4f0;
+  background: #f3f9fd;
+}
+.bulk p {
+  margin: 0 0 6px;
+}
+.bulk-line {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--mono);
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.grid {
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.grid th {
+  position: sticky;
+  top: 0;
+  padding: 5px 10px;
+  background: #f3f9fd;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.grid td {
+  max-width: 220px;
+  padding: 5px 10px;
+  border-bottom: 1px solid #eef3f7;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.grid td.missing {
+  color: #a9b6c1;
+}
+.badge {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border: 1px solid #7cc4f0;
+  border-radius: 4px;
+  background: #e4f2fb;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.badge.mixed {
+  border-color: #111418;
+}
+.new-index input.num {
+  flex: 0 0 70px;
+}
+.hint {
+  margin: 0;
+}
+.bar {
+  display: inline-block;
+  width: 80px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: #e4f2fb;
+  vertical-align: middle;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #2f8fd0;
+}
+.small-text {
+  font-size: 11px;
+  color: #5d6b78;
+}
+.pane > .row {
+  margin-top: 8px;
+}
+.check {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid #111418;
+  background: #f3f9fd;
+}
+.check p {
+  margin: 0 0 6px;
+}
+.check ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
 }
 </style>

@@ -22,7 +22,7 @@ describe('레퍼런스 책 구성', () => {
       ['sql', 15, false],
       ['python', 15, false],
       ['redis', 12, false],
-      ['mongo', 10, false],
+      ['mongo', 12, false],
       ['kafka', 10, false],
       ['duck', 10, false],
       ['pipeline', 9, false],
