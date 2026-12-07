@@ -82,7 +82,7 @@ export async function record(name, scenario) {
   await sleep(700)
   await title.locator('.slot').nth(0).getByRole('button', { name: '새 게임' }).click()
   await sleep(500)
-  await title.locator('#player-name').pressSequentially('하늘', { delay: 40 })
+  await title.locator('#player-name').pressSequentially('도담', { delay: 40 })
   await title.locator('button[type=submit]').click()
   await page.waitForLoadState('load')
   await sleep(2500)
