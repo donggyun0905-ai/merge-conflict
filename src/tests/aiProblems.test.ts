@@ -107,9 +107,25 @@ describe('하루치 실행', { timeout: 120_000 }, () => {
     expect((seen!.init.headers as Record<string, string>).authorization).toBe('Bearer test-key')
     const body = JSON.parse(String(seen!.init.body))
     expect(body).toMatchObject({ model: 'some-model', response_format: { type: 'json_object' } })
-    await expect(
-      groqAsk('k', 'm', (async () => new Response('', { status: 429 })) as typeof fetch)({ system: '', user: '' }),
-    ).rejects.toThrow('Groq 429')
+    const waits: number[] = []
+    const nap = async (ms: number) => void waits.push(ms)
+    const busy = (async () =>
+      new Response('', { status: 429, headers: { 'retry-after': '12' } })) as unknown as typeof fetch
+    await expect(groqAsk('k', 'm', busy, nap)({ system: '', user: '' })).rejects.toThrow('Groq 429')
+    expect(waits).toEqual([12_000, 12_000, 12_000]) // three more tries, as long as Groq asked
+  })
+
+  it('Groq가 잠깐 바쁘면(429) 기다렸다 다시 묻는다', async () => {
+    let calls = 0
+    const waits: number[] = []
+    const fetchFn = (async () =>
+      ++calls < 3
+        ? new Response('', { status: 429 })
+        : Response.json({ choices: [{ message: { content: '{"ok":2}' } }] })) as unknown as typeof fetch
+    expect(await groqAsk('k', 'm', fetchFn, async (ms) => void waits.push(ms))({ system: '', user: '' })).toBe(
+      '{"ok":2}',
+    )
+    expect(waits).toEqual([5_000, 5_000]) // no retry-after: the shortest wait
   })
 
   it('D1 에 올린 문제는 /api/problems 로 나간다', async () => {

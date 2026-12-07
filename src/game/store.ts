@@ -1,5 +1,6 @@
 import type { Note } from './notes'
 import type { CoworkerId } from '../data/bond'
+import type { DeliveredNews } from './news'
 import { reactive } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId, Line, Message, RoomId } from '../data/messages'
@@ -283,6 +284,11 @@ export function initialProgress() {
       count: {} as Record<string, number>,
       hinted: false,
     },
+    /**
+     * 기술 소식 (game/news.ts): the day news was last told, that day's news and your replies, and the
+     * ids already told (so nothing comes twice).
+     */
+    news: { day: 0, today: [] as DeliveredNews[], seen: [] as string[] },
     /**
      * 동료 호감도 (game/bond.ts): each colleague's bond (missing = balance.bond.start); old saves are
      * seeded once from finished missions; today's question waiting in the messenger and those already

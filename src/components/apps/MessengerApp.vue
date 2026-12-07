@@ -14,6 +14,8 @@ import GameIcon from '../GameIcon.vue'
 import { canChat, chatsLeft, talk } from '../../game/aiChat'
 import { answerRequest, bondOf, openRequest } from '../../game/bond'
 import { isCoworker } from '../../data/bond'
+import { openNewsLink, pendingNews, replyToNews } from '../../game/news'
+import type { NewsReply } from '../../game/news'
 
 const props = defineProps<{ active: boolean }>()
 
@@ -26,6 +28,17 @@ const questions = computed(() => questionsFor(room.value))
 const coworker = computed(() => (isCoworker(room.value) ? room.value : null))
 /** Their question waiting for your answer, in their room. */
 const request = computed(() => (openRequest.value?.from === room.value ? openRequest.value : null))
+/** Today's news from this colleague, waiting for a reply. */
+const news = computed(() => pendingNews(room.value))
+async function replyNews(reply: NewsReply) {
+  if (sending.value) return
+  sending.value = true
+  try {
+    await replyToNews(room.value, reply)
+  } finally {
+    sending.value = false
+  }
+}
 async function answerHelp(index: number) {
   if (sending.value) return
   sending.value = true
@@ -187,6 +200,16 @@ watch(
           <div class="choices">
             <button v-for="(c, i) in request.choices" :key="i" :disabled="sending" @click="answerHelp(i)">
               {{ c }}
+            </button>
+          </div>
+        </template>
+        <template v-else-if="news">
+          <p class="composer-label">소식 답장 · {{ news.item.tech }}</p>
+          <div class="choices">
+            <button :disabled="sending" @click="replyNews('like')">관심 있어요 (노트에 저장)</button>
+            <button :disabled="sending" @click="replyNews('later')">나중에 볼게요</button>
+            <button :disabled="sending" @click="openNewsLink(room)">
+              링크 열기{{ news.opened ? ' (열어 봤어요)' : '' }}
             </button>
           </div>
         </template>
