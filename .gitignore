@@ -38,3 +38,6 @@ Thumbs.db
 .cache/
 .eslintcache
 *.tsbuildinfo
+
+# Play videos (tools/video)
+tools/video/out/

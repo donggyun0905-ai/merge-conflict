@@ -25,6 +25,11 @@ export default tseslint.config(
     files: ['public/sw.js'],
     languageOptions: { globals: globals.serviceworker },
   },
+  // Video scripts run in Node (Playwright), with page callbacks that run in the browser.
+  {
+    files: ['tools/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
   // Formatting is Prettier's job.
   prettier,
 )
