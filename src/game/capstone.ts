@@ -10,7 +10,7 @@ import { runPython } from '../python/runner'
 import type { Disk } from '../terminal/fs'
 import { branchExists, commitToBranch } from '../terminal/seed'
 import type { Workspace } from '../terminal/workspace'
-import { on } from './events'
+import { emit, on } from './events'
 import { adjustAffinity, note, say, store } from './store'
 import { onPath } from './path'
 import type { CapstoneRecord } from './store'
@@ -271,6 +271,7 @@ export async function submitCapstone() {
     note('angel', `캡스톤 대회 ${['대상', '우수상', '장려상'][rank - 1]} · 상금 ${won(prize)}`)
   }
   Object.assign(capstone, { phase: 'result', functionResult: fn, quality, record, standings })
+  emit('capstone.finished', { round: record.round, rank, prize })
 }
 
 /** Leave the presentation room (an hour has passed). */

@@ -28,6 +28,7 @@ import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { on } from './events'
 import { cannotEnter, enterPath, onPath } from './path'
+import { recordScene } from './gallery'
 import { playScene } from './scene'
 import type { PlayOptions } from './scene'
 import { startupSaved } from './shop'
@@ -95,6 +96,7 @@ export function canAskToResign(): boolean {
 export async function askToResign(opts: PlayOptions = {}): Promise<boolean> {
   if (!canAskToResign()) return false
   const r = await playScene(resignScene(store.profile.name), opts)
+  recordScene('founder-resign', store.career.day, store.career.rank)
   if (r.picked.includes('confirm')) return startFounder()
   store.founder.declinedDay = store.career.day
   return false

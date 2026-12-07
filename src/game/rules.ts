@@ -15,6 +15,7 @@ import { installPlayStatsRules } from './playStats'
 import { installNotesRules } from './notes'
 import { installBondRules } from './bond'
 import { installMeetingRules } from './meeting'
+import { installEventCutRules } from './eventCuts'
 import { installBondSceneRules } from './bondScenes'
 import { installNewsRules } from './news'
 import { installHomeRules } from './home'
@@ -61,6 +62,7 @@ export function installRules() {
   installDisciplineRules()
   installCalendarRules()
   installMeetingRules()
+  installEventCutRules()
   installIncidentRules()
   installReviewRules()
   installPromotionRules()

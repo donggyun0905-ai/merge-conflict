@@ -225,6 +225,14 @@ export function initialProgress() {
      */
     breaks: { day: 0, lunch: false, pantry: 0, met: false, casual: 0 },
     /**
+     * 이벤트 컷신 (game/eventCuts.ts, 8-4) waiting for their moment: a team dinner bought today
+     * (played on the way home), a holiday taken (played the next morning).
+     */
+    eventCuts: {
+      dinner: null as { day: number; kind: 'team' | 'all' } | null,
+      vacation: null as { day: number; kind: 'hotel' | 'trip' } | null,
+    },
+    /**
      * 7-3 (game/meeting.ts): the Monday weekly meeting of `meetingDay` (attended or missed) and the
      * day its reminder came; replies from colleagues away from their desk, due at `at` on `day`.
      */
