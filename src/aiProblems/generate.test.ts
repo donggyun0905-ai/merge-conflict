@@ -37,5 +37,9 @@ describe.skipIf(!env.AI_PIPELINE)('AI 출제 (매일)', () => {
     )
     // A day with nothing usable is not an error of the pipeline itself; the report shows why.
     expect(result.accepted.length + result.rejected.length).toBeGreaterThan(0)
+    // But Groq itself not answering at all (a retired model, a bad key) is: the run goes red.
+    const unreachable = result.rejected.filter((r) => r.reason.startsWith('요청 실패'))
+    if (!result.accepted.length && unreachable.length === result.rejected.length)
+      throw new Error(`Groq에 닿지 않았어요: ${unreachable[0]?.reason}`)
   })
 })

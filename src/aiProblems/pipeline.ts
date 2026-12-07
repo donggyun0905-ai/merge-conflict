@@ -4,6 +4,7 @@
  * GET /api/problems hands them to players. Network calls are passed in, so the tests run it all
  * with fakes.
  */
+import { DEFAULT_MODEL } from '../ai/server'
 import { bankProblems } from '../data/bank'
 import type { BankProblem } from '../data/bank/types'
 import { adopt, aiId, buildPrompt, parseReply, plan } from './prompt'
@@ -78,7 +79,8 @@ export async function runPipeline(o: PipelineOptions): Promise<PipelineResult> {
 // ── Groq ──
 
 export const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
-export const GROQ_MODEL = 'llama-3.3-70b-versatile'
+/** The same model the chat and the news use (llama-3.3-70b-versatile was retired: Groq answered 404). */
+export const GROQ_MODEL = DEFAULT_MODEL
 
 /** A Groq chat call that answers in JSON. */
 export function groqAsk(key: string, model = GROQ_MODEL, fetchFn: typeof fetch = fetch): AskFn {
