@@ -118,7 +118,11 @@ export function startInterview() {
     // off the table.
     hidden: def.interview.map((q) => {
       const wrong = q.options.map((o, i) => (o.good ? -1 : i)).filter((i) => i >= 0)
-      const hide = Number(store.affinity[q.from] >= P.hintAffinity) + Number(masteryOf(q.stack) >= MA.interviewHint)
+      // 한결 at 인연 100 takes one more off her own questions (8-1).
+      const hide =
+        Number(store.affinity[q.from] >= P.hintAffinity) +
+        Number(masteryOf(q.stack) >= MA.interviewHint) +
+        Number(q.from === 'angel' && store.affinity.angel >= 100)
       // Always leave one wrong answer, so there is still a choice to make.
       return wrong.slice(0, Math.min(hide, wrong.length - 1))
     }),

@@ -13,6 +13,7 @@ import { won } from './wallet'
 import { intelligence } from './mastery'
 import { certPoints } from './shop'
 import { notesReviewPoints } from './notes'
+import { takeDevilRaise } from './bondScenes'
 
 const R = balance.review
 
@@ -198,6 +199,12 @@ export function negotiate(choice: NegotiationChoice) {
     )
   }
 
+  // 마도진 at 인연 100: once, a little more (8-1).
+  const extra = takeDevilRaise()
+  if (extra) {
+    raise += extra
+    lines.push({ from: 'devil', text: `…그리고 이번엔 내가 ${extra}%p 더 얹지. 한 번뿐이야.` })
+  }
   applyReview(result, raise)
   exam.outcome = { lines, raise }
   exam.phase = 'done'

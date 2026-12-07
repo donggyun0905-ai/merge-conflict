@@ -17,6 +17,7 @@ import { incidentById } from '../data/incidents'
 import { companyEventById } from '../data/calendar'
 import { cutsceneById } from '../data/cutscenes'
 import { recordScene } from './gallery'
+import { afterCut } from './cutscene'
 import { applyEvent } from './calendar'
 import { transferScene } from '../data/black'
 import { transferToSubsidiary } from './black'
@@ -170,8 +171,9 @@ export async function playNextCall(opts?: Parameters<typeof playScene>[1]): Prom
   } else if (call.type === 'cut') {
     const make = cutsceneById[call.id]
     if (make) {
-      await playScene(make(call.arg), opts)
+      const result = await playScene(make(call.arg), opts)
       recordScene(call.id, store.career.day, store.career.rank)
+      afterCut[call.id]?.(result)
     }
   } else if (call.type === 'transfer') {
     await playScene(transferScene(store.profile.name), opts)

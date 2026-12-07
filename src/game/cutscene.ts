@@ -4,7 +4,7 @@ import type { PathId } from '../data/paths'
 import type { RankId } from '../data/ranks'
 import type { StaffId } from '../data/staff'
 import { pathId } from './path'
-import type { SceneDef } from './scene'
+import type { SceneDef, SceneResult } from './scene'
 import { sceneSeen } from './scene'
 import { store } from './store'
 
@@ -49,6 +49,12 @@ export interface CutsceneVariant {
 
 /** Chance of a pool's rare variant. */
 export const RARE_CHANCE = 0.05
+
+/**
+ * What a queued cutscene does once played in the game (never on an album replay), by cutscene id.
+ * Game modules fill it in when they install their rules (bondScenes.ts …).
+ */
+export const afterCut: Record<string, (result: SceneResult) => void> = {}
 
 /** The moment now, for variants to look at. */
 export function cutCtx(extra: Partial<CutCtx> = {}): CutCtx {

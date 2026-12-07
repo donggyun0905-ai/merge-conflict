@@ -60,12 +60,15 @@ describe('동료 호감도 데이터', () => {
 })
 
 describe('호감도가 오르는 곳', () => {
-  it('처음엔 모두 같은 값에서, 0 ~ 100 안에서만 움직인다', () => {
+  it('처음엔 모두 같은 값에서, 0 ~ 100 안에서만 움직이고, 100 이 되면 그대로', () => {
     expect(bondOf('park')).toBe(B.start)
-    addBond('park', 500)
-    expect(bondOf('park')).toBe(100)
     addBond('park', -500)
     expect(bondOf('park')).toBe(0)
+    addBond('park', 500)
+    expect(bondOf('park')).toBe(100)
+    // At 100 it stays (8-1).
+    addBond('park', -500)
+    expect(bondOf('park')).toBe(100)
   })
 
   it('업무를 끝내면 그 분야 전문가가 · 오늘의 문제는 그 스택 담당이', () => {

@@ -2,7 +2,11 @@ import { startContest } from './contest'
 import { roomOrder } from '../data/staff'
 import type { BossId } from '../data/messages'
 import { startDay } from './career'
-import { store } from './store'
+import { adjustAffinity, store } from './store'
+import { addBond } from './bond'
+import { closeness } from './bondScenes'
+import { BOND_LEVELS } from '../data/cutscenes/bond'
+import type { BondPerson } from '../data/cutscenes/bond'
 import { earn } from './wallet'
 import { failIncident, startIncident } from './incidents'
 import { beginPromotion } from './promotion'
@@ -97,4 +101,22 @@ export function startContestNow() {
 /** Make today a review day (the exam can be started from the portal). */
 export function makeReviewDue() {
   store.review.due = true
+}
+
+/**
+ * Take someone to their next 인연 level (50 · 80 · 100) the way the game does, so its scene is queued.
+ * Returns the level reached, or null at 100.
+ */
+export function nextBondLevel(person: BondPerson): number | null {
+  const now = closeness(person)
+  const target = BOND_LEVELS.find((l) => l > now)
+  if (!target) return null
+  if (person === 'angel' || person === 'devil') {
+    store.affinity[person] = target - 1
+    adjustAffinity(person, 1)
+  } else {
+    store.bond.level[person] = target - 1
+    addBond(person, 1)
+  }
+  return target
 }

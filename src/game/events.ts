@@ -38,7 +38,9 @@ export interface GameEvents {
   /** A merge stopped on a conflict in the work PC's terminal. */
   'git.conflict': Record<string, never>
   /** A boss's affinity changed by `delta` (after keeping it within 0 ~ 100 it may have moved less). */
-  'affinity.changed': { boss: BossId; delta: number }
+  'affinity.changed': { boss: BossId; delta: number; before?: number }
+  /** A colleague's 동료 호감도 moved from `before` to `after`. */
+  'bond.changed': { id: string; before: number; after: number }
   /** One in-game minute passed (the clock runs while the game is open). */
   'clock.tick': { minute: number }
   'visit.started': { visitId: string }
