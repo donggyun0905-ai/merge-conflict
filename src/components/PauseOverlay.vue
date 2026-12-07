@@ -5,6 +5,7 @@ import { stamp, store } from '../game/store'
 import { backToTitle } from '../game/save'
 import { pathLabel } from '../game/path'
 import SoundSettings from './SoundSettings.vue'
+import SceneSettings from './SceneSettings.vue'
 import PlayStatsSetting from './PlayStatsSetting.vue'
 
 /**
@@ -52,6 +53,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <button ref="resume" class="resume" @click="togglePause">계속하기</button>
         <p class="hint"><kbd>Esc</kbd> 를 다시 눌러도 이어서 해요</p>
         <SoundSettings class="settings" />
+        <SceneSettings class="settings" />
         <PlayStatsSetting class="settings" />
         <button class="to-title" @click="backToTitle">타이틀 화면으로</button>
         <a class="about" href="/about.html" target="_blank" rel="noopener">이 게임에 대해</a>

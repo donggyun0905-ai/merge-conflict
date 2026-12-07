@@ -124,7 +124,7 @@ onUnmounted(() => {
   <div
     v-if="stage.scene"
     class="scene"
-    :class="{ shaking: shaking && !reduced, tint: shaking && reduced, reduced }"
+    :class="{ shaking: shaking && !reduced, tint: shaking && reduced, reduced, replay: stage.replay }"
     role="dialog"
     :aria-label="stage.scene.title"
     @click="next"
@@ -133,7 +133,14 @@ onUnmounted(() => {
       <ScenePlace :key="stage.place" :place="stage.place" class="place" />
     </Transition>
 
-    <div class="actors">
+    <Transition name="place">
+      <figure v-if="stage.art" :key="stage.art.id" class="art">
+        <img :src="stage.art.url" :alt="stage.art.caption ?? stage.scene.title" />
+        <figcaption v-if="stage.art.caption">{{ stage.art.caption }}</figcaption>
+      </figure>
+    </Transition>
+
+    <div v-if="!stage.art" class="actors">
       <div
         v-for="a in actors"
         :key="a.id"
@@ -201,6 +208,32 @@ onUnmounted(() => {
 .place {
   position: absolute;
   inset: 0;
+}
+/* Played again from the album, above the title screen. */
+.replay {
+  z-index: 95;
+}
+.art {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  background: #121417;
+}
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art figcaption {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(18, 20, 23, 0.6);
+  color: #fff;
+  font-size: 13px;
 }
 .place-enter-active,
 .place-leave-active {

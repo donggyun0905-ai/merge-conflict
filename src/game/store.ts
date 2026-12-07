@@ -212,8 +212,13 @@ export function initialProgress() {
     achievementsData: { conflicts: 0, remoteDone: false },
     /** Hints and failed tries at work: the step being tried ("mission#index"), tries there, hints asked, answers given. */
     help: { at: null as string | null, fails: 0, hinted: [] as string[], revealed: [] as string[] },
-    /** Small personal settings: desktop wallpaper … */
-    prefs: { wallpaper: 0 },
+    /** Small personal settings: desktop wallpaper, repeat scenes played short (game/cutscene.ts) … */
+    prefs: { wallpaper: 0, shortScenes: true },
+    /**
+     * Cutscene pools (game/cutscene.ts): the variants seen lately (oldest first) and the day each
+     * pool last played a scene.
+     */
+    cutscenes: { recent: {} as Record<string, string[]>, today: {} as Record<string, number> },
     seenByRoom: { angel: 0, devil: 0 } as Partial<Record<RoomId, number>>, // messages read per chat room
     affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
     pending: { devil: null, angel: null } as Record<BossId, string | null>, // reply prompt id per room
