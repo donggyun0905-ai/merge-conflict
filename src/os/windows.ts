@@ -20,6 +20,7 @@ export type AppId =
   | 'cloud'
   | 'shop'
   | 'notes'
+  | 'pair'
 
 export interface AppMeta {
   id: AppId
@@ -33,6 +34,8 @@ export interface AppMeta {
   h: number
   /** Installed on the PC from this rank on. */
   minRank?: RankId
+  /** Only on the founder path (the founder's own PC). */
+  founder?: boolean
 }
 
 /** Apps installed on the company PC, in taskbar order. */
@@ -99,13 +102,14 @@ export const apps: AppMeta[] = [
   },
   { id: 'notes', name: '개발 노트', glyph: '', icon: 'note', tile: '#ffffff', ink: '#121417', w: 980, h: 620 },
   { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },
+  { id: 'pair', name: 'AI 짝꿍', glyph: 'AI', tile: '#121417', ink: '#8fcdf0', w: 720, h: 560, founder: true },
   { id: 'cloud', name: '클라우드 · 랭킹', glyph: '', icon: 'cloud', tile: '#ffffff', ink: '#2f8fd0', w: 760, h: 560 },
 ]
 
 /** The apps installed for a rank (some arrive with a promotion). */
-export function appsFor(rank: RankId): AppMeta[] {
+export function appsFor(rank: RankId, founder = false): AppMeta[] {
   const at = ranks.findIndex((r) => r.id === rank)
-  return apps.filter((a) => !a.minRank || at >= ranks.findIndex((r) => r.id === a.minRank))
+  return apps.filter((a) => (!a.minRank || at >= ranks.findIndex((r) => r.id === a.minRank)) && (!a.founder || founder))
 }
 export const appMeta = Object.fromEntries(apps.map((a) => [a.id, a])) as Record<AppId, AppMeta>
 

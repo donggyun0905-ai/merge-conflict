@@ -17,6 +17,8 @@ import {
   presentDemo,
 } from '../../game/founder'
 import { store } from '../../game/store'
+import { hasOwnKey } from '../../game/ai'
+import type { FounderCheck } from '../../data/founder'
 import { won } from '../../game/wallet'
 import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
@@ -29,6 +31,13 @@ const demoIn = computed(() => Math.max(0, f.value.nextDemo - today.value))
 const lastDemo = computed(() => f.value.demos[f.value.demos.length - 1] ?? null)
 const check = computed(() => f.value.lastCheck)
 const reachedCount = computed(() => founderStages.filter((s) => f.value.stages[s.id] !== undefined).length)
+
+/** Who judged the 20 points, or why nobody did. */
+function aiLine(c: FounderCheck): string {
+  if (c.ai?.review)
+    return c.ai.by === 'own' ? 'AI 심사: 내 키로 3번 매긴 중간값' : 'AI 심사: 서버 AI 로 3번 매긴 중간값'
+  return c.ai?.note ? `${c.ai.note} AI 심사 없이 최대 80점.` : 'AI 심사 없이 최대 80점'
+}
 
 async function pick(id: string) {
   await chooseTopic(id)
@@ -98,6 +107,7 @@ async function present() {
             <div class="actions">
               <button class="ghost" @click="openApp('terminal')"><AppIcon app="terminal" :size="20" />터미널</button>
               <button class="ghost" @click="openApp('notes')"><AppIcon app="notes" :size="20" />개발 노트</button>
+              <button class="ghost" @click="openApp('pair')"><AppIcon app="pair" :size="20" />AI 짝꿍</button>
               <button class="primary-btn" :disabled="judging.busy" @click="checkProject()">
                 {{ judging.busy ? '심사 중…' : '점검하기' }}
               </button>
@@ -108,13 +118,13 @@ async function present() {
               <b>{{ check.total }}</b> / 100 <small>Day {{ check.day }} 점검</small>
             </p>
             <ul class="parts">
-              <li v-for="p in pointParts" :key="p.id" :class="{ off: p.id === 'ai' }">
+              <li v-for="p in pointParts" :key="p.id" :class="{ off: p.id === 'ai' && !check.ai?.review }">
                 <span>{{ p.name }}</span>
                 <span class="bar"><span :style="{ width: `${(check.points[p.id] / p.max) * 100}%` }" /></span>
                 <span class="num">{{ check.points[p.id] }}/{{ p.max }}</span>
               </li>
             </ul>
-            <p class="ai-note">AI 심사 없이 최대 80점</p>
+            <p class="ai-note">{{ aiLine(check) }}</p>
             <h3>남은 일</h3>
             <ul class="todo">
               <li v-for="t in check.todo" :key="t">{{ t }}</li>
@@ -122,6 +132,11 @@ async function present() {
           </template>
           <p v-else class="lead">
             점검하면 지금 저장소를 숨겨진 시나리오로 돌려 봐요. 데모데이 심사와 똑같은 채점이에요.
+            {{
+              hasOwnKey()
+                ? '내 AI 키가 있어서 점검할 때도 AI 심사를 해요.'
+                : 'AI 심사는 데모데이에 서버 AI 가 해요. AI 설정에서 본인 키를 넣으면 점검에서도 받아요.'
+            }}
           </p>
         </section>
 

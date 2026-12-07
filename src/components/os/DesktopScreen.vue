@@ -11,6 +11,7 @@ import EditorPane from '../EditorPane.vue'
 import WikiPane from '../WikiPane.vue'
 import MessengerApp from '../apps/MessengerApp.vue'
 import PortalApp from '../apps/PortalApp.vue'
+import PairApp from '../apps/PairApp.vue'
 import DirectoryApp from '../apps/DirectoryApp.vue'
 import SqlApp from '../apps/SqlApp.vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
@@ -82,7 +83,7 @@ const savedTitle = computed(() =>
   saveInfo.savedAt ? `자동 저장됨 ${new Date(saveInfo.savedAt).toLocaleTimeString('ko-KR')}` : '',
 )
 const unread = computed(() => totalUnread())
-const apps = computed(() => appsFor(store.career.rank))
+const apps = computed(() => appsFor(store.career.rank, onPath('founder')))
 
 // New boss messages pop up as notifications unless that chat is already in front.
 watch(
@@ -233,6 +234,7 @@ const appDesc: Record<string, string> = {
   redis: '캐시 서버의 키 둘러보기 · redis-cli',
   mongo: '문서 DB 컬렉션 둘러보기 · mongosh',
   duck: '파일째 SQL 로 분석하기 (DuckDB)',
+  pair: '내 프로젝트에 대해 AI 에게 묻기 · AI 키 설정',
 }
 </script>
 
@@ -282,6 +284,7 @@ const appDesc: Record<string, string> = {
         <CloudApp v-else-if="win.app === 'cloud'" />
         <ShopApp v-else-if="win.app === 'shop'" />
         <NotesApp v-else-if="win.app === 'notes'" />
+        <PairApp v-else-if="win.app === 'pair'" />
       </AppWindow>
 
       <TransitionGroup name="toast" tag="div" class="toasts">
@@ -784,8 +787,13 @@ const appDesc: Record<string, string> = {
   display: flex;
   gap: 2px;
   margin-left: 6px;
+  /* Many apps scroll here instead of pushing the clock off the bar. */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .task {
+  flex: none;
   position: relative;
   display: grid;
   place-items: center;
@@ -866,6 +874,8 @@ const appDesc: Record<string, string> = {
   font: inherit;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
 }
 .clock.on {
   background: var(--sky-soft);
@@ -876,5 +886,7 @@ const appDesc: Record<string, string> = {
 }
 .leave {
   font-weight: 600;
+  white-space: nowrap;
+  flex: none;
 }
 </style>

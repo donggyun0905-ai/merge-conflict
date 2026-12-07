@@ -14,6 +14,7 @@ import {
   founderTopic,
 } from '../game/founder'
 import { store } from '../game/store'
+import { criteria } from '../founder/rubric'
 
 /** 창업자 엔딩: the project's own page. The best demo day decides the title. */
 
@@ -47,14 +48,26 @@ async function save() {
           <p class="title-desc">{{ founderTitle.desc }}</p>
 
           <dl class="parts">
-            <div v-for="p in pointParts" :key="p.id" :class="{ off: p.id === 'ai' }">
+            <div v-for="p in pointParts" :key="p.id" :class="{ off: p.id === 'ai' && bestDemo.ai === 'none' }">
               <dt>{{ p.name }}</dt>
               <dd>
                 {{ bestDemo.points[p.id] }}<small>/ {{ p.max }}</small>
               </dd>
             </div>
           </dl>
-          <p class="ai-note">설계 · 완성도는 AI 심사가 붙으면 매겨요. 지금은 AI 심사 없이 최대 80점.</p>
+          <p class="ai-note">
+            {{
+              bestDemo.ai === 'none'
+                ? '이 데모는 AI 심사 없이 매겼어요 (최대 80점).'
+                : `설계 · 완성도는 ${bestDemo.ai === 'own' ? '내 AI 키' : '서버 AI'}로 3번 매긴 중간값이에요.`
+            }}
+          </p>
+          <ul v-if="bestDemo.review" class="reasons">
+            <li v-for="c in bestDemo.review.criteria" :key="c.id">
+              <b>{{ criteria.find((x) => x.id === c.id)!.name }} {{ c.score }}/5</b>
+              <span>{{ c.failed ? 'AI 심사 실패' : c.reason }}</span>
+            </li>
+          </ul>
 
           <ol class="timeline" aria-label="단계 기록">
             <li v-for="s in founderStages" :key="s.id" :class="{ on: store.founder.stages[s.id] !== undefined }">
@@ -196,6 +209,21 @@ dd small {
   margin-left: 2px;
   font-size: 12px;
   font-weight: 400;
+  color: var(--muted);
+}
+.reasons {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.reasons b {
+  margin-right: 8px;
+}
+.reasons span {
   color: var(--muted);
 }
 .ai-note {
