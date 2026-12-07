@@ -3,7 +3,11 @@ import GameIcon from './GameIcon.vue'
 import LogoMark from './LogoMark.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { store } from '../game/store'
-import { buyCoffee } from '../game/condition'
+import { atPantry, coffeeBreak, goLunch, goPantry, lunchCompany, lunchOpen, pantryOpen } from '../game/breaks'
+import type { CoworkerId } from '../data/bond'
+import { menuIds } from '../data/cutscenes/daily'
+import type { MenuId } from '../data/cutscenes/daily'
+import { staffById } from '../data/staff'
 import { balance } from '../config/balance'
 import { won } from '../game/wallet'
 import StatusChips from './StatusChips.vue'
@@ -49,11 +53,48 @@ const minuteAngle = computed(() => (store.clock % 60) * 6)
 
 const coffeeNote = ref('')
 let coffeeTimer: ReturnType<typeof setTimeout> | undefined
-function coffeeRun() {
-  coffeeNote.value = buyCoffee() ?? `컨디션 +${balance.coffee.condition}`
+function showNote(text: string) {
+  coffeeNote.value = text
   clearTimeout(coffeeTimer)
-  coffeeTimer = setTimeout(() => (coffeeNote.value = ''), 2200)
+  coffeeTimer = setTimeout(() => (coffeeNote.value = ''), 2600)
 }
+function coffeeRun() {
+  lunchPanel.value = false
+  showNote(coffeeBreak().text)
+}
+
+// ── 점심 · 탕비실 (8-3) ──
+const lunchPanel = ref(false)
+const lunchMenu = ref<MenuId>('gukbap')
+const lunchWith = ref<CoworkerId[]>([])
+/** Read again each time the panel opens (people come and go). */
+const lunchPeople = ref<CoworkerId[]>([])
+const canLunch = computed(() => (void store.clock, void store.breaks?.lunch, lunchOpen()))
+const canPantry = computed(() => (void store.clock, void store.breaks?.pantry, pantryOpen()))
+const pantryNow = computed(() => (void store.clock, canPantry.value ? atPantry().length : 0))
+watch(canLunch, (open) => {
+  if (!open) lunchPanel.value = false
+})
+function openLunch() {
+  lunchPeople.value = lunchCompany()
+  lunchWith.value = []
+  lunchPanel.value = !lunchPanel.value
+}
+function toggleWith(id: CoworkerId) {
+  const i = lunchWith.value.indexOf(id)
+  if (i >= 0) lunchWith.value.splice(i, 1)
+  else if (lunchWith.value.length < balance.lunch.maxCompany) lunchWith.value.push(id)
+}
+function lunchGo() {
+  const r = goLunch(lunchMenu.value, lunchWith.value)
+  if (r.ok) lunchPanel.value = false
+  showNote(r.text)
+}
+function pantryRun() {
+  lunchPanel.value = false
+  showNote(goPantry().text)
+}
+const lunchMenus = menuIds.map((id) => ({ id, ...balance.lunch.menus[id] }))
 
 function aimAtMonitor() {
   if (!scene.value || !monitor.value) return
@@ -756,11 +797,56 @@ const buildings = [
         <GameIcon name="coffee" /> 1층 카페 다녀오기
         <small>{{ won(balance.coffee.price) }} · {{ balance.coffee.minutes }}분</small>
       </button>
+      <button v-if="canLunch" class="coffee" :class="{ on: lunchPanel }" @click="openLunch">
+        <GameIcon name="bowl" /> 점심 먹으러 가기
+        <small>12:00 ~ 13:00</small>
+      </button>
+      <button v-if="canPantry" class="coffee" @click="pantryRun">
+        <GameIcon name="coffee" /> 탕비실 가기
+        <small>무료 · {{ balance.pantryBreak.minutes }}분{{ pantryNow ? ` · ${pantryNow}명 있음` : '' }}</small>
+      </button>
       <span v-if="coffeeNote" class="coffee-note">{{ coffeeNote }}</span>
       <button v-if="floorShown && !floorOpen" class="coffee" @click="floorOpen = true">
         <GameIcon name="people" /> 고개 들기
         <small>층 둘러보기</small>
       </button>
+    </div>
+
+    <div v-if="lunchPanel && canLunch" class="lunch" role="dialog" aria-label="점심 고르기">
+      <p class="lunch-title">무엇을 먹을까요?</p>
+      <div class="lunch-menus">
+        <button
+          v-for="m in lunchMenus"
+          :key="m.id"
+          class="lunch-menu"
+          :class="{ on: lunchMenu === m.id }"
+          :aria-pressed="lunchMenu === m.id"
+          @click="lunchMenu = m.id"
+        >
+          <strong>{{ m.name }}</strong>
+          <small>{{ won(m.price) }} · 컨디션 +{{ m.condition }} · {{ m.minutes }}분</small>
+        </button>
+      </div>
+      <p class="lunch-title">
+        누구랑 갈까요? <small>(자리에 있는 사람, {{ balance.lunch.maxCompany }}명까지)</small>
+      </p>
+      <div v-if="lunchPeople.length" class="lunch-people">
+        <button
+          v-for="id in lunchPeople"
+          :key="id"
+          class="lunch-person"
+          :class="{ on: lunchWith.includes(id) }"
+          :aria-pressed="lunchWith.includes(id)"
+          @click="toggleWith(id)"
+        >
+          {{ staffById[id].name }}
+        </button>
+      </div>
+      <p v-else class="lunch-empty">지금 자리에 있는 동료가 없어요. 혼자 먹어요.</p>
+      <div class="lunch-actions">
+        <button class="lunch-cancel" @click="lunchPanel = false">닫기</button>
+        <button class="lunch-go" @click="lunchGo">{{ lunchWith.length ? '같이 가기' : '혼자 가기' }}</button>
+      </div>
     </div>
 
     <button v-if="floorOpen" class="hint" @click="floorOpen = false">
@@ -1156,6 +1242,92 @@ svg.scene {
 .coffee small {
   color: var(--muted);
   font-weight: 400;
+}
+.coffee.on {
+  border-color: var(--sky-strong);
+  background: #e4f2fb;
+}
+.lunch {
+  position: absolute;
+  top: 82px;
+  left: 380px;
+  z-index: 5;
+  width: 400px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.lunch-title {
+  margin: 4px 0 8px;
+  font-weight: 700;
+}
+.lunch-title small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.lunch-menus {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.lunch-menu,
+.lunch-person,
+.lunch-cancel,
+.lunch-go {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.lunch-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  text-align: left;
+}
+.lunch-menu small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.lunch-menu.on,
+.lunch-person.on {
+  border-color: var(--sky-strong);
+  background: #e4f2fb;
+}
+.lunch-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lunch-person {
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.lunch-empty {
+  margin: 0;
+  color: var(--muted);
+}
+.lunch-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lunch-cancel,
+.lunch-go {
+  padding: 7px 14px;
+  font-weight: 600;
+}
+.lunch-go {
+  border-color: #121417;
+  background: #121417;
+  color: #fff;
 }
 .coffee-note {
   padding: 6px 12px;

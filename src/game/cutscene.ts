@@ -28,8 +28,12 @@ export interface CutCtx {
   weekday: number
   season: Season
   path: PathId
-  /** Who came along (lunch with …). */
+  /** Who came along (lunch with …), or who was met (café, pantry). */
   with?: StaffId
+  /** A second person at lunch. */
+  also?: StaffId
+  /** What was ordered (balance.lunch.menus id). */
+  menu?: string
   /** An emergency broke out today. */
   incidentToday: boolean
   /** Minutes since midnight on the game clock. */
@@ -73,13 +77,22 @@ export function cutCtx(extra: Partial<CutCtx> = {}): CutCtx {
   }
 }
 
-/** A number in [0, 1) from text (FNV-1a), the same every time for the same text. */
+/**
+ * A number in [0, 1) from text, the same every time for the same text: FNV-1a, then a final mix
+ * (murmur3's fmix32). Without the mix, texts that differ only in the last digit (`lunch:41`,
+ * `lunch:42` …) land close together and a 5% roll came out 0% to 12% depending on the pool.
+ */
 export function seeded(text: string): number {
   let h = 0x811c9dc5
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i)
     h = Math.imul(h, 0x01000193)
   }
+  h ^= h >>> 16
+  h = Math.imul(h, 0x85ebca6b)
+  h ^= h >>> 13
+  h = Math.imul(h, 0xc2b2ae35)
+  h ^= h >>> 16
   return (h >>> 0) / 0x100000000
 }
 

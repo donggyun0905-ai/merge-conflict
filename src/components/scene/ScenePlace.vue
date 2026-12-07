@@ -205,6 +205,40 @@ const art = computed(() => backdropArt(props.place, black.value))
       <path d="M767 270 640 640h254z" fill="#e4f2fb" opacity="0.08" />
     </g>
 
+    <!-- The café downstairs: a big window, the counter, a menu board, small tables -->
+    <g v-else-if="place === 'cafe'">
+      <rect width="1600" height="900" fill="#eef4f8" />
+      <rect y="640" width="1600" height="260" fill="#d6e1e9" />
+      <rect y="636" width="1600" height="8" fill="#b8c8d4" />
+      <rect x="80" y="110" width="620" height="420" rx="8" fill="#cfe8f8" stroke="#121417" stroke-width="10" />
+      <line x1="390" y1="110" x2="390" y2="530" stroke="#121417" stroke-width="8" />
+      <g fill="#a9c4d6">
+        <rect x="110" y="380" width="70" height="150" />
+        <rect x="200" y="320" width="90" height="210" />
+        <rect x="420" y="360" width="80" height="170" />
+        <rect x="560" y="300" width="100" height="230" />
+      </g>
+      <rect x="900" y="120" width="520" height="160" rx="8" fill="#121417" />
+      <g fill="#e4f2fb" opacity="0.8">
+        <rect x="940" y="160" width="200" height="14" rx="5" />
+        <rect x="940" y="196" width="160" height="14" rx="5" />
+        <rect x="940" y="232" width="180" height="14" rx="5" />
+        <rect x="1300" y="160" width="80" height="14" rx="5" />
+        <rect x="1300" y="196" width="80" height="14" rx="5" />
+        <rect x="1300" y="232" width="80" height="14" rx="5" />
+      </g>
+      <rect x="860" y="470" width="640" height="30" rx="6" fill="#121417" />
+      <rect x="880" y="500" width="600" height="140" fill="#5a6672" />
+      <rect x="980" y="370" width="150" height="100" rx="10" fill="#121417" />
+      <rect x="1010" y="395" width="90" height="26" rx="4" fill="#8fcdf0" />
+      <rect x="1240" y="420" width="60" height="50" rx="8" fill="#e4f2fb" stroke="#121417" stroke-width="6" />
+      <g v-for="x in [240, 560]" :key="x">
+        <ellipse :cx="x" cy="600" rx="110" ry="16" fill="#121417" />
+        <rect :x="x - 8" y="600" width="16" height="110" fill="#121417" />
+        <rect :x="x - 22" y="566" width="44" height="34" rx="6" fill="#ffffff" stroke="#121417" stroke-width="5" />
+      </g>
+    </g>
+
     <!-- A restaurant: grill tables, hanging lamps -->
     <g v-else-if="place === 'restaurant'">
       <rect width="1600" height="900" fill="#2a3038" />

@@ -11,7 +11,8 @@ import { decor } from '../game/shop'
 import StatusChips from './StatusChips.vue'
 import ThoughtBubble from './ThoughtBubble.vue'
 import { homeReactions } from '../data/reactions'
-import { react, sceneState } from '../game/reactions'
+import { react, sceneState, think } from '../game/reactions'
+import { homeThought } from '../game/breaks'
 import { openLook } from '../game/look'
 import { openReference } from '../game/reference'
 
@@ -27,9 +28,18 @@ function show(text: string) {
   toastTimer = setTimeout(() => (toast.value = ''), 2400)
 }
 
-function run(id: string) {
+let thoughtTimers: ReturnType<typeof setTimeout>[] = []
+function run(id: string, e?: MouseEvent) {
   const error = doActivity(id)
-  if (error) show(error)
+  if (error) return show(error)
+  // A few lines the player thinks while at it (8-3), one after another in the thought bubble.
+  const lines = homeThought(id)
+  const box = room.value?.getBoundingClientRect()
+  if (!lines.length || !box) return
+  const x = e ? e.clientX - box.left : box.width / 2
+  const y = e ? e.clientY - box.top - 40 : box.height / 3
+  thoughtTimers.forEach(clearTimeout)
+  thoughtTimers = lines.map((text, i) => setTimeout(() => think(text, x, y), i * 2600))
 }
 
 // Poking things around the room.
@@ -234,7 +244,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
             :class="{ urgent: a.remoteWork, done: !a.remoteWork && store.home.did.includes(a.id) }"
             :disabled="!!blockedReason(a)"
             :title="blockedReason(a) ?? a.desc"
-            @click="run(a.id)"
+            @click="run(a.id, $event)"
           >
             <span class="emoji"><GameIcon :name="a.icon" /></span>
             <span class="body">

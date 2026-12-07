@@ -117,14 +117,15 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 
 일상 컷신의 배경이에요. 인물은 그 위에 올려요.
 
-| id                | 프롬프트                                                                                                                            |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| place-desk        | An open-plan developer office, the viewer's own desk with two monitors and a keyboard in front, colleagues' desks behind, daylight. |
-| place-meetingRoom | Empty small meeting room, long white table, six grey chairs, whiteboard with blank sky-blue sticky notes, glass wall.               |
-| place-pantry      | Office pantry, coffee machine, water purifier, small round table, snack shelf with plain boxes, window with daylight.               |
-| place-rooftop     | Office building rooftop at dusk, railing, a bench, city skyline, wide pale sky with soft clouds.                                    |
-| place-street      | Evening street outside the office, crosswalk, street lamps, bus stop, office tower behind, soft blue night.                         |
-| place-restaurant  | Korean barbecue restaurant interior, round metal tables with grills, cozy, drawn in sky blue, navy and grey tones.                  |
+| id                | 프롬프트                                                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| place-desk        | An open-plan developer office, the viewer's own desk with two monitors and a keyboard in front, colleagues' desks behind, daylight.                                    |
+| place-meetingRoom | Empty small meeting room, long white table, six grey chairs, whiteboard with blank sky-blue sticky notes, glass wall.                                                  |
+| place-pantry      | Office pantry, coffee machine, water purifier, small round table, snack shelf with plain boxes, window with daylight.                                                  |
+| place-rooftop     | Office building rooftop at dusk, railing, a bench, city skyline, wide pale sky with soft clouds.                                                                       |
+| place-street      | Evening street outside the office, crosswalk, street lamps, bus stop, office tower behind, soft blue night.                                                            |
+| place-restaurant  | Korean barbecue restaurant interior, round metal tables with grills, cozy, drawn in sky blue, navy and grey tones.                                                     |
+| place-cafe        | Small cafe on the ground floor of an office building, counter with an espresso machine and a plain menu board, a few small tables, big window to the street, daylight. |
 
 ### 4-1. 서 있는 그림 (그림 배경 위 인물)
 
@@ -259,15 +260,15 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 
 `node tools/art/art.mjs list` 가 실제로 넣은 파일을 세요. 이 표는 묶음별로 사람이 고쳐요.
 
-| 묶음         | 장 수 | 넣은 것                            |
-| ------------ | ----- | ---------------------------------- |
-| 캐릭터 시트  | 13    | 13 (2026-12-07, 사용자 고름)       |
-| 장소 배경    | 6     | 6 (2026-12-07, Flash, 사용자 고름) |
-| 서 있는 그림 | 26    | 26 (2026-12-07, Pro, 사용자 고름)  |
-| 인연 100     | 13    | 13 (2026-12-07, Pro, 사용자 고름)  |
-| 특별 CG      | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
-| 진급         | 5     | 5 (2026-12-07, Pro, 사용자 고름)   |
-| 회사 일      | 7     | 6 (블랙 2차는 나중에, 5-4 참고)    |
-| 집 · 이사    | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
-| 인수         | 1+    | 1 (2026-12-07, Pro, 사용자 고름)   |
-| 바탕화면     | 8     | 8 (2026-12-07, Flash, 사용자 고름) |
+| 묶음         | 장 수 | 넣은 것                                                                                          |
+| ------------ | ----- | ------------------------------------------------------------------------------------------------ |
+| 캐릭터 시트  | 13    | 13 (2026-12-07, 사용자 고름)                                                                     |
+| 장소 배경    | 7     | 7 (2026-12-07, Flash, 6장 사용자 고름 · 카페는 8-3 에서 Claude 가 고름: 색 규칙에 가장 맞는 2번) |
+| 서 있는 그림 | 26    | 26 (2026-12-07, Pro, 사용자 고름)                                                                |
+| 인연 100     | 13    | 13 (2026-12-07, Pro, 사용자 고름)                                                                |
+| 특별 CG      | 4     | 4 (2026-12-07, Pro, 사용자 고름)                                                                 |
+| 진급         | 5     | 5 (2026-12-07, Pro, 사용자 고름)                                                                 |
+| 회사 일      | 7     | 6 (블랙 2차는 나중에, 5-4 참고)                                                                  |
+| 집 · 이사    | 4     | 4 (2026-12-07, Pro, 사용자 고름)                                                                 |
+| 인수         | 1+    | 1 (2026-12-07, Pro, 사용자 고름)                                                                 |
+| 바탕화면     | 8     | 8 (2026-12-07, Flash, 사용자 고름)                                                               |

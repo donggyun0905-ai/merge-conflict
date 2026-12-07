@@ -1,5 +1,6 @@
 import type { ActorId, Place, SceneDef } from '../../game/scene'
 import { bondCutscenes } from './bond'
+import { dailyCutscenes } from './daily'
 import { demoCutscenes } from './demo'
 
 /**
@@ -32,7 +33,7 @@ export interface CutsceneEntry {
   make: (arg?: string) => SceneDef
 }
 
-export const cutscenes: CutsceneEntry[] = [...bondCutscenes, ...demoCutscenes]
+export const cutscenes: CutsceneEntry[] = [...bondCutscenes, ...dailyCutscenes, ...demoCutscenes]
 
 export const cutsceneById: Record<string, (arg?: string) => SceneDef> = Object.fromEntries(
   cutscenes.map((c) => [c.id, c.make]),

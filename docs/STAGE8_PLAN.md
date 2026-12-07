@@ -230,6 +230,22 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - **집 활동:** `homeActivities` 6개에 각각 묶음 하나씩 짧은 장면 (혼잣말 2~3줄, 그림 없이). 같은 규칙.
 - 테스트: 점심 시간 밖에서는 버튼 없음, 하루 한 번, 메뉴 값이 빠지는지.
 
+**8-3 에서 실제로 만든 것 (2026-12-07, #122):**
+
+- 코드: `game/breaks.ts` (점심 · 카페 · 탕비실 · 집 혼잣말), 장면 데이터 `src/data/cutscenes/daily.ts` (계획의 `lunch.ts` 대신 한 파일), 값은 `balance.lunch` · `balance.pantryBreak` · `balance.cafeMeetChance` · `balance.bond.casualPerDay`. 그날 기록은 저장 키 `breaks` (`{ day, lunch, pantry, met, casual }`, 날이 바뀌면 새로).
+- **하루 +1 상한 (1-1 장 1번):** `addCasualBond` 가 카페 · 점심 · 탕비실 · 수다 (메신저 정해진 주제 + 층에서 말 걸기) 를 합쳐 하루 `casualPerDay` (1) 까지만 줘요. 예전엔 수다가 사람마다 하루 +1 이었어요. **AI 채팅에 내 말로 쓴 것 (`aiChat` +2) 은 상한에 안 들어가요** (직접 글을 쓰니까 수다가 아니라고 봄).
+- **점심:** 12:00~13:00, 하루 한 번. 사무실 화면 `점심 먹으러 가기` → 메뉴 4개 + 같이 갈 사람 (그 시각 `whereIs` 가 `seat` 인 동료, 2명까지, 한결 빼고). 블랙기업 · 창업은 혼자. 같이 간 첫 사람이 상한 안에서 +1. 장소: 국밥 · 돈까스 = 식당, 샐러드 = 카페, 편의점 = 거리.
+  - 묶음 `lunch` 10개: 국밥 · 돈까스 (선택지) · 샐러드 · 편의점 (혼자 / 같이) · 혼밥 · 월요일 · 금요일 (주급) · 장애 난 날 (선택지) · 박지훈과 · 희귀 "옆 테이블의 CTO". 희귀 빼고 모두 짧은 판.
+- **카페:** `1층 카페 다녀오기` 의 그날 첫 잔만 묶음 `cafe` (8개: 아침 · 오후 · 월요일 · 계절 · 장애 · 단골 · 마주침 · 늦은 오후 마주침). 마주침은 그날 씨앗으로 30%, 그때 출근해 있는 개발 층 동료 + 다른 층 4명 중 한 명.
+- **탕비실:** 본사 근무 시간에 `탕비실 가기` (무료 · 10분 · 컨디션 +3 · 하루 3번). 그 시각 `whereIs` 가 `pantry` 인 동료가 있으면 하루 한 번 마주침 (묶음 `pantry-meet` 3개, 선택지 2개), 아니면 혼자 장면 (묶음 `pantry` 4개). 두 묶음을 나눠서 조용한 방문 뒤에도 마주침이 나올 수 있어요. 버튼에 "N명 있음" 이 보여요.
+- 대사에는 이름을 안 써요 (같이 간 사람이 바뀌어도 맞게). 사람 맛은 `smallTalk` (11명 × 한 줄) 로 넣었어요.
+- **집 활동:** 게임 · 운동 · 야식 · 공부 · 사이드 프로젝트 5개에 묶음 `home-<id>` (3~4개씩, 2줄). 집 화면 생각 풍선에 줄마다 2.6초씩. 재택 야근은 PC 가 바로 열려서 뺐어요. 앨범에는 안 들어가요.
+- 앨범: 일상 그룹에 25개 (점심 10 · 카페 8 · 탕비실 4 · 마주침 3, 장소 그림이 썸네일). 다시 보기는 `sample` 배역으로.
+- 장소 `cafe` 를 더했어요 (`place-cafe.webp`, 그림이 없을 때 SVG 도 있음).
+- **고친 것:** `seeded()` (8-0) 가 날짜만 다른 글자 (`lunch:41`, `lunch:42`) 에서 고르게 안 퍼져, 희귀 5% 가 묶음마다 0~12% 로 나왔어요. 끝에 섞는 단계 (murmur3 fmix32) 를 더하고 테스트를 넣었어요. 점심 · 카페 · 탕비실의 "누구와 마주치나" 는 7단계와 같은 `randomFrom` 을 써요.
+- 테스트 `src/tests/breaks.test.ts` (18개), 영상 `node tools/video/breaks.mjs` (카페 마주침 → 둘과 점심 → 탕비실 마주침).
+- **7-3 의 나머지 (월요일 주간회의 참석 · 있는 사람만 도움 요청 · 없는 전문가는 30분 뒤 메신저)** 는 다음 PR 로 나눴어요 (9장 표 6-2).
+
 ### 8-4. 이벤트 컷신
 
 | 컷신           | 걸리는 곳                                                      | 내용                                                                                 |
@@ -562,7 +578,8 @@ interface DStep {
 | 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 완료 #116 |
 | 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 완료 #118 |
 | 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 완료 #119 |
-| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `condition.ts`, `data/cutscenes/lunch.ts`, `OfficeFloor.vue`            | 대기      |
+| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `game/breaks.ts`, `data/cutscenes/daily.ts`, `OfficeScene.vue`          | 완료 #122 |
+| 6-2  | 7-3 주간회의 · 있는 사람만 도움  | 8-3              | 8-5, 8-6             | `game/officeLife.ts`, `game/bond.ts`, `game/help.ts`                    | 대기      |
 | 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 대기      |
 | 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 대기      |
 | 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 대기      |

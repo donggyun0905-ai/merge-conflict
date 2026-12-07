@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { cutsceneById, cutsceneInfo, cutscenes } from '../data/cutscenes'
-import { cutCtx, pickVariant, playedToday, takeVariant } from '../game/cutscene'
+import { RARE_CHANCE, cutCtx, pickVariant, playedToday, seeded, takeVariant } from '../game/cutscene'
 import type { CutCtx, CutsceneVariant } from '../game/cutscene'
 import { playNextCall } from '../game/discipline'
 import { collection, gallery, resetGallery, sceneOpen } from '../game/gallery'
@@ -111,6 +111,17 @@ describe('반복 장면 고르기', () => {
   })
 })
 
+describe('날마다 고르는 수', () => {
+  it('날짜만 다른 글자도 고르게 퍼져요 (희귀 5% 가 묶음마다 3~7%)', () => {
+    for (const pool of ['lunch', 'cafe', 'pantry', 'pantry-meet', 'dinner']) {
+      let rare = 0
+      for (let day = 1; day <= 2000; day++) if (seeded(`${pool}:${day}`) < RARE_CHANCE) rare++
+      expect(rare / 2000, pool).toBeGreaterThan(0.03)
+      expect(rare / 2000, pool).toBeLessThan(0.07)
+    }
+  })
+})
+
 describe('컷신 큐와 앨범', () => {
   it('큐의 컷신은 조용할 때만 틀고, 끝나면 앨범에 남는다', async () => {
     store.discipline.queue.push({ type: 'cut', id: 'demo-rooftop' })
@@ -159,9 +170,9 @@ describe('그림 층', () => {
     expect(artUrl('no-such-picture')).toBeUndefined()
     expect(artUrl(undefined)).toBeUndefined()
     // The places with a picture.
-    for (const p of ['desk', 'meetingRoom', 'pantry', 'rooftop', 'street', 'restaurant'])
+    for (const p of ['desk', 'meetingRoom', 'pantry', 'rooftop', 'street', 'restaurant', 'cafe'])
       expect(placeArt(p), p).toBeTruthy()
-    expect(places).toHaveLength(8)
+    expect(places).toHaveLength(9)
     // Album thumbnails point at pictures that exist.
     for (const c of cutsceneInfo) if (c.art) expect(sceneArt[c.art], c.id).toBeTruthy()
   })

@@ -192,5 +192,29 @@ export function chatted(id: string, own: boolean) {
   const key = `${id}:${own ? 'own' : 'topic'}`
   if (store.bond.today.talked.includes(key)) return
   store.bond.today.talked.push(key)
-  addBond(id, own ? B.aiChat : B.chat, false)
+  // Own words (the AI chat) are written by the player; the fixed topics are small talk (1-1).
+  if (own) addBond(id, B.aiChat, false)
+  else addCasualBond(id, B.chat)
+}
+
+/** Today's 점심 · 카페 · 탕비실 record (started again on a new day; older saves start it empty). */
+export function breaksToday() {
+  const b = store.breaks
+  if (!b || b.day !== store.career.day)
+    store.breaks = { day: store.career.day, lunch: false, pantry: 0, met: false, casual: 0 }
+  return store.breaks
+}
+
+/**
+ * 호감도 from café · lunch · pantry · small talk: all of them together give at most
+ * `balance.bond.casualPerDay` a day (학습 원칙 1-1). Returns what was given.
+ */
+export function addCasualBond(id: string, amount = 1, tell = false): number {
+  if (!isCoworker(id)) return 0
+  const today = breaksToday()
+  const room = B.casualPerDay - today.casual
+  if (room <= 0) return 0
+  const moved = addBond(id, Math.min(room, amount), tell)
+  if (moved > 0) today.casual += moved
+  return moved
 }

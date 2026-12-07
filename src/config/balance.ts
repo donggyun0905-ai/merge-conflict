@@ -49,6 +49,25 @@ export const balance = {
   /** Below this the player is exhausted. */
   exhaustedBelow: 15,
   coffee: { price: 4_500, condition: 12, minutes: 10, maxPerDay: 3 },
+  /**
+   * Lunch (game/breaks.ts, 8-3): the button shows from `from` to `to`, once a day, with up to
+   * `maxCompany` colleagues who are at their desks. Each menu: price, condition, minutes.
+   */
+  lunch: {
+    from: 12 * 60,
+    to: 13 * 60,
+    maxCompany: 2,
+    menus: {
+      gukbap: { name: '국밥', price: 9_000, condition: 6, minutes: 60 },
+      donkatsu: { name: '돈까스', price: 11_000, condition: 7, minutes: 60 },
+      salad: { name: '샐러드', price: 12_000, condition: 8, minutes: 50 },
+      store: { name: '편의점', price: 5_000, condition: 3, minutes: 30 },
+    },
+  },
+  /** The pantry (game/breaks.ts): free, a little condition, 10 minutes, a few times a day during work hours. */
+  pantryBreak: { condition: 3, minutes: 10, maxPerDay: 3 },
+  /** Chance of running into someone at the café on the day's first coffee (seeded by the day). */
+  cafeMeetChance: 0.3,
 
   /** Free chat with colleagues (answered by Groq when the server has a key). */
   aiChat: {
@@ -167,6 +186,11 @@ export const balance = {
     /** Once a day per colleague: a fixed topic / your own words. */
     chat: 1,
     aiChat: 2,
+    /**
+     * 학습 원칙 1-1: café · lunch · pantry · small talk (the messenger's topics and a word on the floor)
+     * add this much 호감도 a day, all together. Own words in the AI chat are not counted here.
+     */
+    casualPerDay: 1,
     /** Everyone, at a company event and a weekend meetup; the team or everyone, at a dinner you buy. */
     event: 2,
     meetup: 2,
