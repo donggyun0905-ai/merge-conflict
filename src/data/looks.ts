@@ -126,15 +126,15 @@ const headOfficeLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
     hairColor: '#121417',
     outfit: 'knit',
     outfitColor: '#e4f2fb',
-    accessory: 'glasses',
+    accessory: 'none',
   },
   sungho: {
-    skin: '#d9a47c',
-    hair: 'buzz',
-    hairColor: '#3b2a20',
+    skin: '#f1c9a5',
+    hair: 'short',
+    hairColor: '#121417',
     outfit: 'shirt',
     outfitColor: '#7fbde6',
-    accessory: 'glasses',
+    accessory: 'none',
   },
   haneul: {
     skin: '#ffe3cc',
@@ -150,7 +150,7 @@ const headOfficeLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
     hairColor: '#3b2a20',
     outfit: 'shirt',
     outfitColor: '#2f8fd0',
-    accessory: 'glasses',
+    accessory: 'none',
   },
   jiyoon: {
     skin: '#ffe3cc',
@@ -223,7 +223,7 @@ export type Mark = 'halo' | 'horns'
 export const bossLooks: Record<'angel' | 'devil', Look & { mark: Mark }> = {
   angel: {
     skin: '#ffe3cc',
-    hair: 'short',
+    hair: 'ponytail',
     hairColor: '#3b2a20',
     outfit: 'shirt',
     outfitColor: '#7fbde6',
