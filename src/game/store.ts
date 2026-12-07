@@ -219,6 +219,11 @@ export function initialProgress() {
      * pool last played a scene.
      */
     cutscenes: { recent: {} as Record<string, string[]>, today: {} as Record<string, number> },
+    /**
+     * 점심 · 카페 · 탕비실 (game/breaks.ts, 8-3), for `day` only: lunch eaten, pantry visits, met
+     * someone at the pantry, casual 호감도 given (balance.bond.casualPerDay).
+     */
+    breaks: { day: 0, lunch: false, pantry: 0, met: false, casual: 0 },
     /** 인연 장면 queued so far (`<person>-<50|80|100>`, game/bondScenes.ts): each plays once. */
     bondScenes: [] as string[],
     /** Titles earned (인연 100 …); 8-8 shows and picks them. */

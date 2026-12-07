@@ -17,7 +17,8 @@ import { artUrl, backdropArt } from './sceneArt'
 /** Who can be on stage: the player, the bosses, and coworkers. */
 export type ActorId = 'player' | StaffId
 /** Where the stage is. */
-export type Place = 'desk' | 'hallway' | 'bossRoom' | 'meetingRoom' | 'pantry' | 'rooftop' | 'street' | 'restaurant'
+export type Place =
+  'desk' | 'hallway' | 'bossRoom' | 'meetingRoom' | 'pantry' | 'rooftop' | 'street' | 'restaurant' | 'cafe'
 export const places: Place[] = [
   'desk',
   'hallway',
@@ -27,6 +28,7 @@ export const places: Place[] = [
   'rooftop',
   'street',
   'restaurant',
+  'cafe',
 ]
 /** Where someone stands: off stage, or one of three spots. */
 export type Spot = 'offLeft' | 'left' | 'center' | 'right' | 'offRight'
