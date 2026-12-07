@@ -20,11 +20,18 @@ import { season, today } from '../game/calendar'
 import { founderTitleLine, onFounder } from '../game/founder'
 import { onBlack } from '../game/black'
 import { blackOfficeReactions, workEndText } from '../data/blackOffice'
+import OfficeFloor from './OfficeFloor.vue'
+import { floorOpen } from '../game/officeLife'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
 /** The subsidiary on the 블랙기업 path: same desk, a much worse office. */
 const black = computed(() => onBlack())
 const emit = defineEmits<{ enter: [] }>()
+/** The floor view (7-1): only at the head office; the subsidiary's floor comes in 7-4, the founder works alone. */
+const floorShown = computed(() => !black.value && !onFounder())
+watch(floorShown, (shown) => {
+  if (!shown) floorOpen.value = false
+})
 
 const scene = ref<HTMLDivElement>()
 const monitor = ref<SVGGElement>()
@@ -56,7 +63,7 @@ function aimAtMonitor() {
 }
 
 function sitDown() {
-  if (zoomed.value) return
+  if (zoomed.value || floorOpen.value) return
   aimAtMonitor()
   animate.value = true
   zoomed.value = true
@@ -67,6 +74,7 @@ function sitDown() {
 watch(
   () => props.visible,
   async (visible) => {
+    floorOpen.value = false
     if (!visible) return
     // origin still points at the monitor from when we sat down
     animate.value = false
@@ -720,7 +728,9 @@ const buildings = [
       </svg>
     </div>
 
-    <ThoughtBubble :width="sceneWidth" />
+    <OfficeFloor v-if="floorOpen && floorShown" @back="floorOpen = false" />
+
+    <ThoughtBubble v-if="!floorOpen" :width="sceneWidth" />
 
     <!-- HUD -->
     <header class="hud" :class="{ hidden: zoomed }">
@@ -747,9 +757,17 @@ const buildings = [
         <small>{{ won(balance.coffee.price) }} · {{ balance.coffee.minutes }}분</small>
       </button>
       <span v-if="coffeeNote" class="coffee-note">{{ coffeeNote }}</span>
+      <button v-if="floorShown && !floorOpen" class="coffee" @click="floorOpen = true">
+        <GameIcon name="people" /> 고개 들기
+        <small>층 둘러보기</small>
+      </button>
     </div>
 
-    <button class="hint" :class="{ hidden: zoomed }" @click="sitDown">
+    <button v-if="floorOpen" class="hint" @click="floorOpen = false">
+      <span class="hint-dot" />
+      내 자리로 돌아가기
+    </button>
+    <button v-else class="hint" :class="{ hidden: zoomed }" @click="sitDown">
       <span class="hint-dot" />
       모니터를 클릭해서 업무를 시작하세요
       <span v-if="unread > 0" class="hint-unread">새 메시지 {{ unread }}개</span>

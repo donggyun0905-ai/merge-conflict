@@ -1,0 +1,271 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { timeOfDay } from '../data/reactions'
+import { bossLooks, staffLooks } from '../data/looks'
+import type { Look, Mark } from '../data/looks'
+import { islands } from '../data/officeLife'
+import type { FloorPerson } from '../data/officeLife'
+import { staffById } from '../data/staff'
+import { floorContext, floorNow, stateLabel } from '../game/officeLife'
+import type { Whereabouts } from '../game/officeLife'
+import { store } from '../game/store'
+import PersonFigure from './scene/PersonFigure.vue'
+
+/**
+ * The development floor seen from my desk (OFFICE_LIFE.md 2-1, 7-1): the back wall with the
+ * meeting room, the pantry and 마도진's door, the teams' desks, and my desk in front.
+ * Colleagues are where `whereIs` says (no walking yet: 7-2).
+ */
+defineEmits<{ back: [] }>()
+
+const now = computed(() => floorNow(store.career.day, store.clock, floorContext()))
+
+const lookOf = (id: FloorPerson): { look: Look; mark?: Mark } =>
+  id === 'angel' ? { look: bossLooks.angel, mark: bossLooks.angel.mark } : { look: staffLooks[id] }
+const nameOf = (id: FloorPerson | 'devil') => staffById[id].name
+
+/** The tag over a seat: what the state says, or its note (외근, 주간회의 …). */
+const tagOf = (w: Whereabouts) =>
+  w.state === 'away' || w.state === 'meeting' ? (w.note ?? stateLabel[w.state]) : stateLabel[w.state]
+
+const seats = computed(() =>
+  islands.flatMap((isl) => isl.seats.map((s) => ({ ...s, island: isl.id, where: now.value[s.person] }))),
+)
+const at = (state: Whereabouts['state']) => seats.value.filter((s) => s.where.state === state)
+const inMeeting = computed(() => at('meeting'))
+const inPantry = computed(() => at('pantry'))
+const devilIn = computed(() => now.value.devil.state === 'seat')
+
+/** Spots around the meeting table and in the pantry door (more people than spots just crowd in). */
+const meetingX = (i: number, n: number) => 90 + ((i + 0.5) * 300) / Math.max(n, 1)
+const pantryX = (i: number, n: number) => 610 + (i - (n - 1) / 2) * 46
+
+const skies = {
+  dawn: ['#1d2b45', '#55688a'],
+  morning: ['#a9dbf7', '#e9f6fe'],
+  day: ['#8fcdf0', '#dff1fd'],
+  evening: ['#f3a86b', '#fbe3c2'],
+  night: ['#0e1a2b', '#24365a'],
+} as const
+const tod = computed(() => timeOfDay(store.clock))
+const sky = computed(() => skies[tod.value])
+const dark = computed(() => tod.value === 'night' || tod.value === 'dawn')
+const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x, i) => ({
+  x,
+  w: 50 + ((i * 37) % 40),
+  h: 30 + ((i * 53) % 46),
+}))
+</script>
+
+<template>
+  <div class="floor">
+    <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="개발 층">
+      <defs>
+        <linearGradient id="floorSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" :stop-color="sky[0]" />
+          <stop offset="1" :stop-color="sky[1]" />
+        </linearGradient>
+      </defs>
+
+      <!-- Back wall and windows -->
+      <rect width="1200" height="330" fill="#eef6fc" />
+      <rect x="40" y="30" width="1120" height="96" rx="6" fill="#121417" />
+      <rect x="48" y="38" width="1104" height="80" fill="url(#floorSky)" />
+      <g :fill="dark ? '#2a3a4e' : '#b6d6ec'">
+        <rect v-for="b in city" :key="b.x" :x="b.x" :y="118 - b.h" :width="b.w" :height="b.h" />
+      </g>
+      <g fill="#121417">
+        <rect v-for="i in 7" :key="i" :x="40 + i * 140" y="30" width="6" height="96" />
+      </g>
+
+      <!-- Meeting room: glass wall, a table, whoever is in a meeting -->
+      <g class="room">
+        <title>회의실{{ inMeeting.length ? ` · ${inMeeting.map((s) => nameOf(s.person)).join(', ')}` : '' }}</title>
+        <rect x="60" y="150" width="360" height="180" fill="#dff1fd" />
+        <svg
+          v-for="(s, i) in inMeeting"
+          :key="'m-' + s.person"
+          :x="meetingX(i, inMeeting.length) - 26"
+          y="226"
+          width="52"
+          height="120"
+          viewBox="0 0 100 230"
+          overflow="visible"
+        >
+          <PersonFigure v-bind="lookOf(s.person)" facing="right" />
+        </svg>
+        <rect x="80" y="292" width="320" height="16" rx="8" fill="#5a6672" />
+        <rect x="80" y="308" width="320" height="22" fill="#dff1fd" />
+        <rect x="60" y="150" width="360" height="180" fill="#ffffff" opacity="0.28" />
+        <rect x="60" y="150" width="360" height="180" fill="none" stroke="#121417" stroke-width="5" />
+        <path d="M180 150v180M300 150v180" stroke="#121417" stroke-width="3" />
+        <rect x="310" y="160" width="100" height="22" rx="4" fill="#121417" />
+        <text x="360" y="176" text-anchor="middle" class="plate">회의실</text>
+      </g>
+
+      <!-- Pantry door: the coffee machine inside, whoever is having a break -->
+      <g class="room">
+        <title>탕비실{{ inPantry.length ? ` · ${inPantry.map((s) => nameOf(s.person)).join(', ')}` : '' }}</title>
+        <rect x="520" y="170" width="180" height="160" fill="#cfe3f1" />
+        <rect x="540" y="236" width="140" height="44" fill="#e2eef8" stroke="#5a6672" stroke-width="2" />
+        <rect x="560" y="206" width="34" height="30" rx="3" fill="#121417" />
+        <rect x="570" y="214" width="14" height="6" fill="#8fcdf0" />
+        <circle cx="650" cy="226" r="9" fill="#ffffff" stroke="#5a6672" stroke-width="2" />
+        <svg
+          v-for="(s, i) in inPantry"
+          :key="'p-' + s.person"
+          :x="pantryX(i, inPantry.length) - 30"
+          y="212"
+          width="60"
+          height="138"
+          viewBox="0 0 100 230"
+          overflow="visible"
+        >
+          <PersonFigure v-bind="lookOf(s.person)" :facing="i % 2 ? 'left' : 'right'" />
+        </svg>
+        <rect x="520" y="170" width="180" height="160" fill="none" stroke="#121417" stroke-width="5" />
+        <rect x="560" y="146" width="100" height="22" rx="4" fill="#121417" />
+        <text x="610" y="162" text-anchor="middle" class="plate">탕비실</text>
+      </g>
+
+      <!-- 마도진's door: the light is on when he is in -->
+      <g class="room">
+        <title>실장실 · {{ nameOf('devil') }} {{ devilIn ? '(재실)' : '(부재)' }}</title>
+        <rect x="930" y="170" width="120" height="160" fill="#121417" />
+        <rect x="940" y="180" width="100" height="150" fill="#2a3038" />
+        <circle cx="1024" cy="256" r="5" fill="#8fcdf0" />
+        <rect x="950" y="196" width="80" height="20" rx="3" fill="#f7f9fb" />
+        <text x="990" y="211" text-anchor="middle" class="plate dark">실장실</text>
+        <circle cx="1068" cy="186" r="8" :fill="devilIn ? '#8fcdf0' : '#5a6672'" stroke="#121417" stroke-width="2" />
+      </g>
+
+      <!-- Floor -->
+      <rect y="330" width="1200" height="390" fill="#e2eef8" />
+      <rect y="326" width="1200" height="6" fill="#c9dcea" />
+      <rect y="580" width="1200" height="140" fill="#d3e4f0" />
+      <path d="M0 606H1200" stroke="#ffffff" stroke-width="3" stroke-dasharray="24 18" />
+
+      <!-- Teams' desks: people behind their monitors, facing me -->
+      <g v-for="isl in islands" :key="isl.id">
+        <g v-for="s in seats.filter((x) => x.island === isl.id)" :key="s.person" class="seat">
+          <title>{{ nameOf(s.person) }} · {{ tagOf(s.where) }}</title>
+          <!-- An empty chair when they are not there -->
+          <rect
+            v-if="s.where.state !== 'seat' && s.where.state !== 'incident'"
+            :x="s.x - 24"
+            y="414"
+            width="48"
+            height="62"
+            rx="10"
+            fill="#2a3038"
+          />
+          <svg
+            v-if="s.where.state === 'seat' || s.where.state === 'incident'"
+            :x="s.x - 36"
+            :y="s.where.state === 'incident' ? 328 : 356"
+            width="72"
+            height="166"
+            viewBox="0 0 100 230"
+            overflow="visible"
+          >
+            <PersonFigure v-bind="lookOf(s.person)" :gesture="s.where.state === 'incident' ? 'point' : 'none'" />
+          </svg>
+        </g>
+        <!-- The island: monitors (backs to me), the desk top and its front -->
+        <g v-for="s in seats.filter((x) => x.island === isl.id)" :key="'mon-' + s.person">
+          <rect :x="s.x - 32" y="420" width="64" height="44" rx="4" fill="#121417" />
+          <rect :x="s.x - 6" y="462" width="12" height="10" fill="#121417" />
+          <circle
+            :cx="s.x + 24"
+            cy="456"
+            r="3"
+            :fill="s.where.state === 'seat' || s.where.state === 'incident' ? '#8fcdf0' : '#5a6672'"
+          />
+        </g>
+        <rect :x="isl.from" y="470" :width="isl.to - isl.from" height="12" rx="3" fill="#121417" />
+        <rect
+          :x="isl.from + 8"
+          y="482"
+          :width="isl.to - isl.from - 16"
+          height="62"
+          fill="#f7f9fb"
+          stroke="#121417"
+          stroke-width="3"
+        />
+        <g v-for="s in seats.filter((x) => x.island === isl.id)" :key="'name-' + s.person">
+          <rect :x="s.x - 34" y="496" width="68" height="22" rx="4" fill="#e4f2fb" />
+          <text :x="s.x" y="512" text-anchor="middle" class="name">{{ nameOf(s.person) }}</text>
+          <g v-if="s.where.state !== 'seat'">
+            <rect
+              :x="s.x - 40"
+              :y="s.where.state === 'incident' ? 300 : 372"
+              width="80"
+              height="22"
+              rx="11"
+              fill="#121417"
+            />
+            <text :x="s.x" :y="s.where.state === 'incident' ? 315 : 387" text-anchor="middle" class="tag">
+              {{ tagOf(s.where) }}
+            </text>
+          </g>
+        </g>
+        <text :x="(isl.from + isl.to) / 2" y="570" text-anchor="middle" class="team">{{ isl.label }}</text>
+      </g>
+
+      <!-- My desk, in front: the back of my head over the desk edge (click to go back) -->
+      <g class="mine" @click="$emit('back')">
+        <title>내 자리로</title>
+        <rect x="420" y="664" width="360" height="16" rx="4" fill="#121417" />
+        <rect x="560" y="628" width="80" height="40" rx="6" fill="#2a3038" />
+        <rect x="420" y="680" width="360" height="40" fill="#c2d9ea" />
+      </g>
+
+      <!-- Night: the floor gets darker -->
+      <rect v-if="dark" width="1200" height="720" fill="#0e1a2b" opacity="0.22" pointer-events="none" />
+    </svg>
+  </div>
+</template>
+
+<style scoped>
+.floor {
+  position: absolute;
+  inset: 0;
+  background: #eef6fc;
+}
+svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.plate {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #ffffff;
+}
+.plate.dark {
+  fill: #121417;
+}
+.name {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #121417;
+}
+.tag {
+  font-size: 12px;
+  font-weight: 700;
+  fill: #ffffff;
+}
+.team {
+  font-size: 14px;
+  font-weight: 700;
+  fill: #5a6672;
+}
+.mine {
+  cursor: pointer;
+}
+.mine:hover,
+.room:hover,
+.seat:hover {
+  filter: drop-shadow(0 0 8px rgba(143, 205, 240, 0.95));
+}
+</style>
