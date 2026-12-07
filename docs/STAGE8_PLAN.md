@@ -1,0 +1,334 @@
+# 8단계 실행 계획서: 보상 · 컷신 · 돈 쓸 곳
+
+> 다른 계정의 AI 가 이 문서만 읽고 바로 PR 하나를 맡을 수 있게 쓴 문서예요.
+> 아이디어와 이유는 [REWARDS.md](REWARDS.md), 그림 프롬프트는 [CUTSCENE_PROMPTS.md](CUTSCENE_PROMPTS.md) 에 있어요.
+> 마지막 갱신: 2026-12-07. 사용자 결정은 모두 받았어요 (1장).
+
+## 0. 시작하기 전에
+
+1. [CLAUDE.md](../CLAUDE.md) 의 "PR 하나를 만드는 순서" 와 "여러 계정" 을 지켜요.
+2. `gh pr list` 로 열린 PR 을 보고, **아래 9장 표에서 아직 아무도 안 맡은 PR** 을 골라요. 초안 PR 제목에 `[8-3]` 처럼 번호를 붙여요.
+3. 앞 PR 이 머지돼야 하는 것 (9장 "먼저 필요") 은 기다려요. 같은 파일을 고치는 PR 두 개를 동시에 열지 않아요.
+4. 이 문서와 실제 코드가 다르면 코드가 맞아요. 다른 점을 이 문서에 고쳐 적어요 (같은 PR 에서).
+5. 끝나면 9장 표의 상태 칸과 [STATUS.md](STATUS.md) 를 고쳐요.
+
+---
+
+## 1. 사용자가 정한 것 (2026-12-07)
+
+| 주제             | 결정                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 인연 장면        | 50 · 80 · 100 단계 장면. **100 이 되면 더 이상 떨어지지 않아요 (100 고정)** 그리고 컷신.                                    |
+| 인연 100 의 힘   | 작게: 주 1회 힌트 하나 + 책상 물건 + 칭호.                                                                                  |
+| 카페 · 밥        | 누르면 숫자만 바뀌던 것을 짧은 컷신으로. 같은 장면만 반복되지 않게 (3장).                                                   |
+| 이벤트 컷신      | 진급, 대회 입상, 캡스톤, 회식, 휴가, 이사 등. **도감에서 지금까지 본 모든 컷신을 다시 볼 수 있게.**                         |
+| 업적 상          | 칭호 + 다티몰 할인 쿠폰 (10 · 20 · 30 · 42개에 5 · 10 · 15 · 20%).                                                          |
+| 돈 쓸 곳         | 책상 꾸미기 (색 · 스티커 · 누르면 반응하는 장식), PC 꾸미기 (바탕화면 · 스티커), 캐릭터 꾸미기, 이사, 주식, 회사 인수, 2세. |
+| 2세 (환생)       | 엔딩 뒤 거액을 내고, 내 아이가 인턴으로 들어와 Git 부터 다시. 완전 초기화가 아니라 "물려받고 내려가서" 하는 느낌.           |
+| 순서             | 7단계 (OFFICE_LIFE) PR 1~2 먼저, 탕비실은 8단계 점심 · 카페와 합쳐요. 나머지는 9장 순서.                                    |
+| 그림             | 사람 + 배경. 사용자가 Gemini 로 그림을 만들어 넣어요. 그림이 없어도 지금 장면 엔진(SVG)으로 돌아가야 해요.                  |
+| 회사 인수의 대상 | 사용자의 다른 GitHub 프로젝트. **주소를 사용자에게 받은 뒤** 만들어요. 추측해서 만들지 않아요.                              |
+
+---
+
+## 2. 지금 코드 흐름 (먼저 읽을 파일)
+
+### 2-1. 상태와 저장
+
+- `src/game/store.ts`: `initialProgress()` 가 저장되는 모든 상태의 기본값이에요. 새 상태는 여기에 더해요.
+  - 지금 있는 것 중 이 계획과 닿는 것: `wallet`, `shop`, `bond` (`level`, `hardHelped` …), `affinity` (상사 둘), `home` (`at`, `did`), `prefs.wallpaper`, `look`, `achievements`, `discipline.queue`, `ending`.
+- `src/game/save.ts`: 불러올 때 `Object.assign(store, { ...initialProgress(), ...data.progress })` 예요. **맨 위 키만 합쳐요.** 그래서 `bond.scenes` 처럼 이미 있는 객체 안에 새 키를 넣으면 예전 세이브에는 그 키가 없어요.
+  - 새 키는 되도록 **맨 위에 새 객체로** 만들어요 (`store.desk`, `store.album` 처럼). 그러면 마이그레이션이 필요 없어요.
+  - 이미 있는 객체 안에 넣어야 하면 `src/game/saveMigrations.ts` 의 `SAVE_VERSION` (지금 5) 을 올리고 단계 함수를 더해요. 예전 세이브로 확인하는 테스트는 `src/tests/engine.test.ts` · `slots.test.ts` 의 `migrate(` 예시를 따라요.
+- `src/game/gallery.ts`: 도감은 **세이브와 따로** localStorage 에 있어요 (`gallery`). 슬롯을 바꿔도, 새 게임을 해도 남아요. "지금까지 본 모든 컷신" 은 여기에 둬요.
+
+### 2-2. 장면 (컷신) 엔진
+
+- `src/game/scene.ts`: `SceneDef { id, title, music?, steps }`, `playScene(def, opts)` → `{ id, picked, skipped }`.
+  - 단계: `place` · `enter` · `walk` · `exit` · `turn` · `mood` · `gesture` · `say` · `choose` · `effect` · `sound` · `wait`.
+  - 장소 `Place = 'desk' | 'hallway' | 'bossRoom'`. 그림은 `src/components/scene/ScenePlace.vue` (장소별 SVG), 사람은 `PersonFigure.vue`, 무대는 `SceneStage.vue`.
+  - 본 장면 id 는 localStorage `merge-conflict:scenes-seen` (`sceneSeen(id)`).
+- `src/data/scenes.ts`: 미리보기 장면. `src/game/discipline.ts`: 꾸중 · 칭찬 · 행사 장면을 만드는 함수 예시.
+- **장면 큐:** `store.discipline.queue` 에 `Call` 을 넣으면 `setupDiscipline()` 이 `quietMoment()` (PC 밖, 방문 · 시험 · 장애 · 집이 아닐 때) 에 `playNextCall()` 로 하나씩 틀어요.
+  - `Call` 종류: `scold`, `praise`, `event` (회사 행사, `companyEventById[id].scene`), `transfer`.
+  - **새 컷신은 모두 이 큐로 보내요.** 업무 중간에 화면을 끊지 않기 위해서예요.
+
+### 2-3. 돈
+
+- `src/game/wallet.ts`: `earn(amount, label)`, `spend(amount, label)` (모자라면 false), `weeklyPay()` = 연봉 ÷ 48, 5일마다 `payday()`.
+- 연봉 (`src/data/ranks.ts`): 인턴 2,640만 → 주니어 3,800만 → 미들 5,000만 → 시니어 6,500만 → 리드 8,500만 → CTO 1억 2,000만.
+- 진급 날 조건 (`src/data/promotions.ts`): 10일 · 40일 · 90일 · 150일 · 240일 이상. **CTO 까지 받는 주급은 모두 합쳐 약 6,400만 원**, CTO 이후 5일마다 약 250만 원이에요. 가격은 이 숫자에 맞춰요.
+- `src/game/condition.ts` `buyCoffee()`: 4,500원, 컨디션 +12, 10분, 하루 3잔.
+- `src/data/home.ts` `homeActivities`: 원격 근무 · 게임 · 운동 · 야식 · 공부 · 사이드 프로젝트 (밤마다 한 번).
+- `src/data/shop.ts` + `src/game/shop.ts`: 다티몰. 분류 `gear | course | vacation | dinner | home | startup`. `buy(id)` 가 `cannotBuy` → `spend` → 효과 순서로 처리해요. 화면은 `src/components/apps/ShopApp.vue`.
+  - 지금 한 번씩 사는 물건을 다 사면 약 1,800만 원 (휴가 · 회식 제외). 창업 3종 5,200만 원.
+
+### 2-4. 호감도
+
+- 동료: `src/game/bond.ts` `addBond(id, delta)` (0~100 으로 자름), `bondOf`, `addBondAll`. 기준값은 `balance.bond` (`deepHintAt` 60, `farewellAt` 70, `hardHelpAt` 80).
+- 상사: `src/game/store.ts` `adjustAffinity(boss, delta)`. 70 이상에서는 오르는 양이 반. `emit('affinity.changed')`.
+- 사람 정보: `src/data/staff.ts` (이름 · 직함 · 부서), 말투 `src/data/voices.ts` (`persona`), 모습 `src/data/looks.ts` (`staffLooks`), 블랙기업 루트 사람 `src/data/blackCast.ts`.
+
+### 2-5. 화면
+
+- PC 바탕화면 `src/components/os/DesktopScreen.vue`: `wallpapers` 배열 4개, `store.prefs.wallpaper` 로 골라요.
+- 사무실 `src/components/OfficeScene.vue` (1000줄 넘음, 7단계에서 `OfficeFloor.vue` 로 나눌 예정이라 **더 키우지 말고 새 컴포넌트로** 넣어요).
+- 집 `src/components/HomeScene.vue`, 캐릭터 편집 `src/components/LookEditor.vue`, 얼굴 `FaceAvatar.vue` · `HeadParts.vue`.
+- 도감 `src/components/title/GalleryScreen.vue`: 탭 `missions · people · hard · endings · achievements`.
+- 업적 `src/data/achievements.ts` (42개, `check(p)`), `src/game/achievements.ts`.
+- 엔딩 `src/game/ending.ts`: `store.ending.seen` 이 켜져도 게임은 계속돼요 (CTO 해 에필로그). 창업 엔딩 `FounderEnding.vue`, 루트 `src/data/paths.ts` (`cto | black | founder`).
+
+---
+
+## 3. 같은 장면이 반복되지 않게 (모든 컷신 PR 이 따르는 규칙)
+
+카페 · 점심 · 회식처럼 여러 번 하는 행동은 아래 순서로 장면을 고르는 공통 함수를 써요. 8-0 에서 만들어요.
+
+1. **변형 묶음:** 장면 하나가 아니라 `CutsceneVariant[]` 묶음이에요. 행동마다 6개 이상.
+2. **조건:** 변형마다 `when(ctx)` 를 달 수 있어요. `ctx` = 직급, 요일, 계절 (달력), 루트, 같이 간 사람, 그날 장애 여부, 시간대, 호감도.
+   - 예: "월요일 아침 카페", "장애 끝난 날 점심", "비 오는 날" (달력 날씨가 없으면 계절만), "주니어 첫 주".
+3. **최근 본 것 피하기:** 묶음마다 최근 본 변형 id 를 N개 (변형 수의 절반) 기억하고 그건 빼요. 다 빠지면 가장 오래된 것부터 다시.
+4. **처음 · 다음:** 처음 보는 변형은 긴 판 (5~8줄), 이미 본 변형은 짧은 판 (1~2줄) 이 있으면 그걸 틀어요.
+5. **하루 한 번:** 같은 행동의 장면은 하루 한 번만. 그날 두 번째부터는 지금처럼 숫자만 (한 줄 알림).
+6. **드문 장면:** 묶음마다 5% 확률의 드문 변형 1개 (예: 카페에서 CTO 와 마주침). 도감에 "드문 장면" 표시.
+7. **건너뛰기:** 모든 장면은 지금처럼 건너뛸 수 있어요. 설정에 "반복 장면 짧게" (`prefs.shortScenes`, 기본 켬) 를 더해요.
+8. **결정적:** 고르기는 그날 씨앗으로 해요 (`Math.random` 대신). 테스트에서 같은 날 같은 결과여야 해요.
+
+```ts
+// src/game/cutscene.ts (8-0)
+export interface CutsceneVariant {
+  id: string // 'cafe-monday-1'
+  when?: (c: CutCtx) => boolean
+  rare?: boolean
+  long: (c: CutCtx) => SceneDef
+  short?: (c: CutCtx) => SceneDef
+}
+export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): CutsceneVariant | null
+```
+
+---
+
+## 4. 그림 층 (Gemini 그림을 넣는 곳)
+
+- 그림은 **있으면 보여 주고, 없으면 지금 SVG 장면** 이에요. 코드 PR 은 그림을 기다리지 않아요.
+- 위치: `src/assets/scenes/<컷신 id>.webp`. Vite 가 이름에 해시를 붙여 `/assets/` 로 내보내므로 서비스 워커 캐시 규칙 그대로 돼요.
+- 불러오기: `import.meta.glob('../assets/scenes/*.webp', { eager: true, query: '?url', import: 'default' })` 로 id → 주소 표를 만들어요 (`src/game/sceneArt.ts`).
+- 장면 단계 `{ type: 'art'; id: string; caption?: string }` 을 더해요. 그림이 있으면 무대 위에 그림을 깔고 (`SceneStage.vue`), 없으면 이 단계를 건너뛰어요.
+- 도감 · 앨범 썸네일도 같은 그림을 써요. 없으면 장소 SVG + 등장인물 얼굴로 대신해요.
+- 크기 1600×900 (16:9), webp 품질 80, 한 장 250KB 아래. 파일 이름과 장면 목록은 CUTSCENE_PROMPTS.md 에 있어요.
+
+---
+
+## 5. 기반 PR (8-0)
+
+**목표:** 다음 PR 들이 장면만 쓰면 되게 틀을 만들어요. 화면에 새로 보이는 것은 도감 "앨범" 탭 하나예요.
+
+| 할 일       | 파일                                                        | 내용                                                                                                                                                                                                               |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 장소 5곳    | `game/scene.ts`, `components/scene/ScenePlace.vue`          | `meetingRoom`, `pantry`, `rooftop`, `street` (퇴근길), `restaurant` (식당 · 고깃집). 7단계와 같이 써요. 하늘색 · 검정 · 회색만.                                                                                    |
+| 그림 단계   | `game/scene.ts`, `game/sceneArt.ts`, `SceneStage.vue`       | 4장 그대로.                                                                                                                                                                                                        |
+| 컷신 큐     | `game/discipline.ts`                                        | `Call` 에 `{ type: 'cut'; id: string; arg?: string }` 를 더해요. `playNextCall` 이 `cutsceneById[id](arg)` 를 틀어요.                                                                                              |
+| 컷신 목록   | `src/data/cutscenes/index.ts` (새 폴더)                     | `cutsceneById: Record<string, (arg?: string) => SceneDef>` 와 도감용 정보 `cutsceneInfo: { id, group, title, art? }[]`. 다음 PR 들은 이 폴더에 파일을 더해요 (`bond.ts`, `lunch.ts`, `events.ts` …).               |
+| 반복 피하기 | `game/cutscene.ts`                                          | 3장. 최근 본 목록은 `store.cutscenes = { recent: Record<pool, string[]>, today: Record<pool, number> }` (새 맨 위 키).                                                                                             |
+| 앨범 기록   | `game/gallery.ts`                                           | `gallery.scenes: Record<id, { day: number; rank: RankId; at: number }>`. 장면이 끝까지 (건너뛰어도) 틀어지면 기록해요.                                                                                             |
+| 앨범 탭     | `components/title/GalleryScreen.vue` (+ `GalleryAlbum.vue`) | 그룹별 (인연 · 일상 · 회사 · 큰일) 썸네일 격자. 본 것만 열리고 나머지는 자물쇠 칸. 누르면 `playScene` 으로 다시 봐요 (효과 없이: `opts.replay = true` 이면 `effect` 단계와 결과 처리를 안 해요). "드문 장면" 표시. |
+| 테스트      | `src/tests/cutscene.test.ts`                                | 고르기가 결정적인지, 최근 본 것을 피하는지, 하루 한 번인지, replay 가 효과를 안 내는지, 큐가 quietMoment 에만 트는지.                                                                                              |
+
+완료 기준: `npm run check` 통과, 데모 컷신 하나 (`demo-rooftop`) 를 개발 패널에서 틀 수 있고 앨범에 남음, 영상 `tools/video/album.mjs`.
+
+---
+
+## 6. PR 별 계획
+
+### 8-1. 인연 장면 틀 + 5명 (한결 · 마도진 · 박지훈 · 이서준 · 최유나)
+
+- **100 고정:** `addBond` 에서 `before >= 100 && delta < 0` 이면 0 을 돌려줘요 (알림 없음). 상사도 `adjustAffinity` 에서 같은 규칙. 블랙기업 루트도 같아요.
+  - 마도진이 100 이면 0 이 되어 자회사로 가는 일도 없어요. 테스트로 확인해요.
+- **넘을 때 큐에 넣기:** `addBond` / `adjustAffinity` 가 50 · 80 · 100 을 처음 넘으면 `{ type: 'cut', id: 'bond', arg: '<사람>-<단계>' }` 를 넣어요. 본 단계는 `store.bondScenes: string[]` (새 맨 위 키).
+  - 예전 세이브: 출근할 때 지금 호감도보다 낮은 단계 중 안 본 것 **하나만** 큐에 넣어요 (하루 하나).
+- **장면 데이터:** `src/data/cutscenes/bond.ts`. 사람 × 단계 (50 · 80 · 100). 50 은 2지선다, 80 은 3지선다 (고른 답으로 호감도 ±, 그 사람 스택 숙련도 +3), 100 은 마지막 장면 + `art` 단계.
+  - 말투는 `voices.ts` 의 `persona` 를 따라요. 한 장면 8~12줄.
+  - 장소: 50 은 카페 · 탕비실, 80 은 옥상 · 퇴근길 · 회의실, 100 은 그 사람다운 곳 (CUTSCENE_PROMPTS.md 표).
+- **100 보상 (작게):** 칭호 하나 (8-8 전이면 `store.titles` 를 이 PR 에서 만들어요), 책상 물건 하나 (8-5 전이면 `store.desk.owned` 에 id 만 넣어 두고 8-5 가 그려요), 주 1회 "같이 보기" (그 사람 스택 미션에서 힌트 하나를 시간 없이, `bond.ts` 의 `hardHelpAt` 처리 옆에).
+  - 상사 100: 한결은 진급 면접 힌트 하나 더, 마도진은 연봉 심사 한 번 +2%p.
+- 블랙기업 루트 (`cast.black`): 같은 단계, 자회사 사람 이름과 말투로. 대사가 다르면 `blackCast` 에 맞춰 따로 써요. 창업 루트에는 사람이 없으니 편지 (메신저) 로 대신해요.
+- 테스트: `src/tests/bondScenes.test.ts` (넘을 때 한 번만 큐, 100 고정, 예전 세이브 하나씩, 보상).
+- 영상: 개발 패널로 호감도를 올려 50 → 100 장면.
+
+### 8-2. 나머지 동료 8명 인연 장면
+
+- 윤성호 · 김하늘 · 문재현 · 서지윤 · 오태식 · 강보라 · 나은비 · 백도윤 (CTO). 8-1 틀 그대로 데이터만.
+- 100 선물 물건과 칭호 목록을 CUTSCENE_PROMPTS.md 표와 맞춰요.
+
+### 8-3. 점심 · 카페 · 탕비실 (7단계 PR 3 과 합침)
+
+- **점심 (12:00~13:00):** 사무실 화면에 `점심 먹으러 가기`. 같이 갈 사람 (7단계 `whereIs` 로 자리에 있는 동료 중 1~2명, 없으면 혼자) 과 메뉴 (국밥 · 돈까스 · 샐러드 · 편의점) 를 골라요.
+  - 메뉴마다 값 · 컨디션 · 시간이 달라요 (`balance.lunch`). 같이 간 사람 호감도 +1 (하루 한 번).
+  - 장면은 3장 규칙의 묶음 `lunch` (메뉴 × 사람 조합 일부, 6개 이상 + 짧은 판).
+- **카페:** `buyCoffee()` 뒤 그날 첫 잔이면 묶음 `cafe` 에서 하나. 30% 로 아는 사람과 마주침 (선택지 하나, 호감도 +1).
+- **탕비실:** 7단계 계획 그대로 (공짜, 회복 적음, 마주침 하루 한 번). 묶음 `pantry`.
+- **집 활동:** `homeActivities` 6개에 각각 묶음 하나씩 짧은 장면 (혼잣말 2~3줄, 그림 없이). 같은 규칙.
+- 테스트: 점심 시간 밖에서는 버튼 없음, 하루 한 번, 메뉴 값이 빠지는지.
+
+### 8-4. 이벤트 컷신
+
+| 컷신           | 걸리는 곳                                                      | 내용                                                                                 |
+| -------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 진급 ×5        | `game/promotion.ts` `promote()` 뒤                             | 직급마다 다른 장면 (주니어: 사원증 바뀜, 미들: 첫 후배, … CTO: 빈 CTO 방). 그림 5장. |
+| 대회 입상      | `game/contest.ts` `finishContest()` 에서 1~3등                 | 시상식. 1등은 긴 판 + 그림, 2 · 3등은 짧은 판.                                       |
+| 캡스톤         | `game/capstone.ts` 결과                                        | 발표장. 입상하면 그림.                                                               |
+| 회식 ×2        | `game/shop.ts` `buy('dinner-team' / 'dinner-all')` → 그날 퇴근 | 고깃집. 3장 묶음 `dinner` (건배 · 한마디 · 선택지 1개). 블랙기업은 2차 강요 변형.    |
+| 휴가 ×2        | `buy('hotel' / 'trip')` → 다음 날 아침                         | 호캉스 창밖 · 제주 바다. 다음 날 동료 한 명이 물어보는 짧은 장면.                    |
+| 첫 출근 · 엔딩 | 이미 있는 장면                                                 | 앨범에 기록만 더해요.                                                                |
+
+- 모두 `{ type: 'cut' }` 큐로 넣고, 앨범 그룹 "회사" · "큰일" 에 들어가요.
+- 테스트: 각 걸리는 곳이 큐에 넣는지, 블랙기업 변형.
+
+### 8-5. 책상 꾸미기 (돈 쓸 곳)
+
+- 데이터 `src/data/deskItems.ts`:
+  ```ts
+  type DeskSlot = 'left' | 'right' | 'monitor' | 'wall' | 'shelf' | 'sticker'
+  interface DeskItem {
+    id: string
+    name: string
+    price: number | null
+    slot: DeskSlot
+    from?: 'bond' | 'achievement'
+    act?: DeskAct
+  }
+  type DeskAct = 'lamp' | 'plant' | 'figure' | 'clock' | 'duck' | 'board' | 'fan'
+  ```
+- 상태 `store.desk = { owned: string[]; placed: Partial<Record<DeskSlot, string>>; stickers: { id: string; x: number; y: number }[]; color: string }` (새 맨 위 키).
+- 다티몰 새 분류 `desk` (`categoryNames` 에 "책상"). 물건 12개 안팎, 5만 ~ 300만:
+  - 책상 색 (흰 · 회색 · 검정 · 하늘색 상판, 각 50만), 모니터 받침, 화분 (물 주기), 무드등 (켜고 끄기, 야근 때 환경음과 연결), 탁상시계 (누르면 퇴근까지 남은 시간), 피규어 (누르면 한마디), 고무 오리 (누르면 `DuckApp` 이 열림), 미니 화이트보드 (개발 노트 최근 메모 한 줄), 선풍기, 노트북 스티커 묶음 (스티커 칸 자유 배치).
+  - 인연 100 선물 13개와 업적 물건 (예: 장애 10번 → 소화기 모형) 은 `price: null` (못 삼).
+- 화면: 새 `DeskDecor.vue` 를 사무실 내 자리에 얹어요 (`OfficeScene.vue` 에는 한 줄만). 다티몰에서 사면 "책상에 놓기" 를 눌러 칸을 골라요.
+- 상호작용 규칙: 화분은 하루 한 번 물, 7일 연속이면 꽃 (업적 하나). 다른 장식은 누르면 반응만, 게임 수치는 바꾸지 않아요 (무드등만 야근 컨디션 −1 덜 깎임 정도로 아주 작게).
+- 블랙기업 루트: 책상이 좁아 칸이 3개뿐.
+- 테스트: 산 물건만 놓기, 칸 하나에 하나, 선물은 못 삼, 세이브에 남음.
+
+### 8-6. PC · 캐릭터 꾸미기 (돈 쓸 곳)
+
+- **바탕화면:** `DesktopScreen.vue` 의 `wallpapers` 를 `src/data/pcItems.ts` 로 옮겨요. 지금 4개는 공짜, 새로 8개를 다티몰 분류 `pc` 에서 팔아요 (5만 ~ 50만). 그림은 CSS 그라디언트 또는 `src/assets/wallpapers/*.webp` (CUTSCENE_PROMPTS.md 의 바탕화면 프롬프트).
+- **PC 스티커:** 바탕화면에 붙이는 스티커 (2만 ~ 10만, 20개 안팎, SVG 아이콘 모양). 끌어서 붙이고 우클릭 떼기. `store.pc = { wallpapers: string[]; stickers: { id; x; y }[] }`.
+- **캐릭터 꾸미기:** `looks.ts` 에 사서 여는 옷 · 액세서리를 더해요 (`from` 직급 외에 `price`). `outfitUnlocked` 에 "샀는지" 를 더해요. 새 액세서리 (목도리 · 비니 · 이어폰 · 사원증 줄 색) 는 `HeadParts.vue` 에 그려요. 20만 ~ 200만.
+- 색 규칙: 하늘색 · 검정 · 회색 · 흰색 계열만. 빨강 · 초록 같은 다른 강조색 금지 (이미 있는 경고색 제외).
+- 테스트: 안 산 바탕화면은 못 고름, 예전 `prefs.wallpaper` 0~3 이 그대로 됨.
+
+### 8-7. 이사 (큰 돈 쓸 곳)
+
+- 데이터 `src/data/homes.ts`:
+
+  | id        | 이름        | 보증금  | 월세 (주급에서) | 출근 시간 | 효과                                         |
+  | --------- | ----------- | ------- | --------------- | --------- | -------------------------------------------- |
+  | studio    | 원룸 (처음) | 0       | 0               | 50분      | 지금 그대로                                  |
+  | officetel | 오피스텔    | 1,000만 | 주급의 8%       | 30분      | 집 활동 칸 +1, 아침 컨디션 +3                |
+  | tworoom   | 투룸 전세   | 3,000만 | 0               | 25분      | 집 꾸미기 칸 +2, 작업방 (사이드 프로젝트 +1) |
+  | apartment | 아파트 전세 | 7,000만 | 0               | 15분      | 손님 초대 (인연 80 이상 동료 집들이 장면)    |
+
+- 상태 `store.house = { place: string; deposit: number }` (새 맨 위 키, `store.home` 은 그대로).
+- 보증금은 **돌려받는 돈**: 더 작은 집으로 가거나, 창업 자금으로 꺼내거나 (`startupSaved` 에 더함), 2세 때 물려줘요.
+- 이사 날 컷신 (짐 상자, 동료 메시지) 묶음 `moving`, 그림 집마다 1장.
+- 집 화면 `HomeScene.vue` 배경을 집마다 바꿔요.
+- 직급 조건: 오피스텔 주니어, 투룸 미들, 아파트 리드.
+- 테스트: 보증금 빠지고 돌아오는지, 월세가 payday 에 빠지는지, 창업 자금 연결.
+
+### 8-8. 업적 상 (칭호 · 쿠폰)
+
+- `src/data/titles.ts`: 칭호 = `{ id, name, from: 'achievement' | 'bond' | 'event' }`. 업적 42개 중 30개 안팎에 칭호, 몇 개는 책상 물건 (8-5). 비밀 업적은 짧은 컷신.
+- 상태 `store.titles = { owned: string[]; worn: string | null }`. 메신저 프로필 · 커리어 카드 · 랭킹 이름 아래 한 줄.
+- 쿠폰: 업적 10 · 20 · 30 · 42개에 5 · 10 · 15 · 20% 쿠폰 하나씩. `store.coupons = { pct: number; used: boolean }[]`. 다티몰에서 살 때 고를 수 있고, 한 번 쓰면 끝. 창업 자금 · 이사 보증금 · 주식 · 2세에는 못 써요.
+- `game/shop.ts` `buy(id, couponIndex?)` 로 값을 바꿔요. 화면 `ShopApp.vue` 에 쿠폰 고르기.
+- 테스트: 개수 넘을 때 한 번만, 제외 분류, 쿠폰 한 번.
+
+### 8-9. 주식 (가상 시장)
+
+- **게임 안 가상 회사만.** 실제 종목 · 실제 시세는 쓰지 않아요. 투자 조언처럼 보이는 글도 쓰지 않아요.
+- 새 앱 "증권" (`src/components/apps/StockApp.vue`, app id `stock`, 주니어부터). 종목 6개 (`src/data/stocks.ts`):
+  - 다티부스 (우리 회사), 다티부스 솔루션즈 (자회사), 클라우드 회사, 게임 회사, 반도체 회사, 배달 앱 회사. 이름은 모두 지어낸 것.
+- 값 움직임 (`src/game/stocks.ts`, 순수 함수): 그날 씨앗으로 작은 무작위 걸음 + 게임 사건 충격.
+  - 우리 회사: 장애가 오래가면 −, 대회 입상 · 큰 배포 성공이면 +. 기술 소식 (`news.ts`) 의 분야와 종목을 이어요.
+  - 장 시간 09:00~15:30 (게임 시계), 주말 휴장.
+- 수수료 0.015%, 팔 때 세금 0.2%. 빚 · 신용 없음. 가진 돈으로만.
+- 농담 장면: 우리 회사 주식을 장애 공지 전에 팔면 보안팀 강보라가 "내부자 거래" 를 묻는 컷신 (벌금 없음, 업적 'oops' 하나).
+- 상태 `store.stocks = { held: Record<id, { qty: number; avg: number }>; history: Record<id, number[]> }` (history 는 최근 60일만).
+- 테스트: 같은 씨앗 같은 값, 장 시간 밖 주문 막기, 수수료 · 세금 계산, 돈 모자람.
+
+### 8-10. 2세 (환생, 새 게임+)
+
+- **열리는 때:** 어떤 루트든 엔딩을 본 뒤 (`store.ending.seen` 또는 창업 · 블랙 엔딩), 집 화면 또는 커리어 카드에 "다음 세대" 버튼.
+- **값:** `balance.heir.cost` = 5,000만 원 (CTO 이후 약 100일 모으는 돈). 이사 보증금도 함께 넘어가요.
+- **물려받는 것:**
+  - 남은 돈의 50%, 이사한 집과 보증금, 책상 물건 · PC 꾸밈 · 산 옷, 칭호, 주식 (그대로), 인수한 회사 (8-11).
+  - 도감 · 앨범 · 업적 기록은 원래 세이브와 따로라 그대로 남아요.
+- **새로 하는 것:** 직급 인턴, 날짜 1일, 미션 진도 · 숙련도 · 호감도 · 자격증 처음부터. Git 미션부터 다시.
+- **달라지는 것:**
+  - 이름은 새로 지어요 (`store.profile.name`). `store.legacy = { generation: number; parents: { name: string; look: Look; path: PathId; rank: RankId; day: number }[] }` (새 맨 위 키).
+  - 부모 (이전 플레이어) 는 NPC "고문" 으로 남아요. 메신저로 가끔 한마디, 주 1회 "집안 비법" 힌트 하나. 얼굴은 저장된 `look` 으로 그려요.
+  - 동료들은 그대로지만 "그 집 아이" 를 알아봐요 (첫날 장면 변형). 몇 년 뒤라는 설정이라 이서준은 선임이 되어 있어요 (직함만 바꿈).
+  - 세대마다 칭호 "2대째 개발자" 등.
+- **구현:** `src/game/heir.ts` `startHeir()`: 물려받을 것만 뽑아 두고 `initialProgress()` 로 덮은 뒤 다시 넣어요. 같은 슬롯에 저장해요. 되돌릴 수 없으니 확인 창 두 번.
+- 컷신: 아이 첫 출근 (부모가 배웅) 1장, 그림 1장.
+- 테스트: 물려받는 것 / 지워지는 것 목록, 돈 50%, 세대 수, 예전 세이브 (legacy 없음).
+
+### 8-11. 회사 인수 (사용자 프로젝트, 주소 받은 뒤)
+
+- **먼저 사용자에게 GitHub 주소를 받아요.** 받기 전에는 이 PR 을 시작하지 않아요.
+- 회사 하나 = 사용자 프로젝트 하나. `src/data/companies.ts`: `{ id, name, repo, stack, desc, price, missions? }`. README 를 읽고 회사 소개와 미션 2~3개를 만들어요 (그 프로젝트의 실제 기술로).
+- 흐름: 리드부터 (창업 루트는 창업 뒤) "투자" 앱 탭에서 지분을 사요. 51% 가 되면 인수 컷신 (그 회사 사무실 · 대표와 악수), 그 회사 미션이 업무 포털에 열리고 분기 배당 (작게).
+- 가격 1억 ~ 5억. 2세가 물려받아요.
+- 개인 정보 주의: README 에 실명 · 이메일이 있으면 게임 글에 넣지 않아요.
+
+---
+
+## 7. 숫자 (`src/config/balance.ts` 에 넣을 첫 값)
+
+| 키                   | 값                                                        | 이유                       |
+| -------------------- | --------------------------------------------------------- | -------------------------- |
+| `lunch`              | 국밥 9,000 · 돈까스 11,000 · 샐러드 12,000 · 편의점 5,000 | 하루 지출이 체감되게       |
+| `desk` 가격          | 5만 ~ 300만, 합계 약 1,500만                              | 미들 ~ 시니어에 다 살 정도 |
+| `pc` 가격            | 바탕화면 5만 ~ 50만, 스티커 2만 ~ 10만, 옷 20만 ~ 200만   | 작은 돈 쓸 곳              |
+| `house`              | 7장 표                                                    | 큰 돈 (돌려받음)           |
+| `stocks.fee` · `tax` | 0.00015 · 0.002                                           |                            |
+| `heir.cost`          | 50,000,000                                                | CTO 뒤 목표                |
+| `coupons`            | `[[10, 5], [20, 10], [30, 15], [42, 20]]`                 | 업적 수, %                 |
+
+가격을 정하면 `src/tests/economy.test.ts` (이미 있음, 거기에 더해요) 에서 "직급별 받는 돈 합계 대비 살 수 있는 비율" 을 확인해요. CTO 엔딩까지 다 사고도 2세 값이 남지 않게 (선택하게) 맞춰요.
+
+---
+
+## 8. 하지 말 것
+
+- 컷신이 업무 중 PC 화면을 끊지 않아요. 큐에 넣고 `quietMoment()` 를 기다려요.
+- 보상으로 게임을 쉽게 만들지 않아요 (힌트 주 1회, 수치 +3 수준).
+- 이모지, 하늘색 · 검정 · 회색 밖의 강조색을 쓰지 않아요. 그림 프롬프트도 같은 색 규칙이에요.
+- 실제 회사 · 실제 주식 이름을 쓰지 않아요.
+- 운영 D1 에 테스트 기록을 쓰지 않아요 (쓸 일이 생기면 사용자에게 먼저 물어요).
+- 사용자에게 API 키를 채팅에 붙여 달라고 하지 않아요 (그림 API 도).
+
+---
+
+## 9. PR 순서와 상태
+
+동시에 해도 되는 것은 "같이 가능" 칸에 적었어요 (고치는 파일이 겹치지 않음).
+
+| 순서 | PR                               | 먼저 필요        | 같이 가능          | 주로 고치는 파일                                                        | 상태      |
+| ---- | -------------------------------- | ---------------- | ------------------ | ----------------------------------------------------------------------- | --------- |
+| 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 대기      |
+| 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1           | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 대기      |
+| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2           | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 대기      |
+| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 대기      |
+| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6           | `data/cutscenes/bond.ts`                                                | 대기      |
+| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6           | `condition.ts`, `data/cutscenes/lunch.ts`, `OfficeFloor.vue`            | 대기      |
+| 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6           | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 대기      |
+| 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6 | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 대기      |
+| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5          | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 대기      |
+| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9           | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 대기      |
+| 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9           | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 대기      |
+| 12   | 8-9 주식                         | -                | 8-7, 8-8           | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 대기      |
+| 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                | `OfficeFloor.vue`                                                       | 대기      |
+| 14   | 8-10 2세                         | 8-7, 8-8         | -                  | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 대기      |
+| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                  | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기 |
+
+`data/shop.ts` 의 분류를 고치는 PR (8-5, 8-6, 8-8) 은 `ShopCategory` 줄에서 충돌하기 쉬워요. 먼저 머지된 쪽에 맞춰 다시 올리면 돼요 (rebase).
