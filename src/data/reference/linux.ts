@@ -1,6 +1,6 @@
 import type { RefEntry } from './types'
 
-/** Linux shell, first batch: the 15 commands used every day. */
+/** Linux shell: the commands used every day, plus looking after a server. */
 export const linuxEntries: RefEntry[] = [
   {
     id: 'pwd',
@@ -473,5 +473,115 @@ export const linuxEntries: RefEntry[] = [
     cautions: ['대상에 같은 이름의 파일이 있으면 묻지 않고 덮어써요.'],
     chapters: ['term-files'],
     seeAlso: ['cp'],
+  },
+  {
+    id: 'shell-chain',
+    name: '&& · || · ; · $( )',
+    summary: '명령 이어 하기 · 결과를 그 자리에 넣기',
+    syntax: ['A && B', 'A || B', 'A ; B', 'echo $?', '명령 $(다른 명령)', 'NAME=값 · export NAME=값 · $NAME'],
+    body: '명령은 끝날 때 성공(0) · 실패(0 이 아닌 수)를 남겨요. `&&` 는 앞이 성공했을 때만, `||` 는 실패했을 때만 뒤를 실행하고, `;` 는 그냥 차례로 실행해요. `$(명령)` 은 그 명령의 출력을 그 자리에 넣어요.',
+    options: [
+      ['&&', '앞이 성공하면 뒤도'],
+      ['||', '앞이 실패하면 뒤를 (대신)'],
+      [';', '결과와 상관없이 차례로'],
+      ['$?', '바로 앞 명령의 결과 (0 이 성공)'],
+      ['\'…\' 와 "…"', '작은따옴표 안의 $ 는 그대로, 큰따옴표 안의 $NAME 은 값으로 바뀌어요'],
+    ],
+    examples: [
+      {
+        title: '성공할 때만 · 실패하면 대신',
+        steps: [
+          { cmd: 'mkdir -p backup && cp notes.txt backup/ && ls backup', out: 'notes.txt' },
+          {
+            cmd: 'cat nope.txt || echo "없어서 건너뜀"',
+            out: 'cat: nope.txt: 그런 파일이나 디렉터리가 없습니다\n없어서 건너뜀',
+          },
+          { cmd: 'echo $?', out: '0' },
+        ],
+      },
+      {
+        title: '변수와 $( )',
+        steps: [
+          { cmd: 'LOG=logs/app.log', out: '' },
+          { cmd: 'echo "ERROR 줄: $(grep -c ERROR $LOG)"', out: 'ERROR 줄: 2' },
+          { cmd: 'grep -q ERROR $LOG && echo "오류가 있어요"', out: '오류가 있어요' },
+        ],
+      },
+    ],
+    cautions: [
+      '`rm` 처럼 되돌릴 수 없는 명령은 `cd 폴더 && rm *.log` 처럼 앞이 성공했을 때만 실행되게 써요. `;` 로 이으면 cd 가 실패해도 지금 폴더에서 지워요.',
+    ],
+    chapters: ['term-files'],
+    seeAlso: ['grep', 'ps'],
+  },
+  {
+    id: 'ps',
+    danger: '`kill -9` 는 프로그램이 정리할 틈 없이 끊어요. 먼저 그냥 `kill`(TERM) 을 보내고, 안 끝날 때만 써요.',
+    name: 'ps · kill',
+    summary: '실행 중인 프로그램 보기 · 끝내기',
+    syntax: ['ps aux [--sort=-%cpu]', 'pgrep -f <이름>', 'kill [-9] <PID>', 'top -b · free -h · uptime'],
+    body: '서버에서 돌고 있는 프로그램(프로세스)마다 번호(PID)가 있어요. `ps aux` 로 누가 CPU · 메모리를 쓰는지 보고, `kill PID` 로 끝내요. 서비스로 도는 프로그램은 보통 `systemctl` 로 다루는 게 먼저예요.',
+    options: [
+      ['aux', '모든 사용자의 프로세스를 자세히'],
+      ['--sort=-%cpu', 'CPU 를 많이 쓰는 순 (-%mem: 메모리 순)'],
+      ['pgrep -f', '명령 줄 전체에서 이름을 찾아 PID 만'],
+      ['kill -9', '강제로 (KILL 신호)'],
+    ],
+    examples: [
+      {
+        title: 'API 서버 찾아서 끝내기',
+        steps: [
+          { cmd: 'pgrep -f commute-api', out: '2231' },
+          { cmd: 'kill 1021', out: 'kill: (1021) - 명령을 허용하지 않음 (redis 의 프로세스)' },
+          { cmd: 'kill $(pgrep -f commute-api)', out: '' },
+          {
+            cmd: 'systemctl status commute-api',
+            out: '● commute-api.service - 맑은 출근길 API 서버\n     Active: failed (Result: exit-code)\n     Reason: Main process exited, code=killed, status=15/TERM\n     Restarts: 0',
+          },
+          { cmd: 'systemctl restart commute-api', out: '' },
+        ],
+      },
+    ],
+    cautions: [
+      '다른 계정(root, redis …)의 프로세스는 끝낼 수 없어요. 인턴 계정은 sudo 도 없어요.',
+      '`kill` 로 끝낸 서비스는 다시 켜지지 않아요. `systemctl restart` 로 켜요.',
+    ],
+    chapters: ['linux-disk'],
+    seeAlso: ['journalctl', 'shell-chain'],
+  },
+  {
+    id: 'journalctl',
+    name: 'journalctl',
+    summary: '서비스 로그 보기',
+    syntax: ['journalctl -u <서비스> [-n 숫자] [-p err] [--grep 글자]'],
+    body: 'systemd 로 도는 서비스의 로그를 모아 보여 줘요. 로그 파일이 어디 있는지 몰라도 서비스 이름(`-u`)만 알면 돼요. `-p err` 로 오류만, `-n` 으로 마지막 몇 줄만 봐요.',
+    options: [
+      ['-u 서비스', '그 서비스의 로그만'],
+      ['-n 숫자', '마지막 몇 줄만'],
+      ['-p err', '오류만 (warning: 경고 이상)'],
+      ['--grep 글자', '글자가 든 줄만'],
+      ['-f', '계속 따라가며 보기 (이 PC 에서는 서버 관리 앱의 로그 탭)'],
+    ],
+    examples: [
+      {
+        title: '오류만 · 마지막 줄만',
+        setup: [
+          'mkdir -p /var/log/commute-api',
+          "echo '09:00:01 INFO  App - started' >> /var/log/commute-api/app.log",
+          "echo '09:02:00 ERROR BusApiClient - timeout after 3000ms' >> /var/log/commute-api/app.log",
+          "echo '09:03:00 INFO  App - ok' >> /var/log/commute-api/app.log",
+        ],
+        steps: [
+          {
+            cmd: 'journalctl -u commute-api -p err',
+            out: '09:02:00 dativus-dev commute-api[2231]: ERROR BusApiClient - timeout after 3000ms',
+          },
+          { cmd: 'journalctl -u commute-api -n 1', out: '09:03:00 dativus-dev commute-api[2231]: INFO App - ok' },
+        ],
+      },
+    ],
+    cautions: ['`-u` 없이 치면 모든 서비스의 로그가 섞여 나와요.'],
+    chapters: ['linux-logs'],
+    seeAlso: ['tail', 'grep', 'ps'],
   },
 ]

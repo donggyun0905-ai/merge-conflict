@@ -61,6 +61,7 @@ const MongoApp = defineAsyncComponent(() => import('../apps/MongoApp.vue'))
 const DuckApp = defineAsyncComponent(() => import('../apps/DuckApp.vue'))
 const PythonApp = defineAsyncComponent(() => import('../apps/PythonApp.vue'))
 const GitApp = defineAsyncComponent(() => import('../apps/GitApp.vue'))
+const ServerApp = defineAsyncComponent(() => import('../apps/ServerApp.vue'))
 
 const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ standUp: [] }>()
@@ -286,6 +287,7 @@ const appDesc: Record<string, string> = {
         <DuckApp v-else-if="win.app === 'duck'" :active="active && focusedApp === 'duck'" />
         <PythonApp v-else-if="win.app === 'python'" :active="active && focusedApp === 'python'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
+        <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
         <ShopApp v-else-if="win.app === 'shop'" />
         <NotesApp v-else-if="win.app === 'notes'" />

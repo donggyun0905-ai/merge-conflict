@@ -112,6 +112,15 @@ export function parseLine(line: string): { stages: Word[][]; redirect: { append:
     } else if (ch === '|') {
       flush()
       stages.push([])
+    } else if (ch === '>' && cur === '2' && !quoted) {
+      // 2>/dev/null, 2>&1: errors already go to the screen, so the redirect is dropped.
+      cur = ''
+      has = false
+      if (chars[i + 1] === '&') i += 2
+      else {
+        while (chars[i + 1] === ' ') i++
+        while (i + 1 < chars.length && !/[\s|;&]/.test(chars[i + 1]!)) i++
+      }
     } else if (ch === '>') {
       flush()
       const append = chars[i + 1] === '>'

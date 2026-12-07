@@ -19,6 +19,7 @@ export type AppId =
   | 'duck'
   | 'python'
   | 'git'
+  | 'server'
   | 'cloud'
   | 'shop'
   | 'notes'
@@ -118,6 +119,17 @@ export const apps: AppMeta[] = [
     glyph: 'git',
     tile: '#ffffff',
     ink: '#2f8fd0',
+    w: 1040,
+    h: 620,
+    minRank: 'junior',
+  },
+  {
+    id: 'server',
+    name: '서버 관리',
+    glyph: '',
+    icon: 'columns',
+    tile: '#111418',
+    ink: '#8fcdf0',
     w: 1040,
     h: 620,
     minRank: 'junior',
