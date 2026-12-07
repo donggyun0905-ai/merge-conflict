@@ -16,10 +16,8 @@ export const blackTexts = {
   warnRumor: `혹시 들었어요? 실적 안 나오는 사람은 ${SUBSIDIARY}로 보낸다는 얘기 돌던데… 조심해요.`,
   /** After the transfer scene, in the messenger. */
   transferDevil: `오늘부터 ${SUBSIDIARY} 소속이에요. 거긴 내가 직접 맡아요. 일은 두 배, 핑계는 0. 퇴근은 일 끝나면.`,
-  transferAngel: '저는 본사에 남지만 메신저는 그대로예요. 힘들면 언제든 말 걸어요. 꼭이요.',
   /** A slot that started on the path (the new-game mode): the first morning. */
   startDevil: `${SUBSIDIARY}에 온 걸 환영… 하진 않아요. 여긴 본사랑 달라요. 마감은 지키고, 퇴근은 일 끝나면 해요.`,
-  startAngel: `저는 본사 팀장 한결이에요. ${SUBSIDIARY} 일도 같이 봐 드리기로 했어요. 막히면 바로 물어봐요.`,
 }
 
 /** Called to 마도진's office: the transfer. */
@@ -102,12 +100,12 @@ export const blackEndings: { atLeast: number; ending: BlackEnding }[] = [
 
 export const blackEndingOf = (changed: number): BlackEnding => blackEndings.find((e) => changed >= e.atLeast)!.ending
 
-/** The bosses' last letters on the black path. */
+/** The bosses' last letters on the black path (the 팀장's is from 구태호, the subsidiary's). */
 export function blackLetter(from: 'angel' | 'devil', changed: number): string {
   if (from === 'angel')
     return changed >= 4
-      ? `${SUBSIDIARY}로 간다고 했을 때 정말 걱정했어요. 그런데 당신은 거기서 규칙을 바꿨죠. 야근을 기록하고, 장애를 공지하고. 이제 본사가 그쪽에서 배워요.`
-      : '힘든 날이 훨씬 많았죠. 그래도 끝까지 메신저에 답해 줘서 고마웠어요. 이제 당신 팀은 당신이 지켜 줘요.'
+      ? `처음엔 ${SUBSIDIARY}에서 오래 못 갈 줄 알았어요. 그런데 당신이 만든 규칙 때문에 나도 요즘 8시에 퇴근해요. …말은 안 했지만, 그거 편하더라고요.`
+      : '버틴 건 인정해요. 여기선 그게 제일 어려운 일이니까. 이제 당신 밑에 올 사람들한텐, 나처럼 하지 마요.'
   return changed >= 4
     ? '솔직히 못 버틸 줄 알았어요. 내가 시킨 일 절반은 숫자로 되받아쳤죠. …그게 맞았어요. 이제 이 회사는 당신 방식으로 가요.'
     : '끝까지 남았네요. 그거 하나는 인정해요. 이제 당신이 정해요. 나처럼 하든, 다르게 하든.'

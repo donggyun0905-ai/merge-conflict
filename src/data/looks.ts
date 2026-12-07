@@ -1,6 +1,7 @@
 import { ranks } from './ranks'
 import type { RankId } from './ranks'
 import type { StaffId } from './staff'
+import { blackCast, cast } from './blackCast'
 
 /** How a person looks: drawn from these parts by FaceAvatar (and the player's back view at the desk). */
 
@@ -94,7 +95,7 @@ export function validLook(look: Partial<Look> | undefined, rank: RankId, hard = 
 }
 
 /** Coworkers, drawn to match who they are (the bosses keep their own faces). */
-export const staffLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
+const headOfficeLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
   cto: {
     skin: '#f1c9a5',
     hair: 'short',
@@ -184,6 +185,18 @@ export const staffLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
     accessory: 'none',
   },
 }
+
+/** Colleagues' faces (the subsidiary's people on the 블랙기업 path). */
+export const staffLooks = new Proxy(headOfficeLooks, {
+  get(target, id: string) {
+    const p = cast.black ? blackCast[id as StaffId] : undefined
+    return p?.look ?? target[id as Exclude<StaffId, 'devil' | 'angel'>]
+  },
+})
+
+/** The 팀장's look on the 블랙기업 path (구태호, in 한결's place), or null on other paths. */
+export const blackLead = () =>
+  cast.black && blackCast.angel ? { ...blackCast.angel.look, mark: blackCast.angel.mark } : null
 
 /** A color mixed toward black by `amount` (0–1), for shading parts. */
 export function shade(hex: string, amount: number): string {

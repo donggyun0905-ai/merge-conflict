@@ -1,20 +1,34 @@
 <script setup lang="ts">
 import type { BossId } from '../data/messages'
 import { bosses } from '../data/messages'
+import { computed } from 'vue'
+import { blackLead } from '../data/looks'
 import type { Mood } from '../data/looks'
+import FaceAvatar from './FaceAvatar.vue'
 
 /**
  * Drawn faces for the two bosses: 한결 (halo, soft smile) and 마도진 (horns, sharp brows).
  * `mood` changes the eyes and mouth; each boss's usual face is their `neutral`.
  */
-withDefaults(defineProps<{ boss: BossId; size?: number | string; mood?: Mood }>(), {
+const props = withDefaults(defineProps<{ boss: BossId; size?: number | string; mood?: Mood }>(), {
   size: '1.4em',
   mood: 'neutral',
 })
+/** On the 블랙기업 path the 팀장 is 구태호: his drawn face instead of 한결's. */
+const lead = computed(() => (props.boss === 'angel' ? blackLead() : null))
 </script>
 
 <template>
+  <FaceAvatar
+    v-if="lead"
+    :look="lead"
+    :size="size"
+    bg="#5a6672"
+    :mood="mood"
+    :label="`${bosses.angel.name} ${bosses.angel.title}`"
+  />
   <svg
+    v-else
     class="boss-avatar"
     :width="size"
     :height="size"

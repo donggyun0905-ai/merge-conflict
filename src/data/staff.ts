@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import type { BossId } from './messages'
+import { blackCast, cast } from './blackCast'
 
 /** (주)다티부스 organization: departments and the people the player works with. */
 
@@ -266,7 +267,22 @@ export const staff: StaffMember[] = reactive<StaffMember[]>([
     ],
   },
 ])
-export const staffById = Object.fromEntries(staff.map((s) => [s.id, s])) as Record<StaffId, StaffMember>
+const headOffice = Object.fromEntries(staff.map((s) => [s.id, s])) as Record<StaffId, StaffMember>
+
+/**
+ * Everyone by id. On the 블랙기업 path a role is held by the subsidiary's person (blackCast.ts):
+ * same department and skills, another name, title, job and small talk.
+ */
+export const staffById = new Proxy(headOffice, {
+  get(target, id: string) {
+    const base = target[id as StaffId]
+    const p = cast.black ? blackCast[id as StaffId] : undefined
+    return p && base ? { ...base, name: p.name, title: p.title, role: p.role, askFor: p.askFor, talk: p.talk } : base
+  },
+})
+
+/** The head office's people, whatever the path (the transfer scene, letters from before). */
+export const headOfficeStaff = headOffice
 
 /** Everyone the player can chat with in the messenger: the two bosses first, then colleagues. */
 export const roomOrder: StaffId[] = ['devil', 'angel', ...staff.filter((s) => !s.boss).map((s) => s.id)]

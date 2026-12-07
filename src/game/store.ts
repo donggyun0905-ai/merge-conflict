@@ -7,6 +7,8 @@ import { reactive } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId, Line, Message, RoomId } from '../data/messages'
 import { isBossRoom, roomOrder } from '../data/staff'
+import type { StaffId } from '../data/staff'
+import { blackVoice, cast } from '../data/blackCast'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 import type { StatId } from '../data/home'
@@ -378,15 +380,18 @@ const toMinutes = (hhmm: string) => {
 export function say(from: RoomId, text: string, prompt?: string) {
   // Reading takes a few minutes, except in an emergency: the countdown is for the fix, not the chat.
   if (!store.incident) store.clock = Math.min(balance.lastMinute, store.clock + 4 + Math.floor(Math.random() * 6))
-  store.messages.push({ from, time: stamp(), text })
+  store.messages.push({ from, time: stamp(), text: voiced(from, text) })
   if (prompt && isBossRoom(from)) store.pending[from] = prompt
 }
+
+/** On the 블랙기업 path a line comes out in the voice of the subsidiary's person in that role. */
+const voiced = (from: RoomId, text: string) => (cast.black ? blackVoice(from as StaffId, text) : text)
 
 /** Post a content line; lines with a fixed time move the clock there. */
 export function post(line: Line) {
   if (line.at) {
     store.clock = Math.max(store.clock, toMinutes(line.at))
-    store.messages.push({ from: line.from, time: stamp(), text: line.text })
+    store.messages.push({ from: line.from, time: stamp(), text: voiced(line.from, line.text) })
     if (line.prompt) store.pending[line.from] = line.prompt
   } else {
     say(line.from, line.text, line.prompt)

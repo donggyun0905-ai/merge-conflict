@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import type { Mood } from '../data/looks'
 import type { StaffId } from '../data/staff'
+import { blackVoice, cast } from '../data/blackCast'
 import type { TrackId } from '../audio/music'
 
 /**
@@ -179,7 +180,9 @@ async function runStep(step: SceneStep, queue: SceneStep[]) {
   } else if ('say' in step) {
     // Before 'mood': a line can carry a mood too.
     if (step.mood) actor(step.say).mood = step.mood
-    stage.line = { who: step.say, text: step.text }
+    // On the 블랙기업 path people talk like the subsidiary's (the player stays the player).
+    const text = cast.black && step.say !== 'player' ? blackVoice(step.say as StaffId, step.text) : step.text
+    stage.line = { who: step.say, text }
     if (!stage.skipping) await waitForPlayer()
     stage.line = null
   } else if ('mood' in step) {
