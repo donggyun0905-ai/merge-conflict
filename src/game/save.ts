@@ -10,7 +10,18 @@ import { installCloudRules } from './cloud'
 import { startDay } from './career'
 import { SAVE_VERSION, migrate } from './saveMigrations'
 import type { OldSave, SaveData } from './saveMigrations'
-import { active, activeSlot, chooseSlot, deleteSlot, requestEnter, setPendingName, takePendingName } from './slots'
+import {
+  active,
+  activeSlot,
+  chooseSlot,
+  deleteSlot,
+  requestEnter,
+  setPendingMode,
+  setPendingName,
+  takePendingMode,
+  takePendingName,
+} from './slots'
+import { startBlack } from './black'
 import type { SlotId } from './slots'
 import { collect } from './gallery'
 import { seedMastery } from './mastery'
@@ -113,6 +124,8 @@ export const gameReady: Promise<void> = (async () => {
     checkAchievements(true)
   } else {
     startDay(1)
+    // A new game in 블랙기업 mode (chosen on the title screen before the reload).
+    if (takePendingMode() === 'black') startBlack()
   }
   // The name typed on the title screen before the reload (a new game, or an older save without one).
   const name = takePendingName()
@@ -168,14 +181,16 @@ export function switchSlot(slot: SlotId, enter = true) {
  * Start over in any slot, as `name`. Returns false if another tab has that slot open
  * (nothing is reloaded; the player should close that tab first).
  */
-export async function newGameIn(slot: SlotId, name: string): Promise<boolean> {
+export async function newGameIn(slot: SlotId, name: string, mode: 'black' | null = null): Promise<boolean> {
   if (slot === activeSlot) {
     setPendingName(name)
+    setPendingMode(mode)
     startNewGame()
     return true
   }
   if (!(await deleteSlot(slot))) return false
   setPendingName(name)
+  setPendingMode(mode)
   switchSlot(slot)
   return true
 }

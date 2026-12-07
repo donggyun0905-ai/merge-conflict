@@ -41,7 +41,7 @@ export const paths: Record<PathId, PathInfo> = {
     name: '블랙기업 루트',
     desc: '자회사로 옮겨 업무는 두 배, 퇴근은 늦게. 그래도 끝까지 남는다면.',
     ending: '블랙기업 CTO',
-    playable: false,
+    playable: true,
   },
   founder: {
     id: 'founder',

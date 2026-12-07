@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { balance } from '../config/balance'
 import { on } from './events'
 import { post, store } from './store'
+import { fatigueRate, workEnd } from './black'
 import { spend } from './wallet'
 import { shopItems } from '../data/shop'
 
@@ -65,7 +66,7 @@ export function installConditionRules() {
   // Working at the PC wears you down, faster after hours.
   on('clock.tick', ({ minute }) => {
     if (store.view !== 'computer') return
-    strain += (minute >= balance.workEnd ? 2 : 1) * (1 - fatigueCut())
+    strain += (minute >= workEnd() ? 2 : 1) * (1 - fatigueCut()) * fatigueRate()
     if (strain >= balance.fatigueMinutesPerPoint) {
       strain = 0
       adjustCondition(-1)

@@ -122,6 +122,8 @@ export function initialProgress() {
      * CTO path is for good in that slot.
      */
     path: { id: 'cto' as PathId, since: 1, how: 'start' as PathHow },
+    /** 블랙기업 루트 (game/black.ts): the warning at low 마도진 affinity was given; the transfer is queued. */
+    black: { warned: false, transfer: false },
     /** The first-visit introduction was read (the clock waits until then). */
     introSeen: false,
     /** How the player looks (chosen in the mirror; outfits open up with rank). */

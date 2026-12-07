@@ -16,6 +16,8 @@ import type { LetterFieldId, ScoldKind } from '../data/discipline'
 import { incidentById } from '../data/incidents'
 import { companyEventById } from '../data/calendar'
 import { applyEvent } from './calendar'
+import { transferScene } from '../data/black'
+import { transferToSubsidiary } from './black'
 import { missionById } from '../missions'
 import { ending } from './ending'
 import { on } from './events'
@@ -35,6 +37,8 @@ export type Call =
   | { type: 'scold'; kind: ScoldKind; target: string; again: boolean; letter: boolean }
   | { type: 'praise'; work: string; minutes: number }
   | { type: 'event'; id: string }
+  /** 마도진's affinity reached 0: the player is sent to the subsidiary (블랙기업 루트). */
+  | { type: 'transfer' }
 
 /** A finished 시말서. */
 export interface LetterRecord {
@@ -127,6 +131,9 @@ export async function playNextCall(opts?: Parameters<typeof playScene>[1]): Prom
     await playScene(praiseScene(call.work, call.minutes), opts)
     store.discipline.praised = (store.discipline.praised ?? 0) + 1
     adjustAffinity('angel', PRAISE_EFFECT)
+  } else if (call.type === 'transfer') {
+    await playScene(transferScene(store.profile.name), opts)
+    transferToSubsidiary()
   } else {
     const ev = companyEventById[call.id]
     if (ev) {

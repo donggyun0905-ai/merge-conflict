@@ -187,6 +187,20 @@ export const balance = {
   news: { fromDay: 2, perDay: 2, keepSeen: 300 },
   /** Boss affinity rises half as fast from here (so 100 means something). */
   bossSlowFrom: 70,
+  /**
+   * 블랙기업 루트 (game/black.ts). `warnAt`: 마도진's affinity that brings the warning; at 0 the
+   * player is sent to the subsidiary. On that path: pay × `salaryRate`, the day ends at `workEnd`,
+   * the PC wears you down `fatigueRate` times as fast, emergencies come `incidentGapDays` apart.
+   * `afterTransfer`: 마도진's affinity on the first day there (a new start, not a second transfer).
+   */
+  black: {
+    warnAt: 10,
+    afterTransfer: 30,
+    salaryRate: 0.8,
+    workEnd: 20 * 60,
+    fatigueRate: 1.5,
+    incidentGapDays: 1,
+  },
   /** Mastery of each stack, 0 ~ 100 (game/mastery.ts). */
   mastery: {
     /** Points a finished mission gives its main stack, by the mission's rank; other stacks get half. */

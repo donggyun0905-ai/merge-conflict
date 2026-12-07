@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
 import { cleanName } from '../../cloud/server'
+import { paths } from '../../data/paths'
 
 /**
  * Asks the player's name for a save slot: for a new game, or for a game started before names
  * were asked. The same rule as the ranking board, so the name can go on it as it is.
  */
 const props = defineProps<{ slotNumber: number; fresh: boolean; initial: string; busy: boolean; error: string }>()
-const emit = defineEmits<{ done: [name: string]; cancel: [] }>()
+const emit = defineEmits<{ done: [name: string, mode: 'black' | null]; cancel: [] }>()
+
+/** A new game picks its mode: the usual career, or 블랙기업 from the first day (for good). */
+const mode = ref<'normal' | 'black'>('normal')
+const modes = [
+  { id: 'normal' as const, name: '일반', desc: '인턴에서 시작해 CTO 까지.' },
+  {
+    id: 'black' as const,
+    name: '블랙기업',
+    desc: '자회사에서 시작해요. 연봉은 낮고, 퇴근은 늦고, 장애는 잦아요. 이 슬롯은 되돌릴 수 없어요.',
+  },
+]
 
 const name = ref(props.initial)
 const invalid = ref(false)
@@ -22,7 +34,7 @@ onMounted(async () => {
 function submit() {
   const clean = cleanName(name.value)
   invalid.value = !clean
-  if (clean) emit('done', clean)
+  if (clean) emit('done', clean, props.fresh && mode.value === 'black' ? 'black' : null)
 }
 </script>
 
@@ -46,6 +58,16 @@ function submit() {
         aria-describedby="name-rule"
       />
       <p id="name-rule" class="rule" :class="{ bad: invalid }">2~12자, 글자 · 숫자 · 공백 · _ · - 만 쓸 수 있어요.</p>
+      <fieldset v-if="fresh && paths.black.playable" class="modes">
+        <legend>모드</legend>
+        <label v-for="m in modes" :key="m.id" class="mode" :class="{ on: mode === m.id }">
+          <input v-model="mode" type="radio" name="mode" :value="m.id" />
+          <span>
+            <strong>{{ m.name }}</strong>
+            <small>{{ m.desc }}</small>
+          </span>
+        </label>
+      </fieldset>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div class="row">
         <button type="submit" class="primary" :disabled="busy">{{ fresh ? '첫 출근하기' : '이어하기' }}</button>
@@ -135,6 +157,54 @@ input[aria-invalid='true'] {
   display: flex;
   gap: 8px;
   margin-top: 20px;
+}
+.modes {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+}
+.modes legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mode {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.mode.on {
+  border-color: var(--sky-strong);
+  background: var(--surface-2);
+}
+.mode input {
+  width: auto;
+  height: auto;
+  margin: 3px 0 0;
+  accent-color: #121417;
+}
+.mode strong {
+  display: block;
+  font-size: 14.5px;
+}
+.mode small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mode:focus-within {
+  outline: 3px solid var(--sky-strong);
+  outline-offset: 2px;
 }
 .row > button {
   flex: 1;
