@@ -16,18 +16,33 @@
 
 ## 1. 사용자가 정한 것 (2026-12-07)
 
-| 주제             | 결정                                                                                                                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 인연 장면        | 50 · 80 · 100 단계 장면. **100 이 되면 더 이상 떨어지지 않아요 (100 고정)** 그리고 컷신.                                                                                                      |
-| 인연 100 의 힘   | 작게: 주 1회 힌트 하나 + 책상 물건 + 칭호.                                                                                                                                                    |
-| 카페 · 밥        | 누르면 숫자만 바뀌던 것을 짧은 컷신으로. 같은 장면만 반복되지 않게 (3장).                                                                                                                     |
-| 이벤트 컷신      | 진급, 대회 입상, 캡스톤, 회식, 휴가, 이사 등. **도감에서 지금까지 본 모든 컷신을 다시 볼 수 있게.**                                                                                           |
-| 업적 상          | 칭호 + 다티몰 할인 쿠폰 (10 · 20 · 30 · 42개에 5 · 10 · 15 · 20%).                                                                                                                            |
-| 돈 쓸 곳         | 책상 꾸미기 (색 · 스티커 · 누르면 반응하는 장식), PC 꾸미기 (바탕화면 · 스티커), 캐릭터 꾸미기, 이사, 주식, 회사 인수, 2세.                                                                   |
-| 2세 (환생)       | 엔딩 뒤 거액을 내고, 내 아이가 인턴으로 들어와 Git 부터 다시. 완전 초기화가 아니라 "물려받고 내려가서" 하는 느낌.                                                                             |
-| 순서             | 7단계 (OFFICE_LIFE) PR 1~2 먼저, 탕비실은 8단계 점심 · 카페와 합쳐요. 나머지는 9장 순서.                                                                                                      |
-| 그림             | 컷신 전체를 가챠풍 애니 그림으로 (평소 화면은 SVG 그대로). 그림 도구 `tools/art/` 가 Gemini API 로 뽑아요 (CUTSCENE_PROMPTS.md 0 · 1장). 그림이 없어도 지금 장면 엔진(SVG)으로 돌아가야 해요. |
-| 회사 인수의 대상 | 사용자의 다른 GitHub 프로젝트. **주소를 사용자에게 받은 뒤** 만들어요. 추측해서 만들지 않아요.                                                                                                |
+| 주제               | 결정                                                                                                                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 인연 장면          | 50 · 80 · 100 단계 장면. **100 이 되면 더 이상 떨어지지 않아요 (100 고정)** 그리고 컷신.                                                                                                      |
+| 인연 100 의 힘     | 작게: 주 1회 힌트 하나 + 책상 물건 + 칭호.                                                                                                                                                    |
+| 카페 · 밥          | 누르면 숫자만 바뀌던 것을 짧은 컷신으로. 같은 장면만 반복되지 않게 (3장).                                                                                                                     |
+| 학습 원칙          | 1-1 장 (2026-12-08). 큰 보상은 공부로만, 축하 컷신은 짧게, 배울 거리는 인연 80 장면과 기술 소식 문제에.                                                                                       |
+| 위키 움직이는 그림 | 2026-12-08. 교과서 62개 챕터 모두에 구조도가 움직이며 설명하는 그림 (8-13). Git 그림은 진짜 엔진으로 만들어요.                                                                                |
+| 이벤트 컷신        | 진급, 대회 입상, 캡스톤, 회식, 휴가, 이사 등. **도감에서 지금까지 본 모든 컷신을 다시 볼 수 있게.**                                                                                           |
+| 업적 상            | 칭호 + 다티몰 할인 쿠폰 (10 · 20 · 30 · 42개에 5 · 10 · 15 · 20%).                                                                                                                            |
+| 돈 쓸 곳           | 책상 꾸미기 (색 · 스티커 · 누르면 반응하는 장식), PC 꾸미기 (바탕화면 · 스티커), 캐릭터 꾸미기, 이사, 주식, 회사 인수, 2세.                                                                   |
+| 2세 (환생)         | 엔딩 뒤 거액을 내고, 내 아이가 인턴으로 들어와 Git 부터 다시. 완전 초기화가 아니라 "물려받고 내려가서" 하는 느낌.                                                                             |
+| 순서               | 7단계 (OFFICE_LIFE) PR 1~2 먼저, 탕비실은 8단계 점심 · 카페와 합쳐요. 나머지는 9장 순서.                                                                                                      |
+| 그림               | 컷신 전체를 가챠풍 애니 그림으로 (평소 화면은 SVG 그대로). 그림 도구 `tools/art/` 가 Gemini API 로 뽑아요 (CUTSCENE_PROMPTS.md 0 · 1장). 그림이 없어도 지금 장면 엔진(SVG)으로 돌아가야 해요. |
+| 회사 인수의 대상   | 사용자의 다른 GitHub 프로젝트. **주소를 사용자에게 받은 뒤** 만들어요. 추측해서 만들지 않아요.                                                                                                |
+
+---
+
+## 1-1. 학습 원칙 (2026-12-08, 사용자와 정함)
+
+이건 학습게임이에요. 보상과 컷신은 공부를 대신하지 않고, **공부한 결과를 보여 주는 장면**이에요. 모든 PR 이 아래를 지켜요.
+
+1. **큰 보상은 공부로만 열려요.** 인연 단계 (50 · 80 · 100), 이벤트 컷신 (진급 · 대회 · 캡스톤), 상금은 미션 · 데일리 · 하드 · 기술 소식 문제 · 대회처럼 공부한 결과로만 와요.
+   - 카페 · 점심 · 탕비실 · 수다는 짧은 장면만 보여 줘요. 여기서 오르는 호감도는 하루 합쳐 +1 까지예요 (`balance.bond.casualPerDay`).
+2. **축하는 짧게, 배움은 대화에서.** 인연 100 · 우승 · 진급 컷신에는 수업을 넣지 않아요 (그림 + 3~6줄). 배울 거리는 인연 80 장면 (8-1) 과 기술 소식 문제 (8-12) 에 넣어요.
+3. **호감도도 공부해야 올라요.** 기술 소식은 "좋아요" 만 눌러서는 안 오르고, 짧은 문제를 풀어야 올라요 (8-12).
+4. **시간을 재요.** 한 판에서 컷신을 본 시간이 공부한 시간 (PC 를 쓴 게임 시간) 의 10% 를 넘지 않게 맞춰요. 8-4 가 끝나면 `src/tests/economy.test.ts` 옆에 컷신 시간 합계 테스트를 더해요.
+5. **포트폴리오로 보여도 괜찮게.** 노출은 없고 수위는 설렘까지예요 (모두 성인, 옷 입음). 인연 100 과 특별 CG 는 한 사람이 주인공인 매력적인 그림을 써도 돼요 (2026-12-07 사용자 결정, CUTSCENE_PROMPTS.md 0장 · `[SPECIAL]` 블록). 다만 게임 안 글과 문서에서 **"미연시" 라는 말은 쓰지 않아요.** 부를 때는 "회사 생활 · 동료 인연" 이에요.
 
 ---
 
@@ -148,7 +163,13 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
   - 마도진이 100 이면 0 이 되어 자회사로 가는 일도 없어요. 테스트로 확인해요.
 - **넘을 때 큐에 넣기:** `addBond` / `adjustAffinity` 가 50 · 80 · 100 을 처음 넘으면 `{ type: 'cut', id: 'bond', arg: '<사람>-<단계>' }` 를 넣어요. 본 단계는 `store.bondScenes: string[]` (새 맨 위 키).
   - 예전 세이브: 출근할 때 지금 호감도보다 낮은 단계 중 안 본 것 **하나만** 큐에 넣어요 (하루 하나).
-- **장면 데이터:** `src/data/cutscenes/bond.ts`. 사람 × 단계 (50 · 80 · 100). 50 은 2지선다, 80 은 3지선다 (고른 답으로 호감도 ±, 그 사람 스택 숙련도 +3), 100 은 마지막 장면 + `art` 단계.
+- **장면 데이터:** `src/data/cutscenes/bond.ts`. 사람 × 단계 (50 · 80 · 100). 50 은 2지선다 (개인 얘기, 짧게), 100 은 축하 장면 + `art` 단계 (수업 없음, 3~6줄).
+- **인연 80 = 배우는 장면 ("그때 그 사고"):** 그 사람이 자기 분야에서 실제로 겪은 사고 이야기를 들려줘요. 배울 거리는 여기에만 넣어요 (1-1 장 2번).
+  - 흐름 (10~14줄): 사고가 난 상황 → 그 사람이 처음 한 실수 → "너라면 뭐부터 볼래?" 3지선다 → 실제 원인과 고친 방법 → 그 뒤로 지키는 습관 한 줄.
+  - 고르기: 맞는 답 (그 분야에서 먼저 볼 것) 이면 호감도 +2 와 그 사람 스택 숙련도 +3, 틀리면 그 사람이 왜 아닌지 한 줄로 설명하고 숙련도 +1. 호감도는 깎지 않아요.
+  - 장면에 나온 명령 · 개념은 실제 게임 엔진에서 되는 것만 써요 (예: 윤성호 `pg_dump` 없이 백업을 믿었던 이야기 → 복원 연습, 서지윤 컨슈머 리밸런스 폭풍, 오태식 디스크 가득 참). 미션 · 레퍼런스 책 항목과 이어지면 장면 끝에 "레퍼런스: ○○" 한 줄.
+  - 장면이 끝나면 개발 노트에 `인연: <이름>의 사고 이야기` 메모를 자동으로 남겨요 (`createNote` · `updateNote`, 기술 소식과 같은 방식).
+  - 사람별 주제 (겹치지 않게): 한결 첫 코드 리뷰에서 놓친 것, 마도진 무리한 배포 일정, 백도윤 오래된 장애 회고, 박지훈 N+1 쿼리, 이서준 (동기라 사고 대신) 같이 헤맨 merge 충돌, 최유나 force push, 윤성호 백업 · 복원, 김하늘 데이터 0.1% 차이, 문재현 캐시 TTL 동시 만료, 서지윤 리밸런스, 오태식 디스크 · 로그, 강보라 피싱 링크, 나은비 (기술 대신) 온보딩 문서를 안 읽어서 생긴 일.
   - 말투는 `voices.ts` 의 `persona` 를 따라요. 한 장면 8~12줄.
   - 장소: 50 은 카페 · 탕비실, 80 은 옥상 · 퇴근길 · 회의실, 100 은 그 사람다운 곳 (CUTSCENE_PROMPTS.md 표).
 - **100 보상 (작게):** 칭호 하나 (8-8 전이면 `store.titles` 를 이 PR 에서 만들어요), 책상 물건 하나 (8-5 전이면 `store.desk.owned` 에 id 만 넣어 두고 8-5 가 그려요), 주 1회 "같이 보기" (그 사람 스택 미션에서 힌트 하나를 시간 없이, `bond.ts` 의 `hardHelpAt` 처리 옆에).
@@ -165,7 +186,7 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 ### 8-3. 점심 · 카페 · 탕비실 (7단계 PR 3 과 합침)
 
 - **점심 (12:00~13:00):** 사무실 화면에 `점심 먹으러 가기`. 같이 갈 사람 (7단계 `whereIs` 로 자리에 있는 동료 중 1~2명, 없으면 혼자) 과 메뉴 (국밥 · 돈까스 · 샐러드 · 편의점) 를 골라요.
-  - 메뉴마다 값 · 컨디션 · 시간이 달라요 (`balance.lunch`). 같이 간 사람 호감도 +1 (하루 한 번).
+  - 메뉴마다 값 · 컨디션 · 시간이 달라요 (`balance.lunch`). 같이 간 사람 호감도 +1. 단 카페 · 점심 · 탕비실 · 수다를 합쳐 하루 +1 까지예요 (`balance.bond.casualPerDay`, 1-1 장 1번).
   - 장면은 3장 규칙의 묶음 `lunch` (메뉴 × 사람 조합 일부, 6개 이상 + 짧은 판).
 - **카페:** `buyCoffee()` 뒤 그날 첫 잔이면 묶음 `cafe` 에서 하나. 30% 로 아는 사람과 마주침 (선택지 하나, 호감도 +1).
 - **탕비실:** 7단계 계획 그대로 (공짜, 회복 적음, 마주침 하루 한 번). 묶음 `pantry`.
@@ -284,17 +305,198 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 
 ---
 
+### 8-12. 기술 소식 문제 (호감도도 공부로)
+
+지금은 동료가 보낸 기술 소식에 `관심 있어요` 만 눌러도 호감도 +3 (`balance.bond.newsLike`) 이 올라요 (`src/game/news.ts` `replyToNews`). 읽었는지 확인하지 않아요. 이걸 짧은 문제로 바꿔요.
+
+- **흐름 (메신저):** 소식 → `관심 있어요` 를 누르면 동료가 바로 묻는 말투로 문제 하나 (3지선다) → 고르면 동료가 답과 한 줄 설명.
+  - 맞히면 호감도 +3, 그 소식 분야 스택 숙련도 +1 (`gainForReference` 처럼 하루 상한 안에서), 노트에 문제와 답까지 저장.
+  - 틀리면 호감도 +1, 동료가 설명해 주고 노트에 저장 (틀린 것도 공부라서 0 은 아니에요).
+  - `나중에` 는 지금처럼 호감도 없음. 문제는 그날 퇴근 전까지 메신저에 남아 있어요.
+  - `링크 열기` 는 그대로 (처음 한 번 +1). 기사를 읽고 풀면 맞히기 쉬워요.
+- **문제 만들기 (두 곳):**
+  1. **서버 (Groq):** `src/cloud/news.ts` `summaryPrompt` 에 `quiz: { q, choices[3], answer, why }` 를 더해요. 요약과 마찬가지로 **제목 · 요약에 적힌 사실만으로** 만들게 해요 (지어낸 사실 금지). 받은 뒤 검사: 보기 3개가 서로 다르고, 답 번호가 0~2, `why` 가 60자 이내. 검사에 떨어지면 그 소식은 문제 없이 2번으로 가요.
+     - D1 `news` 표에 `quiz TEXT` (JSON) 열을 더해요. `src/cloud/server.ts` 의 `migrateRanks` 처럼 첫 요청 때 `ALTER TABLE` 하고, `migrations/0004_news_quiz.sql` 에도 같은 SQL 을 둬요.
+  2. **분야 문제 은행 (늘 있음):** `src/data/newsQuiz.ts` 에 분야 (`NewsTopic` 8개) 마다 문제 6개 이상. 그 분야의 기본 개념 문제예요 (예: stream "컨슈머 그룹 안에서 파티션 하나를 동시에 읽는 컨슈머는 몇 개?"). 서버 문제가 없거나 요약이 비었을 때 (`summary: ''`), 그리고 `fallbackNews` 에 써요. 같은 문제는 30일 안에 다시 안 내요 (`store.news` 에 본 문제 id).
+- **AI 문제 검증 (선택):** 분야 문제 은행 문제는 `src/tests/newsQuiz.test.ts` 에서 형식 (보기 3개, 답 범위, 설명 길이, 분야마다 6개 이상) 을 확인해요.
+- **건드리는 파일:** `src/data/news.ts` (`NewsItem.quiz?`), `src/game/news.ts` (`replyToNews`, 새 `answerNewsQuiz(room, i)`), `src/components/apps/MessengerApp.vue` (보기 버튼), `src/cloud/news.ts`, `src/data/newsQuiz.ts`, `src/config/balance.ts` (`newsRight` 3, `newsWrong` 1).
+- 블랙기업 루트: 같은 문제, 말투만 `blackVoice`.
+- 테스트: 맞힘 · 틀림 호감도, 하루 숙련도 상한, 서버 문제 검사 (`parsePicks` 처럼 순수 함수로), 문제 없는 소식은 은행에서, 30일 안 반복 없음.
+- 이 PR 은 다른 8단계 PR 과 파일이 겹치지 않아서 **언제든 먼저 해도 돼요** (`MessengerApp.vue` 를 고치는 다른 열린 PR 만 확인).
+
+### 8-13. 위키 교과서에 움직이는 그림 (모든 챕터)
+
+사용자 요청 (2026-12-08): 교과서 (사내 위키) 에서 구조도를 보여 주며 **움직임으로** 설명해요. "이렇게 흘러가서 이쪽이 더 빠르다", "이 코드는 이 역할을 한다", "이 저장소에서 이 명령을 치면 안에 이런 브랜치가 생긴다" 같은 것을 그림이 움직이며 보여 줘요. **필요한 곳은 전부** 넣어요 (아래 표, 챕터 62개).
+
+#### 지금 구조
+
+- 교과서 데이터 `src/data/textbook.ts`: `books` (13권) → `chapters` → `blocks` + 확인 문제 `check`. 블록 종류는 `p` · `code` · `tip` · `warn` · `list` · `table` 뿐이에요.
+- 화면 `src/components/WikiPane.vue`: 블록을 `v-if` 로 하나씩 그려요 (89줄 근처). 레퍼런스 책 링크와 확인 문제가 그 아래에 있어요.
+
+#### 새 블록: `{ anim: string }`
+
+- `Block` 에 `{ anim: string; caption?: string }` 을 더해요. 값은 그림 id 예요 (보통 챕터 id 와 같고, 한 챕터에 여러 개면 `sql-index-scan` 처럼).
+- 그림 데이터는 `src/data/diagrams/<책 id>.ts`, 모아서 `src/data/diagrams/index.ts` 의 `diagramById`.
+- 그리는 컴포넌트 `src/components/diagram/DiagramPlayer.vue` (SVG). WikiPane 에는 `<DiagramPlayer v-else-if="'anim' in b" :id="b.anim" />` 한 줄만 더해요.
+
+#### 그림 데이터 모양 (선언형, 코드 없이)
+
+```ts
+// src/data/diagrams/types.ts
+interface DiagramDef {
+  id: string
+  title: string
+  width: number // viewBox, 보통 640 × 300
+  height: number
+  nodes: DNode[] // 처음 모습
+  steps: DStep[] // 한 단계 = 화면 아래 설명 한 줄 + 바뀌는 것들
+}
+type DNode =
+  | { id: string; kind: 'box'; x: number; y: number; w: number; h: number; label: string; tone?: Tone }
+  | { id: string; kind: 'commit'; x: number; y: number; label?: string } // 동그라미
+  | { id: string; kind: 'ref'; at: string; label: string; head?: boolean } // 브랜치 · HEAD 꼬리표
+  | { id: string; kind: 'edge'; from: string; to: string; label?: string; dashed?: boolean }
+  | { id: string; kind: 'code'; x: number; y: number; lines: string[] } // 줄마다 강조 가능
+  | { id: string; kind: 'bar'; x: number; y: number; w: number; value: number; max: number; label: string }
+type Tone = 'plain' | 'sky' | 'dark' | 'muted' | 'warn'
+interface DStep {
+  say: string // 아래 설명 한 줄 (RichText: `code`, **굵게**)
+  cmd?: string // 이 단계에서 친 명령 (터미널 모양 한 줄)
+  add?: DNode[]
+  remove?: string[]
+  move?: { id: string; x?: number; y?: number; at?: string }[] // ref 는 at 으로 다른 commit 에 붙어요
+  token?: { along: string[]; label?: string; count?: number } // 엣지를 따라 점 (요청 · 메시지 · 데이터) 이 흘러감
+  glow?: string[] // 강조 (하늘색 테두리)
+  dim?: string[]
+  lines?: { node: string; lines: number[] } // code 노드의 몇 번째 줄 강조
+  bars?: { id: string; value: number }[] // 막대가 자라며 속도 · 개수 비교
+}
+```
+
+- 움직임은 CSS transition (위치 · 투명도 · 막대 길이) 과 SVG 점 이동이에요. 라이브러리를 더하지 않아요.
+- 조작: `재생` · `일시정지` · `이전` · `다음` · `처음부터`, 단계 점 (●○○). 키보드 ← → 로도 넘겨요. 자동 재생은 하지 않고, 처음엔 1단계 그림 + 재생 버튼이에요 (읽는 흐름을 끊지 않게).
+- `prefers-reduced-motion` 이면 움직임 없이 단계만 바뀌어요 (`game/scene.ts` 의 `prefersReducedMotion()` 재사용).
+- 색: 하늘색 · 검정 · 회색 · 흰색만. 경고 (`warn`) 는 이미 쓰는 경고색 그대로.
+- 글은 그림 안에 짧은 꼬리표만, 설명은 아래 `say` 한 줄로 (모바일에서도 읽히게). 너비 640 기준, 좁으면 비율대로 줄어요.
+
+#### Git 그림은 진짜 엔진으로 만들어요
+
+- Git 그림 (`git`, `collab` 책) 은 손으로 좌표를 찍지 않아요. **명령 목록을 게임 Git 엔진에서 실제로 실행**하고 단계마다 `historyGraph` (`src/terminal/gitView.ts`) 결과를 그림으로 바꿔요. 그래서 그림이 엔진과 늘 같아요.
+  ```ts
+  { id: 'collab-merge', kind: 'git', setup: ['git init', 'echo a > a.txt', 'git add .', 'git commit -m 시작'],
+    steps: [{ cmd: 'git switch -c feat', say: '새 브랜치 `feat` 가 지금 커밋을 가리켜요.' }, …] }
+  ```
+- 실행은 테스트와 같은 방식 (빈 작업공간 + `createShell(io, ws).run`) 으로 **빌드 전에 미리** 해서 결과를 `src/data/diagrams/git.gen.json` 으로 저장해요 (`npm run diagrams`, `tools/diagrams.mjs`). 게임 안에서 매번 돌리지 않아요.
+- 테스트 `src/tests/diagrams.test.ts` 가 다시 실행해서 저장된 JSON 과 같은지 비교해요 (레퍼런스 책 예시를 엔진으로 확인하는 것과 같은 생각).
+
+#### 챕터별 그림 목록
+
+표의 "그림" 이 비어 있는 챕터는 없어요. 한 챕터에 1개, 필요하면 2개.
+
+| 책           | 챕터 id             | 그림 (움직임)                                                                                                   |
+| ------------ | ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| terminal     | term-move           | 폴더 나무에서 "현재 위치" 표시가 `cd` · `cd ..` · `cd ~` 를 따라 이동, `pwd` 가 경로를 읽어 줌                  |
+| terminal     | term-files          | `touch` · `mkdir` · `mv` · `cp` · `rm` 마다 나무에 파일이 생기고 옮겨지고 사라짐                                |
+| git          | git-why             | 작업 폴더 → 스테이징 → 저장소 세 칸, 파일이 `add` · `commit` 으로 칸을 건너가고 커밋 동그라미가 쌓임            |
+| git          | git-commands        | (진짜 엔진) `status` · `add` · `commit` · `log` · `diff` 를 차례로, 세 칸 그림 + 커밋 줄                        |
+| git          | git-bugfix          | (진짜 엔진) 브랜치 따기 → 고치기 커밋 → main 에 합치기, 회사 규칙 순서대로                                      |
+| collab       | collab-message      | 나쁜 메시지 · 좋은 메시지 커밋 줄 비교, `git log --oneline` 이 읽히는 차이                                      |
+| collab       | collab-restore      | 세 칸 그림에서 `restore` (작업 폴더로 되돌림) 와 `restore --staged` (스테이징에서 빼기) 화살표                  |
+| collab       | collab-merge        | (진짜 엔진) 두 브랜치가 갈라졌다가 merge 커밋으로 만남, 같은 줄을 고치면 충돌 표시 → 고치고 커밋                |
+| collab       | collab-revert       | (진짜 엔진) 이미 push 한 커밋은 지우지 않고 "반대로 하는 커밋" 이 새로 붙음, reset 과 나란히 비교               |
+| collab       | collab-cherry-pick  | (진짜 엔진) 다른 브랜치의 커밋 하나가 복사되어 지금 브랜치 끝에 붙음 (새 해시)                                  |
+| collab       | collab-secret       | 비밀 파일이 `.gitignore` 에 걸려 스테이징 칸으로 못 들어감, 이미 커밋된 것은 기록에 남는 것을 강조              |
+| collab       | code-review         | PR 상자에 리뷰 댓글이 달리고 → 고침 커밋 → 승인 → merge, 흐름도                                                 |
+| sql          | sql-select          | 표에서 `WHERE` 가 행을 거르고 `SELECT` 가 열을 고르고 `ORDER BY` 로 줄이 정렬되는 순서                          |
+| sql          | sql-group           | 행들이 그룹 상자로 모이고 `COUNT` 가 붙고, `HAVING` 이 그룹을 걸러 냄                                           |
+| sql          | sql-change          | `INSERT` 로 행 추가, `UPDATE` 로 칸 바뀜, `WHERE` 없는 `DELETE` 가 전부 지우는 경고                             |
+| sql          | sql-restore         | 트랜잭션 상자 안에서 바꾸다 `ROLLBACK` 하면 원래대로, `COMMIT` 하면 확정. 백업 표에서 되살리는 화살표           |
+| sql          | sql-update-from     | 이력 표의 행이 짝을 찾아 본 표의 칸을 덮어씀 (조인 선)                                                          |
+| sql          | sql-index           | 2개: 전체 훑기 (행을 하나씩 다 봄, 막대 1,000) vs 인덱스 (나무를 3번 타고 내려감, 막대 3) **속도 비교**         |
+| sql          | sql-join            | 두 표의 같은 키끼리 선이 이어지고 결과 표가 만들어짐. INNER 와 LEFT 차이 (빈 칸 NULL)                           |
+| linux        | linux-logs          | 로그 줄이 `grep` → `head` → `tail` 파이프를 지나며 줄어드는 흐름                                                |
+| linux        | linux-disk          | 디스크 막대가 로그로 차오르고 `du` 로 범인 폴더를 찾고 정리하면 내려감, `systemctl restart` 로 서비스 상태 바뀜 |
+| incident     | incident-order      | 장애 대응 순서 (알림 → 영향 확인 → 완화 → 원인 → 공지) 상자를 따라 점이 이동                                    |
+| incident     | incident-postmortem | 시간 줄 (타임라인) 위에 사건이 찍히고 원인 · 조치 · 재발 방지 칸으로 정리                                       |
+| incident     | incident-runbook    | 헬스체크 요청이 주기적으로 서버로 가고 실패가 쌓이면 알림 → 런북 단계                                           |
+| python       | python-traceback    | 함수 호출이 쌓이는 스택, 맨 아래에서 에러가 나서 위로 올라오며 Traceback 줄이 생김 (아래에서 읽기)              |
+| python       | python-text         | 정규식이 글 위를 훑으며 맞는 부분을 잡아내는 강조, 테스트가 통과 · 실패 표시                                    |
+| python       | python-fallback     | 요청 → 실패 → `except` 로 폴백 값, 코드 줄 강조와 흐름 그림을 나란히                                            |
+| python       | python-rate-limit   | 토큰 버킷: 일정하게 토큰이 차고 요청이 토큰을 하나씩 가져감, 다 떨어지면 요청이 거절                            |
+| security     | security-login      | 2개: 비밀번호 대입 (요청이 쏟아짐 → 잠금), SQL 인젝션 (입력이 쿼리 문장으로 끼어드는 모습 vs 바인딩)            |
+| security     | security-pii        | 원본 표 → 마스킹 뷰를 지나며 이름 · 번호가 `***` 로 바뀜, 누가 어느 쪽을 보는지                                 |
+| dataplatform | redis-cache         | 요청 → 캐시 있음 (빠름) / 없음 → DB → 캐시에 저장, TTL 시계가 줄어 만료. 응답 시간 막대 비교                    |
+| dataplatform | mongo-index         | 2개: COLLSCAN vs IXSCAN, `explain` 의 `docsExamined` 막대 비교                                                  |
+| dataplatform | redis-zset          | 점수 순으로 정렬된 줄에 새 점수가 끼어들며 순위가 바뀜                                                          |
+| dataplatform | mongo-migration     | 문서 모양이 v1 → v2 로 하나씩 바뀌고, 읽는 코드가 두 모양을 다 받는 기간                                        |
+| dataplatform | redis-lock          | 두 서버가 같은 쿠폰을 동시에 발급 (중복) vs `SET NX` 락으로 한쪽만 통과                                         |
+| dataplatform | data-quality        | 데이터가 검사 관문 (null · 중복 · 범위) 을 지나며 걸리는 행이 빠짐                                              |
+| dataplatform | batch-skew          | 작업자 4명 중 한 명에게 키 하나가 몰려 막대가 길어짐 → 소금 치기로 고르게 나뉨                                  |
+| dataplatform | backfill            | 같은 날짜를 두 번 돌리면 두 배가 됨 (멱등 아님) vs 지우고 다시 쓰기로 같은 결과                                 |
+| dataplatform | exactly-once        | 메시지가 다시 배달될 때 멱등 키로 두 번째를 버림                                                                |
+| dataplatform | redis-memory        | 메모리 막대가 `maxmemory` 에 닿으면 정책 (allkeys-lru 등) 에 따라 어떤 키가 빠지는지                            |
+| dataplatform | kafka-retention     | 파티션 로그 세그먼트가 쌓이고 보존 기간이 지나면 오래된 칸부터 지워짐, 디스크 막대                              |
+| dataplatform | streaming-design    | 스트리밍 (점이 계속 흐름) vs 배치 (모였다가 한 번에), 지연 시간 막대 비교                                       |
+| bigdata      | columnar-storage    | 같은 표를 행 저장 · 열 저장으로 읽을 때 읽는 칸 수 비교 (한 열만 필요할 때 열 저장이 빠름)                      |
+| bigdata      | partitioning        | 날짜 폴더로 나뉜 파일에서 필요한 폴더만 읽음 (파티션 가지치기), 작은 파일이 너무 많을 때의 느림                 |
+| bigdata      | shuffle             | 작업자 사이로 데이터가 키별로 옮겨 다니는 셔플 화살표, 네트워크가 느려지는 곳                                   |
+| bigdata      | orchestration       | DAG 상자들이 순서대로 켜지고, 하나가 실패하면 재시도 후 아래로 이어짐                                           |
+| bigdata      | consumer-rebalance  | 컨슈머가 들어오고 나갈 때 파티션이 다시 나뉘는 모습, 리밸런스 동안 멈춤                                         |
+| bigdata      | lakehouse           | 파일 위에 메타데이터 층이 생겨 표처럼 읽고, 스냅샷으로 시간 여행                                                |
+| events       | event-outbox        | DB 쓰기와 메시지 보내기를 따로 하면 하나만 성공하는 경우 vs outbox 표 → 릴레이가 보냄                           |
+| events       | event-consumer-lag  | 생산 속도 막대 > 소비 속도 막대일 때 lag 가 쌓이는 그래프, 컨슈머를 늘리면 줄어듦                               |
+| ai           | agent-graph         | LangGraph 노드 (생각 → 도구 → 확인) 를 점이 돌며, 조건 엣지로 끝나거나 다시 돎                                  |
+| lead         | lead-planning       | 사람 · 시간 용량 막대에 일감 상자를 채워 넘치는 것을 보여 주고 협상으로 덜어 냄                                 |
+| lead         | incident-command    | 지휘자 · 기록자 · 작업자 역할 상자, 정보가 지휘자에게 모였다 나가는 흐름                                        |
+| lead         | lead-one-on-one     | 지표 신호 (커밋 수 · 리뷰 대기) 가 변하는 그래프 → 1:1 대화 칸으로 이어짐                                       |
+| lead         | lead-metrics        | 배포 지표 네 가지 (배포 빈도 · 리드 타임 · 실패율 · 복구 시간) 막대가 팀 상황에 따라 움직임                     |
+| lead         | lead-tech-debt      | 부채 상자들을 영향 × 비용 2축 위에 놓고 먼저 갚을 칸이 강조                                                     |
+| lead         | cto-adr             | 결정 → 선택지 → 이유 → 결과 칸이 채워지는 ADR 문서 그림                                                         |
+| lead         | cto-error-budget    | 한 달 에러 예산 막대가 장애마다 줄고, 바닥나면 배포 멈춤 표시                                                   |
+| lead         | cto-finops          | 비용 막대를 항목별로 쪼개고, 예약 · 크기 줄이기로 줄어드는 모습                                                 |
+| lead         | cto-roadmap         | 후보 상자에 RICE 점수가 붙어 순서대로 정렬되고, 아래쪽은 "다음에" 칸으로                                        |
+
+#### 코드가 하는 일 그림 (`code` 노드)
+
+- 코드 블록이 있는 챕터 (python-_, sql-_, redis-lock 등) 는 왼쪽에 코드, 오른쪽에 흐름 그림을 두고, 단계마다 **지금 실행되는 줄** 과 **그 줄이 움직이는 상자** 를 같이 강조해요 (`lines` + `glow`).
+- 예: python-fallback — 2번 줄 `try:` 강조 + 요청 점이 서버로 → 서버 상자 흐려짐 (실패) → 4번 줄 `except` 강조 + 점이 폴백 상자로.
+
+#### 다른 곳에서도 쓰기
+
+- 레퍼런스 책 (`src/data/reference`) 항목에도 `anim` 을 붙일 수 있게 해요 (같은 컴포넌트). 처음에는 git 몇 개만.
+- 미션 힌트 (`StepHint.vue`) 에서 "그림으로 보기" 링크로 그 챕터 그림을 열어요.
+- 도감은 건드리지 않아요.
+
+#### PR 나누기
+
+| PR    | 내용                                                                                          | 먼저 필요 |
+| ----- | --------------------------------------------------------------------------------------------- | --------- |
+| 8-13a | `anim` 블록, `DiagramPlayer.vue`, 그림 형식 · 검사 테스트, terminal 책 2개 + sql-index (보기) | -         |
+| 8-13b | 진짜 엔진 Git 그림 (`npm run diagrams`, 생성 JSON 비교 테스트), git · collab 책 10개          | 8-13a     |
+| 8-13c | sql · linux · incident · security 책 15개                                                     | 8-13a     |
+| 8-13d | python · events · ai 책 7개 (코드 노드 쓰는 것 위주)                                          | 8-13a     |
+| 8-13e | dataplatform · bigdata 책 18개                                                                | 8-13a     |
+| 8-13f | lead 책 9개, 레퍼런스 책 · 힌트 링크                                                          | 8-13a     |
+
+- 테스트 (`src/tests/diagrams.test.ts`): 모든 `anim` id 가 있는지, 모든 챕터에 그림이 하나 이상인지 (표 기준, 8-13f 에서 켬), 단계의 `glow` · `move` 가 있는 노드를 가리키는지, `say` 가 비지 않았는지 (80자 이내), 색은 `Tone` 만.
+- 영상: 8-13a 와 8-13b 는 위키에서 그림을 재생하는 영상 (`tools/video/diagram.mjs`).
+- 8-13 은 다른 8단계 PR 과 파일이 겹치지 않아요 (`textbook.ts` · `WikiPane.vue` · 새 폴더). 다만 8-13c~f 는 모두 `textbook.ts` 에 `anim` 블록을 넣으니 **한 번에 하나씩** 머지해요.
+
+---
+
 ## 7. 숫자 (`src/config/balance.ts` 에 넣을 첫 값)
 
-| 키                   | 값                                                        | 이유                       |
-| -------------------- | --------------------------------------------------------- | -------------------------- |
-| `lunch`              | 국밥 9,000 · 돈까스 11,000 · 샐러드 12,000 · 편의점 5,000 | 하루 지출이 체감되게       |
-| `desk` 가격          | 5만 ~ 300만, 합계 약 1,500만                              | 미들 ~ 시니어에 다 살 정도 |
-| `pc` 가격            | 바탕화면 5만 ~ 50만, 스티커 2만 ~ 10만, 옷 20만 ~ 200만   | 작은 돈 쓸 곳              |
-| `house`              | 7장 표                                                    | 큰 돈 (돌려받음)           |
-| `stocks.fee` · `tax` | 0.00015 · 0.002                                           |                            |
-| `heir.cost`          | 50,000,000                                                | CTO 뒤 목표                |
-| `coupons`            | `[[10, 5], [20, 10], [30, 15], [42, 20]]`                 | 업적 수, %                 |
+| 키                             | 값                                                        | 이유                                      |
+| ------------------------------ | --------------------------------------------------------- | ----------------------------------------- |
+| `lunch`                        | 국밥 9,000 · 돈까스 11,000 · 샐러드 12,000 · 편의점 5,000 | 하루 지출이 체감되게                      |
+| `desk` 가격                    | 5만 ~ 300만, 합계 약 1,500만                              | 미들 ~ 시니어에 다 살 정도                |
+| `pc` 가격                      | 바탕화면 5만 ~ 50만, 스티커 2만 ~ 10만, 옷 20만 ~ 200만   | 작은 돈 쓸 곳                             |
+| `house`                        | 7장 표                                                    | 큰 돈 (돌려받음)                          |
+| `stocks.fee` · `tax`           | 0.00015 · 0.002                                           |                                           |
+| `bond.casualPerDay`            | 1                                                         | 카페 · 점심 · 탕비실 · 수다 합계 (1-1 장) |
+| `bond.newsRight` · `newsWrong` | 3 · 1                                                     | 기술 소식 문제 (8-12)                     |
+| `heir.cost`                    | 50,000,000                                                | CTO 뒤 목표                               |
+| `coupons`                      | `[[10, 5], [20, 10], [30, 15], [42, 20]]`                 | 업적 수, %                                |
 
 가격을 정하면 `src/tests/economy.test.ts` (이미 있음, 거기에 더해요) 에서 "직급별 받는 돈 합계 대비 살 수 있는 비율" 을 확인해요. CTO 엔딩까지 다 사고도 2세 값이 남지 않게 (선택하게) 맞춰요.
 
@@ -304,6 +506,7 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 
 - 컷신이 업무 중 PC 화면을 끊지 않아요. 큐에 넣고 `quietMoment()` 를 기다려요.
 - 보상으로 게임을 쉽게 만들지 않아요 (힌트 주 1회, 수치 +3 수준).
+- 공부 없이 오르는 호감도를 늘리지 않아요 (1-1 장). 축하 컷신에 수업을 끼워 넣지 않아요.
 - 이모지, 하늘색 · 검정 · 회색 밖의 강조색을 쓰지 않아요. 그림 프롬프트도 같은 색 규칙이에요.
 - 실제 회사 · 실제 주식 이름을 쓰지 않아요.
 - 운영 D1 에 테스트 기록을 쓰지 않아요 (쓸 일이 생기면 사용자에게 먼저 물어요).
@@ -315,22 +518,24 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 
 동시에 해도 되는 것은 "같이 가능" 칸에 적었어요 (고치는 파일이 겹치지 않음).
 
-| 순서 | PR                               | 먼저 필요        | 같이 가능          | 주로 고치는 파일                                                        | 상태      |
-| ---- | -------------------------------- | ---------------- | ------------------ | ----------------------------------------------------------------------- | --------- |
-| 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 대기      |
-| 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1           | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 대기      |
-| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2           | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 대기      |
-| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 대기      |
-| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6           | `data/cutscenes/bond.ts`                                                | 대기      |
-| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6           | `condition.ts`, `data/cutscenes/lunch.ts`, `OfficeFloor.vue`            | 대기      |
-| 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6           | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 대기      |
-| 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6 | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 대기      |
-| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5          | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 대기      |
-| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9           | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 대기      |
-| 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9           | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 대기      |
-| 12   | 8-9 주식                         | -                | 8-7, 8-8           | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 대기      |
-| 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                | `OfficeFloor.vue`                                                       | 대기      |
-| 14   | 8-10 2세                         | 8-7, 8-8         | -                  | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 대기      |
-| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                  | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기 |
+| 순서 | PR                               | 먼저 필요        | 같이 가능            | 주로 고치는 파일                                                        | 상태      |
+| ---- | -------------------------------- | ---------------- | -------------------- | ----------------------------------------------------------------------- | --------- |
+| 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                  | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 대기      |
+| 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1             | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 대기      |
+| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 대기      |
+| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 대기      |
+| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 대기      |
+| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `condition.ts`, `data/cutscenes/lunch.ts`, `OfficeFloor.vue`            | 대기      |
+| 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 대기      |
+| 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 대기      |
+| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 대기      |
+| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 대기      |
+| 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9             | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 대기      |
+| 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 대기      |
+| 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 대기      |
+| 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 대기      |
+| 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 대기      |
+| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 대기      |
+| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기 |
 
 `data/shop.ts` 의 분류를 고치는 PR (8-5, 8-6, 8-8) 은 `ShopCategory` 줄에서 충돌하기 쉬워요. 먼저 머지된 쪽에 맞춰 다시 올리면 돼요 (rebase).
