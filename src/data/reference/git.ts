@@ -1,6 +1,6 @@
 import type { RefEntry } from './types'
 
-/** Git, first batch: the 15 commands of an ordinary working day. Examples run in commute-app. */
+/** Git: the 17 commands of an ordinary working day. Examples run in commute-app. */
 export const gitEntries: RefEntry[] = [
   {
     id: 'git-status',
@@ -531,5 +531,79 @@ export const gitEntries: RefEntry[] = [
     cautions: ['가져온 커밋은 내용이 같아도 해시가 새로 생겨요. 원래 커밋과는 다른 커밋이에요.'],
     chapters: ['collab-cherry-pick'],
     seeAlso: ['git-revert', 'git-log'],
+  },
+  {
+    id: 'git-reflog',
+    name: 'git reflog',
+    summary: 'HEAD 가 지나온 길 (잃어버린 커밋 찾기)',
+    syntax: ['git reflog [-n 숫자]', 'git reset --hard HEAD@{n}'],
+    body: 'commit · switch · reset · merge · rebase 로 HEAD 가 움직일 때마다 내 PC 에만 남는 기록이에요. `reset --hard` 로 날린 커밋도 여기에는 남아 있어서, `HEAD@{n}` 으로 그때로 돌아갈 수 있어요.',
+    options: [
+      ['-n 숫자', '최근 몇 줄만'],
+      ['HEAD@{n}', 'n 번 전 HEAD 위치 (reset · switch · log 에 그대로 써요)'],
+      ['@{-1}', '바로 전 브랜치 (`git switch -` 와 같아요)'],
+    ],
+    examples: [
+      {
+        title: 'reset 으로 날린 커밋 되살리기',
+        cwd: 'repo',
+        setup: ['echo "// 중요한 수정" >> README.md', 'git commit -am "fix: 중요한 수정"', 'git reset --hard HEAD~1'],
+        steps: [
+          {
+            cmd: 'git reflog -n 3',
+            out: 'df37d3e (HEAD -> main) HEAD@{0}: reset: moving to HEAD~1\n8c41e0a HEAD@{1}: commit: fix: 중요한 수정',
+          },
+          { cmd: 'git reset --hard HEAD@{1}', out: 'HEAD is now at 8c41e0a fix: 중요한 수정' },
+          { cmd: 'git log --oneline -n 1', out: '8c41e0a fix: 중요한 수정' },
+        ],
+      },
+    ],
+    cautions: [
+      'reflog 는 내 PC 에만 있어요. push 되지 않고, 다른 사람의 reflog 는 볼 수 없어요.',
+      '커밋한 적 없는 변경은 reflog 로도 되살릴 수 없어요.',
+    ],
+    chapters: ['collab-revert'],
+    seeAlso: ['git-reset', 'git-log'],
+  },
+  {
+    id: 'git-rebase',
+    danger:
+      '이미 push 한 브랜치를 rebase 하면 커밋 해시가 바뀌어서 `--force-with-lease` 로 다시 올려야 해요. 여럿이 같이 쓰는 브랜치(main)는 rebase 하지 않아요.',
+    name: 'git rebase',
+    summary: '내 커밋을 다른 브랜치 끝으로 옮겨 다시 쌓기',
+    syntax: ['git rebase <브랜치>', 'git push --force-with-lease'],
+    body: '내 브랜치의 커밋들을 떼어서 다른 브랜치(보통 main)의 맨 끝에 하나씩 다시 쌓아요. merge 와 달리 합친 커밋 없이 기록이 한 줄로 이어져요. PR 을 올리기 전에 최신 main 을 따라잡을 때 많이 써요.',
+    options: [
+      ['<브랜치>', '그 브랜치 끝 위로 옮기기'],
+      ['-i', '대화형 (커밋 합치기 · 고치기) — 이 PC 에서는 지원하지 않아요'],
+    ],
+    examples: [
+      {
+        title: '최신 main 위로 옮기기',
+        cwd: 'repo',
+        setup: [
+          'git switch -c feat/alert',
+          'echo "// 알림" >> src/BusService.java',
+          'git commit -am "feat: 알림"',
+          'git switch main',
+          'echo "// 급한 수정" >> src/DustService.java',
+          'git commit -am "fix: 급한 수정"',
+          'git switch feat/alert',
+        ],
+        steps: [
+          { cmd: 'git rebase main', out: 'Successfully rebased and updated refs/heads/feat/alert.' },
+          {
+            cmd: 'git log --oneline -n 3',
+            out: '6be0f31 feat: 알림\n41d9a7c fix: 급한 수정\ndf37d3e feat: 미세먼지 등급 표시',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '충돌이 나면 이 PC 에서는 rebase 를 되돌려요. 그럴 때는 `git merge` 로 합치고 충돌을 정리해요.',
+      '`--force` 대신 `--force-with-lease` 를 써요. 그 사이 남이 올린 커밋이 있으면 덮어쓰지 않고 멈춰요.',
+    ],
+    chapters: ['collab-cherry-pick'],
+    seeAlso: ['git-merge', 'git-push'],
   },
 ]

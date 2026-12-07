@@ -36,6 +36,15 @@ function ffmpeg() {
   return 'ffmpeg'
 }
 
+/** Windows can keep the browser's video file locked for a moment after it closes. */
+function removeRaw(raw) {
+  try {
+    fs.rmSync(raw, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
+  } catch (e) {
+    console.warn(`could not remove ${raw}: ${e.code}`)
+  }
+}
+
 /**
  * Start a new game in slot 1, get to the desk with the intro skipped, run `scenario`, and save
  * out/<name>.mp4 plus out/<name>-*.png screenshots. In the page, `__mod(path)` imports a source
@@ -44,7 +53,7 @@ function ffmpeg() {
 export async function record(name, scenario) {
   const { chromium } = await playwright()
   const raw = path.join(OUT, `${name}-raw`)
-  fs.rmSync(raw, { recursive: true, force: true })
+  removeRaw(raw)
   fs.mkdirSync(raw, { recursive: true })
   const browser = await chromium.launch()
   const ctx = await browser.newContext({
@@ -124,6 +133,6 @@ export async function record(name, scenario) {
     '+faststart',
     mp4,
   ])
-  fs.rmSync(raw, { recursive: true, force: true })
+  removeRaw(raw)
   console.log(JSON.stringify({ video: mp4, result, errors }, null, 1))
 }

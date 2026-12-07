@@ -27,7 +27,7 @@ describe('git log 옵션', () => {
     expect(await run('git log --oneline -n 1')).toMatch(/^[0-9a-f]{7} feat: 미세먼지 등급 표시$/)
     expect((await run('git log --oneline -2')).split('\n')).toHaveLength(2)
     expect(await run('git log -n x')).toContain('보여 줄 커밋 수')
-    expect(await run('git log --stat')).toBe('fatal: unrecognized argument: --stat')
+    expect(await run('git log --frobnicate')).toBe('fatal: unrecognized argument: --frobnicate')
   })
 
   it('--graph: 한 줄 기록은 별 하나로, 합친 기록은 갈라졌다 모인다', async () => {

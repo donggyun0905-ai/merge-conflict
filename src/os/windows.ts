@@ -18,6 +18,7 @@ export type AppId =
   | 'mongo'
   | 'duck'
   | 'python'
+  | 'git'
   | 'cloud'
   | 'shop'
   | 'notes'
@@ -110,6 +111,16 @@ export const apps: AppMeta[] = [
     w: 1000,
     h: 620,
     minRank: 'mid',
+  },
+  {
+    id: 'git',
+    name: '소스 제어',
+    glyph: 'git',
+    tile: '#ffffff',
+    ink: '#2f8fd0',
+    w: 1040,
+    h: 620,
+    minRank: 'junior',
   },
   { id: 'notes', name: '개발 노트', glyph: '', icon: 'note', tile: '#ffffff', ink: '#121417', w: 980, h: 620 },
   { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },
