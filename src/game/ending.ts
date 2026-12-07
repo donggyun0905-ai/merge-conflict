@@ -1,7 +1,9 @@
 import { bondOf, farewellsForEnding } from './bond'
 import type { CoworkerId } from '../data/bond'
 import { reactive, watchEffect } from 'vue'
-import { rankTrack } from '../data/campaign'
+import { blackTrackUpTo, rankTrack } from '../data/campaign'
+import { blackEndingLine, blackEndingOf, blackLetter } from '../data/black'
+import type { BlackEnding } from '../data/black'
 import { missionById } from '../missions'
 import { on } from './events'
 import type { BossId } from '../data/messages'
@@ -67,6 +69,36 @@ export interface Retrospective {
   farewells: { id: CoworkerId; name: string; text: string; bond: number }[]
   /** Decisions made as CTO (the work handed out after the ending), oldest first. */
   decisions: { title: string; doneAt: string }[]
+  /** The black path's look back (null on the other paths). */
+  black: BlackLook | null
+}
+
+/** 블랙기업 CTO: what the player did about the company they were sent to. */
+export interface BlackLook extends BlackEnding {
+  /** The day the slot came onto the path, and how. */
+  since: number
+  how: 'start' | 'transfer'
+  /** Days the player left after hours (야근 일수). */
+  lateDays: number
+  /** 바꾼 문화: the black-only work done, in the order it came. */
+  culture: { title: string; line: string }[]
+  /** Black-only work there is in all. */
+  cultureTotal: number
+}
+
+function blackLook(): BlackLook {
+  const all = blackTrackUpTo('cto')
+  const culture = all
+    .filter((id) => store.records[id])
+    .map((id) => ({ title: missionById[id]!.title, line: missionById[id]!.culture ?? '' }))
+  return {
+    ...blackEndingOf(culture.length),
+    since: store.path.since,
+    how: store.path.how === 'transfer' ? 'transfer' : 'start',
+    lateDays: store.log.lateDays,
+    culture,
+    cultureTotal: all.length,
+  }
 }
 
 function best<T>(list: T[], key: (t: T) => number): number | null {
@@ -90,6 +122,7 @@ function letter(from: BossId, affinity: number, route: Route): string {
 export function retrospective(): Retrospective {
   const passed = store.promotion.history.filter((p) => p.passed)
   const route = routeOf(store.affinity)
+  const black = onPath('black') ? blackLook() : null
   const log = Object.values(store.incidentLog)
   const grades = store.review.history.map((r) => r.grade).filter((g) => GRADES.includes(g))
   return {
@@ -113,18 +146,22 @@ export function retrospective(): Retrospective {
     salary: store.wallet.salary,
     timeline: [{ day: 1, rank: 'intern' }, ...passed.map((p) => ({ day: p.day, rank: p.to }))],
     route,
-    letters: (['angel', 'devil'] as BossId[]).map((b) => ({ from: b, text: letter(b, store.affinity[b], route) })),
+    letters: (['angel', 'devil'] as BossId[]).map((b) => ({
+      from: b,
+      text: black ? blackLetter(b, black.culture.length) : letter(b, store.affinity[b], route),
+    })),
     farewells: farewellsForEnding().map((f) => ({ ...f, bond: bondOf(f.id) })),
     decisions: ctoTrack()
       .filter((id) => store.records[id])
       .map((id) => ({ title: missionById[id]!.title.replace(/^\[CTO\]\s*/, ''), doneAt: store.records[id]!.doneAt })),
+    black,
   }
 }
 
 // ── The ending screen ──
 
 /** `epilogue`: the second look back, after the CTO's first year of decisions. */
-export const ending = reactive({ open: false, mode: 'cto' as 'cto' | 'epilogue' })
+export const ending = reactive({ open: false, mode: 'cto' as 'cto' | 'epilogue' | 'black' })
 
 const ctoTrack = () => rankTrack.cto ?? []
 
@@ -132,17 +169,20 @@ const ctoTrack = () => rankTrack.cto ?? []
 export function epilogueDue(): boolean {
   return (
     store.career.rank === 'cto' &&
+    onPath('cto') &&
     store.ending.seen &&
     !store.ending.epilogue &&
     ctoTrack().every((id) => store.records[id])
   )
 }
 
+const endsAtCto = () => onPath('cto') || onPath('black')
+
 /** Show the ending (or, later, the retrospective again). */
 export function openEnding() {
-  // The CTO ending belongs to the CTO path; the other paths end their own way.
-  if (store.career.rank !== 'cto' || !onPath('cto')) return
-  ending.mode = store.ending.epilogue || epilogueDue() ? 'epilogue' : 'cto'
+  // The CTO path and the black path end at CTO (블랙기업 CTO); the founder path ends its own way.
+  if (store.career.rank !== 'cto' || !endsAtCto()) return
+  ending.mode = onPath('black') ? 'black' : store.ending.epilogue || epilogueDue() ? 'epilogue' : 'cto'
   ending.open = true
   store.examOpen = true
 }
@@ -163,6 +203,7 @@ export function closeEnding() {
   if (store.ending.seen) return
   store.ending.seen = true
   store.ending.day = store.career.day
+  if (ending.mode === 'black') return say('devil', blackEndingLine)
   say(
     'cto',
     '대표 자리로 옮기면서 기술위원회는 맡기고 가요. 앞으로 다티부스의 기술 방향은 당신이 정해요. 첫 결정, 기대할게요.',
@@ -171,7 +212,7 @@ export function closeEnding() {
 
 /** After the CTO interview: the ending, once. */
 export function maybeShowEnding() {
-  if (store.career.rank === 'cto' && onPath('cto') && !store.ending.seen) openEnding()
+  if (store.career.rank === 'cto' && endsAtCto() && !store.ending.seen) openEnding()
 }
 
 // ── 백도윤 moves up when the player becomes CTO ──

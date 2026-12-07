@@ -67,10 +67,15 @@ describe('세 갈래 루트', () => {
     expect(pathId()).toBe('cto')
   })
 
-  it('CTO 엔딩은 CTO 루트에서만 열린다', () => {
+  it('CTO 엔딩은 CTO 루트에서만, 블랙기업 루트는 블랙기업 CTO 엔딩, 창업자 루트는 열리지 않는다', () => {
     store.career.rank = 'cto'
     paths.black.playable = true
     enterPath('black', 'transfer')
+    openEnding()
+    expect(ending.open).toBe(true)
+    expect(ending.mode).toBe('black')
+    ending.open = false
+    store.path = { id: 'founder', since: 90, how: 'resign' }
     openEnding()
     expect(ending.open).toBe(false)
   })

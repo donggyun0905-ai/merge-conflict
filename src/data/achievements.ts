@@ -49,7 +49,8 @@ export const achievements: Achievement[] = [
     group: 'work',
     name: '다 해 봤어요',
     desc: '모든 업무 완료',
-    check: (p) => done(p) >= missions.length,
+    // Work of one path only (블랙기업 전용) does not count: a slot can be on one path.
+    check: (p) => missions.every((m) => m.path || p.records[m.id]),
   },
   { id: 'three-stars', group: 'work', name: '별 셋', desc: '기록실 연습에서 별 3개', check: (p) => threeStars(p) >= 1 },
   {

@@ -66,3 +66,53 @@ export function transferScene(name: string | null): SceneDef {
     ],
   }
 }
+
+// ── 블랙기업 CTO 엔딩 ──
+
+/** How the black path ended, by how much of the company the player changed (바꾼 문화). */
+export interface BlackEnding {
+  title: string
+  desc: string
+}
+
+/** Culture changes it takes for each ending, most first. */
+export const blackEndings: { atLeast: number; ending: BlackEnding }[] = [
+  {
+    atLeast: 8,
+    ending: {
+      title: '문화를 바꾼 블랙기업 CTO',
+      desc: '마감과 야근뿐이던 회사를, 기록하고 합의하고 사람을 뽑는 회사로 바꿨어요.',
+    },
+  },
+  {
+    atLeast: 4,
+    ending: {
+      title: '버티며 바꾼 블랙기업 CTO',
+      desc: '모든 걸 바꾸진 못했어요. 그래도 몇 가지 규칙은 다음 사람에게 남겼어요.',
+    },
+  },
+  {
+    atLeast: 0,
+    ending: {
+      title: '끝까지 남은 블랙기업 CTO',
+      desc: '바꾸지는 못했지만 끝까지 남았어요. 이제는 바꿀 수 있는 자리예요.',
+    },
+  },
+]
+
+export const blackEndingOf = (changed: number): BlackEnding => blackEndings.find((e) => changed >= e.atLeast)!.ending
+
+/** The bosses' last letters on the black path. */
+export function blackLetter(from: 'angel' | 'devil', changed: number): string {
+  if (from === 'angel')
+    return changed >= 4
+      ? `${SUBSIDIARY}로 간다고 했을 때 정말 걱정했어요. 그런데 당신은 거기서 규칙을 바꿨죠. 야근을 기록하고, 장애를 공지하고. 이제 본사가 그쪽에서 배워요.`
+      : '힘든 날이 훨씬 많았죠. 그래도 끝까지 메신저에 답해 줘서 고마웠어요. 이제 당신 팀은 당신이 지켜 줘요.'
+  return changed >= 4
+    ? '솔직히 못 버틸 줄 알았어요. 내가 시킨 일 절반은 숫자로 되받아쳤죠. …그게 맞았어요. 이제 이 회사는 당신 방식으로 가요.'
+    : '끝까지 남았네요. 그거 하나는 인정해요. 이제 당신이 정해요. 나처럼 하든, 다르게 하든.'
+}
+
+/** 마도진, the first time the black ending closes. */
+export const blackEndingLine =
+  '오늘부로 자회사 기술은 당신이 맡아요. 내가 만든 규칙들, 마음에 안 들면 바꿔요. …이미 꽤 바꿨지만.'
