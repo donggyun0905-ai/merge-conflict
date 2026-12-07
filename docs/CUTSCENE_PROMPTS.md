@@ -228,4 +228,4 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 | 회사 일     | 7     | 6 (블랙 2차는 나중에, 5-4 참고)    |
 | 집 · 이사   | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
 | 인수        | 1+    | 1 (2026-12-07, Pro, 사용자 고름)   |
-| 바탕화면    | 8     | -                                  |
+| 바탕화면    | 8     | 8 (2026-12-07, Flash, 사용자 고름) |
