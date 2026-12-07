@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { dateOfDay } from '../data/calendar'
+import { balance } from '../config/balance'
 import {
   AWAY_EVERY,
   AWAY_FROM_DAY,
+  closenessOf,
+  floorLines,
   floorPeople,
   islands,
   otherFloorPeople,
   pantry,
+  passes,
   weeklyMeeting,
 } from '../data/officeLife'
-import { changeTimes, dayPlan, floorContext, whereIs } from '../game/officeLife'
+import { staffById } from '../data/staff'
+import { bondOf, chatted } from '../game/bond'
+import { changeTimes, dayPlan, floorContext, passesOn, talkTo, whereIs } from '../game/officeLife'
 import { initialProgress, store } from '../game/store'
 
 const DAY_END = 24 * 60
@@ -132,5 +138,66 @@ describe('층 배치', () => {
     expect(times).toEqual([...times].sort((a, b) => a - b))
     expect(times.length).toBeGreaterThan(floorPeople.length) // arrivals, breaks, leaving …
     expect(times.length).toBeLessThan(80)
+  })
+})
+
+describe('7-2 지나가기 · 말 걸기', () => {
+  it('다른 층 사람은 하루 0~2번, 10시~17시에 지나가요 (같은 날이면 같게)', () => {
+    for (const day of days.slice(0, 40)) {
+      const list = passesOn(day)
+      expect(passesOn(day)).toEqual(list)
+      for (const p of list) {
+        expect(otherFloorPeople).toContain(p.id)
+        expect(p.at).toBeGreaterThanOrEqual(passes.from)
+        expect(p.at).toBeLessThan(passes.to)
+      }
+      for (const id of otherFloorPeople) expect(list.filter((p) => p.id === id).length).toBeLessThanOrEqual(passes.max)
+    }
+    expect(days.slice(0, 40).some((d) => passesOn(d).length > 0)).toBe(true)
+    expect(passesOn(9, true)).toEqual([]) // 행사 날엔 다들 행사에
+  })
+
+  it('대사는 호감도 단계 (50 · 80) 에 맞게, 같은 단계 안에서 돌아가며', () => {
+    store.bond.level.park = 40
+    const low = talkTo('park', 'seat')
+    expect(floorLines.park.low).toContain(low.text)
+    expect(talkTo('park', 'seat').text).not.toBe(low.text)
+    store.bond.level.park = 85
+    expect(floorLines.park.high).toContain(talkTo('park', 'seat').text)
+    expect(closenessOf(49)).toBe('low')
+    expect(closenessOf(50)).toBe('mid')
+    expect(closenessOf(80)).toBe('high')
+  })
+
+  it('하루 첫 말 걸기만 호감도, 메신저 잡담과 합쳐 하루 한 번', () => {
+    store.career.day = 12
+    const before = bondOf('haneul')
+    expect(talkTo('haneul', 'seat').gained).toBe(balance.bond.chat)
+    expect(talkTo('haneul', 'passing').gained).toBe(0)
+    chatted('haneul', false) // the messenger's 수다 the same day
+    expect(bondOf('haneul')).toBe(before + balance.bond.chat)
+    // The messenger first, then the floor: still once.
+    expect(bondOf('jiyoon')).toBe(balance.bond.start)
+    chatted('jiyoon', false)
+    expect(talkTo('jiyoon', 'seat').gained).toBe(0)
+  })
+
+  it('장애 대응 중엔 짧게 바쁘다고만, 팀장은 호감도 대신 말만', () => {
+    const busy = talkTo('sungho', 'incident')
+    expect(floorLines.sungho.busy).toContain(busy.text)
+    expect(busy.gained).toBe(0)
+    expect(talkTo('angel', 'seat').gained).toBe(0)
+  })
+
+  it('대사 데이터: 층 사람과 지나가는 사람 모두, 단계마다 2줄 이상, 다른 사람 이름 없음', () => {
+    const ids = Object.keys(floorLines)
+    expect(ids.sort()).toEqual([...floorPeople, ...otherFloorPeople].sort())
+    const names = Object.values(staffById).map((s) => s.name)
+    for (const id of ids)
+      for (const kind of ['low', 'mid', 'high', 'busy'] as const) {
+        const lines = floorLines[id as keyof typeof floorLines][kind]
+        expect(lines.length, `${id} ${kind}`).toBeGreaterThanOrEqual(2)
+        for (const l of lines) for (const n of names) expect(l).not.toContain(n)
+      }
   })
 })

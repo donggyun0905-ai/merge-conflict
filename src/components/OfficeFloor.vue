@@ -1,28 +1,35 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { timeOfDay } from '../data/reactions'
 import { bossLooks, staffLooks } from '../data/looks'
 import type { Look, Mark } from '../data/looks'
 import { islands } from '../data/officeLife'
 import type { FloorPerson } from '../data/officeLife'
 import { staffById } from '../data/staff'
-import { floorContext, floorNow, stateLabel } from '../game/officeLife'
-import type { Whereabouts } from '../game/officeLife'
+import { floorContext, floorNow, passesOn, stateLabel, talkTo } from '../game/officeLife'
+import type { FloorState, Whereabouts } from '../game/officeLife'
+import { prefersReducedMotion } from '../game/scene'
 import { store } from '../game/store'
 import PersonFigure from './scene/PersonFigure.vue'
 
 /**
- * The development floor seen from my desk (OFFICE_LIFE.md 2-1, 7-1): the back wall with the
+ * The development floor seen from my desk (OFFICE_LIFE.md 2-1 ~ 2-3): the back wall with the
  * meeting room, the pantry and 마도진's door, the teams' desks, and my desk in front.
- * Colleagues are where `whereIs` says (no walking yet: 7-2).
+ *
+ * People are where `whereIs` says. When that changes they walk along the aisle in front of the
+ * desks (two at a time at most; when time jumps, the rest are simply there). People from other
+ * floors cross now and then. Click someone at their desk, or crossing, for a word (7-2).
  */
 defineEmits<{ back: [] }>()
 
-const now = computed(() => floorNow(store.career.day, store.clock, floorContext()))
+const ctx = computed(() => floorContext())
+const now = computed(() => floorNow(store.career.day, store.clock, ctx.value))
 
-const lookOf = (id: FloorPerson): { look: Look; mark?: Mark } =>
+/** Someone who can be on the floor: the people with a desk here, and those passing by. */
+type Walkable = FloorPerson | 'cto' | 'taesik' | 'bora' | 'eunbi'
+const lookOf = (id: Walkable): { look: Look; mark?: Mark } =>
   id === 'angel' ? { look: bossLooks.angel, mark: bossLooks.angel.mark } : { look: staffLooks[id] }
-const nameOf = (id: FloorPerson | 'devil') => staffById[id].name
+const nameOf = (id: Walkable | 'devil') => staffById[id].name
 
 /** The tag over a seat: what the state says, or its note (외근, 주간회의 …). */
 const tagOf = (w: Whereabouts) =>
@@ -31,14 +38,156 @@ const tagOf = (w: Whereabouts) =>
 const seats = computed(() =>
   islands.flatMap((isl) => isl.seats.map((s) => ({ ...s, island: isl.id, where: now.value[s.person] }))),
 )
-const at = (state: Whereabouts['state']) => seats.value.filter((s) => s.where.state === state)
-const inMeeting = computed(() => at('meeting'))
-const inPantry = computed(() => at('pantry'))
+type Seat = (typeof seats.value)[number]
 const devilIn = computed(() => now.value.devil.state === 'seat')
 
+// ── Walking ──
+
+/** The places someone can be drawn at; `out` is past the lifts on the right. */
+type Spot = 'seat' | 'meeting' | 'pantry' | 'out'
+const spotOf = (s: FloorState): Spot =>
+  s === 'seat' || s === 'incident' ? 'seat' : s === 'meeting' ? 'meeting' : s === 'pantry' ? 'pantry' : 'out'
+const seatX = Object.fromEntries(islands.flatMap((i) => i.seats.map((s) => [s.person, s.x]))) as Record<
+  FloorPerson,
+  number
+>
+const EDGE_LEFT = -70
+const EDGE_RIGHT = 1270
+const spotX = (p: FloorPerson, spot: Spot) =>
+  spot === 'seat' ? seatX[p] : spot === 'meeting' ? 240 : spot === 'pantry' ? 610 : EDGE_RIGHT
+
+/** Where each person is drawn now: a spot, or `walk` while on the way. */
+const shown = reactive({} as Record<FloorPerson, Spot | 'walk'>)
+for (const s of seats.value) shown[s.person] = spotOf(s.where.state)
+
+interface Walker {
+  key: string
+  id: Walkable
+  from: number
+  to: number
+  x: number
+  started: number
+  ms: number
+  /** A colleague on their way to this spot (passers-by just cross). */
+  then?: Spot
+}
+const walkers = ref<Walker[]>([])
+/** People whose spot changed, waiting for their turn to walk. */
+const queue: FloorPerson[] = []
+const reduced = prefersReducedMotion()
+const AT_ONCE = 2
+const WAITING_MAX = 4
+/** Aisle speed, in drawing units per millisecond. */
+const SPEED = 0.3
+
+const inMeeting = computed(() => seats.value.filter((s) => shown[s.person] === 'meeting'))
 /** Spots around the meeting table and in the pantry door (more people than spots just crowd in). */
 const meetingX = (i: number, n: number) => 90 + ((i + 0.5) * 300) / Math.max(n, 1)
 const pantryX = (i: number, n: number) => 610 + (i - (n - 1) / 2) * 46
+const inPantry = computed(() => seats.value.filter((s) => shown[s.person] === 'pantry'))
+
+let raf = 0
+function startWalk(id: Walkable, from: number, to: number, then?: Spot) {
+  const started = performance.now()
+  const ms = Math.max(1200, Math.abs(to - from) / SPEED)
+  walkers.value.push({ key: `${id}-${started}`, id, from, to, x: from, started, ms, then })
+  if (!raf) raf = requestAnimationFrame(step)
+}
+
+function step(t: number) {
+  raf = 0
+  const done: Walker[] = []
+  for (const w of walkers.value) {
+    const k = Math.min(1, Math.max(0, (t - w.started) / w.ms))
+    w.x = w.from + (w.to - w.from) * k
+    if (k >= 1) done.push(w)
+  }
+  if (done.length) {
+    walkers.value = walkers.value.filter((w) => !done.includes(w))
+    for (const w of done) if (w.then) shown[w.id as FloorPerson] = w.then
+    settle()
+  }
+  if (walkers.value.length) raf = requestAnimationFrame(step)
+}
+
+/** Send whoever is not where they should be on their way (two at a time). */
+function settle() {
+  for (const s of seats.value) {
+    const target = spotOf(s.where.state)
+    if (shown[s.person] === target || shown[s.person] === 'walk' || queue.includes(s.person)) continue
+    if (reduced) shown[s.person] = target
+    else queue.push(s.person)
+  }
+  // Time jumped (a skip, a long scene): the ones at the back of the line are already there.
+  while (queue.length > WAITING_MAX) {
+    const p = queue.pop()!
+    shown[p] = spotOf(now.value[p].state)
+  }
+  while (queue.length && walkers.value.filter((w) => w.then).length < AT_ONCE) {
+    const p = queue.shift()!
+    const from = shown[p]
+    const to = spotOf(now.value[p].state)
+    if (from === 'walk' || from === to) continue
+    shown[p] = 'walk'
+    startWalk(p, spotX(p, from), spotX(p, to), to)
+  }
+}
+watch(now, settle)
+
+// People from other floors cross when their minute comes (not after a jump of more than a few minutes).
+watch(
+  () => store.clock,
+  (clock, before) => {
+    if (reduced || before === undefined || clock <= before || clock - before > 5) return
+    for (const pass of passesOn(store.career.day, ctx.value.event))
+      if (pass.at > before && pass.at <= clock)
+        startWalk(
+          pass.id as Walkable,
+          pass.dir === 'right' ? EDGE_LEFT : EDGE_RIGHT,
+          pass.dir === 'right' ? EDGE_RIGHT : EDGE_LEFT,
+        )
+  },
+)
+
+// ── A word ──
+
+const bubble = ref<{ id: Walkable; text: string; gained: number; x: number; y: number; walker?: string } | null>(null)
+let bubbleTimer: ReturnType<typeof setTimeout> | undefined
+
+const canTalk = (s: Seat) => shown[s.person] === 'seat' && (s.where.state === 'seat' || s.where.state === 'incident')
+
+function talkAtDesk(s: Seat) {
+  if (!canTalk(s)) return
+  const state = s.where.state === 'incident' ? 'incident' : 'seat'
+  show(s.person, talkTo(s.person, state), s.x, state === 'incident' ? 292 : 348)
+}
+
+function talkPassing(w: Walker) {
+  if (w.then) return // a colleague on the way somewhere: not now
+  show(w.id, talkTo(w.id, 'passing'), w.x, 470, w.key)
+}
+
+function show(id: Walkable, t: { text: string; gained: number }, x: number, y: number, walker?: string) {
+  bubble.value = { id, ...t, x, y, walker }
+  clearTimeout(bubbleTimer)
+  bubbleTimer = setTimeout(() => (bubble.value = null), 4000)
+}
+
+/** The bubble follows someone crossing; it stays inside the picture. */
+const bubbleBox = computed(() => {
+  const b = bubble.value
+  if (!b) return null
+  const x = b.walker ? (walkers.value.find((w) => w.key === b.walker)?.x ?? b.x) : b.x
+  const width = Math.min(520, Math.max(160, b.text.length * 14 + 36))
+  const height = b.gained ? 62 : 44
+  const left = Math.min(1190 - width, Math.max(10, x - width / 2))
+  return { left, width, height, top: b.y - height - 14, x: Math.min(left + width - 24, Math.max(left + 24, x)) }
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  clearTimeout(bubbleTimer)
+})
 
 const skies = {
   dawn: ['#1d2b45', '#55688a'],
@@ -147,20 +296,22 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
 
       <!-- Teams' desks: people behind their monitors, facing me -->
       <g v-for="isl in islands" :key="isl.id">
-        <g v-for="s in seats.filter((x) => x.island === isl.id)" :key="s.person" class="seat">
-          <title>{{ nameOf(s.person) }} · {{ tagOf(s.where) }}</title>
+        <g
+          v-for="s in seats.filter((x) => x.island === isl.id)"
+          :key="s.person"
+          class="seat"
+          :class="{ talk: canTalk(s) }"
+          :role="canTalk(s) ? 'button' : undefined"
+          :tabindex="canTalk(s) ? 0 : undefined"
+          :aria-label="canTalk(s) ? `${nameOf(s.person)}에게 말 걸기` : undefined"
+          @click="talkAtDesk(s)"
+          @keydown.enter="talkAtDesk(s)"
+        >
+          <title>{{ nameOf(s.person) }} · {{ canTalk(s) ? '말 걸기' : tagOf(s.where) }}</title>
           <!-- An empty chair when they are not there -->
-          <rect
-            v-if="s.where.state !== 'seat' && s.where.state !== 'incident'"
-            :x="s.x - 24"
-            y="414"
-            width="48"
-            height="62"
-            rx="10"
-            fill="#2a3038"
-          />
+          <rect v-if="shown[s.person] !== 'seat'" :x="s.x - 24" y="414" width="48" height="62" rx="10" fill="#2a3038" />
           <svg
-            v-if="s.where.state === 'seat' || s.where.state === 'incident'"
+            v-if="shown[s.person] === 'seat'"
             :x="s.x - 36"
             :y="s.where.state === 'incident' ? 328 : 356"
             width="72"
@@ -172,7 +323,7 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
           </svg>
         </g>
         <!-- The island: monitors (backs to me), the desk top and its front -->
-        <g v-for="s in seats.filter((x) => x.island === isl.id)" :key="'mon-' + s.person">
+        <g v-for="s in seats.filter((x) => x.island === isl.id)" :key="'mon-' + s.person" pointer-events="none">
           <rect :x="s.x - 32" y="420" width="64" height="44" rx="4" fill="#121417" />
           <rect :x="s.x - 6" y="462" width="12" height="10" fill="#121417" />
           <circle
@@ -212,6 +363,24 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
         <text :x="(isl.from + isl.to) / 2" y="570" text-anchor="middle" class="team">{{ isl.label }}</text>
       </g>
 
+      <!-- People on the way, in the aisle in front of the desks -->
+      <svg
+        v-for="w in walkers"
+        :key="w.key"
+        class="walker"
+        :class="{ talk: !w.then }"
+        :x="w.x - 36"
+        y="484"
+        width="72"
+        height="166"
+        viewBox="0 0 100 230"
+        overflow="visible"
+        @click="talkPassing(w)"
+      >
+        <title>{{ nameOf(w.id) }}{{ w.then ? '' : ' · 말 걸기' }}</title>
+        <PersonFigure v-bind="lookOf(w.id)" walking :facing="w.to > w.from ? 'right' : 'left'" />
+      </svg>
+
       <!-- My desk, in front: the back of my head over the desk edge (click to go back) -->
       <g class="mine" @click="$emit('back')">
         <title>내 자리로</title>
@@ -222,6 +391,34 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
 
       <!-- Night: the floor gets darker -->
       <rect v-if="dark" width="1200" height="720" fill="#0e1a2b" opacity="0.22" pointer-events="none" />
+      <!-- What they said -->
+      <g v-if="bubble && bubbleBox" class="bubble" pointer-events="none">
+        <rect
+          :x="bubbleBox.left"
+          :y="bubbleBox.top"
+          :width="bubbleBox.width"
+          :height="bubbleBox.height"
+          rx="12"
+          fill="#ffffff"
+          stroke="#121417"
+          stroke-width="2"
+        />
+        <path
+          :d="`M${bubbleBox.x - 8} ${bubbleBox.top + bubbleBox.height - 1} l8 12 l8 -12 z`"
+          fill="#ffffff"
+          stroke="#121417"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+        <rect :x="bubbleBox.x - 7" :y="bubbleBox.top + bubbleBox.height - 3" width="14" height="4" fill="#ffffff" />
+        <text :x="bubbleBox.left + 18" :y="bubbleBox.top + 28" class="said">
+          <tspan class="who">{{ nameOf(bubble.id) }}</tspan>
+          {{ bubble.text }}
+        </text>
+        <text v-if="bubble.gained" :x="bubbleBox.left + 18" :y="bubbleBox.top + 50" class="gain">
+          호감도 +{{ bubble.gained }}
+        </text>
+      </g>
     </svg>
   </div>
 </template>
@@ -263,9 +460,29 @@ svg {
 .mine {
   cursor: pointer;
 }
+.talk,
+.walker.talk {
+  cursor: pointer;
+}
+.talk:focus {
+  outline: none;
+}
+.said {
+  font-size: 15px;
+  fill: #121417;
+}
+.who {
+  font-weight: 800;
+}
+.gain {
+  font-size: 12px;
+  font-weight: 700;
+  fill: #2f8fd0;
+}
 .mine:hover,
 .room:hover,
-.seat:hover {
+.talk:hover,
+.talk:focus-visible {
   filter: drop-shadow(0 0 8px rgba(143, 205, 240, 0.95));
 }
 </style>
