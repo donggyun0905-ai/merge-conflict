@@ -20,12 +20,27 @@ const TOOLS: Record<AiStack, string> = {
   duck: '`duckdb -csv -c "..." > answer.txt` analysing CSV files in the problem folder',
 }
 
-/** A compact copy of a bank problem to show the shape (long files cut). */
-function example(p: BankProblem): string {
-  const files = Object.fromEntries(
-    Object.entries(p.files ?? {}).map(([k, v]) => [k, v.length > 400 ? `${v.slice(0, 400)}…` : v]),
-  )
-  return JSON.stringify({ ...p, files: p.files ? files : undefined })
+/** Longest string an example keeps; longer ones (seed data, big files) are cut with "…". */
+export const EXAMPLE_CUT = 300
+/** Most items an example list keeps (Mongo seed documents); the rest become one "…" item. */
+export const EXAMPLE_ITEMS = 4
+
+/** Cuts every long string and list in a value, however deep (files, setup SQL, seed documents). */
+function cutLong(v: unknown): unknown {
+  if (typeof v === 'string') return v.length > EXAMPLE_CUT ? `${v.slice(0, EXAMPLE_CUT)}…` : v
+  if (Array.isArray(v))
+    return v.length > EXAMPLE_ITEMS ? [...v.slice(0, EXAMPLE_ITEMS).map(cutLong), '…'] : v.map(cutLong)
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cutLong(x)]))
+  return v
+}
+
+/**
+ * A compact copy of a bank problem to show the shape. Seed data is cut: SQL and Mongo problems
+ * carry long INSERTs, and whole examples made those prompts too big for Groq's free plan (413).
+ * The solution stays whole, since it shows how a check is met.
+ */
+export function example(p: BankProblem): string {
+  return JSON.stringify({ ...p, files: cutLong(p.files), setup: cutLong(p.setup), solve: p.solve })
 }
 
 export interface Ask {
@@ -49,6 +64,7 @@ export function buildPrompt(a: Ask): { system: string; user: string } {
     '- check must be FALSE before solving and TRUE after running solve. Give exact expected values: compute them carefully from the data you wrote.',
     '- solve is a list of steps the game runs: {"sh": "<shell command>"}, {"sql": "<query>"} or {"edit": {"file", "find", "replace"}}.',
     '- About 5 minutes of work. Level 1 = one command, 2 = a short pipeline, 3 = a few steps.',
+    '- Keep the data small: at most 15 rows or lines. Long values and lists in the examples are cut with "…"; write yours in full.',
     `- Tools available: ${TOOLS[a.stack]}.`,
   ].join('\n')
   const user = [

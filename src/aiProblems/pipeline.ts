@@ -85,6 +85,18 @@ export const GROQ_MODEL = DEFAULT_MODEL
 /** Waits after Groq's 429 (too many requests): its retry-after, within these bounds, a few times. */
 export const GROQ_RETRY = { times: 3, minMs: 5_000, maxMs: 60_000 }
 
+/** Room for the model's reasoning and one problem (a problem is about 1–2k tokens). */
+export const GROQ_MAX_TOKENS = 4096
+
+/** Groq's own words for a refusal (" · json_validate_failed: ..."), short, for the run log. */
+async function groqReason(res: Response): Promise<string> {
+  const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null
+  const e = data?.error
+  if (!e) return ''
+  const text = [e.code, e.message].filter(Boolean).join(': ').replace(/\s+/g, ' ')
+  return text ? ` · ${text.slice(0, 200)}` : ''
+}
+
 /** A Groq chat call that answers in JSON. On 429 it waits and tries again (the free plan's limit). */
 export function groqAsk(
   key: string,
@@ -99,7 +111,7 @@ export function groqAsk(
       await sleep(Math.min(GROQ_RETRY.maxMs, Math.max(GROQ_RETRY.minMs, after || 0)))
       res = await call()
     }
-    if (!res.ok) throw new Error(`Groq ${res.status}`)
+    if (!res.ok) throw new Error(`Groq ${res.status}${await groqReason(res)}`)
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
     return data.choices?.[0]?.message?.content ?? ''
 
@@ -110,6 +122,8 @@ export function groqAsk(
         body: JSON.stringify({
           model,
           temperature: 0.7,
+          // Counted against the free plan's tokens per minute along with the prompt.
+          max_completion_tokens: GROQ_MAX_TOKENS,
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: system },

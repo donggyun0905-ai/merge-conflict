@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { describe, expect, it } from 'vitest'
-import { GROQ_URL, groqAsk, insertStatements, runPipeline, uploadToD1 } from '../aiProblems/pipeline'
-import { AI_STACKS, adopt, aiId, buildPrompt, parseReply, plan } from '../aiProblems/prompt'
+import { GROQ_MAX_TOKENS, GROQ_URL, groqAsk, insertStatements, runPipeline, uploadToD1 } from '../aiProblems/pipeline'
+import { AI_STACKS, EXAMPLE_CUT, adopt, aiId, buildPrompt, example, parseReply, plan } from '../aiProblems/prompt'
 import { verifyProblem } from '../aiProblems/verify'
 import { handleProblems } from '../cloud/problems'
 import { bankProblems } from '../data/bank'
@@ -22,6 +22,22 @@ describe('AI 에게 묻는 법', () => {
     expect(user).toContain(ex.title)
     expect(user).toContain('캐시 만료')
     expect(user).toContain('ai-redis-new')
+  })
+
+  it('예시의 긴 데이터는 잘라서, 어느 스택이든 묻는 글이 작다 (Groq 무료 한도 413)', () => {
+    for (const stack of AI_STACKS)
+      for (const level of [1, 2, 3] as const) {
+        const own = bankProblems.filter((p) => p.stack === stack)
+        const examples = [...own.filter((p) => p.level === level), ...own.filter((p) => p.level !== level)].slice(0, 2)
+        const { system, user } = buildPrompt({ stack, level, examples, avoid: own.map((p) => p.title) })
+        expect(system.length + user.length, `${stack} ${level}`).toBeLessThan(6500)
+      }
+    const sql = bankProblems.find((p) => p.stack === 'sql' && JSON.stringify(p.setup).length > 1000)!
+    const shown = JSON.parse(example(sql)) as BankProblem
+    expect(JSON.stringify(shown.setup)).toContain('…')
+    for (const s of shown.setup ?? [])
+      for (const v of Object.values(s)) if (typeof v === 'string') expect(v.length).toBeLessThanOrEqual(EXAMPLE_CUT + 1)
+    expect(shown.solve).toEqual(sql.solve)
   })
 
   it('답에서 JSON 을 꺼내고, 우리가 정한 id · 스택 · 난이도로 바꾼다', () => {
@@ -106,13 +122,30 @@ describe('하루치 실행', { timeout: 120_000 }, () => {
     expect(seen!.url).toBe(GROQ_URL)
     expect((seen!.init.headers as Record<string, string>).authorization).toBe('Bearer test-key')
     const body = JSON.parse(String(seen!.init.body))
-    expect(body).toMatchObject({ model: 'some-model', response_format: { type: 'json_object' } })
+    expect(body).toMatchObject({
+      model: 'some-model',
+      response_format: { type: 'json_object' },
+      max_completion_tokens: GROQ_MAX_TOKENS,
+    })
     const waits: number[] = []
     const nap = async (ms: number) => void waits.push(ms)
     const busy = (async () =>
       new Response('', { status: 429, headers: { 'retry-after': '12' } })) as unknown as typeof fetch
     await expect(groqAsk('k', 'm', busy, nap)({ system: '', user: '' })).rejects.toThrow('Groq 429')
     expect(waits).toEqual([12_000, 12_000, 12_000]) // three more tries, as long as Groq asked
+  })
+
+  it('Groq가 거절하면 그 이유도 남긴다', async () => {
+    const refuse = (async () =>
+      Response.json(
+        { error: { code: 'json_validate_failed', message: 'Failed to generate JSON.\n Please adjust your prompt.' } },
+        { status: 400 },
+      )) as unknown as typeof fetch
+    await expect(groqAsk('k', 'm', refuse)({ system: '', user: '' })).rejects.toThrow(
+      'Groq 400 · json_validate_failed: Failed to generate JSON. Please adjust your prompt.',
+    )
+    const bare = (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch
+    await expect(groqAsk('k', 'm', bare)({ system: '', user: '' })).rejects.toThrow(/^Groq 500$/)
   })
 
   it('Groq가 잠깐 바쁘면(429) 기다렸다 다시 묻는다', async () => {
