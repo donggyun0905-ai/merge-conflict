@@ -154,7 +154,7 @@ export const commuteBatch: HardMission = {
   minMastery: 30,
   from: 'haneul',
   brief:
-    '맑은 출근길 노선별 통근 리포트가 엉망이에요. 배치는 parse → clean → aggregate 세 모듈로 돌고, 모듈마다 테스트가 있어요(테스트는 고치지 마세요). 하나씩 고치고, 진짜 리포트를 뽑고, 브랜치로 올려 main 에 태그까지 달아 주세요.',
+    '오… 이번 건 진짜 안 좋아요. 맑은 출근길 노선별 통근 리포트가 엉망이에요. 배치는 parse → clean → aggregate 세 모듈로 돌고, 모듈마다 테스트가 있어요(테스트는 고치지 마세요). 하나씩 고치고, 진짜 리포트를 뽑고, 브랜치로 올려 main 에 태그까지 달아 주세요.',
   files: FILES,
   setup: [{ git: { commits: [{ message: 'feat: 통근 리포트 배치', files: FILES }] } }],
   steps: [

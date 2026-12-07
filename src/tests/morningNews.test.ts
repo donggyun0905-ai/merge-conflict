@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
+import { voiceOf } from '../data/voices'
 import { newsSender } from '../data/news'
 import type { NewsItem } from '../data/news'
 import { summaryPrompt } from '../cloud/news'
@@ -110,7 +111,7 @@ describe('답장', () => {
     await p
     expect(bondOf('sungho')).toBe(before)
     expect(store.notes.items).toEqual([])
-    expect(store.messages.filter((m) => m.from === 'sungho' && !m.system).at(-1)!.text).toBe('네, 시간 날 때 봐요.')
+    expect(store.messages.filter((m) => m.from === 'sungho' && !m.system).at(-1)!.text).toBe(voiceOf('sungho').later)
   })
 
   it('링크 열기: 새 탭으로, 처음 한 번만 조금 오르고, 답장은 그대로 기다린다', () => {

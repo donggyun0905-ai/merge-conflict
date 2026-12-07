@@ -46,7 +46,7 @@ export const accidentDefs: Record<AccidentKind, AccidentDef> = {
     name: '운영 DB 테이블 삭제',
     weight: 'big',
     first: [
-      { from: 'sungho', text: '방금 운영 DB 에서 {x} 테이블이 통째로 사라졌어요. 혹시 지금 작업하시던 거예요?' },
+      { from: 'sungho', text: '에휴… 방금 운영 DB 에서 {x} 테이블이 통째로 사라졌어요. 혹시 지금 작업하시던 거예요?' },
       { from: 'devil', text: '{x} 테이블을 DROP 했다고? 앱이 지금 에러를 뿜고 있어. 당장 살려 놔.' },
     ],
     again: [
@@ -59,7 +59,7 @@ export const accidentDefs: Record<AccidentKind, AccidentDef> = {
     name: '운영 DB 테이블 비우기',
     weight: 'big',
     first: [
-      { from: 'sungho', text: '{x} 테이블이 0행이에요. 대시보드 숫자가 다 0 으로 떨어졌어요.' },
+      { from: 'sungho', text: '{x} 테이블이 0행이에요… 대시보드 숫자가 전부 0 으로 떨어졌어요. 손이 다 떨리네요.' },
       { from: 'devil', text: '{x} 를 비웠다고? 회원들 지금 로그인 안 되는 거 알아? 수습부터 해.' },
     ],
     again: [{ from: 'devil', text: '{x} 를 또 비웠어? 같은 사고 두 번이야. 수습 끝나면 따로 얘기해.' }],
@@ -70,7 +70,7 @@ export const accidentDefs: Record<AccidentKind, AccidentDef> = {
     name: 'WHERE 없는 UPDATE · DELETE',
     weight: 'big',
     first: [
-      { from: 'sungho', text: '{x} 테이블 대부분이 한 번에 바뀌었어요. 조건(WHERE) 빠진 거 아니에요?' },
+      { from: 'sungho', text: '에휴, {x} 테이블 대부분이 한 번에 바뀌었어요… 조건(WHERE) 빠진 거 아니에요?' },
       { from: 'devil', text: '{x} 전체를 건드렸다며. WHERE 하나 빼먹어서 이게 뭐야. 원래대로 돌려 놔.' },
     ],
     again: [
@@ -105,7 +105,7 @@ export const accidentDefs: Record<AccidentKind, AccidentDef> = {
     first: [
       {
         from: 'bora',
-        text: '방금 커밋에 키 같은 값이 보여요 ({x}). 올리기 전이면 커밋에서 빼고, 이미 올렸으면 키부터 바꿔야 해요.',
+        text: '방금 커밋에 키 같은 값이 보여요 ({x}). 누가 넣은 거예요? 올리기 전이면 커밋에서 빼고, 이미 올렸으면 키부터 바꿔야 해요.',
       },
       { from: 'devil', text: '커밋에 비밀값을 넣었다고? push 했으면 그 키는 끝난 거야. 보안팀이랑 바로 처리해.' },
     ],

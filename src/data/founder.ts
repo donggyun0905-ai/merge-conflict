@@ -198,7 +198,10 @@ export function resignScene(name: string | null): SceneDef {
       { enter: 'eunbi', at: 'center', mood: 'neutral' },
       { enter: 'player', at: 'right', from: 'right' },
       { say: 'eunbi', text: `${who} 님, 면담 신청 받았어요. 창업 준비하신다고요.` },
-      { say: 'eunbi', text: '퇴사하면 이 회사로는 돌아올 수 없어요. 연봉도, 진급도, 이 자리도요.' },
+      {
+        say: 'eunbi',
+        text: '안내드릴 게 있어요. 퇴사하면 이 회사로는 돌아올 수 없어요 (연봉도, 진급도, 이 자리도요).',
+      },
       { enter: 'angel', at: 'left', from: 'left', mood: 'sigh' },
       { say: 'angel', text: '정말 가는 거예요? …그래도 응원할게요. 혼자 만들어 보는 건 꼭 한 번 해 볼 만한 일이에요.' },
       { exit: 'angel', to: 'left' },
@@ -212,14 +215,17 @@ export function resignScene(name: string | null): SceneDef {
             label: '퇴사하고 창업한다',
             then: [
               { say: 'player', text: '네. 제 회사를 만들어 보겠습니다.' },
-              { say: 'eunbi', text: '마지막으로 한 번 더 여쭤볼게요. 이 슬롯에서는 되돌릴 수 없어요.' },
+              { say: 'eunbi', text: '마지막으로 한 번 더 여쭤볼게요 (규정이라서요). 이 슬롯에서는 되돌릴 수 없어요.' },
               {
                 choose: [
                   {
                     id: 'confirm',
                     label: '확정한다',
                     then: [
-                      { say: 'eunbi', text: '알겠어요. 오늘부로 퇴사 처리할게요. 앞날을 응원해요.' },
+                      {
+                        say: 'eunbi',
+                        text: '알겠어요. 오늘부로 퇴사 처리할게요 (서류는 제가 챙길게요). 앞날을 응원해요!',
+                      },
                       { gesture: 'devil', is: 'none' },
                       { say: 'devil', text: '…데모데이에서 봐요.' },
                     ],
@@ -227,7 +233,12 @@ export function resignScene(name: string | null): SceneDef {
                   {
                     id: 'back',
                     label: '조금 더 생각해 본다',
-                    then: [{ say: 'eunbi', text: '네, 천천히 정하세요. 한 달쯤 뒤에 다시 이야기해요.' }],
+                    then: [
+                      {
+                        say: 'eunbi',
+                        text: '네, 천천히 정하세요. 한 달쯤 뒤에 다시 이야기해요 (일정은 제가 잡아 둘게요).',
+                      },
+                    ],
                   },
                 ],
               },

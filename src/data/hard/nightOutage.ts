@@ -64,7 +64,7 @@ export const nightOutage: HardMission = {
   stack: 'linux',
   minMastery: 10,
   from: 'taesik',
-  brief: `사흘 동안 새벽마다 길찾기 API 가 500 을 냈어요. 로그는 ~/hard/night-outage/logs 에 날짜별로 있어요(시각 · IP · 메서드 · 경로 · 상태 · 걸린 ms). 원인을 찾고, 막고, 고쳐서 main 까지 올려 주세요. 답 파일은 answers/ 에 둬요.`,
+  brief: `짧게요. 사흘 동안 새벽마다 길찾기 API 가 500 을 냈어요. 로그는 ~/hard/night-outage/logs 에 날짜별로 있어요(시각 · IP · 메서드 · 경로 · 상태 · 걸린 ms). 원인을 찾고, 막고, 고쳐서 main 까지 올려 주세요. 답 파일은 answers/ 에 둬요.`,
   files: {
     ...Object.fromEntries(DAYS.map((d) => [`logs/access-${d}.log`, hits[d]!.map(line).join('\n') + '\n'])),
     'answers/README.md': '여기에 답 파일을 둬요.\n',

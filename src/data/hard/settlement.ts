@@ -70,7 +70,7 @@ export const settlement: HardMission = {
   minMastery: 20,
   from: 'sungho',
   brief:
-    '재무팀이 3월 둘째 주 정산이 안 맞는대요. hard_orders(주문) · hard_refunds(실제 환불) · hard_members(회원)를 보고, 데이터를 바로잡고, 다시 안 틀리게 제약을 걸고, 정산 뷰를 새로 만들어 주세요. 환불 여부는 hard_refunds 가 맞아요.',
+    '에휴… 재무팀이 3월 둘째 주 정산이 안 맞는대요. hard_orders(주문) · hard_refunds(실제 환불) · hard_members(회원)를 보고, 데이터를 바로잡고, 다시 안 틀리게 제약을 걸고, 정산 뷰를 새로 만들어 주세요. 환불 여부는 hard_refunds 가 맞아요.',
   setup: [{ sql: SETUP }],
   steps: [
     {

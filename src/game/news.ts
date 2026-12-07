@@ -12,7 +12,8 @@ import { roomName } from '../data/staff'
 import { addBond } from './bond'
 import { on } from './events'
 import { createNote, dateLabel, updateNote } from './notes'
-import { note, say, sayMine, stamp, store } from './store'
+import { voiceOf } from '../data/voices'
+import { note, say, sayMine, stamp, store, voiced } from './store'
 
 const KEY = 'merge-conflict:news'
 
@@ -97,13 +98,6 @@ export function pendingNews(room: string): DeliveredNews | null {
   return store.news.today.find((n) => n.from === room && !n.reply) ?? null
 }
 
-const intros = [
-  '아침에 본 소식인데 같이 봐요.',
-  '이거 우리 일이랑 관련 있어 보여서 공유해요.',
-  '오늘 눈에 띈 소식 하나요.',
-  '출근길에 읽은 건데, 한번 보세요.',
-]
-
 /**
  * The morning: a few pieces of news, each from the colleague who knows the field (never two from
  * the same person, never one already told). Server news first, then the prepared bundle.
@@ -129,13 +123,14 @@ export function deliverNews(day: number) {
         .trim()
     item = { ...item, title: plain(item.title), tech: plain(item.tech), summary: plain(item.summary) }
     store.news.today.push({ item, from, reply: null, opened: false })
-    const intro = intros[(day + store.news.today.length) % intros.length]!
+    const intros = voiceOf(from).news
+    const intro = intros[day % intros.length]!
     const text = [
       `${intro} 「${item.title}」 (${sourceNames[item.source]})`,
       item.summary ? `${item.tech}: ${item.summary}` : `${item.tech} 이야기예요.`,
     ].join('\n')
     // Arrives with the morning: no reading time taken until the player opens it.
-    store.messages.push({ from, time: stamp(), text })
+    store.messages.push({ from, time: stamp(), text: voiced(from, text) })
   }
   if (store.news.seen.length > balance.news.keepSeen)
     store.news.seen.splice(0, store.news.seen.length - balance.news.keepSeen)
@@ -171,10 +166,10 @@ export async function replyToNews(room: string, reply: NewsReply): Promise<boole
   await sleep(700)
   store.typing = null
   if (reply === 'later') {
-    say(n.from, '네, 시간 날 때 봐요.')
+    say(n.from, voiceOf(n.from).later)
     return true
   }
-  say(n.from, `그쵸? ${n.item.tech} 얘기는 나중에 같이 해요.`)
+  say(n.from, voiceOf(n.from).liked(n.item.tech))
   addBond(n.from, balance.bond.newsLike)
   const made = createNote('blank')
   if (typeof made === 'string') note(n.from, `노트에 저장하지 못했어요 · ${made}`)

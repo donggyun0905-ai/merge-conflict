@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
+import { voiceOf } from '../data/voices'
 import { coworkerIds, farewells, helpRequests, stackExpert } from '../data/bond'
 import { hardMissions } from '../data/hard'
 import { staffById } from '../data/staff'
@@ -134,10 +135,12 @@ describe('호감도가 주는 것', () => {
     const at = stuckOn.value!
     expect(at).toBeTruthy()
     const who = expertOfMission(def.id)!
-    expect(expertHint(who)).toBe(`아, 그거요. ${at.step.hint}`)
+    const base = voiceOf(who).hint(at.step.hint)
+    expect(expertHint(who)).toBe(base)
     addBond(who, B.deepHintAt)
-    expect(expertHint(who)).toContain('저라면 ')
-    expect(answer(who, 'work')).toContain('저라면 ')
+    expect(expertHint(who)).toContain(base)
+    expect(expertHint(who)).toContain(voiceOf(who).secret)
+    expect(answer(who, 'work')).toContain(voiceOf(who).secret)
   })
 
   it('하드 업무는 그 분야 동료와 아주 친하면 한 번만 조언', () => {

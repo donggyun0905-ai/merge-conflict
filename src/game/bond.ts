@@ -10,7 +10,8 @@ import { on } from './events'
 import { activeHard } from './hard'
 import { stuckOn } from './help'
 import { missionStacks } from './mastery'
-import { note, say, sayMine, stamp, store } from './store'
+import { voiceOf } from '../data/voices'
+import { note, say, sayMine, stamp, store, voiced } from './store'
 
 /**
  * 동료 호감도 (0 ~ 100 for each colleague; the two bosses keep their own affinity).
@@ -86,7 +87,7 @@ export function maybeAskForHelp(day: number) {
   const r = left[rnd.int(0, left.length - 1)]!
   store.bond.ask = { id: r.id, day }
   // Arrives with the morning (no reading time taken: the player has not opened it yet).
-  store.messages.push({ from: r.from, time: stamp(), text: r.ask })
+  store.messages.push({ from: r.from, time: stamp(), text: voiced(r.from, r.ask) })
 }
 
 /** The player picks an answer to the open question. */
@@ -114,14 +115,14 @@ export async function answerRequest(choice: number): Promise<boolean> {
 export function expertHint(id: CoworkerId): string | null {
   const at = stuckOn.value
   if (!at) return null
-  const base = `아, 그거요. ${at.step.hint}`
+  const v = voiceOf(id)
+  const base = v.hint(at.step.hint)
   if (bondOf(id) < B.deepHintAt) return base
   const sol = at.mission.solution
   const part = sol[Math.min(sol.length - 1, Math.floor((at.index * sol.length) / at.mission.steps.length))]
   const first = part?.commands?.[0] ?? part?.sql?.[0]?.replace(/\s+/g, ' ').trim()
   if (!part) return base
-  const tip = first ? `저라면 \`${first}\` 부터 쳐 볼 것 같아요.` : `저라면 「${part.title}」부터 볼 것 같아요.`
-  return `${base} ${tip} 우리 사이니까 알려 주는 거예요.`
+  return `${base} ${first ? v.tip(first) : v.look(part.title)} ${v.secret}`
 }
 
 /** The colleague who can give one tip on the hard work you are on, if they like you enough. */
@@ -148,7 +149,7 @@ export function hardTip(): string | null {
       : 'sql' in first
         ? `\`${first.sql.replace(/\s+/g, ' ').trim()}\` 부터 돌려 보세요`
         : `${first.edit.file} 파일에서 \`${first.edit.find}\` 부분을 보세요`
-  return `「${step.label}」요? 원래 하드 업무는 혼자 하는 건데… ${how}. 이건 우리끼리 비밀이에요.`
+  return voiceOf(who).hard(step.label, how)
 }
 
 /** Colleagues close enough to say goodbye in the ending, closest first. */
