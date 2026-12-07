@@ -17,6 +17,7 @@ export type AppId =
   | 'redis'
   | 'mongo'
   | 'duck'
+  | 'python'
   | 'cloud'
   | 'shop'
   | 'notes'
@@ -99,6 +100,16 @@ export const apps: AppMeta[] = [
     w: 1060,
     h: 620,
     minRank: 'junior',
+  },
+  {
+    id: 'python',
+    name: 'Python',
+    glyph: 'Py',
+    tile: '#e4f2fb',
+    ink: '#111418',
+    w: 1000,
+    h: 620,
+    minRank: 'mid',
   },
   { id: 'notes', name: '개발 노트', glyph: '', icon: 'note', tile: '#ffffff', ink: '#121417', w: 980, h: 620 },
   { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },

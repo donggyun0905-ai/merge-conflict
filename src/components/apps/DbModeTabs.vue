@@ -31,6 +31,8 @@ const mode = defineModel<string>({ required: true })
 <style scoped>
 .frame {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
   grid-template-rows: auto 1fr;
   height: 100%;
   min-height: 0;
@@ -46,6 +48,7 @@ const mode = defineModel<string>({ required: true })
 }
 .tabs {
   display: flex;
+  flex: none;
   padding: 2px;
   border-radius: 7px;
   background: #222830;
@@ -59,6 +62,9 @@ const mode = defineModel<string>({ required: true })
   font: inherit;
   cursor: pointer;
 }
+.tabs button {
+  white-space: nowrap;
+}
 .tabs button[aria-selected='true'] {
   background: #8fcdf0;
   color: #111418;
@@ -69,6 +75,8 @@ const mode = defineModel<string>({ required: true })
   outline-offset: 2px;
 }
 .note {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   white-space: nowrap;

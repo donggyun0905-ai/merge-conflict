@@ -589,4 +589,79 @@ export const pythonEntries: RefEntry[] = [
     seeAlso: ['py-for', 'py-list'],
     pattern: /\[[^\]]+ for [^\]]+ in [^\]]+\]/,
   },
+  {
+    id: 'py-pytest',
+    name: 'pytest',
+    summary: '테스트 함수를 모아 돌리기',
+    syntax: ['pytest [-q|-v] [-x] [-k 이름] [파일·폴더 …]', 'python3 -m pytest'],
+    body: '`test_*.py` 파일의 `test_` 로 시작하는 함수를 모아 돌려요. 확인은 그냥 `assert` 로 쓰고, 실패하면 pytest 가 **양쪽 값**을 보여 줘요 (`assert 3 == 4`). 같은 테스트를 여러 값으로 돌릴 때는 `@pytest.mark.parametrize`, 오류가 나야 맞는 경우는 `pytest.raises` 를 써요.',
+    options: [
+      ['-q · -v', '짧게 · 테스트마다 한 줄'],
+      ['-x', '처음 실패에서 멈추기'],
+      ['-k "이름"', '이름에 그 글자가 든 테스트만 (not · and · or 가능)'],
+      ['파일::함수', '테스트 하나만'],
+      ['@pytest.fixture · tmp_path · capsys', '준비물 · 임시 폴더 · 출력 잡기'],
+    ],
+    examples: [
+      {
+        title: '하나 실패시켜 보기',
+        files: {
+          'calc.py': lines('def add(a, b):', '    return a + b'),
+          'test_calc.py': lines(
+            'import pytest',
+            'from calc import add',
+            '',
+            'def test_add():',
+            '    assert add(1, 2) == 3',
+            '',
+            '@pytest.mark.parametrize("a,b,want", [(1, 1, 2), (2, 2, 5)])',
+            'def test_many(a, b, want):',
+            '    assert add(a, b) == want',
+          ),
+        },
+        steps: [
+          {
+            cmd: 'pytest -q',
+            out: '..F                                                                       [100%]\n\n=================================== FAILURES ===================================\n_______________________________ test_many[2-2-5] _______________________________\n\n    def test_many(a, b, want):\n>       assert add(a, b) == want\nE       assert 4 == 5\nE        +  where 4 = add(a, b)\n\ntest_calc.py:9: AssertionError\n=========================== short test summary info ============================\nFAILED test_calc.py::test_many[2-2-5] - assert 4 == 5\n1 failed, 2 passed in 0.03s',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '테스트 파일 이름이 test_ 로 시작하지 않으면 모으지 않아요 ("no tests ran").',
+      '여기 pytest 는 게임 안 작은 버전이라 플러그인은 없어요.',
+    ],
+    chapters: ['python-traceback'],
+    seeAlso: ['py-try', 'py-module'],
+    pattern: /\bpytest\b/,
+  },
+  {
+    id: 'py-module',
+    name: 'python3 -m · pip',
+    summary: '표준 모듈을 명령처럼 쓰기, 설치된 패키지 보기',
+    syntax: ['python3 -m 모듈 [인자 …]', 'pip list · pip show 이름'],
+    body: '`-m` 은 모듈을 프로그램처럼 실행해요. **json.tool** 로 JSON 을 보기 좋게, **unittest** 로 표준 테스트를, **py_compile** 로 문법만 검사해요. `pip list` 는 설치된 패키지를 보여 줘요. 사내 PC 는 외부 저장소가 막혀서 `pip install` 은 실패해요.',
+    options: [
+      ['-m json.tool 파일', 'JSON 들여쓰기 (--sort-keys 키 정렬, --no-ensure-ascii 한글 그대로)'],
+      ['-m unittest', 'test*.py 의 TestCase 모아 돌리기'],
+      ['-m py_compile 파일', '실행하지 않고 문법만 확인'],
+      ['-V', '파이썬 버전'],
+    ],
+    examples: [
+      {
+        title: 'JSON 정리하기',
+        files: { 'raw.json': '{"station": "강남", "lines": [2, "신분당"], "dust": {"pm10": 41}}\n' },
+        steps: [
+          {
+            cmd: 'python3 -m json.tool --sort-keys --no-ensure-ascii raw.json',
+            out: '{\n    "dust": {\n        "pm10": 41\n    },\n    "lines": [\n        2,\n        "신분당"\n    ],\n    "station": "강남"\n}',
+          },
+        ],
+      },
+    ],
+    cautions: ['모듈 이름에 .py 를 붙이지 않아요 (python3 -m json.tool, json.tool.py 아님).'],
+    chapters: ['python-text'],
+    seeAlso: ['py-json', 'py-pytest'],
+    pattern: /python3? -m |\bpip3? (list|show|install|freeze)\b/,
+  },
 ]

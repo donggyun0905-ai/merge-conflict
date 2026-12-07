@@ -59,6 +59,7 @@ const nameOf = (app: { id: AppId; name: string }) =>
 /** The Mongo shell brings a query engine: loaded the first time it opens. */
 const MongoApp = defineAsyncComponent(() => import('../apps/MongoApp.vue'))
 const DuckApp = defineAsyncComponent(() => import('../apps/DuckApp.vue'))
+const PythonApp = defineAsyncComponent(() => import('../apps/PythonApp.vue'))
 
 const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ standUp: [] }>()
@@ -282,6 +283,7 @@ const appDesc: Record<string, string> = {
         <RedisApp v-else-if="win.app === 'redis'" :active="active && focusedApp === 'redis'" />
         <MongoApp v-else-if="win.app === 'mongo'" :active="active && focusedApp === 'mongo'" />
         <DuckApp v-else-if="win.app === 'duck'" :active="active && focusedApp === 'duck'" />
+        <PythonApp v-else-if="win.app === 'python'" :active="active && focusedApp === 'python'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
         <ShopApp v-else-if="win.app === 'shop'" />
         <NotesApp v-else-if="win.app === 'notes'" />

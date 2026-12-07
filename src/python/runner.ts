@@ -105,10 +105,38 @@ export const linuxErrno = (text: string) =>
   text.replace(/\[Errno (\d+)\]/g, (m, n: string) => (LINUX_ERRNO[n] ? `[Errno ${LINUX_ERRNO[n]}]` : m))
 
 /** Run a Python program against a disk: files go in, what it wrote comes back onto the disk. */
-export async function runPython(disk: Disk, opts: RunOptions): Promise<PyResult> {
+export function runPython(disk: Disk, opts: RunOptions): Promise<PyResult> {
+  return run(disk, opts)
+}
+
+/**
+ * Run a notebook cell (or a line at the interactive prompt) in the kernel, which keeps its variables
+ * from cell to cell. Files work like a script run: the disk goes in, what the cell wrote comes back.
+ */
+export function runCell(
+  disk: Disk,
+  opts: { code: string; cwd: string; reset?: boolean; onLoading?: () => void; timeoutMs?: number },
+): Promise<PyResult> {
+  return run(
+    disk,
+    { argv: [], cwd: opts.cwd, onLoading: opts.onLoading, timeoutMs: opts.timeoutMs },
+    {
+      code: opts.code,
+      reset: !!opts.reset,
+    },
+  )
+}
+
+async function run(disk: Disk, opts: RunOptions, cell?: { code: string; reset: boolean }): Promise<PyResult> {
   const files: PyFile[] = []
   for (const m of MOUNTS) await collect(disk, m, files)
-  const req = { argv: opts.argv, cwd: opts.cwd, files: [...files, ...(opts.extraFiles ?? [])], stdin: opts.stdin ?? '' }
+  const req = {
+    argv: opts.argv,
+    cwd: opts.cwd,
+    files: [...files, ...(opts.extraFiles ?? [])],
+    stdin: opts.stdin ?? '',
+    ...(cell ? { cell } : {}),
+  }
   const result = typeof Worker === 'undefined' ? await inPlace(req) : await inWorker(req, opts)
   result.stderr = linuxErrno(result.stderr)
   for (const f of result.changed) {
