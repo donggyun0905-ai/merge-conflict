@@ -4,16 +4,22 @@ import { incidentById } from '../data/incidents'
 import {
   AWAY_EVERY,
   AWAY_FROM_DAY,
+  closenessOf,
+  floorLines,
   floorPeople,
   isFloorPerson,
+  otherFloorPeople,
   pantry,
+  passes,
   routines,
   weeklyMeeting,
   weeklyMeetingPeople,
 } from '../data/officeLife'
 import type { FloorPerson, Meeting } from '../data/officeLife'
 import type { StaffId } from '../data/staff'
-import { expertOfMission } from './bond'
+import { isCoworker } from '../data/bond'
+import { chatted, expertOfMission } from './bond'
+import { closeness } from './bondScenes'
 import { store } from './store'
 
 /**
@@ -206,3 +212,55 @@ export function floorNow(day = store.career.day, minute = store.clock, ctx = flo
 
 /** The floor view is open (the player looked up from the desk). Not saved. */
 export const floorOpen = ref(false)
+
+// ── 7-2: people from other floors passing by, a word at the desk ──
+
+export interface Pass {
+  id: StaffId
+  /** Minute they start crossing. */
+  at: number
+  /** Which way they walk. */
+  dir: 'left' | 'right'
+}
+
+/** Who crosses the floor today and when (the same every time for the same day). */
+export function passesOn(day: number, event = false): Pass[] {
+  if (event) return []
+  const out: Pass[] = []
+  for (const id of otherFloorPeople) {
+    const random = randomFrom(`${day}:pass:${id}`)
+    const count = Math.floor(random() * (passes.max + 1))
+    for (let i = 0; i < count; i++) {
+      const at = passes.from + Math.floor((random() * (passes.to - passes.from)) / 5) * 5
+      out.push({ id, at, dir: random() < 0.5 ? 'left' : 'right' })
+    }
+  }
+  return out.sort((a, b) => a.at - b.at)
+}
+
+/** Lines said today, to go round them instead of repeating one (not saved). */
+const said = new Map<string, number>()
+
+export interface Talk {
+  text: string
+  /** 호감도 the word gave (the day's one chat with them, shared with the messenger). */
+  gained: number
+}
+
+/**
+ * The player clicks someone on the floor: at their desk (`seat`), fixing an emergency (`incident`,
+ * a short busy line and nothing else), or crossing the floor (`passing`).
+ */
+export function talkTo(id: keyof typeof floorLines, state: 'seat' | 'incident' | 'passing'): Talk {
+  const lines = floorLines[id]
+  const kind = state === 'incident' ? 'busy' : closenessOf(closeness(id))
+  const key = `${store.career.day}:${id}:${kind}`
+  const n = said.get(key) ?? 0
+  said.set(key, n + 1)
+  const start = Math.floor(randomFrom(key)() * lines[kind].length)
+  const text = lines[kind][(start + n) % lines[kind].length]!
+  if (state === 'incident' || !isCoworker(id)) return { text, gained: 0 }
+  const before = closeness(id)
+  chatted(id, false)
+  return { text, gained: closeness(id) - before }
+}
