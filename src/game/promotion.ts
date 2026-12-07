@@ -7,6 +7,7 @@ import type { InterviewQuestion, PromotionContext, PromotionDef } from '../data/
 import { rankById } from '../data/ranks'
 import { emit, on } from './events'
 import { note, post, say, store } from './store'
+import { rankFloor } from './black'
 import { won } from './wallet'
 import { staffLabel } from '../data/staff'
 import { assign } from './work'
@@ -182,7 +183,7 @@ function finishInterview(def: PromotionDef) {
 export function promote(def: PromotionDef) {
   const from = store.career.rank
   store.career.rank = def.to
-  const floor = rankById[def.to].salary
+  const floor = rankFloor(def.to)
   const raised = Math.round((store.wallet.salary * (1 + P.minRaise / 100)) / 10_000) * 10_000
   store.wallet.salary = Math.max(floor, raised)
   const name = rankById[def.to].name

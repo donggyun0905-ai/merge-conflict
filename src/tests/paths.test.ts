@@ -18,9 +18,10 @@ beforeEach(() => {
   localStorage.clear()
   resetGallery()
 })
+const built = { black: paths.black.playable, founder: paths.founder.playable }
 afterEach(() => {
-  paths.black.playable = false
-  paths.founder.playable = false
+  paths.black.playable = built.black
+  paths.founder.playable = built.founder
 })
 
 /** Writes a save into a slot the way the game does, then reads its card. */
@@ -37,9 +38,9 @@ describe('세 갈래 루트', () => {
     expect(pathId()).toBe('cto')
     expect(store.path).toEqual({ id: 'cto', since: 1, how: 'start' })
     expect(pathLabel()).toBe('CTO 루트')
-    expect(playablePaths().map((p) => p.id)).toEqual(['cto'])
-    expect(cannotEnter('black')).toBe('아직 열리지 않은 루트예요.')
-    expect(enterPath('black', 'transfer')).toBe(false)
+    expect(playablePaths().map((p) => p.id)).toEqual(['cto', 'black'])
+    expect(cannotEnter('founder')).toBe('아직 열리지 않은 루트예요.')
+    expect(enterPath('founder', 'resign')).toBe(false)
     expect(pathId()).toBe('cto')
   })
 
@@ -93,10 +94,10 @@ describe('슬롯 카드 · 갤러리', () => {
   })
 
   it('본 엔딩은 루트별로 갤러리에 남고, 만드는 중인 루트의 엔딩은 목록에 없다', () => {
-    expect(galleryEndings().map((e) => e.id)).toEqual(['cto'])
+    expect(galleryEndings().map((e) => e.id)).toEqual(['cto', 'black'])
     expect(galleryEndings()[0]).toMatchObject({ day: null, shown: false })
     const before = collection()
-    expect(before.total.endings).toBe(1)
+    expect(before.total.endings).toBe(2)
     expect(before.found.endings).toBe(0)
 
     expect(collect({ ...initialProgress(), ending: { seen: true, day: 251, epilogue: false } })).toBe(true)
@@ -111,10 +112,10 @@ describe('슬롯 카드 · 갤러리', () => {
     resetGallery()
     collect({
       ...initialProgress(),
-      path: { id: 'black', since: 20, how: 'transfer' },
+      path: { id: 'founder', since: 20, how: 'resign' },
       ending: { seen: true, day: 260, epilogue: false },
     })
-    expect(gallery.endings).toEqual({ black: 260 })
+    expect(gallery.endings).toEqual({ founder: 260 })
     expect(collection().found.endings).toBe(0) // not built yet, so not counted
   })
 

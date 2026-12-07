@@ -144,6 +144,7 @@ export async function deleteSlot(slot: SlotId): Promise<boolean> {
 
 const ENTER_KEY = 'merge-conflict:enter'
 const NAME_KEY = 'merge-conflict:new-name'
+const MODE_KEY = 'merge-conflict:new-mode'
 const session = () => (typeof sessionStorage === 'undefined' ? null : sessionStorage)
 
 /** After the next reload, go straight into the game instead of the title screen. */
@@ -162,6 +163,20 @@ export function takeEnter(): boolean {
 /** The name typed on the title screen, for the slot that opens after the reload. */
 export function setPendingName(name: string) {
   session()?.setItem(NAME_KEY, name)
+}
+
+/** The new-game mode chosen on the title screen (블랙기업), for the slot that opens after the reload. */
+export function setPendingMode(mode: 'black' | null) {
+  if (mode) session()?.setItem(MODE_KEY, mode)
+  else session()?.removeItem(MODE_KEY)
+}
+
+/** The new-game mode waiting for this load (used up once read). */
+export function takePendingMode(): 'black' | null {
+  const s = session()
+  const mode = s?.getItem(MODE_KEY) === 'black' ? 'black' : null
+  s?.removeItem(MODE_KEY)
+  return mode
 }
 
 /** The name waiting for this load, if any (used up once read). */

@@ -12,6 +12,7 @@ import { emit, on } from './events'
 import { expertFor } from '../data/staff'
 import { solutionLines } from './solution'
 import { adjustAffinity, note, post, say, store } from './store'
+import { incidentGapDays, workEnd } from './black'
 import { earn, won } from './wallet'
 import { mainWorkspace } from './workspaces'
 
@@ -140,7 +141,7 @@ function canHappen(id: string): boolean {
 }
 
 const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
-const atWork = (m: number) => m >= balance.workStart && m < balance.workEnd
+const atWork = (m: number) => m >= balance.workStart && m < workEnd()
 
 export function installIncidentRules() {
   on('clock.tick', ({ minute }) => {
@@ -149,7 +150,7 @@ export function installIncidentRules() {
       return
     }
     if (store.home.at || store.visit || !atWork(minute)) return
-    if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < balance.incidents.gapDays) return
+    if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < incidentGapDays()) return
     const due = incidents.find(
       (i) =>
         canHappen(i.id) &&

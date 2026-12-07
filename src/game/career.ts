@@ -3,6 +3,7 @@ import { balance } from '../config/balance'
 import { rankById } from '../data/ranks'
 import { emit } from './events'
 import { DAY_START, store } from './store'
+import { workEnd } from './black'
 import { hasOpenWork } from './work'
 import { logOut } from '../os/windows'
 
@@ -17,7 +18,7 @@ export function startDay(day: number) {
 
 /** Clock out from the PC: sign out and head home for the evening. */
 export function clockOut() {
-  const early = store.clock < balance.workEnd
+  const early = store.clock < workEnd()
   logOut()
   leaveOffice()
   store.view = 'home'
@@ -31,7 +32,7 @@ export function leaveOffice() {
   store.home.at = true
   store.home.did = []
   // Finishing early still means staying until the end of the working day (meetings, reviews).
-  const leaveAt = Math.max(store.clock, balance.workEnd)
+  const leaveAt = Math.max(store.clock, workEnd())
   store.clock = Math.min(balance.lastMinute, leaveAt + balance.commuteMinutes)
 }
 

@@ -1,4 +1,5 @@
 import { campaign, carryOverMorning, planFor, rankTrack } from '../data/campaign'
+import { installBlackRules } from './black'
 import type { BossId, Line } from '../data/messages'
 import { missionById } from '../missions'
 import { on } from './events'
@@ -64,6 +65,7 @@ export function installRules() {
   installMasteryRules()
   installDailyRules(() => mainWorkspace)
   installEndingRules()
+  installBlackRules()
   installLookRules()
   // Last: achievements look at the save after every other rule has had its say.
   installAchievementRules()

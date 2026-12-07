@@ -14,6 +14,7 @@ import { addBondAll } from './bond'
 import { adjustCondition } from './condition'
 import { on } from './events'
 import { adjustAffinity, note, store } from './store'
+import { workEnd } from './black'
 import { earn, spend } from './wallet'
 
 /**
@@ -88,6 +89,6 @@ export function installCalendarRules() {
 
   // Leaving on time (within half an hour of the end of the day) keeps the streak.
   on('day.ended', () => {
-    store.calendar.onTimeStreak = store.clock <= balance.workEnd + 30 ? store.calendar.onTimeStreak + 1 : 0
+    store.calendar.onTimeStreak = store.clock <= workEnd() + 30 ? store.calendar.onTimeStreak + 1 : 0
   })
 }

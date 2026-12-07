@@ -76,12 +76,12 @@ async function erase(s: SlotSummary) {
   notice.value = done ? `${s.slot}번 슬롯을 지웠어요.` : blocked
 }
 
-async function named(name: string) {
+async function named(name: string, mode: 'black' | null = null) {
   const target = naming.value
   if (!target) return
   busy.value = true
   if (target.fresh) {
-    if (!(await newGameIn(target.slot, name))) nameError.value = blocked
+    if (!(await newGameIn(target.slot, name, mode))) nameError.value = blocked
   } else {
     await continueIn(target.slot, name)
     naming.value = null
