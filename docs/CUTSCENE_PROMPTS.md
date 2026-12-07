@@ -177,6 +177,11 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 | vacation-hotel | 호캉스              | A hotel room at night, a big window with a city night view, the viewer's phone lying face-down on the white bed, calm and relaxed.                                                                                                                                                   |
 | vacation-jeju  | 제주 여행           | A basalt beach in Jeju with the sea and a volcano silhouette, the player seen from behind with wind in their hair.                                                                                                                                                                   |
 
+**나중에 할 것 (2026-12-07, 사용자 결정):**
+
+- `dinner-black` 은 아직 뽑지 않아요. 블랙기업은 본사가 아닌 다른 회사라 사무실 환경과 사람 (자회사 사람 12명) 이 모두 달라요. 블랙기업 쪽 캐릭터 시트와 장소를 먼저 정한 뒤에 만들어요.
+- 대회는 여러 번 열 거라서 대회 그림도 여러 장이 필요해요. 지금 `contest-win` 한 장만 넣었어요. 나중에 구도와 배경이 다른 대회 그림 (`contest-win-2` 처럼) 을 더 만들어요. 같은 무대 구도를 되풀이하지 않아요.
+
 ### 5-5. 집 · 이사 (4장)
 
 | id             | 프롬프트                                                                                                                                                           |
@@ -213,14 +218,14 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 
 `node tools/art/art.mjs list` 가 실제로 넣은 파일을 세요. 이 표는 묶음별로 사람이 고쳐요.
 
-| 묶음        | 장 수 | 넣은 것                      |
-| ----------- | ----- | ---------------------------- |
-| 캐릭터 시트 | 13    | 13 (2026-12-07, 사용자 고름) |
-| 장소 배경   | 6     | -                            |
-| 인연 100    | 13    | -                            |
-| 특별 CG     | 4     | -                            |
-| 진급        | 5     | -                            |
-| 회사 일     | 7     | -                            |
-| 집 · 이사   | 4     | -                            |
-| 인수        | 1+    | -                            |
-| 바탕화면    | 8     | -                            |
+| 묶음        | 장 수 | 넣은 것                            |
+| ----------- | ----- | ---------------------------------- |
+| 캐릭터 시트 | 13    | 13 (2026-12-07, 사용자 고름)       |
+| 장소 배경   | 6     | 6 (2026-12-07, Flash, 사용자 고름) |
+| 인연 100    | 13    | 13 (2026-12-07, Pro, 사용자 고름)  |
+| 특별 CG     | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
+| 진급        | 5     | 5 (2026-12-07, Pro, 사용자 고름)   |
+| 회사 일     | 7     | 6 (블랙 2차는 나중에, 5-4 참고)    |
+| 집 · 이사   | 4     | 4 (2026-12-07, Pro, 사용자 고름)   |
+| 인수        | 1+    | 1 (2026-12-07, Pro, 사용자 고름)   |
+| 바탕화면    | 8     | 8 (2026-12-07, Flash, 사용자 고름) |
