@@ -219,6 +219,17 @@ export function initialProgress() {
      * pool last played a scene.
      */
     cutscenes: { recent: {} as Record<string, string[]>, today: {} as Record<string, number> },
+    /** 인연 장면 queued so far (`<person>-<50|80|100>`, game/bondScenes.ts): each plays once. */
+    bondScenes: [] as string[],
+    /** Titles earned (인연 100 …); 8-8 shows and picks them. */
+    titles: [] as string[],
+    /** Desk things owned (gifts from 인연 100 …); 8-5 draws them. */
+    desk: { owned: [] as string[] },
+    /**
+     * What 인연 100 gives (game/bondScenes.ts): the week each colleague last looked at a step
+     * together with the player, and whether 마도진's one-time raise was used.
+     */
+    bondPerks: { together: {} as Record<string, number>, devilRaise: false },
     seenByRoom: { angel: 0, devil: 0 } as Partial<Record<RoomId, number>>, // messages read per chat room
     affinity: { angel: 50, devil: 50 } as Record<BossId, number>, // 0 ~ 100
     pending: { devil: null, angel: null } as Record<BossId, string | null>, // reply prompt id per room
@@ -417,12 +428,15 @@ export function note(room: RoomId, text: string) {
 /** Change a boss's affinity (kept within 0 ~ 100) and show it as a note in `room`. */
 export function adjustAffinity(boss: BossId, delta: number, room: RoomId = boss) {
   if (!delta) return
+  // At 100 it stays: nothing takes it down again (8-1).
+  if (delta < 0 && store.affinity[boss] >= 100) return
+  const before = store.affinity[boss]
   // Up high, it grows half as fast (rounded up, so every kindness still shows).
   if (delta > 0 && store.affinity[boss] >= balance.bossSlowFrom) delta = Math.ceil(delta / 2)
   store.affinity[boss] = Math.min(100, Math.max(0, store.affinity[boss] + delta))
   const b = bosses[boss]
   note(room, `${b.name} ${b.title} 호감도 ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`)
-  emit('affinity.changed', { boss, delta })
+  emit('affinity.changed', { boss, delta, before })
 }
 
 export function openInEditor(path: string) {

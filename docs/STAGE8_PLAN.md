@@ -187,6 +187,16 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 테스트: `src/tests/bondScenes.test.ts` (넘을 때 한 번만 큐, 100 고정, 예전 세이브 하나씩, 보상).
 - 영상: 개발 패널로 호감도를 올려 50 → 100 장면.
 
+**8-1 에서 실제로 만든 것 (2026-12-07, #118). 8-2 는 이걸 따라요:**
+
+- 장면 id 는 단계마다 따로예요: `bond-<사람>-<50|80|100>` (계획의 `{ id: 'bond', arg }` 대신. 앨범이 단계마다 남기려고). 100 장면 id 는 그림 id 와 같아요.
+- 데이터: `src/data/cutscenes/bond.ts` 의 `bondStories[사람]` = `stack` · `title` · `gift` · `lesson` · `scenes[50|80|100]`. 8-2 는 여기에 8명을 더하면 돼요 (`BondPerson` 타입도). 대사에는 이름 대신 "팀장님" · "실장님" 을 써요 (블랙기업 루트에서 그대로 쓰려고).
+- 규칙: `src/game/bondScenes.ts`. `bond.changed` (새 이벤트, `addBond` 가 냄) · `affinity.changed` (`before` 를 더함) 로 넘는 것을 봐요. 본 단계는 `store.bondScenes`. 예전 세이브는 2일째부터 출근할 때 하나씩 (상사는 50 에서 시작하므로 2 · 3일째에 50 장면이 와요).
+- 장면 뒤 처리: `game/cutscene.ts` 의 `afterCut[id]` (앨범 다시 보기에서는 안 불러요). 80 = 맞히면 호감도 +2 · 숙련도 +3, 틀리면 숙련도 +1, 개발 노트 `인연: <이름>의 사고 이야기`. 100 = `store.titles` · `store.desk.owned` 에 넣기.
+- 100 이 계속 주는 것: 동료는 메신저에 "이 단계 같이 봐 달라고 하기 (주 1회)" (자기 분야 업무일 때, 그 부분의 명령을 순서대로 알려 줌, `store.bondPerks.together`). 한결은 진급 면접에서 자기 질문의 틀린 답 하나를 더 지워 줌. 마도진은 연봉 심사에서 한 번 +2%p (`store.bondPerks.devilRaise`).
+- 블랙기업 루트: 같은 장면, 말투는 장면 엔진이 바꾸고, 100 그림은 빼요 (본사 사람 그림이라서). 창업 루트: 장면 대신 메신저 한 줄.
+- 개발 패널 "다음 인연 단계": 진짜 규칙으로 다음 단계까지 올려서 장면이 큐에 들어가요. 영상 `tools/video/bond.mjs`.
+
 ### 8-2. 나머지 동료 8명 인연 장면
 
 - 윤성호 · 김하늘 · 문재현 · 서지윤 · 오태식 · 강보라 · 나은비 · 백도윤 (CTO). 8-1 틀 그대로 데이터만.
@@ -532,7 +542,7 @@ interface DStep {
 | 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                  | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 대기      |
 | 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1             | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 대기      |
 | 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 완료 #116 |
-| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 대기      |
+| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 완료 #118 |
 | 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 대기      |
 | 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `condition.ts`, `data/cutscenes/lunch.ts`, `OfficeFloor.vue`            | 대기      |
 | 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 대기      |

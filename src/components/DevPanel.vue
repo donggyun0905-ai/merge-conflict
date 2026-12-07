@@ -23,6 +23,7 @@ import {
   makeReviewDue,
   startPromotionNow,
   startContestNow,
+  nextBondLevel,
 } from '../game/debug'
 import { contest, finishContest, nextContestDay } from '../game/contest'
 import { capstone, forceCapstone, nextRound, roundOn } from '../game/capstone'
@@ -40,6 +41,9 @@ import { stamp, store } from '../game/store'
 import { ticket } from '../game/work'
 import { scenes } from '../data/scenes'
 import { cutscenes } from '../data/cutscenes'
+import { bondPeople } from '../data/cutscenes/bond'
+import type { BondPerson } from '../data/cutscenes/bond'
+import { roomName } from '../data/staff'
 import { playScene, stage } from '../game/scene'
 import { report } from '../game/accidents'
 import { companyEvents } from '../data/calendar'
@@ -101,6 +105,14 @@ function nextEvent() {
   open.value = false
   store.calendar.events[ev.id] = store.career.day
   store.discipline.queue.push({ type: 'event', id: ev.id })
+}
+const bondPick = ref<BondPerson>('angel')
+const bondNote = ref('')
+/** The next 인연 level for someone, the real way (their scene goes into the queue). */
+function raiseBond() {
+  const level = nextBondLevel(bondPick.value)
+  bondNote.value = level ? `${roomName(bondPick.value)} → ${level} (장면은 조용할 때)` : '이미 100 이에요.'
+  if (level) open.value = false
 }
 const cutPick = ref(cutscenes[0]?.id ?? '')
 /** A cutscene through the queue, as the game sends them (it plays when things are quiet, then stays in the album). */
@@ -241,6 +253,13 @@ async function doDeleteSlot(slot: SlotId) {
             <option v-for="c in cutscenes" :key="c.id" :value="c.id">{{ c.title }} · {{ c.id }}</option>
           </select>
           <button :disabled="!!stage.scene" @click="queueCut">컷신 큐에 넣기</button>
+        </div>
+        <div class="row">
+          <select v-model="bondPick">
+            <option v-for="p in bondPeople" :key="p" :value="p">{{ roomName(p) }}</option>
+          </select>
+          <button :disabled="!!stage.scene" @click="raiseBond">다음 인연 단계</button>
+          <span v-if="bondNote" class="muted">{{ bondNote }}</span>
         </div>
         <div class="row">
           <button :disabled="!!stage.scene" @click="fakeAccident">큰 사고 일으키기</button>

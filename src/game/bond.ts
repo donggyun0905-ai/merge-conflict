@@ -6,7 +6,7 @@ import { Rand, hashSeed } from '../data/daily/rand'
 import { hardById } from '../data/hard'
 import { expertFor, roomName } from '../data/staff'
 import { missionById } from '../missions'
-import { on } from './events'
+import { emit, on } from './events'
 import { activeHard } from './hard'
 import { stuckOn } from './help'
 import { missionStacks } from './mastery'
@@ -28,10 +28,13 @@ export const bondOf = (id: CoworkerId): number => Math.round(store.bond.level[id
 /** Change one colleague's bond (kept within 0 ~ 100). `tell`: say so in their room. Returns the change. */
 export function addBond(id: CoworkerId, delta: number, tell = true): number {
   const before = store.bond.level[id] ?? B.start
+  // At 100 it stays: nothing takes it down again (8-1).
+  if (delta < 0 && before >= 100) return 0
   const after = Math.min(100, Math.max(0, before + delta))
   store.bond.level[id] = after
   const moved = after - before
   if (moved && tell) note(id, `${roomName(id)} 호감도 ${moved > 0 ? '+' : '−'}${Math.abs(Math.round(moved * 10) / 10)}`)
+  if (moved) emit('bond.changed', { id, before, after })
   return moved
 }
 
