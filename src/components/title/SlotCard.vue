@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import FaceAvatar from '../FaceAvatar.vue'
 import type { SlotSummary } from '../../game/slots'
-import { careerText, sinceText, slotLook, slotName } from '../../game/titleText'
+import { careerText, sinceText, slotLook, slotName, slotPath } from '../../game/titleText'
 
 /** One save slot on the title screen. Restarting and erasing ask once, inside the card. */
 const props = defineProps<{ summary: SlotSummary; busy: boolean }>()
@@ -21,7 +21,10 @@ function confirm() {
 
 <template>
   <article class="slot" :class="{ empty: summary.empty }" :aria-label="`슬롯 ${summary.slot}`">
-    <p class="number">슬롯 {{ summary.slot }}</p>
+    <p class="number">
+      <span>슬롯 {{ summary.slot }}</span>
+      <span v-if="!summary.empty" class="path" :class="summary.path ?? 'cto'">{{ slotPath(summary) }}</span>
+    </p>
 
     <template v-if="summary.empty">
       <div class="who">
@@ -86,9 +89,27 @@ function confirm() {
 }
 .number {
   margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--sky);
+}
+/* The path the slot is on: an outline for the CTO path, filled once it has turned off it. */
+.path {
+  padding: 2px 8px;
+  border: 1px solid rgba(143, 205, 240, 0.45);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--sky);
+}
+.path:not(.cto) {
+  background: var(--sky);
+  border-color: var(--sky);
+  color: #121417;
 }
 .who {
   display: flex;

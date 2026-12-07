@@ -9,6 +9,7 @@ import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 import { chapters } from '../data/textbook'
 import { staffById } from '../data/staff'
+import { onPath } from './path'
 import { say, store } from './store'
 
 /** The kind of CTO the player became, from how the two bosses see them. */
@@ -139,7 +140,8 @@ export function epilogueDue(): boolean {
 
 /** Show the ending (or, later, the retrospective again). */
 export function openEnding() {
-  if (store.career.rank !== 'cto') return
+  // The CTO ending belongs to the CTO path; the other paths end their own way.
+  if (store.career.rank !== 'cto' || !onPath('cto')) return
   ending.mode = store.ending.epilogue || epilogueDue() ? 'epilogue' : 'cto'
   ending.open = true
   store.examOpen = true
@@ -169,7 +171,7 @@ export function closeEnding() {
 
 /** After the CTO interview: the ending, once. */
 export function maybeShowEnding() {
-  if (store.career.rank === 'cto' && !store.ending.seen) openEnding()
+  if (store.career.rank === 'cto' && onPath('cto') && !store.ending.seen) openEnding()
 }
 
 // ── 백도윤 moves up when the player becomes CTO ──

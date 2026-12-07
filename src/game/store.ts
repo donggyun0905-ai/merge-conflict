@@ -1,6 +1,7 @@
 import type { Note } from './notes'
 import type { CoworkerId } from '../data/bond'
 import type { DeliveredNews } from './news'
+import type { PathHow, PathId } from '../data/paths'
 import { reactive } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId, Line, Message, RoomId } from '../data/messages'
@@ -116,6 +117,11 @@ export function initialProgress() {
     /** Who plays this save slot. The name is asked when a new game starts (null in older saves). */
     profile: { name: null as string | null },
     career: { day: 1, rank: 'intern' as RankId },
+    /**
+     * 세 갈래 엔딩 (game/path.ts): the path this slot is on, the day it began and how. Leaving the
+     * CTO path is for good in that slot.
+     */
+    path: { id: 'cto' as PathId, since: 1, how: 'start' as PathHow },
     /** The first-visit introduction was read (the clock waits until then). */
     introSeen: false,
     /** How the player looks (chosen in the mirror; outfits open up with rank). */
