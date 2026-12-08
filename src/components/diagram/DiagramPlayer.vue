@@ -171,7 +171,7 @@ const ends = (n: DNode) => (n.kind === 'edge' ? edgeEnds(n, all.value) : null)
           </g>
           <g v-else-if="n.kind === 'box'" class="box move" :class="cls(n)" :style="at(n.x, n.y)">
             <rect :width="n.w" :height="n.h" rx="8" />
-            <text :x="n.w / 2" :y="n.h / 2 + 4">{{ n.label }}</text>
+            <text :x="n.w / 2" :y="n.top ? 18 : n.h / 2 + 4" :class="{ top: n.top }">{{ n.label }}</text>
           </g>
           <g v-else-if="n.kind === 'commit'" class="commit move" :class="cls(n)" :style="at(n.x, n.y)">
             <circle r="11" />
@@ -326,6 +326,10 @@ text {
   fill: var(--warn-soft);
   stroke: var(--warn);
 }
+.box text.top {
+  font-weight: 600;
+  fill: var(--muted);
+}
 .commit circle {
   fill: var(--sky);
   stroke: var(--sky-strong);
@@ -337,6 +341,11 @@ text {
   font-size: 11px;
   fill: var(--muted);
   font-family: var(--mono);
+  /* A white halo so lines passing behind a label do not cut through it. */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .ref rect {

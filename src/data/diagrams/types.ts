@@ -8,7 +8,8 @@ export type Tone = 'plain' | 'sky' | 'dark' | 'muted' | 'warn'
 export const tones: Tone[] = ['plain', 'sky', 'dark', 'muted', 'warn']
 
 export type DNode =
-  | { id: string; kind: 'box'; x: number; y: number; w: number; h: number; label: string; tone?: Tone }
+  /** `top`: the label sits at the top (an area that holds other boxes). */
+  | { id: string; kind: 'box'; x: number; y: number; w: number; h: number; label: string; tone?: Tone; top?: boolean }
   /** A commit circle (centre at x, y). */
   | { id: string; kind: 'commit'; x: number; y: number; label?: string; tone?: Tone }
   /** A branch or HEAD tag stuck above a commit. */

@@ -116,6 +116,7 @@ export const books: Book[] = [
               '**push**: 내 커밋을 회사 원격 저장소로 올리기',
             ],
           },
+          { anim: 'git-why' },
         ],
         check: {
           question: '`git add` 를 하면 변경은 어디로 가나요?',
@@ -140,6 +141,7 @@ export const books: Book[] = [
             ],
           },
           { tip: '헷갈리면 일단 `git status`. 다음에 뭘 하면 되는지 대부분 알려줘요.' },
+          { anim: 'git-commands' },
         ],
         check: {
           question: '커밋 기록을 한 줄씩 짧게 보는 명령은?',
@@ -169,6 +171,7 @@ export const books: Book[] = [
               '`git push origin fix/버그이름` 후 PR 요청',
             ],
           },
+          { anim: 'git-bugfix' },
         ],
         check: {
           question: '버그를 고칠 때 가장 먼저 할 일은?',
@@ -203,6 +206,7 @@ export const books: Book[] = [
             ],
           },
           { tip: '새 업무는 항상 `git switch main` → `git switch -c 새-브랜치` 로 시작해요.' },
+          { anim: 'collab-message' },
         ],
         check: {
           question: '규칙에 맞는 커밋 메시지는?',
@@ -223,6 +227,7 @@ export const books: Book[] = [
             ],
           },
           { warn: '커밋하기 전에 `git status` 로 **내가 넣으려던 파일만** 스테이징됐는지 꼭 봐요.' },
+          { anim: 'collab-restore' },
         ],
         check: {
           question: '`debug.log` 를 실수로 `git add` 했다. 파일은 남기고 스테이징만 취소하려면?',
@@ -255,6 +260,7 @@ export const books: Book[] = [
           },
           { tip: '겁나면 `git merge --abort` 로 합치기 전으로 돌아갈 수 있어요.' },
           { warn: '표시 줄이 남은 채로 커밋 · push 하면 빌드가 깨져요. 커밋 전에 `git diff --staged` 로 확인!' },
+          { anim: 'collab-merge' },
         ],
         check: {
           question: '충돌을 고친 파일에 `=======` 줄이 남아 있다. 어떻게 하나요?',
@@ -278,6 +284,7 @@ export const books: Book[] = [
           {
             p: '이미 공유된 기록은 지우지 않고, "되돌리는 커밋"을 위에 쌓아요. 그래서 팀원이 받아 간 기록과 어긋나지 않고, 누가 왜 되돌렸는지도 남아요.',
           },
+          { anim: 'collab-revert' },
         ],
         check: {
           question: '이미 push 한 커밋 하나만 취소하고, 그 뒤 커밋은 살리려면?',
@@ -308,6 +315,7 @@ export const books: Book[] = [
           {
             p: '**아직 push 하지 않은** 실수는 `git reset --hard` 로 없던 일로 할 수 있어요. 이미 push 했다면 팀원이 받아 갔을 수 있으니 reset 말고 `git revert`.',
           },
+          { anim: 'collab-cherry-pick' },
         ],
         check: {
           question: '기능 브랜치에 "기능 A(미완성)" 와 "버그 수정 B" 커밋이 있다. 릴리스에 B만 넣으려면?',
@@ -332,6 +340,7 @@ export const books: Book[] = [
             p: 'API 키 · 비밀번호가 한 번이라도 push 됐다면 **예전 커밋에 그대로 남아 있어요**. 파일을 지우는 것만으로는 부족하고, 키를 **폐기하고 새로 발급**해야 합니다.',
           },
           { tip: '새 프로젝트는 .gitignore 부터 만들어요. `*.env`, `*.log`, `node_modules/` 가 단골이에요.' },
+          { anim: 'collab-secret' },
         ],
         check: {
           question: 'API 키가 든 파일을 push 해 버렸다. 파일을 지우고 다시 push 하면 끝일까?',
@@ -366,6 +375,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           },
           { tip: '잘한 점도 꼭 적어요. 리뷰가 지적만 있으면 작성자는 다음 PR 을 올리기 무서워져요.' },
           { warn: '결론을 분명히: 승인인지 변경 요청인지. "괜찮은 것 같아요" 는 결론이 아니에요.' },
+          { anim: 'code-review' },
         ],
         check: {
           question: '정책이 "3만 원 이상은 상담사 승인" 일 때 코드가 `if amount > 30000` 이다. 리뷰에 뭐라고 쓸까?',

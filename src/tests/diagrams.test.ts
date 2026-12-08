@@ -4,10 +4,12 @@ import { edgeEnds, frameAt, rectOf } from '../data/diagrams/frame'
 import type { Rect } from '../data/diagrams/frame'
 import { SAY_MAX, tones } from '../data/diagrams/types'
 import type { DiagramDef, DNode } from '../data/diagrams/types'
+import { gitSources } from '../data/diagrams/gitSources'
 import { chapters, chapterText } from '../data/textbook'
 
 const animIds = chapters.flatMap((c) => c.blocks.flatMap((b) => ('anim' in b ? [b.anim] : [])))
 const map = (nodes: DNode[]) => new Map(nodes.map((n) => [n.id, n]))
+const inside = (r: Rect, o: Rect) => r.x >= o.x && r.y >= o.y && r.x + r.w <= o.x + o.w && r.y + r.h <= o.y + o.h
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
 describe('위키 그림 연결', () => {
@@ -22,6 +24,15 @@ describe('위키 그림 연결', () => {
     expect(of('term-move')).toBe(1)
     expect(of('term-files')).toBe(1)
     expect(of('sql-index')).toBe(2)
+  })
+
+  it('8-13b: git · collab 책은 모든 장에 그림 (Git 그림은 엔진에서 만든 것)', () => {
+    for (const c of chapters.filter((x) => x.book.id === 'git' || x.book.id === 'collab'))
+      expect(
+        c.blocks.some((b) => 'anim' in b),
+        c.id,
+      ).toBe(true)
+    for (const id of gitSources.map((g) => g.id)) expect(diagramById[id]?.steps.length, id).toBeGreaterThan(1)
   })
 
   it('검색에는 그림 설명 글만 들어가요', () => {
@@ -92,9 +103,18 @@ describe.each(diagrams.map((d) => [d.id, d] as [string, DiagramDef]))('그림 %s
         expect(r.x >= 0 && top >= 0 && right <= d.width && r.y + r.h <= d.height, `${i}: ${n.id} 밖`).toBe(true)
         if (n.kind !== 'ref') solid.push([n.id, n.kind === 'bar' ? { ...r, y: top, h: r.h + 16, w: r.w + 50 } : r])
       }
+      // An area box (label at the top) holds other boxes; anything else must not touch.
+      const holds = (outer: string, r: Rect) => {
+        const n = all.get(outer)
+        return n?.kind === 'box' && !!n.top && inside(r, rectOf(n, all)!)
+      }
       for (let a = 0; a < solid.length; a++)
-        for (let b = a + 1; b < solid.length; b++)
-          expect(overlap(solid[a]![1], solid[b]![1]), `${i}: ${solid[a]![0]} ↔ ${solid[b]![0]}`).toBe(false)
+        for (let b = a + 1; b < solid.length; b++) {
+          const [ia, ra] = solid[a]!
+          const [ib, rb] = solid[b]!
+          if (holds(ia, rb) || holds(ib, ra)) continue
+          expect(overlap(ra, rb), `${i}: ${ia} ↔ ${ib}`).toBe(false)
+        }
     }
   })
 })
