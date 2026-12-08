@@ -26,7 +26,7 @@ function earn(n: number) {
 describe('칭호 데이터', () => {
   it('업적 30개 안팎에 칭호, 인연 100 칭호 13개, 이름은 겹치지 않아요', () => {
     expect(achievementTitles.length).toBeGreaterThanOrEqual(28)
-    expect(achievementTitles.length).toBeLessThanOrEqual(36)
+    expect(achievementTitles.length).toBeLessThanOrEqual(40)
     for (const t of achievementTitles) expect(achievementById[t.source], t.source).toBeTruthy()
     expect(titles.filter((t) => t.from === 'bond').map((t) => t.name)).toEqual(
       bondPeople.map((p) => bondStories[p].title),

@@ -23,6 +23,8 @@ export interface Island {
   from: number
   to: number
   seats: { person: FloorPerson; x: number }[]
+  /** Desks nobody sits at (the subsidiary's: the last person's box on them). */
+  empty?: number[]
 }
 
 export const islands: Island[] = [
@@ -208,3 +210,84 @@ export const floorLines: Record<
     busy: ['지금은 공지 쓰는 중이라서요! 이따 뵐게요.', '잠깐만요 (일정표 정리 중이에요!).'],
   },
 }
+
+// ── 7-4: the subsidiary's floor, and my seat by rank ──
+
+/**
+ * 블랙기업 자회사 층 (OFFICE_LIFE.md 4장 결정 5): the same floor with other people. 구태호 팀장 (in
+ * 한결's place) and four colleagues; the third island is empty, the boxes of people who left on it.
+ * The roles keep their ids (blackCast.ts gives them the subsidiary's names and faces).
+ */
+export const blackFloorPeople: readonly FloorPerson[] = ['angel', 'park', 'seojun', 'yuna', 'sungho']
+
+export const blackIslands: Island[] = [
+  {
+    id: 'service',
+    label: '개발1팀',
+    from: 60,
+    to: 420,
+    seats: [
+      { person: 'angel', x: 120 },
+      { person: 'park', x: 240 },
+      { person: 'seojun', x: 360 },
+    ],
+  },
+  {
+    id: 'platformData',
+    label: '개발2팀',
+    from: 450,
+    to: 810,
+    seats: [
+      { person: 'yuna', x: 570 },
+      { person: 'sungho', x: 690 },
+    ],
+  },
+  { id: 'dataplatform', label: '빈자리 (전임자 짐)', from: 840, to: 1140, seats: [], empty: [920, 1060] },
+]
+
+/** The subsidiary's days: in before nine, out late at night (the lights stay on), no team meetings. */
+export const blackRoutines: Partial<Record<FloorPerson | 'devil', Routine>> = {
+  angel: { arrive: h(7, 50), leave: h(22) },
+  park: { arrive: h(8, 20), leave: h(21, 10) },
+  seojun: { arrive: h(8, 10), leave: h(21, 30) },
+  yuna: { arrive: h(8, 15), leave: h(21) },
+  sungho: { arrive: h(8), leave: h(21, 20) },
+  devil: { arrive: h(7, 40), leave: h(22, 30), noPantry: true },
+}
+
+/** Monday 09:00: 실적 점검 for everyone on the subsidiary's floor (no 주간회의 with a plan). */
+export const blackWeeklyMeeting: Meeting = { weekday: 0, at: h(9), minutes: 30 }
+
+/** One short break in the afternoon at the coffee machine. */
+export const blackPantry = { minMinutes: 5, maxMinutes: 8, afternoon: [h(15), h(17)] as const }
+
+/** What the subsidiary's people say on the floor while busy (their small talk is `staffById[id].talk`). */
+export const blackBusyLines = ['지금 바빠요. 나중에.', '말 걸지 마요. 마감이에요.']
+
+/**
+ * My desk in the front row moves with my rank (OFFICE_LIFE.md 2-1): the intern sits at the end of
+ * the aisle by the lifts, the lead by the side window. x in the 1200-wide drawing.
+ */
+export const mySeatX: Record<string, number> = {
+  intern: 1010,
+  junior: 820,
+  mid: 620,
+  senior: 420,
+  lead: 200,
+  cto: 200,
+}
+
+/** What that seat is called, for the tag under my desk and the move after a promotion. */
+export const mySeatName: Record<string, string> = {
+  intern: '통로 끝',
+  junior: '복도 쪽',
+  mid: '가운데',
+  senior: '창가 쪽',
+  lead: '창가',
+  cto: '창가',
+}
+
+/** 7-4 achievements: say a word to everyone with a desk on the head office floor; weekly meetings. */
+export const MEETINGS_FOR_ACHIEVEMENT = 10
+/** Looking up at the subsidiary's floor at this hour or later (the lights are still on). */
+export const LATE_LOOK_MINUTE = h(21)

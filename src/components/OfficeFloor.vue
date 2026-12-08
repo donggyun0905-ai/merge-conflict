@@ -1,12 +1,22 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { timeOfDay } from '../data/reactions'
-import { bossLooks, staffLooks } from '../data/looks'
+import { blackLead, bossLooks, staffLooks } from '../data/looks'
 import type { Look, Mark } from '../data/looks'
-import { islands } from '../data/officeLife'
+import { blackIslands, islands as headIslands, mySeatName, mySeatX } from '../data/officeLife'
 import type { FloorPerson } from '../data/officeLife'
+import { rankById } from '../data/ranks'
 import { staffById } from '../data/staff'
-import { floorContext, floorNow, passesOn, stateLabel, talkTo } from '../game/officeLife'
+import {
+  floorContext,
+  floorKind,
+  floorNow,
+  passesOn,
+  pendingSeatMove,
+  seatSeen,
+  stateLabel,
+  talkTo,
+} from '../game/officeLife'
 import type { FloorState, Whereabouts } from '../game/officeLife'
 import { prefersReducedMotion } from '../game/scene'
 import { store } from '../game/store'
@@ -22,13 +32,20 @@ import PersonFigure from './scene/PersonFigure.vue'
  */
 defineEmits<{ back: [] }>()
 
+/** The head office's floor, or the subsidiary's (7-4: same layout, other people, blinds down, lights on late). */
+const black = floorKind() === 'black'
+const islands = black ? blackIslands : headIslands
+
 const ctx = computed(() => floorContext())
 const now = computed(() => floorNow(store.career.day, store.clock, ctx.value))
 
 /** Someone who can be on the floor: the people with a desk here, and those passing by. */
 type Walkable = FloorPerson | 'cto' | 'taesik' | 'bora' | 'eunbi'
-const lookOf = (id: Walkable): { look: Look; mark?: Mark } =>
-  id === 'angel' ? { look: bossLooks.angel, mark: bossLooks.angel.mark } : { look: staffLooks[id] }
+const lookOf = (id: Walkable): { look: Look; mark?: Mark } => {
+  if (id !== 'angel') return { look: staffLooks[id] }
+  const lead = blackLead()
+  return lead ? { look: lead, mark: lead.mark } : { look: bossLooks.angel, mark: bossLooks.angel.mark }
+}
 const nameOf = (id: Walkable | 'devil') => staffById[id].name
 
 /** The tag over a seat: what the state says, or its note (외근, 주간회의 …). */
@@ -139,7 +156,7 @@ watch(
   () => store.clock,
   (clock, before) => {
     if (reduced || before === undefined || clock <= before || clock - before > 5) return
-    for (const pass of passesOn(store.career.day, ctx.value.event))
+    for (const pass of passesOn(store.career.day, ctx.value.event, ctx.value.kind))
       if (pass.at > before && pass.at <= clock)
         startWalk(
           pass.id as Walkable,
@@ -184,9 +201,38 @@ const bubbleBox = computed(() => {
   return { left, width, height, top: b.y - height - 14, x: Math.min(left + width - 24, Math.max(left + 24, x)) }
 })
 
+// ── My desk: where it is for my rank, and the move after a promotion (shown once) ──
+
+const move = pendingSeatMove()
+const myX = ref(mySeatX[move?.from ?? store.career.rank] ?? mySeatX.intern!)
+const myTarget = mySeatX[store.career.rank] ?? mySeatX.intern!
+const seatLabel = `${rankById[store.career.rank].name}석 · ${mySeatName[store.career.rank] ?? ''}`
+/** The move, in words, for the note at the top. */
+const moveText = move ? `자리를 옮겼어요: ${mySeatName[move.from] ?? ''} → ${mySeatName[move.to] ?? ''}` : ''
+let slideRaf = 0
+let slideTimer: ReturnType<typeof setTimeout> | undefined
+if (move) {
+  // Slide the desk over after a moment (no slide with reduced motion).
+  const startX = myX.value
+  const begin = () => {
+    if (reduced) return (myX.value = myTarget)
+    const t0 = performance.now()
+    const slide = (t: number) => {
+      const k = Math.min(1, (t - t0) / 1600)
+      myX.value = startX + (myTarget - startX) * (1 - (1 - k) ** 3)
+      if (k < 1) slideRaf = requestAnimationFrame(slide)
+    }
+    slideRaf = requestAnimationFrame(slide)
+  }
+  slideTimer = setTimeout(begin, 900)
+}
+
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
+  cancelAnimationFrame(slideRaf)
   clearTimeout(bubbleTimer)
+  clearTimeout(slideTimer)
+  if (move) seatSeen()
 })
 
 const skies = {
@@ -199,6 +245,8 @@ const skies = {
 const tod = computed(() => timeOfDay(store.clock))
 const sky = computed(() => skies[tod.value])
 const dark = computed(() => tod.value === 'night' || tod.value === 'dawn')
+/** At the subsidiary the lights stay on: the windows go dark, the floor does not. */
+const dim = computed(() => dark.value && !black)
 const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x, i) => ({
   x,
   w: 50 + ((i * 37) % 40),
@@ -208,7 +256,12 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
 
 <template>
   <div class="floor">
-    <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="개발 층">
+    <svg
+      viewBox="0 0 1200 720"
+      preserveAspectRatio="xMidYMid slice"
+      role="img"
+      :aria-label="black ? '다티부스 솔루션즈 층' : '개발 층'"
+    >
       <defs>
         <linearGradient id="floorSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" :stop-color="sky[0]" />
@@ -217,14 +270,26 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
       </defs>
 
       <!-- Back wall and windows -->
-      <rect width="1200" height="330" fill="#eef6fc" />
+      <rect width="1200" height="330" :fill="black ? '#d5dbe0' : '#eef6fc'" />
       <rect x="40" y="30" width="1120" height="96" rx="6" fill="#121417" />
       <rect x="48" y="38" width="1104" height="80" fill="url(#floorSky)" />
       <g :fill="dark ? '#2a3a4e' : '#b6d6ec'">
         <rect v-for="b in city" :key="b.x" :x="b.x" :y="118 - b.h" :width="b.w" :height="b.h" />
       </g>
+      <!-- The subsidiary: blinds two thirds down, all day -->
+      <g v-if="black" fill="#9aa5ae">
+        <rect v-for="i in 10" :key="'bl' + i" x="48" :y="32 + i * 6" width="1104" height="4" />
+      </g>
       <g fill="#121417">
         <rect v-for="i in 7" :key="i" :x="40 + i * 140" y="30" width="6" height="96" />
+      </g>
+      <!-- 창가: the side window by the lead's seat (blinds down at the subsidiary) -->
+      <g>
+        <rect x="0" y="336" width="30" height="384" fill="#121417" />
+        <rect x="4" y="342" width="22" height="378" fill="url(#floorSky)" />
+        <g v-if="black" fill="#9aa5ae">
+          <rect v-for="i in 40" :key="'sb' + i" x="4" :y="336 + i * 6" width="22" height="4" />
+        </g>
       </g>
 
       <!-- Meeting room: glass wall, a table, whoever is in a meeting -->
@@ -275,6 +340,15 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
         <rect x="520" y="170" width="180" height="160" fill="none" stroke="#121417" stroke-width="5" />
         <rect x="560" y="146" width="100" height="22" rx="4" fill="#121417" />
         <text x="610" y="162" text-anchor="middle" class="plate">탕비실</text>
+      </g>
+
+      <!-- The subsidiary's quota poster -->
+      <g v-if="black" class="room">
+        <title>목표 200% 포스터</title>
+        <rect x="748" y="168" width="140" height="120" fill="#f7f9fb" stroke="#121417" stroke-width="3" />
+        <text x="818" y="196" text-anchor="middle" class="poster">목표 200%</text>
+        <path d="M766 216 L800 236 L830 228 L868 270" fill="none" stroke="#5a6672" stroke-width="4" />
+        <text x="818" y="282" text-anchor="middle" class="poster-sub">퇴근은 일이 끝나면</text>
       </g>
 
       <!-- 마도진's door: the light is on when he is in -->
@@ -333,6 +407,14 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
             :fill="s.where.state === 'seat' || s.where.state === 'incident' ? '#8fcdf0' : '#5a6672'"
           />
         </g>
+        <!-- Desks nobody sits at (the subsidiary): monitor off, the last person's box -->
+        <g v-for="x in isl.empty ?? []" :key="'empty-' + x" pointer-events="none">
+          <rect :x="x - 24" y="414" width="48" height="62" rx="10" fill="#2a3038" />
+          <rect :x="x - 32" y="420" width="64" height="44" rx="4" fill="#121417" />
+          <rect :x="x - 6" y="462" width="12" height="10" fill="#121417" />
+          <rect :x="x - 26" y="440" width="52" height="30" fill="#b7a58a" stroke="#5a6672" stroke-width="2" />
+          <text :x="x" y="460" text-anchor="middle" class="box">전임자 짐</text>
+        </g>
         <rect :x="isl.from" y="470" :width="isl.to - isl.from" height="12" rx="3" fill="#121417" />
         <rect
           :x="isl.from + 8"
@@ -381,16 +463,39 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
         <PersonFigure v-bind="lookOf(w.id)" walking :facing="w.to > w.from ? 'right' : 'left'" />
       </svg>
 
-      <!-- My desk, in front: the back of my head over the desk edge (click to go back) -->
-      <g class="mine" @click="$emit('back')">
-        <title>내 자리로</title>
+      <!-- Where my desk was before the promotion -->
+      <g v-if="move" pointer-events="none">
+        <rect
+          :x="(mySeatX[move.from] ?? 600) - 180"
+          y="664"
+          width="360"
+          height="56"
+          fill="none"
+          stroke="#5a6672"
+          stroke-width="2"
+          stroke-dasharray="8 6"
+        />
+        <text :x="mySeatX[move.from] ?? 600" y="700" text-anchor="middle" class="was">예전 자리</text>
+      </g>
+
+      <!-- My desk, in front, where my rank sits (click to go back) -->
+      <g class="mine" :transform="`translate(${myX - 600} 0)`" @click="$emit('back')">
+        <title>내 자리로 · {{ seatLabel }}</title>
         <rect x="420" y="664" width="360" height="16" rx="4" fill="#121417" />
         <rect x="560" y="628" width="80" height="40" rx="6" fill="#2a3038" />
         <rect x="420" y="680" width="360" height="40" fill="#c2d9ea" />
+        <rect x="530" y="688" width="140" height="22" rx="4" fill="#121417" />
+        <text x="600" y="704" text-anchor="middle" class="plate">{{ seatLabel }}</text>
       </g>
 
-      <!-- Night: the floor gets darker -->
-      <rect v-if="dark" width="1200" height="720" fill="#0e1a2b" opacity="0.22" pointer-events="none" />
+      <!-- Night: the floor gets darker (not at the subsidiary, where the lights stay on) -->
+      <rect v-if="dim" width="1200" height="720" fill="#0e1a2b" opacity="0.22" pointer-events="none" />
+
+      <!-- After a promotion: the move -->
+      <g v-if="move" pointer-events="none">
+        <rect x="380" y="40" width="440" height="40" rx="20" fill="#121417" />
+        <text x="600" y="66" text-anchor="middle" class="moved">{{ moveText }}</text>
+      </g>
       <!-- What they said -->
       <g v-if="bubble && bubbleBox" class="bubble" pointer-events="none">
         <rect
@@ -449,6 +554,29 @@ svg {
 }
 .tag {
   font-size: 12px;
+  font-weight: 700;
+  fill: #ffffff;
+}
+.poster {
+  font-size: 18px;
+  font-weight: 800;
+  fill: #121417;
+}
+.poster-sub {
+  font-size: 11px;
+  fill: #5a6672;
+}
+.box {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #121417;
+}
+.was {
+  font-size: 13px;
+  fill: #5a6672;
+}
+.moved {
+  font-size: 15px;
   font-weight: 700;
   fill: #ffffff;
 }
