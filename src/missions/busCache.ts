@@ -44,9 +44,15 @@ export const busCache: MissionDef = {
       async stuck(ws) {
         const b = await workBranch(ws)
         if (!b || (await freshBranch(ws))) return null
-        // Still on yesterday's branch (already pushed): today's work needs a new one.
-        if (ws.pushes.some((p) => p.branch === b))
-          return `지금 터미널은 어제 브랜치(${b})에 있어요. 오늘 업무는 새 브랜치에서 해요: \`git switch main\` 다음 \`git switch -c fix/bus-cache\`.`
+        // Still on yesterday's (pushed) branch. Normal when the work arrives; only once today's fix
+        // is being made there (edited or committed on it) is it worth saying.
+        if (ws.pushes.some((p) => p.branch === b)) {
+          if (fixed(await fileAt(ws, b, BUS)))
+            return `오늘 수정을 어제 브랜치(${b})에 커밋했어요. 오늘 업무는 새 브랜치에 올려야 해요: \`git switch main\` → \`git switch -c fix/bus-cache\` 다음 다시 고쳐서 커밋해요.`
+          if (fixed(await workingFile(ws, BUS)))
+            return `지금 터미널은 어제 브랜치(${b})에 있어요. 고친 파일은 그대로 두고 \`git switch main\` → \`git switch -c fix/bus-cache\` 하면 바뀐 내용이 새 브랜치로 따라와요.`
+          return null
+        }
         // A branch made today that still carries yesterday's fix: cut from the wrong place.
         return `브랜치 이름(${b})은 괜찮아요! 다만 어제 미세먼지 브랜치 위에서 따서 어제 수정까지 딸려 있어요. \`git switch main\` 으로 돌아가서 다시 따 주세요. 지금 브랜치는 \`git branch -D ${b}\` 로 지워도 돼요.`
       },

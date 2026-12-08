@@ -1,4 +1,5 @@
 import type { MissionDef } from '../missions/types'
+import { isTraining } from '../missions/onboarding'
 import { mainWorkspace } from './workspaces'
 import { say, store } from './store'
 
@@ -7,7 +8,8 @@ import { say, store } from './store'
  * ticket; everything else (a new work branch, a commit's wording) is the player's to choose.
  */
 
-const usesGit = (def: MissionDef) => /Git/.test(def.skill)
+/** Git work where the player cuts their own branch (the 입사 교육 names every branch for them). */
+const usesGit = (def: MissionDef) => /Git/.test(def.skill) && !isTraining(def.id)
 
 /** The line the boss adds when handing out work, or null if nothing has a fixed name. */
 export function namingLine(def: MissionDef): string | null {

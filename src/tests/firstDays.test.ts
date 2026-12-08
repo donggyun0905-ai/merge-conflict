@@ -107,7 +107,7 @@ describe('처음 며칠의 Git 실수 되돌리기', { timeout: 60_000 }, () => 
     expect(await run('git branch fix/bus-cache')).toContain('git switch fix/bus-cache')
   })
 
-  it('어제 push 한 브랜치에 그대로 있으면 새 브랜치를 따라고 알려 준다', async () => {
+  it('어제 push 한 브랜치에서 오늘 일을 하고 있으면 새 브랜치를 따라고 알려 준다', async () => {
     const { ws, disk, run } = await setup()
     await run('cd commute-app')
     await run('git switch -c fix/dust-grade')
@@ -116,8 +116,14 @@ describe('처음 며칠의 Git 실수 되돌리기', { timeout: 60_000 }, () => 
     await run('git commit -am "fix: 미세먼지 좋음 기준"')
     await run('git push origin fix/dust-grade')
     expect(await passedSteps(busCache, ws)).toBe(0)
+    expect(await busCache.steps[0]!.stuck!(ws)).toBeNull() // just arrived: nothing to say yet
+    await fixBusCache(disk)
     const reason = await busCache.steps[0]!.stuck!(ws)
     expect(reason).toContain('어제 브랜치(fix/dust-grade)')
     expect(reason).toContain('git switch main')
+    // Following it carries the edit over and passes the step.
+    await run('git switch main')
+    await run('git switch -c fix/bus-cache')
+    expect(await passedSteps(busCache, ws)).toBe(2)
   })
 })
