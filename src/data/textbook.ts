@@ -1830,6 +1830,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             tip: '"안 돼요" 대신 "이걸 넣으면 B-105 가 빠져요. 어느 쪽을 고를까요?" 처럼 숫자와 선택지를 줘요. 결정은 상대와 같이 해요.',
           },
           { warn: '야근으로 용량을 늘리는 건 한 번뿐이에요. 다음 스프린트의 용량을 미리 당겨 쓰는 거예요.' },
+          { anim: 'lead-planning' },
         ],
         check: {
           question: '마감 2주 전 기획팀이 P0 두 개를 추가해 달라고 한다. 리드의 첫 회신으로 가장 좋은 것은?',
@@ -1863,6 +1864,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             tip: '경보를 먼저 읽어요. "API 가 느리다" 는 증상이고, "DB 커넥션 풀 고갈 · 락" 이 원인에 가까워요. 재시작은 원인이 풀린 뒤에 한 번만.',
           },
           { warn: '지휘자가 직접 터미널을 잡으면, 그동안 팀은 누가 무엇을 하는지 몰라요.' },
+          { anim: 'incident-command' },
         ],
         check: {
           question: '장애 중 세 명이 각자 서버를 재시작하고 있다. 지휘자가 가장 먼저 할 일은?',
@@ -1898,6 +1900,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             ],
           },
           { warn: '신호가 없는 사람을 "위험" 으로 부르면 불안만 커져요. 대상은 신호가 있는 사람만.' },
+          { anim: 'lead-one-on-one' },
         ],
         check: {
           question: '한 팀원이 최근 2주 연속 주 15시간씩 야근했다. 리드가 먼저 할 일은?',
@@ -1932,6 +1935,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
           {
             warn: '지표는 팀의 흐름을 재는 것이지 사람을 재는 게 아니에요. 개인별 커밋 수로 평가하기 시작하면 모두가 숫자만 맞춰요.',
           },
+          { anim: 'lead-metrics' },
         ],
         check: {
           question: '배포는 주 3회로 잦은데, 네 번 중 한 번 장애가 난다. 다음 달 가장 먼저 할 일은?',
@@ -1961,6 +1965,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
           {
             tip: '스프린트마다 팀 시간의 일정 비율(예: 20%)을 부채 상환에 떼어 두면, 기능에 밀려 영영 못 갚는 일을 막아요.',
           },
+          { anim: 'lead-tech-debt' },
         ],
         check: {
           question: 'A: 2일 들여 매달 20시간 절약, B: 30일 들여 매달 40시간 절약. 예산이 5일이면?',
@@ -1994,6 +1999,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             tip: '"빌려 쓸까(buy), 직접 돌릴까(build)" 는 규모에 따라 답이 바뀌어요. 지금의 답과, 답이 바뀌는 지점(손익분기)을 같이 남겨요.',
           },
           { warn: '대가가 없는 결정은 없어요. 비어 있다면 아직 덜 생각한 거예요.' },
+          { anim: 'cto-adr' },
         ],
         check: {
           question: '좋은 ADR 의 "재검토 조건" 은?',
@@ -2023,6 +2029,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             p: '예산이 남으면 새 기능을 과감히 내보내요. 예산을 다 쓰면 그 서비스만 기능 배포를 멈추고(**동결**) 안정화에 시간을 써요. 서비스마다 약속이 다르니, 장애 시간이 긴 곳이 아니라 **약속을 넘은 곳** 을 멈춰요.',
           },
           { tip: '동결을 정할 때는 언제 풀지(해제 조건)도 같이 정해요. 출구가 보이면 팀이 기다릴 수 있어요.' },
+          { anim: 'cto-error-budget' },
         ],
         check: {
           question: 'A 는 SLO 99.9% 에 60분, B 는 SLO 99.5% 에 75분 멈췄어요 (한 달 43,200분). 어디를 동결하나?',
@@ -2046,6 +2053,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
             warn: '재해 복구(DR) 대기 서버는 평소엔 노는 게 정상이에요. 숫자만 보고 끄면, 진짜 장애 때 넘어갈 곳이 없어요.',
           },
           { tip: '바로 지우지 말고 먼저 멈춰요(stop). "그거 쓰는데요" 하는 사람이 나오면 다시 켤 수 있게.' },
+          { anim: 'cto-finops' },
         ],
         check: {
           question: 'CPU 1% 인 서버 중 끄면 안 되는 것은?',
@@ -2073,6 +2081,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
           {
             p: '윗사람의 아이디어라도 같은 점수표로 봐요. 뺄 때는 숫자와 함께 **"언제, 어떻게라면 해 볼 수 있는지"** 를 같이 내밀면 거절이 대화가 돼요.',
           },
+          { anim: 'cto-roadmap' },
         ],
         check: {
           question: '도달 2,000명 · 영향 3 · 확신 0.5 · 8인월 인 아이디어의 RICE 점수는?',

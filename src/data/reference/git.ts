@@ -66,6 +66,7 @@ export const gitEntries: RefEntry[] = [
     ],
     chapters: ['git-commands', 'collab-secret'],
     seeAlso: ['git-status', 'git-commit', 'git-restore'],
+    anim: 'git-why',
   },
   {
     id: 'git-commit',
@@ -108,6 +109,7 @@ export const gitEntries: RefEntry[] = [
     ],
     chapters: ['git-commands', 'collab-message'],
     seeAlso: ['git-add', 'git-log', 'git-push'],
+    anim: 'git-commands',
   },
   {
     id: 'git-log',
@@ -324,6 +326,7 @@ export const gitEntries: RefEntry[] = [
     ],
     chapters: ['collab-merge'],
     seeAlso: ['git-branch', 'git-switch'],
+    anim: 'collab-merge',
   },
   {
     id: 'git-push',
@@ -398,6 +401,7 @@ export const gitEntries: RefEntry[] = [
     cautions: ['`git restore <파일>` 로 버린 내용은 되찾을 수 없어요.'],
     chapters: ['collab-restore'],
     seeAlso: ['git-status', 'git-stash'],
+    anim: 'collab-restore',
   },
   {
     id: 'git-stash',
@@ -459,6 +463,7 @@ export const gitEntries: RefEntry[] = [
     cautions: ['그 뒤에 같은 곳이 또 바뀌었으면 충돌이 나요. 이 PC의 revert 는 충돌 해결을 지원하지 않아요.'],
     chapters: ['collab-revert'],
     seeAlso: ['git-reset', 'git-push'],
+    anim: 'collab-revert',
   },
   {
     id: 'git-reset',
@@ -501,6 +506,7 @@ export const gitEntries: RefEntry[] = [
     ],
     chapters: ['collab-revert'],
     seeAlso: ['git-revert', 'git-restore'],
+    anim: 'collab-revert',
   },
   {
     id: 'git-cherry-pick',
@@ -531,6 +537,7 @@ export const gitEntries: RefEntry[] = [
     cautions: ['가져온 커밋은 내용이 같아도 해시가 새로 생겨요. 원래 커밋과는 다른 커밋이에요.'],
     chapters: ['collab-cherry-pick'],
     seeAlso: ['git-revert', 'git-log'],
+    anim: 'collab-cherry-pick',
   },
   {
     id: 'git-reflog',

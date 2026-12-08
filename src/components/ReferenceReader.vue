@@ -17,6 +17,7 @@ import {
 import { openChapter } from '../game/textbook'
 import { store } from '../game/store'
 import { createShell } from '../terminal/shell'
+import DiagramPlayer from './diagram/DiagramPlayer.vue'
 import RichText from './RichText.vue'
 import TerminalPane from './TerminalPane.vue'
 import SqlApp from './apps/SqlApp.vue'
@@ -151,6 +152,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <pre class="syntax"><code v-for="s in entry.syntax" :key="s">{{ s }}
 </code></pre>
         <p class="text"><RichText :text="entry.body" /></p>
+        <DiagramPlayer v-if="entry.anim" :id="entry.anim" />
 
         <section v-if="entry.options.length">
           <h2>자주 쓰는 옵션</h2>
