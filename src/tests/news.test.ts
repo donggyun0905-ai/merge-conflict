@@ -1,8 +1,10 @@
 import { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { D1Like, D1Stmt } from '../cloud/server'
 import {
   NEWS_RUN,
+  cleanQuiz,
   collectNews,
   handleNews,
   latestNews,
@@ -125,6 +127,35 @@ describe('고르고 요약하기', () => {
     expect(parsePicks('{"picks":"x"}', 3)).toEqual([])
   })
 
+  it('8-12: 소식마다 문제도 받는다. 모양이 틀린 문제는 버리고 소식은 남긴다', () => {
+    const good = {
+      q: 'SQLite 이야기의 주제는?',
+      choices: ['릴리스', '채용', '광고'],
+      answer: 0,
+      why: '제목이 릴리스 이야기예요.',
+    }
+    const text = JSON.stringify({
+      picks: [
+        { index: 0, topic: 'sql', tech: 'SQLite', summary: 'SQLite 릴리스 이야기.', quiz: good },
+        {
+          index: 1,
+          topic: 'stream',
+          tech: 'Kafka',
+          summary: 'ZooKeeper 없는 Kafka.',
+          quiz: { q: '같은 보기', choices: ['a', 'a', 'b'], answer: 0, why: 'x' },
+        },
+      ],
+    })
+    const picks = parsePicks(text, heads.length)
+    expect(picks[0]!.quiz).toEqual(good)
+    expect(picks[1]).toEqual({ index: 1, topic: 'stream', tech: 'Kafka', summary: 'ZooKeeper 없는 Kafka.' })
+    // Text is tidied like the summaries (no emoji, one space); lengths and the answer are checked.
+    expect(cleanQuiz({ ...good, q: '  SQLite 🚀  이야기?  ' })!.q).toBe('SQLite 이야기?')
+    expect(cleanQuiz({ ...good, answer: 3 })).toBeNull()
+    expect(cleanQuiz({ ...good, why: 'x'.repeat(61) })).toBeNull()
+    expect(cleanQuiz(null)).toBeNull()
+  })
+
   it('Groq 없이도 낱말로 분야를 나눈다 (요약은 비움)', () => {
     expect(topicOf('Postgres 18 is out')).toBe('sql')
     expect(topicOf('Hiring tips')).toBeNull()
@@ -220,6 +251,44 @@ describe('/api/news', { timeout: 30_000 }, () => {
     const db2 = fakeD1()
     const broken = fakeWeb({ groq: 'nonsense' })
     expect(await collectNews({ DB: db2, GROQ_API_KEY: 'test-key' }, NOW, broken)).toBeGreaterThan(0)
+  })
+
+  it('8-12: 받은 문제는 D1 quiz 열에 두고 소식과 같이 내준다', async () => {
+    const quiz = {
+      q: 'SQLite 소식은 무엇에 대한 것?',
+      choices: ['릴리스', '채용', '보안 사고'],
+      answer: 0,
+      why: '제목에 릴리스라고 적혀 있어요.',
+    }
+    const db = fakeD1()
+    const withQuiz = { picks: [{ ...groq.picks[0], quiz }, groq.picks[1]] }
+    expect(await collectNews({ DB: db, GROQ_API_KEY: 'test-key' }, NOW, fakeWeb({ groq: withQuiz }))).toBe(2)
+    const items = await latestNews(db)
+    expect(items[0]!.quiz).toEqual(quiz)
+    expect('quiz' in items[1]!).toBe(false)
+  })
+
+  it('8-12: quiz 열이 없는 예전 news 표는 처음 쓸 때 더한다', async () => {
+    const pg = new PGlite()
+    const db = fakeD1(pg)
+    await pg.query(`CREATE TABLE news (
+        id TEXT PRIMARY KEY, date TEXT NOT NULL, source TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL,
+        topic TEXT NOT NULL, tech TEXT NOT NULL, summary TEXT NOT NULL, added_at INTEGER NOT NULL)`)
+    await pg.query(
+      "INSERT INTO news VALUES ('2026-12-06-1', '2026-12-06', 'hn', '옛 소식', 'https://a', 'sql', 'SQL', '옛 요약', 1)",
+    )
+    const old = await latestNews(db)
+    expect(old.map((n) => n.title)).toEqual(['옛 소식'])
+    expect(old[0]!.quiz).toBeUndefined()
+    const cols = await pg.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'news'")
+    expect(cols.rows.map((r) => (r as { column_name: string }).column_name)).toContain('quiz')
+  })
+
+  it('8-12: 문제 SQL 파일은 서버가 더하는 열과 같다', () => {
+    const sql = readFileSync('migrations/0005_news_quiz.sql', 'utf8')
+    expect([...sql.matchAll(/ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)/g)].map((m) => m.slice(1).join(' '))).toEqual([
+      'news quiz TEXT',
+    ])
   })
 
   it('서울 자정에 날짜가 바뀐다', () => {

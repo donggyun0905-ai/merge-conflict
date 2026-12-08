@@ -55,8 +55,9 @@ export interface NewsItem {
   /** One line in Korean (empty when the summary step could not run). */
   summary: string
   /**
-   * 8-12: a question from the title and summary only (the server does not make these yet; the
-   * game checks it with `quizOk` and uses the field's question bank when it is missing).
+   * 8-12: a question from the title and summary only, written by Groq when the news is collected
+   * (D1 `news.quiz`). The game checks it with `quizOk` and uses the field's question bank when it
+   * is missing.
    */
   quiz?: { q: string; choices: string[]; answer: number; why: string }
 }
