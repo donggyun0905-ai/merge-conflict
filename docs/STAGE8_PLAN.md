@@ -632,6 +632,17 @@ interface DStep {
 - 영상: 8-13a 와 8-13b 는 위키에서 그림을 재생하는 영상 (`tools/video/diagram.mjs`).
 - 8-13 은 다른 8단계 PR 과 파일이 겹치지 않아요 (`textbook.ts` · `WikiPane.vue` · 새 폴더). 다만 8-13c~f 는 모두 `textbook.ts` 에 `anim` 블록을 넣으니 **한 번에 하나씩** 머지해요.
 
+#### 실제로 만든 것 (8-13a, #134)
+
+- 형식: `src/data/diagrams/types.ts` (계획의 모양 + `relabel` (상자 글 바꾸기) · `tone` (색 바꾸기) 두 가지를 더함). 단계 계산은 순수 함수 `frameAt(def, i)` (`data/diagrams/frame.ts`): `add` · `remove` · `move` · `bars` · `relabel` · `tone` 은 쌓이고, `glow` · `dim` · `lines` · `token` 은 그 단계만이에요. 좌표 (`rectOf` · `edgeEnds`) 도 같은 파일이라 테스트가 겹침 · 화면 밖을 검사해요.
+- `ref` 는 `at` 의 commit 위에 붙고, 같은 commit 에 여러 개면 위로 쌓여요. `code` 노드 크기는 줄 길이로 정해요 (한글은 두 칸).
+- 그리기: `components/diagram/DiagramPlayer.vue`. 위치 · 막대는 CSS transition, 점 (`token`) 은 requestAnimationFrame 으로 1.3초 동안 지나가고 도착하면 사라져요. 재생은 2.8초마다 한 단계. 움직임 줄이기 설정이면 transition 이 없고 점도 안 그려요 (강조만).
+- 위키: `Block` 에 `{ anim; caption? }`. 검색 (`chapterText`) 에는 `caption` 만 들어가요.
+- 그림: `term-move`, `term-files`, `sql-index-seq`, `sql-index-tree` (인덱스 장은 2개, 막대로 1,000 대 3 비교).
+- 테스트 `src/tests/diagrams.test.ts`: anim id 있음 · 모든 그림이 쓰임, 단계마다 가리키는 노드가 그 순간 있음, 80자, Tone 만, 선의 양 끝, viewBox 안, **상자끼리 안 겹침** (모든 단계). "모든 챕터에 그림" 은 `it.todo` 로 두고 8-13f 에서 켜요.
+- 그림을 더할 때: `data/diagrams/<책>.ts` 에 `DiagramDef` 를 쓰고 `index.ts` 에 넣고, 챕터 blocks 에 `{ anim: 'id' }`. 좌표는 640 기준, 테스트가 겹침을 알려 줘요.
+- 영상은 만들지 않았어요 (사용자 결정). 미리 보기는 Playwright 스크린샷으로만 확인했어요.
+
 ---
 
 ## 7. 숫자 (`src/config/balance.ts` 에 넣을 첫 값)
@@ -686,7 +697,7 @@ interface DStep {
 | 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 완료 #130                  |
 | 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 완료 #131                  |
 | 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 완료 #133 (서버 문제 보류) |
-| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 대기                       |
+| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 8-13a 완료 #134            |
 | 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기                  |
 
 `data/shop.ts` 의 분류를 고치는 PR (8-5, 8-6, 8-8) 은 `ShopCategory` 줄에서 충돌하기 쉬워요. 먼저 머지된 쪽에 맞춰 다시 올리면 돼요 (rebase).

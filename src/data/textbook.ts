@@ -12,6 +12,8 @@ export type Block =
   | { warn: string }
   | { list: string[]; ordered?: boolean }
   | { table: [string, string][] }
+  /** A moving diagram (8-13): the id in src/data/diagrams, and an optional line under it. */
+  | { anim: string; caption?: string }
 
 export interface CheckQuestion {
   question: string
@@ -58,6 +60,7 @@ export const books: Book[] = [
             ],
           },
           { tip: '**Tab** 키로 파일 이름이 자동 완성되고, **↑ / ↓** 로 이전 명령을 다시 불러와요.' },
+          { anim: 'term-move' },
         ],
         check: {
           question: '`.gitignore` 처럼 점으로 시작하는 파일까지 보려면?',
@@ -80,6 +83,7 @@ export const books: Book[] = [
           },
           { code: 'echo "*.env" >> .gitignore   # .gitignore 끝에 한 줄 추가\ncat .gitignore' },
           { warn: '`>` 는 기존 내용을 **지우고** 써요. 덧붙이려면 꼭 `>>`.' },
+          { anim: 'term-files' },
         ],
         check: {
           question: '이미 있는 `.gitignore` 의 내용을 살리고 끝에 한 줄만 더하려면?',
@@ -495,6 +499,8 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           {
             p: '`EXPLAIN` 은 쿼리를 어떻게 실행할지 보여줘요. **Seq Scan** 은 표를 처음부터 끝까지 훑는다는 뜻. 자주 거르는 컬럼에 인덱스를 만들면 **Index Scan** 으로 바로 찾아가요.',
           },
+          { anim: 'sql-index-seq' },
+          { anim: 'sql-index-tree', caption: '같은 쿼리를 인덱스로. 위 그림과 막대를 비교해 보세요.' },
           { tip: '인덱스는 책 뒤의 "찾아보기"예요. 대신 쓰기(INSERT · UPDATE)는 조금 느려져요.' },
         ],
         check: {
@@ -2050,7 +2056,9 @@ export function chapterText(c: Chapter): string {
               ? b.warn
               : 'list' in b
                 ? b.list.join(' ')
-                : b.table.flat().join(' '),
+                : 'table' in b
+                  ? b.table.flat().join(' ')
+                  : (b.caption ?? ''),
     )
     .join(' ')
 }
