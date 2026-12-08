@@ -1,3 +1,4 @@
+import type { Parent } from '../data/heir'
 import type { FounderCheck, FounderDemo, FounderStage } from '../data/founder'
 import type { Note } from './notes'
 import type { CoworkerId } from '../data/bond'
@@ -260,6 +261,17 @@ export function initialProgress() {
      */
     titles: [] as string[],
     titleWorn: null as string | null,
+    /**
+     * 2세 (game/heir.ts, 8-10): which generation plays this slot, the players before (the
+     * parent is the family's 고문), the work week the family tip was last asked for, and the
+     * parent's latest word.
+     */
+    legacy: {
+      generation: 1,
+      parents: [] as Parent[],
+      tipWeek: -1,
+      word: null as string | null,
+    },
     coupons: [] as { at: number; pct: number; used: boolean }[],
     /**
      * 주식 (game/stocks.ts, 8-9): the market's day, yesterday's and today's closing prices, the

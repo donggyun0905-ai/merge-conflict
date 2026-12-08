@@ -21,6 +21,7 @@ import CapstoneCard from './CapstoneCard.vue'
 import DailyCard from './DailyCard.vue'
 import HardCard from './HardCard.vue'
 import CareerCard from './CareerCard.vue'
+import HeirCard from './HeirCard.vue'
 import { missionById } from '../../missions'
 import { learnedCount } from '../../game/textbook'
 import { chapters } from '../../data/textbook'
@@ -318,6 +319,7 @@ const services = computed(() => [
     </div>
 
     <CareerCard />
+    <HeirCard />
   </div>
 </template>
 

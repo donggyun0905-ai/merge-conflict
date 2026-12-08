@@ -231,6 +231,14 @@ export const balance = {
     hintsPerDay: 1,
   },
   /** 창업자 루트 (docs/FOUNDER.md). */
+  /** 2세 (STAGE8_PLAN.md 8-10, game/heir.ts): what the next generation costs and how much cash goes with them. */
+  heir: {
+    cost: 50_000_000,
+    /** The share of the cash left after the cost that the child gets. */
+    cashShare: 0.5,
+    /** The parent's family tip: once in this many days (a work week). */
+    tipEveryDays: 5,
+  },
   founder: {
     /** Who may resign to found a company: a rank, the startup fund, and 3 of the 4 portfolio items. */
     minRank: 'senior' as const,
