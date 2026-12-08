@@ -13,19 +13,32 @@ const REMOTE_URL = 'https://git.dativus.example/dativus/commute-app.git'
 const REMOTE_SOURCE = REPO_DIR
 
 /** Copy a folder and everything in it, byte for byte (a repository's .git, for clone). */
-async function copyTree(fs: LightningFS, from: string, to: string): Promise<number> {
-  let files = 0
+async function copyTree(fs: LightningFS, from: string, to: string): Promise<void> {
   await fs.promises.mkdir(to).catch(() => {})
   for (const name of (await fs.promises.readdir(from)) as string[]) {
     const src = `${from}/${name}`
     const dst = `${to}/${name}`
-    if ((await fs.promises.stat(src)).isDirectory()) files += await copyTree(fs, src, dst)
-    else {
-      await fs.promises.writeFile(dst, (await fs.promises.readFile(src)) as Uint8Array)
-      files++
+    if ((await fs.promises.stat(src)).isDirectory()) await copyTree(fs, src, dst)
+    else await fs.promises.writeFile(dst, (await fs.promises.readFile(src)) as Uint8Array)
+  }
+}
+
+/** Commits, trees and files reachable from a ref: what `git clone` reports receiving. */
+async function reachableObjects(fs: LightningFS, dir: string, ref: string): Promise<number> {
+  const seen = new Set<string>()
+  const walkTree = async (oid: string) => {
+    if (seen.has(oid)) return
+    seen.add(oid)
+    for (const e of (await git.readTree({ fs, dir, oid })).tree) {
+      if (e.type === 'tree') await walkTree(e.oid)
+      else seen.add(e.oid)
     }
   }
-  return files
+  for (const c of await git.log({ fs, dir, ref })) {
+    seen.add(c.oid)
+    await walkTree(c.commit.tree)
+  }
+  return seen.size
 }
 
 let lastCommitTime = 0
@@ -1177,13 +1190,14 @@ export function createGit(ws: Workspace) {
     }
     println(io, `Cloning into '${name}'...`)
     await ws.disk.mkdirp(dir)
-    const objects = await copyTree(fs, `${REMOTE_SOURCE}/.git`, `${dir}/.git`)
+    await copyTree(fs, `${REMOTE_SOURCE}/.git`, `${dir}/.git`)
     // Only what the server has: main, no merge in progress, no stashes of the work PC.
     for (const b of await git.listBranches({ fs, dir })) if (b !== 'main') await git.deleteBranch({ fs, dir, ref: b })
     for (const f of ['MERGE_HEAD', 'MERGE_MSG', 'refs/stash', 'logs/refs/stash'])
       await fs.promises.unlink(`${dir}/.git/${f}`).catch(() => {})
     await fs.promises.writeFile(`${dir}/.git/HEAD`, 'ref: refs/heads/main\n')
     await git.checkout({ fs, dir, ref: 'main', force: true })
+    const objects = await reachableObjects(fs, dir, 'main')
     println(io, `remote: Enumerating objects: ${objects}, done.`)
     println(io, `Receiving objects: 100% (${objects}/${objects}), done.`)
   }

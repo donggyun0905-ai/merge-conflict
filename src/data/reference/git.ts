@@ -65,7 +65,7 @@ export const gitEntries: RefEntry[] = [
         steps: [
           {
             cmd: 'git clone https://git.dativus.example/dativus/commute-app.git commute-copy',
-            out: "Cloning into 'commute-copy'...\nremote: Enumerating objects: 23, done.\nReceiving objects: 100% (23/23), done.",
+            out: "Cloning into 'commute-copy'...\nremote: Enumerating objects: 14, done.\nReceiving objects: 100% (14/14), done.",
           },
           { cmd: 'cd commute-copy', out: '' },
           {
