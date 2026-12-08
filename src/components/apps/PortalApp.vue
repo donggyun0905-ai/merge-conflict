@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import GameIcon from '../GameIcon.vue'
 import BossAvatar from '../BossAvatar.vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { bosses } from '../../data/messages'
-import { currentMission, ticket } from '../../game/work'
+import { currentMission, recheckWork, ticket } from '../../game/work'
 import { activeIncident, minutesLeft } from '../../game/incidents'
 import { performance, startExam } from '../../game/review'
 import { nextPromotion, requirementStatus, startInterview } from '../../game/promotion'
@@ -52,6 +52,24 @@ const nextName = computed(() => (nextPromotion.value ? rankById[nextPromotion.va
 const todaysContest = computed(() => store.contest.history.find((h) => h.day === store.career.day))
 const contestIn = computed(() => nextContestDay(store.career.day) - store.career.day)
 const contestLevels = `쉬움·보통·어려움 3문제 (${Object.values(balance.contest.points).join('/')}점)`
+/** What the 새로고침 button just did, shown beside it for a moment. */
+const workNote = ref('')
+let workNoteTimer: ReturnType<typeof setTimeout> | undefined
+function showWorkNote(text: string) {
+  workNote.value = text
+  clearTimeout(workNoteTimer)
+  workNoteTimer = setTimeout(() => (workNote.value = ''), 4000)
+}
+const busyWork = ref(false)
+async function refreshWork() {
+  if (busyWork.value) return
+  busyWork.value = true
+  const before = doneCount.value
+  await recheckWork()
+  busyWork.value = false
+  const gained = doneCount.value - before
+  showWorkNote(gained > 0 ? `${gained}단계를 더 확인했어요.` : '지금 PC 상태로 다시 확인했어요.')
+}
 const doneCount = computed(() => ticket.value?.steps.filter((s) => s.done).length ?? 0)
 /** 퇴사 상담: shown on the CTO path from senior up, or once any startup item is owned. */
 const resignShown = computed(
@@ -188,6 +206,17 @@ const services = computed(() => [
         </ol>
         <StepHint v-if="!ticket.completed && currentMission" :mission="currentMission" :done="store.work.done" />
         <p v-if="ticket.completed" class="complete"><GameIcon name="check" /> 업무 완료</p>
+        <div v-else class="work-tools">
+          <button
+            class="ghost-btn"
+            :disabled="busyWork"
+            title="단계가 안 넘어갈 때: 지금 PC 상태로 단계를 다시 확인해요"
+            @click="refreshWork"
+          >
+            새로고침
+          </button>
+          <span class="work-note" role="status">{{ workNote }}</span>
+        </div>
         <p v-if="store.work.queue.length" class="queued">대기 중인 업무 {{ store.work.queue.length }}건</p>
       </section>
       <section v-else class="card ticket empty">
@@ -689,6 +718,21 @@ h3 {
   background: var(--surface);
   font-size: 13px;
   cursor: pointer;
+}
+.work-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.work-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ghost-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .ghost-btn:hover {
   background: var(--sky-soft);

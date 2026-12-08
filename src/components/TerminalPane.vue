@@ -26,6 +26,12 @@ const ws = props.workspace ?? mainWorkspace
 const host = ref<HTMLDivElement>()
 
 let term: Terminal | null = null
+/** Set once the terminal is ready: a click on the input line moves the cursor there. */
+let clickToPlace: ((e: MouseEvent) => void) | null = null
+function onMouseUp(e: MouseEvent) {
+  clickToPlace?.(e)
+  term?.focus()
+}
 
 /** A merge conflict just showed up: the markers flash over the terminal (a new number replays it). */
 const conflict = ref(0)
@@ -103,17 +109,22 @@ onMounted(async () => {
   println(io)
 
   let line = ''
+  /** Where the cursor is in the line, counted in characters (a Hangul syllable is one). */
+  let pos = 0
   let currentPrompt = ''
   const history: string[] = []
   let historyIndex = 0
 
+  const chars = (s: string) => [...s]
+
   async function showPrompt() {
     currentPrompt = await shell.prompt()
+    pos = 0
     t.write(currentPrompt)
   }
 
-  /** The row (counted from the prompt's first row) the cursor sits on after prompt + text, as xterm wraps it. */
-  function cursorRow(text: string) {
+  /** Where text written from the prompt's first column ends, as xterm wraps it (wide letters never split). */
+  function linePlace(text: string) {
     let row = 0
     let col = 0
     for (const ch of text) {
@@ -124,20 +135,103 @@ onMounted(async () => {
       }
       col += w
     }
-    return row
+    return { row, col }
   }
 
-  /** Redraw the input line, also when it has wrapped onto more than one row. */
-  function replaceLine(next: string) {
-    const up = cursorRow(plainText(currentPrompt) + line)
-    t.write((up > 0 ? `\x1b[${up}A` : '') + '\r\x1b[J' + currentPrompt + next)
+  /** The row and column the cursor shows at when it sits before character `at` of the line. */
+  function caretPlace(text: string, at: number) {
+    const all = chars(text)
+    const p = linePlace(plainText(currentPrompt) + all.slice(0, at).join(''))
+    // The next letter does not fit on this row: the cursor shows at the start of the next one.
+    const next = all[at]
+    if (next !== undefined && p.col + charWidth(next) > t.cols) return { row: p.row + 1, col: 0 }
+    return p
+  }
+
+  /** Redraw the input line (also when it has wrapped onto more rows) and put the cursor at `at`. */
+  function replaceLine(next: string, at = chars(next).length) {
+    const up = caretPlace(line, pos).row
+    let out = (up > 0 ? `\x1b[${up}A` : '') + '\r\x1b[J' + currentPrompt + next
+    const n = chars(next).length
+    if (at < n) {
+      const end = linePlace(plainText(currentPrompt) + next).row
+      const to = caretPlace(next, at)
+      out += (end > to.row ? `\x1b[${end - to.row}A` : '') + '\r' + (to.col > 0 ? `\x1b[${to.col}C` : '')
+    }
+    t.write(out)
     line = next
+    pos = at
+  }
+
+  /** Put the cursor somewhere else in the line without changing it. */
+  function moveTo(at: number) {
+    const n = chars(line).length
+    at = Math.max(0, Math.min(n, at))
+    if (at !== pos) replaceLine(line, at)
+  }
+
+  /** Type text where the cursor is. */
+  function insert(text: string) {
+    const all = chars(line)
+    if (pos === all.length) {
+      line += text
+      pos += chars(text).length
+      t.write(text)
+      return
+    }
+    all.splice(pos, 0, ...chars(text))
+    replaceLine(all.join(''), pos + chars(text).length)
+  }
+
+  /** Remove `count` characters starting at `from`. */
+  function cut(from: number, count: number) {
+    const all = chars(line)
+    if (from < 0 || from >= all.length || count <= 0) return
+    all.splice(from, count)
+    replaceLine(all.join(''), from)
+  }
+
+  /** A click on the input line puts the cursor on the letter under the mouse, as in a real console. */
+  function placeFromClick(e: MouseEvent) {
+    const screen = host.value?.querySelector('.xterm-screen') as HTMLElement | null
+    if (!screen || t.hasSelection()) return
+    const box = screen.getBoundingClientRect()
+    if (e.clientX < box.left || e.clientY < box.top || e.clientX > box.right || e.clientY > box.bottom) return
+    const cellW = box.width / t.cols
+    const cellH = box.height / t.rows
+    // The prompt's first row, found back from where the cursor is now (stays right after clear or resize).
+    const b = t.buffer.active
+    const promptRow = b.baseY + b.cursorY - caretPlace(line, pos).row
+    const row = b.viewportY + Math.floor((e.clientY - box.top) / cellH) - promptRow
+    const col = (e.clientX - box.left) / cellW
+    if (row < 0) return
+    const all = chars(line)
+    const end = caretPlace(line, all.length)
+    if (row > end.row) return
+    // The first letter whose middle is past the click, on the clicked row.
+    let at = all.length
+    for (let i = 0; i < all.length; i++) {
+      const p = caretPlace(line, i)
+      if (p.row > row || (p.row === row && p.col + charWidth(all[i]) / 2 > col)) {
+        at = i
+        break
+      }
+    }
+    if (caretPlace(line, at).row < row && at < all.length) at = all.length
+    moveTo(at)
+  }
+  clickToPlace = (e) => {
+    queue = queue.then(() => placeFromClick(e))
   }
 
   async function submit() {
-    t.write('\r\n')
+    // Leave the cursor below the whole line, even when it sat in the middle of it.
+    const end = linePlace(plainText(currentPrompt) + line).row
+    const at = caretPlace(line, pos).row
+    t.write((end > at ? `\x1b[${end - at}B` : '') + '\r\n')
     const cmd = line
     line = ''
+    pos = 0
     if (cmd.trim()) {
       history.push(cmd)
       printed = ''
@@ -159,12 +253,17 @@ onMounted(async () => {
   }
 
   async function tabComplete() {
-    const { insert, options } = await shell.complete(line)
-    if (insert) {
-      line += insert
-      t.write(insert)
+    // Completion works on the whole word at the end of the line.
+    moveTo(chars(line).length)
+    const { insert: more, options } = await shell.complete(line)
+    if (more) {
+      insert(more)
     } else if (options.length) {
-      t.write('\r\n' + options.join('  ') + '\r\n' + currentPrompt + line)
+      t.write('\r\n' + options.join('  ') + '\r\n')
+      const text = line
+      await showPrompt()
+      line = ''
+      insert(text)
     }
   }
 
@@ -187,7 +286,51 @@ onMounted(async () => {
           replaceLine('')
         }
         return
+      // Left and right, also a word at a time with Ctrl (as in cmd and bash).
+      case '\x1b[D':
+        moveTo(pos - 1)
+        return
+      case '\x1b[C':
+        moveTo(pos + 1)
+        return
+      case '\x1b[1;5D':
+      case '\x1bb':
+        moveTo(wordStart(pos))
+        return
+      case '\x1b[1;5C':
+      case '\x1bf':
+        moveTo(wordEnd(pos))
+        return
+      case '\x1b[H':
+      case '\x1bOH':
+      case '\x1b[1~':
+      case '\x01':
+        moveTo(0)
+        return
+      case '\x1b[F':
+      case '\x1bOF':
+      case '\x1b[4~':
+      case '\x05':
+        moveTo(chars(line).length)
+        return
+      case '\x1b[3~':
+      case '\x04':
+        cut(pos, 1)
+        return
+      case '\x15':
+        // Ctrl+U: everything before the cursor.
+        if (pos > 0) replaceLine(chars(line).slice(pos).join(''), 0)
+        return
+      case '\x0b':
+        // Ctrl+K: everything after it.
+        cut(pos, chars(line).length - pos)
+        return
+      case '\x17':
+        // Ctrl+W: the word before it.
+        cut(wordStart(pos), pos - wordStart(pos))
+        return
       case '\x03':
+        moveTo(chars(line).length)
         t.write('^C\r\n')
         line = ''
         await showPrompt()
@@ -201,17 +344,40 @@ onMounted(async () => {
     }
     if (data.startsWith('\x1b')) return
 
+    let typed = ''
+    const flush = () => {
+      if (typed) insert(typed)
+      typed = ''
+    }
     for (const ch of data) {
       if (ch === '\r' || ch === '\n') {
+        flush()
         await submit()
       } else if (ch === '\x7f' || ch === '\b') {
-        const chars = [...line]
-        if (chars.pop()) replaceLine(chars.join(''))
+        flush()
+        cut(pos - 1, 1)
       } else if (ch >= ' ') {
-        line += ch
-        t.write(ch)
+        typed += ch
       }
     }
+    flush()
+  }
+
+  /** Where the word before `at` starts (spaces before it are skipped first). */
+  function wordStart(at: number) {
+    const all = chars(line)
+    let i = at
+    while (i > 0 && all[i - 1] === ' ') i--
+    while (i > 0 && all[i - 1] !== ' ') i--
+    return i
+  }
+  /** Where the word after `at` ends. */
+  function wordEnd(at: number) {
+    const all = chars(line)
+    let i = at
+    while (i < all.length && all[i] === ' ') i++
+    while (i < all.length && all[i] !== ' ') i++
+    return i
   }
 
   await showPrompt()
@@ -252,7 +418,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="frame" @mouseup="term?.focus()">
+  <div class="frame" @mouseup="onMouseUp">
     <div ref="host" class="terminal" />
     <div v-if="conflict" :key="conflict" class="conflict" aria-hidden="true">
       <span>&lt;&lt;&lt;&lt;&lt;&lt;&lt; CONFLICT &gt;&gt;&gt;&gt;&gt;&gt;&gt;</span>
