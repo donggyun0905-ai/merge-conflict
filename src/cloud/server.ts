@@ -69,6 +69,15 @@ export function standingOf(save: unknown): Standing | null {
   return readCareer((save as { progress?: unknown } | null)?.progress)
 }
 
+/**
+ * The title (칭호, 8-8) worn in a saved game: its id (`t-…`), shown under the name on the boards.
+ * The browser turns the id into words (data/titles.ts); anything else is dropped.
+ */
+export function titleOf(save: unknown): string | null {
+  const t = (save as { progress?: { titleWorn?: unknown } } | null)?.progress?.titleWorn
+  return typeof t === 'string' && /^t-[a-z0-9-]{1,40}$/.test(t) ? t : null
+}
+
 /** Columns added to `ranks` by the stage 4 boards (migrations/0002_ranking_boards.sql). */
 export const BOARD_COLUMNS: { name: string; of: (s: Standing) => number | null }[] = [
   { name: 'score', of: (s) => s.score },
@@ -154,6 +163,7 @@ async function tables(db: D1Like) {
     )
     .run()
   await migrateRanks(db)
+  await migrateTitle(db)
   ready.add(db)
 }
 
@@ -186,6 +196,31 @@ async function migrateRanks(db: D1Like) {
     if (st) await writeStanding(db, row.id, st)
   }
 }
+
+/**
+ * 8-8: the `title` column (migrations/0004_rank_title.sql), added on first use and filled from
+ * each player's cloud save.
+ */
+async function migrateTitle(db: D1Like) {
+  try {
+    await db.prepare('SELECT title FROM ranks LIMIT 1').first()
+    return
+  } catch {
+    // Not there yet.
+  }
+  try {
+    await db.prepare('ALTER TABLE ranks ADD COLUMN title TEXT').run()
+  } catch {
+    // Added by an earlier, interrupted run.
+  }
+  const { results } = await db
+    .prepare('SELECT r.id AS id, s.data AS data FROM ranks r JOIN saves s ON s.id = r.id')
+    .all<{ id: string; data: string }>()
+  for (const row of results) await writeTitle(db, row.id, JSON.parse(row.data))
+}
+
+const writeTitle = (db: D1Like, id: string, save: unknown) =>
+  db.prepare('UPDATE ranks SET title = ? WHERE id = ?').bind(titleOf(save), id).run()
 
 async function writeStanding(db: D1Like, id: string, st: Standing, at?: number) {
   const cols = at === undefined ? WRITE_COLUMNS : [...WRITE_COLUMNS, 'updated_at']
@@ -259,6 +294,7 @@ export async function handleSave(request: Request, env: CloudEnv): Promise<Respo
     .run()
   const st = standingOf(save)
   if (st) await writeStanding(db, id, st, at)
+  await writeTitle(db, id, save)
   return json({ savedAt: at, place: await placeOf(db, id) })
 }
 
@@ -283,6 +319,8 @@ export interface BoardRow {
   missions: number
   hard: number
   streak: number
+  /** The title id worn (`t-…`), or null. */
+  title: string | null
   /** The number this board is sorted by. */
   value: number
 }
@@ -295,11 +333,11 @@ export async function handleTop(env: CloudEnv, request?: Request): Promise<Respo
   if (!q) return json({ error: 'bad' }, 400)
   await tables(env.DB)
   const { results } = await env.DB.prepare(
-    `SELECT name, rank, day, score, stars, missions, hard, streak, ${q.value} AS value FROM ranks
+    `SELECT name, rank, day, score, stars, missions, hard, streak, title, ${q.value} AS value FROM ranks
        WHERE ${q.where} ORDER BY ${q.order} LIMIT ?`,
   )
     .bind(LIMITS.top)
-    .all<Record<keyof BoardRow, string | number>>()
+    .all<Record<keyof BoardRow, string | number | null>>()
   return json({
     board,
     top: results.map((r): BoardRow => ({
@@ -311,6 +349,7 @@ export async function handleTop(env: CloudEnv, request?: Request): Promise<Respo
       missions: Number(r.missions),
       hard: Number(r.hard),
       streak: Number(r.streak),
+      title: typeof r.title === 'string' ? r.title : null,
       value: Number(r.value),
     })),
   })
@@ -332,7 +371,8 @@ export async function handleJoin(request: Request, env: CloudEnv): Promise<Respo
   if (!name) return json({ error: 'name' }, 400)
   const row = await db.prepare('SELECT data FROM saves WHERE id = ?').bind(id).first<{ data: string }>()
   if (!row) return json({ error: 'none' }, 404)
-  const st = standingOf(JSON.parse(row.data))
+  const save = JSON.parse(row.data)
+  const st = standingOf(save)
   if (!st) return json({ error: 'odd' }, 422)
   await db
     .prepare(
@@ -342,6 +382,7 @@ export async function handleJoin(request: Request, env: CloudEnv): Promise<Respo
     .bind(id, name, st.rankName, st.rankIndex, st.day, st.stars, st.missions, now())
     .run()
   await writeStanding(db, id, st, now())
+  await writeTitle(db, id, save)
   return json({ name, place: await placeOf(db, id) })
 }
 

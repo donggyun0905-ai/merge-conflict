@@ -4,6 +4,7 @@ import { SCORE, reachRanks } from '../../cloud/score'
 import { rankById } from '../../data/ranks'
 import type { RankId } from '../../data/ranks'
 import { stacks } from '../../data/stacks'
+import { titleById } from '../../data/titles'
 import type { StackId } from '../../data/stacks'
 import { cloud, formatCode, joinBoard, leaveBoard, loadFrom, refreshTop, setAuto, upload } from '../../game/cloud'
 import type { BoardId, BoardRow } from '../../game/cloud'
@@ -72,6 +73,8 @@ function valueText(r: BoardRow): string {
   if (kind.value === 'streak') return `${r.value}일`
   return r.value.toLocaleString('ko-KR')
 }
+/** The words of the title worn (8-8); ids this build does not know show nothing. */
+const titleName = (r: BoardRow) => (r.title ? (titleById[r.title]?.name ?? '') : '')
 const isMe = (r: BoardRow, i: number) =>
   kind.value === 'total' ? cloud.place === i + 1 : !!cloud.name && r.name === cloud.name
 
@@ -181,7 +184,9 @@ onMounted(() => void refreshTop())
         <tbody>
           <tr v-for="(r, i) in cloud.top" :key="i" :class="{ me: isMe(r, i) }">
             <td>{{ i + 1 }}</td>
-            <td>{{ r.name }}</td>
+            <td>
+              {{ r.name }}<small v-if="titleName(r)" class="worn">{{ titleName(r) }}</small>
+            </td>
             <td>{{ r.rank }}</td>
             <td class="num">{{ valueText(r) }}</td>
             <td class="num">{{ r.day }}일</td>
@@ -336,6 +341,12 @@ button:disabled {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+.board .worn {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
 }
 .board tr.me td {
   background: var(--sky-soft);
