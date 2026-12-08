@@ -83,6 +83,9 @@ export const bondTitles: Title[] = bondPeople.map((p) => ({
 /** Titles for things that happened. */
 export const eventTitles: Title[] = [
   { id: 't-house-apartment', name: '강이 보이는 집', from: 'event', source: 'house-apartment', how: '아파트로 이사' },
+  { id: 't-heir-2', name: '2대째 개발자', from: 'event', source: 'heir-2', how: '2세로 다시 시작' },
+  { id: 't-heir-3', name: '3대째 개발자', from: 'event', source: 'heir-3', how: '3세로 다시 시작' },
+  { id: 't-heir-4', name: '개발자 집안', from: 'event', source: 'heir-4', how: '4세부터' },
 ]
 
 export const titles: Title[] = [...achievementTitles, ...bondTitles, ...eventTitles]

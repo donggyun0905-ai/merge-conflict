@@ -299,7 +299,11 @@ export const staffById = new Proxy(headOffice, {
   get(target, id: string) {
     const base = target[id as StaffId]
     const p = cast.black ? blackCast[id as StaffId] : undefined
-    return p && base ? { ...base, name: p.name, title: p.title, role: p.role, askFor: p.askFor, talk: p.talk } : base
+    if (p && base) return { ...base, name: p.name, title: p.title, role: p.role, askFor: p.askFor, talk: p.talk }
+    // Years later (2세, 8-10): 이서준 is no longer an intern. Only the title changes.
+    if (cast.later && id === 'seojun' && base)
+      return { ...base, title: '선임', role: '프론트엔드 담당 선임. 예전엔 인턴이었어요.' }
+    return base
   },
 })
 

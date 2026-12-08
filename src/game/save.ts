@@ -26,6 +26,7 @@ import type { SlotId } from './slots'
 import { collect } from './gallery'
 import { seedMastery } from './mastery'
 import { seedBond } from './bond'
+import { applyHeir, heirArg, takePendingHeir } from './heir'
 
 /** The save of the slot in play (see slots.ts). */
 const SAVE_KEY = active.save
@@ -126,7 +127,11 @@ export const gameReady: Promise<void> = (async () => {
     // A new game in 블랙기업 mode (chosen on the title screen before the reload): on the path before
     // the first morning, so the first work is already handed out the subsidiary's way.
     if (takePendingMode() === 'black') startBlack()
+    // 2세 (game/heir.ts): the child's start, kept over the reload that wiped the slot.
+    const heir = takePendingHeir()
+    if (heir) applyHeir(heir)
     startDay(1)
+    if (heir) store.discipline.queue.push({ type: 'cut', id: 'heir-first-day', arg: heirArg() })
   }
   // The name typed on the title screen before the reload (a new game, or an older save without one).
   const name = takePendingName()
