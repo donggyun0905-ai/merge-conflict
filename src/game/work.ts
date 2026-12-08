@@ -85,20 +85,51 @@ export function finishIfDone() {
   if (next) assign(next)
 }
 
+/** How long one step check may take before it counts as not done (so one stuck check cannot hold up the rest). */
+export const CHECK_LIMIT_MS = 20_000
+
+/** A step check that throws or never answers counts as "not yet". */
+async function stepHolds(check: () => Promise<boolean>): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<boolean>((done) => {
+    timer = setTimeout(() => done(false), CHECK_LIMIT_MS)
+  })
+  try {
+    return await Promise.race([check(), late])
+  } catch (e) {
+    console.error('업무 확인 실패', e)
+    return false
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** Re-evaluate the current mission against the real state of the work PC; steps complete in order. */
 export function checkWork(): Promise<void> {
-  running = running.then(async () => {
-    const def = currentMission.value
-    if (!def || store.work.completed) return
-    for (const [i, step] of def.steps.entries()) {
-      if (store.work.done[i]) continue
-      if (!(await step.check(mainWorkspace))) {
-        await explainStuck(def, i)
-        break
+  running = running
+    .then(async () => {
+      const def = currentMission.value
+      if (!def || store.work.completed) return
+      for (const [i, step] of def.steps.entries()) {
+        if (store.work.done[i]) continue
+        if (!(await stepHolds(() => step.check(mainWorkspace)))) {
+          await explainStuck(def, i).catch(() => {})
+          break
+        }
+        markStep(i)
       }
-      markStep(i)
-    }
-    finishIfDone()
-  })
+      finishIfDone()
+    })
+    // A failed check must not stop every later one (that left missions stuck until a reload).
+    .catch((e) => console.error('업무 확인 실패', e))
   return running
+}
+
+/**
+ * The portal's 새로고침 button: drop whatever check is still waiting and look at the work PC again,
+ * so a mission that stopped moving picks up from the real state of the files.
+ */
+export function recheckWork(): Promise<void> {
+  running = Promise.resolve()
+  return checkWork()
 }

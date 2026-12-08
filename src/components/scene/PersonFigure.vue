@@ -50,8 +50,8 @@ const open = computed(() => ['shirt', 'jacket', 'blazer', 'vest'].includes(l.val
       <g class="upper">
         <!-- Back arm (the side away from where they face) -->
         <g class="arm arm-back">
-          <line x1="30" y1="60" x2="27" y2="116" :stroke="fold" stroke-width="10" stroke-linecap="round" />
-          <circle cx="27" cy="119" r="5" :fill="l.skin" />
+          <line x1="23" y1="61" x2="21" y2="116" :stroke="fold" stroke-width="10" stroke-linecap="round" />
+          <circle cx="21" cy="119" r="5" :fill="l.skin" />
         </g>
 
         <!-- Torso -->
@@ -59,7 +59,10 @@ const open = computed(() => ['shirt', 'jacket', 'blazer', 'vest'].includes(l.val
           <HeadParts :look="l" layer="back" :mark="mark" />
         </g>
         <rect x="45" y="38" width="10" height="14" rx="3" :fill="l.skin" />
-        <path d="M26 64 Q27 50 50 48 Q73 50 74 64 L70 132 L30 132 Z" :fill="l.outfitColor" />
+        <path
+          d="M19 67 Q19 53 31 50.5 L50 47.5 L69 50.5 Q81 53 81 67 L75 92 L70 132 L30 132 L25 92 Z"
+          :fill="l.outfitColor"
+        />
         <path v-if="open" d="M44 49 L50 66 L56 49 Z" :fill="line === '#3a4450' ? '#f7f9fb' : '#121417'" />
         <path v-else-if="l.outfit === 'turtleneck'" d="M43 44 h14 v9 q-7 3 -14 0 Z" :fill="fold" />
         <path v-else d="M43 49 Q50 56 57 49 Z" :fill="l.skin" />
@@ -72,7 +75,7 @@ const open = computed(() => ['shirt', 'jacket', 'blazer', 'vest'].includes(l.val
         />
         <path
           v-if="l.outfit === 'vest'"
-          d="M44 49 L50 66 L50 132 L32 132 L34 60 Z M56 49 L50 66 L50 132 L68 132 L66 60 Z"
+          d="M44 49 L50 66 L50 132 L32 132 L29 60 Z M56 49 L50 66 L50 132 L68 132 L71 60 Z"
           :fill="fold"
           :stroke="line"
           stroke-width="0.8"
@@ -97,15 +100,15 @@ const open = computed(() => ['shirt', 'jacket', 'blazer', 'vest'].includes(l.val
 
         <!-- Folded arms go across the chest -->
         <g v-if="gesture === 'crossArms'">
-          <rect x="27" y="80" width="46" height="13" rx="6.5" :fill="fold" />
-          <rect x="31" y="88" width="40" height="11" rx="5.5" :fill="l.outfitColor" :stroke="fold" stroke-width="1" />
-          <circle cx="29" cy="93" r="5" :fill="l.skin" />
-          <circle cx="71" cy="86" r="5" :fill="l.skin" />
+          <rect x="20" y="80" width="60" height="13" rx="6.5" :fill="fold" />
+          <rect x="24" y="88" width="54" height="11" rx="5.5" :fill="l.outfitColor" :stroke="fold" stroke-width="1" />
+          <circle cx="22" cy="93" r="5" :fill="l.skin" />
+          <circle cx="78" cy="86" r="5" :fill="l.skin" />
         </g>
         <!-- Front arm (the side they face): this one points, slams and waves -->
         <g v-else class="arm arm-front">
-          <line x1="70" y1="60" x2="73" y2="116" :stroke="l.outfitColor" stroke-width="10" stroke-linecap="round" />
-          <circle cx="73" cy="119" r="5" :fill="l.skin" />
+          <line x1="77" y1="61" x2="79" y2="116" :stroke="l.outfitColor" stroke-width="10" stroke-linecap="round" />
+          <circle cx="79" cy="119" r="5" :fill="l.skin" />
         </g>
       </g>
     </g>
@@ -130,10 +133,10 @@ const open = computed(() => ['shirt', 'jacket', 'blazer', 'vest'].includes(l.val
   transition: transform 0.25s ease;
 }
 .arm-front {
-  transform-origin: 70px 60px;
+  transform-origin: 77px 61px;
 }
 .arm-back {
-  transform-origin: 30px 60px;
+  transform-origin: 23px 61px;
 }
 .upper {
   transform-origin: 50px 130px;
