@@ -394,6 +394,18 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 상태 `store.stocks = { held: Record<id, { qty: number; avg: number }>; history: Record<id, number[]> }` (history 는 최근 60일만).
 - 테스트: 같은 씨앗 같은 값, 장 시간 밖 주문 막기, 수수료 · 세금 계산, 돈 모자람.
 
+**8-9 에서 실제로 만든 것 (2026-12-08, #129):**
+
+- 코드: 데이터 `src/data/stocks.ts` (종목 6개 · 장 시간 · 수수료 · 세금 · 충격 크기), 규칙 · 순수 함수 `src/game/stocks.ts`, 앱 `src/components/apps/StockApp.vue` (app id `stock`, 이름 `증권`, 주니어부터).
+- **종목 6개 (모두 지어낸 회사):** 다티부스 (우리 회사) · 다티부스솔루션즈 (자회사) · 구름결클라우드 · 픽셀숲게임즈 · 하늘반도체 · 한입배달. 시작 값 · 하루 흔들림 (`vol`) · 기술 소식 분야 (`topics`) 가 종목마다 달라요.
+- **값:** 매일 아침 (`day.started`) 그날 종가를 정해요 = 어제 종가 × (1 + 흔들림 × 씨앗 걸음 + 충격), 하루 ±30% 까지, 호가 단위로 맞춤. 씨앗은 `종목:날` 이라 같은 날은 늘 같은 값. 장 중 (09:00 ~ 15:30) 값은 어제 종가 → 오늘 종가로 가면서 10분마다 씨앗 흔들림이 있어 창을 보는 동안 움직여요. 처음 볼 때 (새 게임 · 8-9 전 세이브) 시작 값에서 60일을 거꾸로 만들어 차트를 채워요.
+- **충격 (다음 날 시가에):** 장애 실패 다티부스 −4%, 장애 해결 +0.5%, 사내 대회 1등 +2%, 캡스톤 상금 +3%, 그날 기술 소식 분야에 맞는 종목 +0.8%. 계획의 "큰 배포 성공" 은 따로 이벤트가 없어 장애 해결로 대신했어요.
+- **주문:** 09:00 ~ 15:30 (게임 시계), 주말 화면에서는 휴장. 수수료 0.015% (살 때 · 팔 때), 팔 때 세금 0.2%, 1주 단위, 가진 돈으로만 (빚 없음). 장부에 `주식 매수 · <종목> N주` / `주식 매도 · …`. 평균 단가를 기억해 평가 손익을 보여요.
+- **화면:** 위에 예수금 · 평가액 · 평가 손익 · 장 열림/닫힘. 왼쪽 종목 목록 (값 · 어제보다 % · 가진 주), 오른쪽 60일 차트 (SVG 선, 오르면 하늘색 · 내리면 회색: 빨강 · 초록은 안 씀), 수량 · 사기 · 팔기, 살 수 있는 주 수 · 팔면 세금.
+- **농담 (숨은 업적):** 장애가 열려 있는 동안 다티부스를 팔면 숨은 업적 `oops-insider` (타이밍이 수상한데요) · 칭호 「타이밍이 수상한」, 다음 날 아침 보안팀 강보라 장면 `secret-oops-insider` (벌금 없음). 업적이 43 → 44개, 칭호가 49 → 50개.
+- 상태 `store.stocks = { day, prev, close, history, held, shock, insider }` (새 맨 위 키, 세이브 버전 그대로 6). 차트는 60일까지.
+- 테스트 `src/tests/stocks.test.ts` (9개), 영상 `node tools/video/stocks.mjs` (10시 증권 → 다티부스 20주 사기 → 값 움직임 → 하늘반도체 → 장애 중 5주 팔기 → 숨은 업적 → 15:30 뒤 장 닫힘 → 다음 날 강보라 장면).
+
 ### 8-10. 2세 (환생, 새 게임+)
 
 - **열리는 때:** 어떤 루트든 엔딩을 본 뒤 (`store.ending.seen` 또는 창업 · 블랙 엔딩), 집 화면 또는 커리어 카드에 "다음 세대" 버튼.
@@ -648,7 +660,7 @@ interface DStep {
 | 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 완료 #126 |
 | 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 완료 #127 |
 | 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9             | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 완료 #128 |
-| 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 대기      |
+| 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 완료 #129 |
 | 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 대기      |
 | 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 대기      |
 | 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 대기      |

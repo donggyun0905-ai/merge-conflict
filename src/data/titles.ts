@@ -28,7 +28,7 @@ const ach = (source: string, name: string, how: string): Title => ({
   how,
 })
 
-/** Titles for 35 of the 43 achievements (not the first steps, the promotions or the money). */
+/** Titles for 36 of the 44 achievements (not the first steps, the promotions or the money). */
 export const achievementTitles: Title[] = [
   ach('missions-10', '일 맡길 만한', '업무 10개'),
   ach('missions-25', '믿고 맡기는', '업무 25개'),
@@ -63,6 +63,7 @@ export const achievementTitles: Title[] = [
   ach('oops-main', 'main 은 소중해', 'main 에 직접 push 하려다 막히기'),
   ach('oops-letter', '시말서 작가', '숨은 업적'),
   ach('oops-regular', '실장실 단골', '숨은 업적'),
+  ach('oops-insider', '타이밍이 수상한', '숨은 업적'),
   ach('three-stars', '별 하나 더', '기록실 연습 별 3개'),
   ach('first-weekend', '불금 다음 날', '첫 주말'),
 ]

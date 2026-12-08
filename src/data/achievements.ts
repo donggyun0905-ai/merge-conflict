@@ -283,6 +283,14 @@ export const achievements: Achievement[] = [
     secret: true,
     check: (p) => p.discipline.scolds >= 5,
   },
+  {
+    id: 'oops-insider',
+    group: 'oops',
+    name: '타이밍이 수상한데요',
+    desc: '장애가 한창일 때 우리 회사 주식을 팔았다 (8-9 증권)',
+    secret: true,
+    check: (p) => !!p.stocks?.insider,
+  },
 ]
 
 export const achievementById = Object.fromEntries(achievements.map((a) => [a.id, a])) as Record<string, Achievement>

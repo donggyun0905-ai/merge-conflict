@@ -44,4 +44,10 @@ export const secretCutscenes: CutsceneEntry[] = [
     say('angel', '또 실장실 다녀왔어요? 이제 비서분이 얼굴을 알겠어요.', 'sigh'),
     say('player', '…커피는 제가 살게요.'),
   ]),
+  secret('oops-insider', '타이밍이 수상한데요', [
+    { enter: 'bora', at: 'right' },
+    say('bora', '어제 장애 한창일 때 다티부스 주식 파셨죠. 보안팀에서 그런 건 다 봐요.'),
+    say('player', '그, 그냥 점심값이 필요해서…', 'surprised'),
+    say('bora', '농담이에요. 이번엔요. 다음부턴 공지 나간 뒤에 파세요.', 'smile'),
+  ]),
 ]
