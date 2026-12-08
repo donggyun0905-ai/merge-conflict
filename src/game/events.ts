@@ -27,6 +27,8 @@ export interface GameEvents {
   'daily.solved': { templateId: string; stack: StackId }
   /** A hard mission (하드 업무) was cleared. */
   'hard.cleared': { id: string }
+  /** A company reached 51% and is the player's (game/companies.ts, 8-11). */
+  'company.acquired': { id: string }
   /** Something was bought at the welfare mall (game/shop.ts). */
   'shop.bought': { itemId: string }
   /** The player moved house (game/house.ts, 8-7). */

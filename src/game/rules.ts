@@ -23,6 +23,7 @@ import { installPcRules } from './pc'
 import { installHouseRules } from './house'
 import { installTitleRules } from './titles'
 import { installStockRules } from './stocks'
+import { installCompanyRules } from './companies'
 import { installBondSceneRules } from './bondScenes'
 import { installNewsRules } from './news'
 import { installHomeRules } from './home'
@@ -58,6 +59,7 @@ export function installRules() {
   // Rent is taken on payday, after the pay.
   installHouseRules()
   installStockRules()
+  installCompanyRules()
   installFloorRules()
   installHeirRules()
   installConditionRules()

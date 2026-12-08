@@ -7,7 +7,8 @@ import { say, store } from './store'
 
 /** The player's look as drawn: always made of known parts and an outfit their rank allows. */
 /** Hard missions cleared in this save (two outfits are earned there). */
-export const hardCleared = () => Object.keys(store.hard.cleared).length
+/** Board missions cleared (a company's job, `co-…`, does not count). */
+export const hardCleared = () => Object.keys(store.hard.cleared).filter((id) => !id.startsWith('co-')).length
 
 /** 다티몰 items that open clothes and accessories (8-6). */
 export const boughtLooks = (): string[] => Object.keys(store.shop?.owned ?? {}).filter((id) => id.startsWith('look-'))
