@@ -705,6 +705,14 @@ export const homeMonologues: Record<string, CutsceneVariant[]> = {
       id: 'home-gym-2',
       long: () => think('home-gym-2', ['옆 러닝머신 사람, 노트북 가방이 우리 회사 거다.', '…모른 척하자.']),
     },
+    {
+      id: 'home-gym-3',
+      long: () =>
+        think('home-gym-3', [
+          '덤벨을 들 때마다 오늘 고친 버그가 하나씩 떠오른다.',
+          '세트 사이에 커밋 메시지를 생각하는 건 반칙일까.',
+        ]),
+    },
   ],
   workout: [
     {
