@@ -67,7 +67,18 @@ describe('슬롯 카드', () => {
     localStorage.setItem(slotStorage(3).save, '{망가짐')
     expect(slotSummaries()).toEqual([
       { slot: 1, empty: true, name: null, rank: null, day: null, savedAt: null, look: null, hard: 0, path: 'cto' },
-      { slot: 2, empty: false, name: null, rank: 'senior', day: 120, savedAt: 1234, look: null, hard: 0, path: 'cto' },
+      {
+        slot: 2,
+        empty: false,
+        name: null,
+        rank: 'senior',
+        day: 120,
+        savedAt: 1234,
+        look: null,
+        hard: 0,
+        path: 'cto',
+        bought: [],
+      },
       { slot: 3, empty: true, name: null, rank: null, day: null, savedAt: null, look: null, hard: 0, path: 'cto' },
     ])
   })

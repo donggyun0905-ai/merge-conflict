@@ -133,5 +133,31 @@ const brow = computed(() => shade(l.value.hairColor, 0.3))
       <path d="M18 22.5 L47 22.5 Q53 23 51.5 25.8 L18 25.8 Z" fill="#2a3038" />
       <circle cx="32" cy="16" r="2" fill="#7fbde6" />
     </g>
+    <!-- Bought at 다티몰 (8-6) -->
+    <g v-else-if="l.accessory === 'beanie'">
+      <path d="M18.5 23.5 Q18.5 9.5 32 9.5 Q45.5 9.5 45.5 23.5 Z" fill="#5a6672" />
+      <g stroke="#3a4450" stroke-width="0.8">
+        <line x1="25" y1="13" x2="24" y2="22" />
+        <line x1="32" y1="11" x2="32" y2="22" />
+        <line x1="39" y1="13" x2="40" y2="22" />
+      </g>
+      <rect x="17.5" y="20.5" width="29" height="5.5" rx="2.5" fill="#3a4450" />
+      <circle cx="32" cy="8.6" r="3.2" fill="#e4f2fb" />
+    </g>
+    <g v-else-if="l.accessory === 'earphones'" fill="#ffffff" stroke="#9aa4ae" stroke-width="0.6">
+      <circle cx="18.6" cy="31" r="1.9" />
+      <rect x="17.9" y="31.6" width="1.4" height="4.6" rx="0.7" />
+      <circle cx="45.4" cy="31" r="1.9" />
+      <rect x="44.7" y="31.6" width="1.4" height="4.6" rx="0.7" />
+    </g>
+    <g v-else-if="l.accessory === 'scarf'">
+      <path d="M20.5 40.5 Q32 46.5 43.5 40.5 L45 46 Q32 52.5 19 46 Z" fill="#2f8fd0" />
+      <rect x="35" y="45" width="5.5" height="12" rx="1.6" fill="#2a7cb8" transform="rotate(-6 37.7 51)" />
+      <g stroke="#e4f2fb" stroke-width="0.9">
+        <line x1="25" y1="44.6" x2="25.6" y2="48.4" />
+        <line x1="39" y1="44.6" x2="38.4" y2="48.4" />
+        <line x1="35.6" y1="53.5" x2="40.8" y2="52.9" />
+      </g>
+    </g>
   </g>
 </template>

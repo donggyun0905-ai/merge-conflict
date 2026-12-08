@@ -1,15 +1,32 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-import { accessories, hairColors, hairStyles, outfitColors, outfitUnlocked, outfits, skins } from '../data/looks'
+import {
+  accessories,
+  accessoryUnlocked,
+  hairColors,
+  hairStyles,
+  outfitColors,
+  outfitUnlocked,
+  outfits,
+  skins,
+} from '../data/looks'
 import { rankById } from '../data/ranks'
-import { closeLook, hardCleared, lookEditor, playerLook, setLook } from '../game/look'
+import { boughtLooks, closeLook, hardCleared, lookEditor, playerLook, setLook } from '../game/look'
+import { won } from '../game/wallet'
 import { store } from '../game/store'
 import PlayerAvatar from './PlayerAvatar.vue'
 
 // Focus the mirror when it opens, so Esc closes it and the keyboard can move through the parts.
 const done = ref<HTMLButtonElement | null>(null)
 const lockedWhy = (o: (typeof outfits)[number]) =>
-  o.hard ? `하드 업무를 ${o.hard}개 끝내면 입을 수 있어요` : `${rankById[o.from].name}부터 입을 수 있어요`
+  o.price
+    ? `다티몰 옷 · 소품에서 살 수 있어요 (${won(o.price)})`
+    : o.hard
+      ? `하드 업무를 ${o.hard}개 끝내면 입을 수 있어요`
+      : `${rankById[o.from].name}부터 입을 수 있어요`
+const outfitOpen = (o: (typeof outfits)[number]) =>
+  outfitUnlocked(o.id, store.career.rank, hardCleared(), boughtLooks())
+const accessoryOpen = (a: (typeof accessories)[number]) => accessoryUnlocked(a.id, boughtLooks())
 watch(
   () => lookEditor.open,
   async (open) => {
@@ -44,7 +61,7 @@ const swatchNames: Record<string, string> = {
         <div class="preview">
           <PlayerAvatar :size="168" />
           <p class="rank">{{ rankById[store.career.rank].name }} 개발자</p>
-          <p class="note">옷은 진급할 때마다 하나씩 열려요.</p>
+          <p class="note">옷은 진급할 때마다 하나씩 열려요. 다티몰에서 사는 옷 · 소품도 있어요.</p>
         </div>
 
         <div class="parts">
@@ -101,13 +118,13 @@ const swatchNames: Record<string, string> = {
                 v-for="o in outfits"
                 :key="o.id"
                 :aria-pressed="playerLook.outfit === o.id"
-                :disabled="!outfitUnlocked(o.id, store.career.rank, hardCleared())"
-                :title="outfitUnlocked(o.id, store.career.rank, hardCleared()) ? undefined : lockedWhy(o)"
+                :disabled="!outfitOpen(o)"
+                :title="outfitOpen(o) ? undefined : lockedWhy(o)"
                 @click="setLook({ outfit: o.id })"
               >
                 {{ o.name }}
-                <small v-if="!outfitUnlocked(o.id, store.career.rank, hardCleared())">{{
-                  o.hard ? `하드 ${o.hard}` : rankById[o.from].name
+                <small v-if="!outfitOpen(o)">{{
+                  o.price ? '다티몰' : o.hard ? `하드 ${o.hard}` : rankById[o.from].name
                 }}</small>
               </button>
             </div>
@@ -135,9 +152,12 @@ const swatchNames: Record<string, string> = {
                 v-for="a in accessories"
                 :key="a.id"
                 :aria-pressed="playerLook.accessory === a.id"
+                :disabled="!accessoryOpen(a)"
+                :title="accessoryOpen(a) ? undefined : `다티몰 옷 · 소품에서 살 수 있어요 (${won(a.price ?? 0)})`"
                 @click="setLook({ accessory: a.id })"
               >
                 {{ a.name }}
+                <small v-if="!accessoryOpen(a)">다티몰</small>
               </button>
             </div>
           </div>

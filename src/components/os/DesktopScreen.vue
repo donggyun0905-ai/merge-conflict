@@ -51,6 +51,8 @@ import {
 } from '../../os/windows'
 import type { AppId } from '../../os/windows'
 import { onPath } from '../../game/path'
+import { currentWallpaper, pcUi, wallpaperCss } from '../../game/pc'
+import DesktopDecor from './DesktopDecor.vue'
 
 /** On the founder path the portal is the project board. */
 const nameOf = (app: { id: AppId; name: string }) =>
@@ -145,20 +147,10 @@ function pokeWallpaper(e: MouseEvent) {
   react('desktop', 'wallpaper', desktopReactions, e, area.value)
 }
 
-const wallpapers = [
-  { name: '다티부스 스카이', css: '' },
-  {
-    name: '새벽 배포',
-    css: 'radial-gradient(900px 500px at 80% 110%, rgba(143,205,240,.35), transparent 60%), linear-gradient(160deg, #1b2a40 0%, #0e1724 100%)',
-  },
-  { name: '종이 한 장', css: 'linear-gradient(160deg, #fbfcfd 0%, #eef2f5 100%)' },
-  {
-    name: '노을 야근',
-    css: 'radial-gradient(1000px 500px at 20% 120%, rgba(243,168,107,.55), transparent 60%), linear-gradient(160deg, #fde9d2 0%, #f3c6a5 100%)',
-  },
-]
-const wallpaper = computed(() => wallpapers[store.prefs.wallpaper % wallpapers.length]!)
-const darkWallpaper = computed(() => store.prefs.wallpaper % wallpapers.length === 1)
+/** The wallpaper (data/pcItems.ts, game/pc.ts): the four that come with the PC, or one bought. */
+const wallpaper = computed(() => currentWallpaper())
+const wallpaperBg = computed(() => wallpaperCss(wallpaper.value))
+const darkWallpaper = computed(() => !!wallpaper.value.dark)
 
 /** Right-click menu on the empty desktop. */
 const menu = ref<{ x: number; y: number } | null>(null)
@@ -168,20 +160,19 @@ function openMenu(e: MouseEvent) {
   areaWidth.value = box.width
   menu.value = {
     x: Math.min(e.clientX - box.left, box.width - 200),
-    y: Math.min(e.clientY - box.top, box.height - 170),
+    y: Math.min(e.clientY - box.top, box.height - 200),
   }
   calendarOpen.value = false
 }
-function menuAction(action: 'refresh' | 'wallpaper' | 'arrange' | 'about') {
+function menuAction(action: 'refresh' | 'wallpaper' | 'stickers' | 'arrange' | 'about') {
   const at = menu.value ?? { x: 200, y: 200 }
   menu.value = null
   if (action === 'refresh') {
     refreshing.value = true
     setTimeout(() => (refreshing.value = false), 300)
     think('새로 고침했다. 습관처럼 누르게 된다.', at.x, at.y)
-  } else if (action === 'wallpaper') {
-    store.prefs.wallpaper = (store.prefs.wallpaper + 1) % wallpapers.length
-    think(`배경화면: ${wallpaper.value.name}`, at.x, at.y)
+  } else if (action === 'wallpaper' || action === 'stickers') {
+    pcUi.panel = action
   } else if (action === 'arrange') {
     think('아이콘은 이미 반듯하다. 내 책상과 달리.', at.x, at.y)
   } else {
@@ -248,11 +239,11 @@ const appDesc: Record<string, string> = {
       ref="area"
       class="area"
       :class="{ dark: darkWallpaper }"
-      :style="wallpaper.css ? { background: wallpaper.css } : undefined"
+      :style="wallpaperBg ? { background: wallpaperBg } : undefined"
       @pointerdown.self="clickDesktop"
       @contextmenu.self.prevent="openMenu"
     >
-      <div class="wallpaper" aria-hidden="true" @click="pokeWallpaper">
+      <div v-if="!wallpaper.image" class="wallpaper" aria-hidden="true" @click="pokeWallpaper">
         <span class="wp-logo">DATIVUS</span>
         <span class="wp-tag">AI · DATA · TRUST</span>
       </div>
@@ -271,6 +262,8 @@ const appDesc: Record<string, string> = {
           </button>
         </li>
       </ul>
+
+      <DesktopDecor :area="area" />
 
       <AppWindow v-for="win in desktop.windows" v-show="!win.minimized" :key="win.app" :win="win">
         <PortalApp v-if="win.app === 'portal'" />
@@ -308,6 +301,7 @@ const appDesc: Record<string, string> = {
         <button role="menuitem" @click="menuAction('refresh')">↻ 새로 고침</button>
         <button role="menuitem" @click="menuAction('arrange')">▦ 아이콘 정렬</button>
         <button role="menuitem" @click="menuAction('wallpaper')"><GameIcon name="image" /> 배경화면 바꾸기</button>
+        <button role="menuitem" @click="menuAction('stickers')"><GameIcon name="pin" /> 스티커 붙이기</button>
         <hr />
         <button role="menuitem" @click="menuAction('about')">ⓘ 이 PC 정보</button>
       </div>

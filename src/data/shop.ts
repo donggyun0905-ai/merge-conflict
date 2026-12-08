@@ -1,4 +1,6 @@
 import { deskItems } from './deskItems'
+import { accessories, lookShopId, outfits } from './looks'
+import { pcStickers, wallpapers } from './pcItems'
 import type { IconName } from './icons'
 import type { RankId } from './ranks'
 import type { StackId } from './stacks'
@@ -8,7 +10,7 @@ import type { StackId } from './stacks'
  * and certificates grow the player, holidays and team dinners restore them, the home gets nicer,
  * and the start-up fund is saved toward the founder ending (stage 6).
  */
-export type ShopCategory = 'gear' | 'course' | 'vacation' | 'dinner' | 'home' | 'desk' | 'startup'
+export type ShopCategory = 'gear' | 'course' | 'vacation' | 'dinner' | 'home' | 'desk' | 'pc' | 'look' | 'startup'
 
 export const categoryNames: Record<ShopCategory, string> = {
   gear: '장비',
@@ -17,6 +19,8 @@ export const categoryNames: Record<ShopCategory, string> = {
   dinner: '팀 회식',
   home: '집 꾸미기',
   desk: '책상',
+  pc: 'PC 꾸미기',
+  look: '옷 · 소품',
   startup: '창업 자금',
 }
 
@@ -252,6 +256,47 @@ export const shopItems: ShopItem[] = [
     d.price === null
       ? []
       : [{ id: d.id, category: 'desk', name: d.name, desc: d.desc, icon: d.icon, price: d.price, effect: {} }],
+  ),
+  // PC 꾸미기 (8-6): wallpapers and desktop stickers (game/pc.ts).
+  ...wallpapers.flatMap((w): ShopItem[] =>
+    w.price
+      ? [
+          {
+            id: w.id,
+            category: 'pc',
+            name: `바탕화면 · ${w.name}`,
+            desc: 'PC 바탕화면 그림. 바탕화면을 우클릭해서 바꿔요.',
+            icon: 'image',
+            price: w.price,
+            effect: {},
+          },
+        ]
+      : [],
+  ),
+  ...pcStickers.map((x): ShopItem => ({
+    id: x.id,
+    category: 'pc',
+    name: `스티커 · ${x.name}`,
+    desc: '바탕화면에 붙이는 스티커. 바탕화면 우클릭 → 스티커 붙이기.',
+    icon: x.icon ?? 'pin',
+    price: x.price,
+    effect: {},
+  })),
+  // 옷 · 소품 (8-6): opened in the mirror at home once bought (data/looks.ts).
+  ...[...outfits, ...accessories].flatMap((x): ShopItem[] =>
+    x.price
+      ? [
+          {
+            id: lookShopId(x.id),
+            category: 'look',
+            name: x.name,
+            desc: '집에 있는 거울 앞에서 입을 수 있어요.',
+            icon: 'user',
+            price: x.price,
+            effect: {},
+          },
+        ]
+      : [],
   ),
 ]
 

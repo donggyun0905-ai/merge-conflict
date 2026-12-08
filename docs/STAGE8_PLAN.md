@@ -319,6 +319,16 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 색 규칙: 하늘색 · 검정 · 회색 · 흰색 계열만. 빨강 · 초록 같은 다른 강조색 금지 (이미 있는 경고색 제외).
 - 테스트: 안 산 바탕화면은 못 고름, 예전 `prefs.wallpaper` 0~3 이 그대로 됨.
 
+**8-6 에서 실제로 만든 것 (2026-12-08, #126):**
+
+- 코드: 데이터 `src/data/pcItems.ts` (바탕화면 12 · 스티커 20), 규칙 `game/pc.ts`, 화면 `components/os/DesktopDecor.vue` (스티커 층 + 바탕화면 고르기 창 + 스티커 서랍) · `PcStickerBadge.vue`. `DesktopScreen.vue` 는 바탕화면 목록을 지우고 `currentWallpaper()` 를 써요.
+- **바탕화면:** 공짜 4개는 예전 순서 그대로 (`prefs.wallpaper` 0~3, 예전 세이브 그대로). 다티몰 분류 `pc` ('PC 꾸미기') 에서 그림 8장: 첫 커밋 5만, 설계도 10만, 새벽 옥상 15만, 비 오는 창 15만, 한강의 밤 20만, 키보드 위 고양이 25만, 서버실 30만, 제주 바다 50만. 그림은 `src/assets/wallpapers/*.webp` (사용자가 자리를 비운 사이 Claude 가 그림 도구로 뽑아 골랐어요). 사면 바로 바탕화면이 바뀌어요. 그림 바탕화면에서는 가운데 로고를 숨겨요.
+- **상태는 계획과 조금 달라요:** 산 것은 다른 다티몰 물건처럼 `store.shop.owned` 에 있고, `store.pc = { wallpaper: string | null; stickers: { id; x; y }[] }` 만 새로 생겼어요 (새 맨 위 키라 세이브 버전은 6 그대로). `wallpaper` 가 null 이면 공짜 바탕화면 (`prefs.wallpaper`), 산 기록이 없는 id 면 공짜로 돌아가요.
+- **PC 스티커 20개** (2만 ~ 10만): 게임 아이콘 14 + 글자 6 (LGTM · WIP · 200 OK · 404 · sudo · Ship it), 동그라미 · 네모, 색은 하늘색 · 파랑 · 검정 · 흰색 · 회색만. 바탕화면 우클릭 → `스티커 붙이기` 서랍에서 끌어다 붙이고, 붙인 것은 끌어서 옮기고 우클릭으로 떼요 (한마디). 하나에 한 번, 20개까지, 자리는 바탕화면 너비 · 높이의 비율로 저장돼 창 크기가 바뀌어도 그대로예요.
+- **옷 · 소품 (다티몰 분류 `look`, '옷 · 소품'):** 옷 가디건 60만 · 패딩 200만, 소품 비니 20만 · 무선 이어폰 30만 · 목도리 40만. `outfitUnlocked` · `accessoryUnlocked` · `validLook` 이 산 목록 (`look-<id>`) 을 받아요. 진급 알림에는 안 나와요. 거울에서는 안 산 것이 흐리게 "다티몰" 표시. 얼굴 (`FaceAvatar` · `HeadParts`) 과 사무실 뒷모습 (`OfficeScene`) 에 그렸어요. 세이브 카드도 산 소품을 보여 줘요 (`SlotSummary.bought`).
+- **안 한 것:** 사원증 줄 색. 플레이어 사원증 줄은 지금 어디에도 그려지지 않아서 이번에는 뺐어요.
+- 테스트 `src/tests/pc.test.ts` (11개), 영상 `node tools/video/pc.mjs` (다티몰에서 한강의 밤 사기 → 바로 바뀜 → 우클릭 스티커 붙이기 · 떼기 → 바탕화면 고르기 → 거울에서 패딩 · 비니 · 목도리 → 책상 뒷모습).
+
 ### 8-7. 이사 (큰 돈 쓸 곳)
 
 - 데이터 `src/data/homes.ts`:
@@ -609,7 +619,7 @@ interface DStep {
 | 6-2  | 7-3 주간회의 · 있는 사람만 도움  | 8-3              | 8-5, 8-6             | `game/meeting.ts`, `game/colleagues.ts`, `game/bond.ts`                 | 완료 #123 |
 | 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 완료 #124 |
 | 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 완료 #125 |
-| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 대기      |
+| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 완료 #126 |
 | 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 대기      |
 | 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9             | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 대기      |
 | 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 대기      |

@@ -37,7 +37,7 @@ export const slotPath = (s: SlotSummary) => paths[isPathId(s.path) ? s.path : 'c
 
 /** The face on a slot card, with only the clothes that rank has opened. */
 export function slotLook(s: SlotSummary): Look {
-  return validLook(s.look ?? defaultLook, isRank(s.rank) ? s.rank : 'intern', s.hard ?? 0)
+  return validLook(s.look ?? defaultLook, isRank(s.rank) ? s.rank : 'intern', s.hard ?? 0, s.bought ?? [])
 }
 
 /** The name shown on a card; older saves made before names were asked have none. */

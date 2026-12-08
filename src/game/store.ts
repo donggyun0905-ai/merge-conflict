@@ -251,6 +251,11 @@ export function initialProgress() {
      * slot, stickers on the drawer, the desk top color (an item id, null = plain), things switched
      * off (lamp, fan), each plant's last watering day and streak, plants that bloomed.
      */
+    /**
+     * PC 꾸미기 (game/pc.ts, 8-6): a bought wallpaper on the desktop (null = the free one in
+     * `prefs.wallpaper`), stickers on the desktop (x, y: share of its width and height).
+     */
+    pc: { wallpaper: null as string | null, stickers: [] as { id: string; x: number; y: number }[] },
     desk: {
       owned: [] as string[],
       placed: {} as Partial<Record<'left' | 'right' | 'monitor' | 'wall' | 'shelf', string>>,

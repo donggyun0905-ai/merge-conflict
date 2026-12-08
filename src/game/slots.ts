@@ -77,6 +77,8 @@ export interface SlotSummary {
   hard?: number
   /** The path the slot is on (세 갈래 엔딩); older saves are on the CTO path. */
   path?: PathId
+  /** Clothes and accessories bought at 다티몰 (`look-<id>`, 8-6), so the card shows them. */
+  bought?: string[]
 }
 
 export function slotSummary(slot: SlotId): SlotSummary {
@@ -95,7 +97,7 @@ export function slotSummary(slot: SlotId): SlotSummary {
     const raw = JSON.parse(localStorage.getItem(slotStorage(slot).save) ?? 'null') as OldSave | null
     const data = raw && migrate(raw)
     if (!data) return none
-    const { profile, career, look, hard, path } = data.progress
+    const { profile, career, look, hard, path, shop } = data.progress
     return {
       slot,
       empty: false,
@@ -106,6 +108,7 @@ export function slotSummary(slot: SlotId): SlotSummary {
       look: look ?? null,
       hard: Object.keys(hard?.cleared ?? {}).length,
       path: isPathId(path?.id) ? path.id : 'cto',
+      bought: Object.keys(shop?.owned ?? {}).filter((id) => id.startsWith('look-')),
     }
   } catch {
     return none
