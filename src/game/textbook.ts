@@ -9,7 +9,11 @@ import { emit, on } from './events'
 import { note, store } from './store'
 
 /** Which chapter the wiki window shows (other systems open it at a chapter). */
-export const wiki = reactive({ chapter: books[0]!.chapters[0]!.id })
+export const wiki = reactive({
+  chapter: books[0]!.chapters[0]!.id,
+  /** Set by `openChapter(id, true)`: the wiki scrolls to the chapter's first diagram, then clears it. */
+  toDiagram: false,
+})
 
 export const isRead = (id: string) => !!store.textbook.read[id]
 export const isLearned = (id: string) => !!store.textbook.learned[id]
@@ -20,10 +24,11 @@ export function markRead(id: string) {
   if (chapterById[id] && !store.textbook.read[id]) store.textbook.read[id] = store.career.day
 }
 
-/** Open the wiki at a chapter. */
-export function openChapter(id: string) {
+/** Open the wiki at a chapter; with `toDiagram`, scrolled to the chapter's first diagram. */
+export function openChapter(id: string, toDiagram = false) {
   if (!chapterById[id]) return
   wiki.chapter = id
+  if (toDiagram) wiki.toDiagram = true
   markRead(id)
   openApp('wiki')
 }

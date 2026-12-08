@@ -6,6 +6,7 @@ import { SAY_MAX, tones } from '../data/diagrams/types'
 import type { DiagramDef, DNode } from '../data/diagrams/types'
 import { gitSources } from '../data/diagrams/gitSources'
 import { chapters, chapterText } from '../data/textbook'
+import { refEntries } from '../data/reference'
 
 const animIds = chapters.flatMap((c) => c.blocks.flatMap((b) => ('anim' in b ? [b.anim] : [])))
 const map = (nodes: DNode[]) => new Map(nodes.map((n) => [n.id, n]))
@@ -51,7 +52,19 @@ describe('위키 그림 연결', () => {
     expect(chapterText(c)).not.toContain('sql-index-tree')
   })
 
-  it.todo('모든 챕터에 그림이 하나 이상 (8-13f 에서 켜요)')
+  it('8-13f: 모든 챕터에 그림이 하나 이상', () => {
+    for (const c of chapters)
+      expect(
+        c.blocks.some((b) => 'anim' in b),
+        c.id,
+      ).toBe(true)
+  })
+
+  it('8-13f: 레퍼런스 책 항목의 그림도 모두 있어요 (git 몇 개)', () => {
+    const refAnims = refEntries.flatMap((e) => (e.anim ? [e.anim] : []))
+    expect(refAnims.length).toBeGreaterThanOrEqual(5)
+    for (const id of refAnims) expect(diagramById[id], id).toBeDefined()
+  })
 })
 
 /** Every step of every diagram, checked against the picture it is applied to. */

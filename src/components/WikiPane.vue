@@ -36,6 +36,17 @@ watch(
   { immediate: true },
 )
 
+// "그림으로 보기" (mission hints): after the chapter is shown, bring its first diagram into view.
+watch(
+  () => wiki.toDiagram,
+  (on) => {
+    if (!on) return
+    wiki.toDiagram = false
+    void nextTick(() => body.value?.querySelector('figure.diagram')?.scrollIntoView({ block: 'start' }))
+  },
+  { immediate: true },
+)
+
 function pick(i: number) {
   if (picked.value !== null && right.value) return
   picked.value = i

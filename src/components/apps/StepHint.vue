@@ -10,6 +10,8 @@ import RichText from '../RichText.vue'
 const props = defineProps<{ mission: MissionDef; done: boolean[] }>()
 const step = computed(() => props.mission.steps.find((_, i) => !props.done[i]) ?? null)
 const chapter = computed(() => chapterById[props.mission.chapter])
+/** The chapter has a moving diagram (8-13): offer it next to the hint. */
+const hasDiagram = computed(() => !!chapter.value?.blocks.some((b) => 'anim' in b))
 const shown = ref(false)
 watch(step, () => (shown.value = false))
 </script>
@@ -26,6 +28,10 @@ watch(step, () => (shown.value = false))
       <GameIcon name="book" /> 위키 「{{ chapter.book.title }} › {{ chapter.title }}」 장을 익히면 단계별 힌트가 열려요.
       <button class="link" @click="openChapter(chapter.id)">읽으러 가기</button>
     </p>
+    <p v-if="hasDiagram" class="pic">
+      <button class="link" @click="openChapter(chapter.id, true)">그림으로 보기</button>
+      <span>: 「{{ chapter.title }}」 장의 움직이는 그림</span>
+    </p>
   </div>
 </template>
 
@@ -40,6 +46,11 @@ watch(step, () => (shown.value = false))
 }
 .hint-box p {
   margin: 0;
+}
+.hint-box .pic {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
 }
 .link {
   padding: 0;

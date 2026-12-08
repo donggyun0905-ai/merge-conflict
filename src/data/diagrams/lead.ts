@@ -1,0 +1,512 @@
+import { box, edge, rowY } from './helpers'
+import type { DiagramDef, DNode, Tone } from './types'
+
+const item = (id: string, i: number, label: string, tone?: Tone): DNode =>
+  box(id, 28, rowY(48, i, 30, 6), 276, label, { h: 30, ...(tone ? { tone } : {}) })
+
+/** A full sprint; a new P0 pushes a P1 out; answer with the trade-off, not "no". */
+const leadPlanning: DiagramDef = {
+  id: 'lead-planning',
+  title: '용량 안에 담기',
+  width: 640,
+  height: 250,
+  nodes: [
+    box('sprint', 16, 16, 300, '스프린트 용량 20일', { h: 200, top: true }),
+    item('b101', 0, 'B-101 P0 · 5일'),
+    item('b102', 1, 'B-102 P0 · 6일'),
+    item('b104', 2, 'B-104 P1 · 4일'),
+    item('b105', 3, 'B-105 P1 · 5일'),
+    { id: 'used', kind: 'bar', x: 360, y: 60, w: 200, value: 20, max: 20, label: '쓴 날 / 용량 20일' },
+  ],
+  steps: [
+    {
+      cmd: 'python3 plan.py backlog.csv',
+      say: '한 스프린트에 할 수 있는 양 (**용량**) 은 정해져 있어요. 20일이 꽉 찼어요.',
+      glow: ['used'],
+    },
+    {
+      cmd: 'python3 plan.py backlog.csv requests/planning.csv',
+      say: '기획팀이 P0 를 하나 더 요청했어요. 우선순위 순서로 다시 담아요.',
+      add: [box('b110', 360, 110, 276, 'B-110 P0 · 5일 (새 요청)', { h: 30, tone: 'sky' })],
+      glow: ['b110'],
+    },
+    {
+      say: 'P0 가 들어가면 P1 하나가 **밀려나요**. 용량은 그대로니까요.',
+      move: [
+        { id: 'b110', x: 28, y: rowY(48, 2, 30, 6) },
+        { id: 'b104', y: rowY(48, 3, 30, 6) },
+        { id: 'b105', x: 360, y: 176 },
+      ],
+      relabel: [{ id: 'b105', label: 'B-105 P1 · 5일 → 미룸' }],
+      tone: [{ id: 'b105', tone: 'warn' }],
+    },
+    {
+      say: '"안 돼요" 대신 숫자와 선택지: "넣으면 B-105 가 빠져요. 어느 쪽을 고를까요?"',
+      add: [box('ask', 360, 110, 264, 'B-110 넣고 B-105 미룸?', { tone: 'dark' })],
+      glow: ['ask', 'b105'],
+    },
+    {
+      say: '야근으로 늘린 용량은 다음 스프린트에서 **당겨 쓴** 것. 한 번뿐이에요.',
+      relabel: [{ id: 'sprint', label: '스프린트 용량 20일 (야근은 빚)' }],
+      glow: ['sprint'],
+    },
+  ],
+}
+
+/** Everyone restarting the same server; a commander stops it, splits roles, and keeps one channel. */
+const incidentCommand: DiagramDef = {
+  id: 'incident-command',
+  title: '장애 지휘: 역할과 한 채널',
+  width: 640,
+  height: 260,
+  nodes: [
+    box('p1', 16, 30, 160, '개발자 1: 재시작'),
+    box('p2', 16, 120, 160, '개발자 2: 재시작'),
+    box('p3', 16, 210, 160, '개발자 3: 재시작'),
+    box('server', 454, 30, 170, 'api 서버', { tone: 'warn' }),
+    edge('x1', 'p1', 'server'),
+    edge('x2', 'p2', 'server'),
+    edge('x3', 'p3', 'server'),
+  ],
+  steps: [
+    {
+      say: '모두가 각자 고치면 같은 서버를 **세 명이 재시작**하고, 원인은 아무도 안 봐요.',
+      token: { along: ['p2', 'server'], count: 3 },
+    },
+    {
+      say: '**지휘자**는 직접 고치지 않아요. 먼저 "각자 재시작 중지".',
+      remove: ['x1', 'x2', 'x3'],
+      add: [box('ic', 250, 150, 140, '지휘자', { tone: 'dark' })],
+      relabel: [
+        { id: 'p1', label: '개발자 1: 멈춤' },
+        { id: 'p2', label: '개발자 2: 멈춤' },
+        { id: 'p3', label: '개발자 3: 멈춤' },
+      ],
+      glow: ['ic'],
+    },
+    {
+      say: '역할을 한 사람씩 나눠요: **원인 조사 · 복구 · 소통**.',
+      relabel: [
+        { id: 'p1', label: '원인 조사' },
+        { id: 'p2', label: '복구' },
+        { id: 'p3', label: '소통' },
+      ],
+      tone: [
+        { id: 'p1', tone: 'sky' },
+        { id: 'p2', tone: 'sky' },
+        { id: 'p3', tone: 'sky' },
+      ],
+      add: [edge('r1', 'ic', 'p1'), edge('r2', 'ic', 'p2'), edge('r3', 'ic', 'p3')],
+    },
+    {
+      say: '정보는 지휘자에게 모였다가 **한 채널**로 나가요: 상황 · 영향 · 추정 원인.',
+      add: [box('ch', 454, 200, 170, '#incident 채널'), edge('r4', 'ic', 'ch')],
+      token: { along: ['p1', 'ic', 'ch'] },
+      glow: ['ch'],
+    },
+    {
+      say: '다음 업데이트 시각을 약속해요. "10:30 에 다시 공유".',
+      relabel: [{ id: 'ch', label: '#incident: 10:30 공유' }],
+      glow: ['ch'],
+    },
+    {
+      say: '원인이 풀린 뒤 재시작은 **한 번만**. 복구 담당이 해요.',
+      token: { along: ['p2', 'server'] },
+      relabel: [{ id: 'server', label: 'api 서버: 재시작 1번' }],
+      tone: [{ id: 'server', tone: 'sky' }],
+      glow: ['p2', 'server'],
+    },
+  ],
+}
+
+const week = (id: string, i: number, label: string, value: number) => ({
+  id,
+  kind: 'bar' as const,
+  x: 16,
+  y: 40 + i * 60,
+  w: 240,
+  value,
+  max: 20,
+  label: `${label} 야근 (시간)`,
+})
+
+/** A spike is watched; two weeks in a row is a signal for a 1:1 with open questions and a change. */
+const leadOneOnOne: DiagramDef = {
+  id: 'lead-one-on-one',
+  title: '신호 → 1:1 → 조정',
+  width: 640,
+  height: 270,
+  nodes: [
+    week('w1', 0, '3주 전', 4),
+    week('w2', 1, '2주 전', 5),
+    week('w3', 2, '지난주', 3),
+    week('w4', 3, '이번 주', 2),
+  ],
+  steps: [
+    { say: '팀원은 힘들어도 먼저 말하지 않아요. 리드는 **신호**로 먼저 알아채요.', glow: ['w1', 'w2', 'w3', 'w4'] },
+    {
+      say: '한 주만 튀는 야근은 마감 주간일 수 있어요. 지켜봐요.',
+      bars: [{ id: 'w3', value: 15 }],
+      glow: ['w3'],
+    },
+    {
+      say: '**2주 이상 연속**이면 1:1 을 먼저 잡아요.',
+      bars: [{ id: 'w4', value: 15 }],
+      add: [box('sig', 380, 40, 244, '신호: 2주 연속 15시간', { tone: 'warn' })],
+      glow: ['w3', 'w4', 'sig'],
+    },
+    {
+      say: '숫자는 평가가 아니라 대화를 시작할 이유. **열린 질문**으로 들어요.',
+      add: [box('talk', 380, 120, 244, '1:1 "요즘 어때요?"', { tone: 'sky' }), edge('e1', 'sig', 'talk')],
+      glow: ['talk'],
+    },
+    {
+      say: '리드가 바로 바꿀 수 있는 것을 바꿔요: 일정 · 온콜 · 업무 배분.',
+      add: [box('fix', 380, 200, 244, '조정: 온콜 순번 다시 짜기', { tone: 'dark' }), edge('e2', 'talk', 'fix')],
+      glow: ['fix'],
+    },
+  ],
+}
+
+const metric = (id: string, y: number, label: string, value: number, max: number) => ({
+  id,
+  kind: 'bar' as const,
+  x: 28,
+  y,
+  w: 250,
+  value,
+  max,
+  label,
+})
+
+/** Two speed bars and two stability bars; deploy less is worse, smaller with checks is better. */
+const leadMetrics: DiagramDef = {
+  id: 'lead-metrics',
+  title: '배포 지표 네 가지',
+  width: 640,
+  height: 290,
+  nodes: [
+    box('speed', 16, 16, 340, '속도', { h: 120, top: true }),
+    box('stable', 16, 150, 340, '안정성', { h: 124, top: true }),
+    metric('freq', 64, '배포 빈도 (주당 횟수)', 3, 10),
+    metric('lead', 112, '리드 타임 (일)', 2, 10),
+    metric('fail', 198, '변경 실패율 (%)', 25, 50),
+    metric('mttr', 248, '복구 시간 (분)', 40, 120),
+  ],
+  steps: [
+    { say: '배포 지표 네 가지. 앞의 둘은 **속도**, 뒤의 둘은 **안정성**이에요.', glow: ['speed', 'stable'] },
+    {
+      say: '주 3회로 잦은데 네 번 중 한 번 장애. **가장 나쁜 하나**는 변경 실패율.',
+      add: [box('note', 390, 150, 234, '가장 나쁨: 실패율 25%', { tone: 'warn' })],
+      glow: ['fail', 'note'],
+    },
+    {
+      say: '배포를 월 1회로 줄이면? 한 번에 크게 나가서 **더 위험**해져요.',
+      bars: [
+        { id: 'freq', value: 0.25 },
+        { id: 'lead', value: 9 },
+        { id: 'fail', value: 40 },
+      ],
+      relabel: [{ id: 'note', label: '월 1회: 크게 나가서 더 위험' }],
+    },
+    {
+      say: '작게 자주, 대신 배포 전 **자동 점검**. 다음 달 실패율로 확인해요.',
+      bars: [
+        { id: 'freq', value: 4 },
+        { id: 'lead', value: 2 },
+        { id: 'fail', value: 8 },
+        { id: 'mttr', value: 30 },
+      ],
+      relabel: [{ id: 'note', label: '바꿀 한 가지: 자동 점검' }],
+      tone: [{ id: 'note', tone: 'sky' }],
+      glow: ['fail'],
+    },
+    {
+      say: '지표는 팀의 흐름을 재요. 개인별 커밋 수로 평가하면 모두 숫자만 맞춰요.',
+      add: [box('rule', 390, 40, 234, '사람 평가에 쓰지 않기', { tone: 'dark' })],
+      glow: ['rule'],
+    },
+  ],
+}
+
+/** Debts on time-lost × days-to-fix; efficiency decides the order, within the sprint's budget. */
+const leadTechDebt: DiagramDef = {
+  id: 'lead-tech-debt',
+  title: '부채: 영향 × 비용',
+  width: 640,
+  height: 290,
+  nodes: [box('grid', 16, 16, 400, '위: 매달 잃는 시간 · 오른쪽: 고치는 날', { h: 260, top: true })],
+  steps: [
+    { say: '기술 부채의 이자는 **팀이 매달 잃는 시간**으로 재요.', glow: ['grid'] },
+    {
+      say: '위로 갈수록 매달 많이 잃고, 오른쪽일수록 고치는 데 오래 걸려요.',
+      add: [
+        box('b', 216, 52, 196, '전면 재작성 · 40일 · 30시간', { h: 36 }),
+        box('a', 28, 92, 170, '빌드 캐시 · 2일 · 24시간', { h: 36 }),
+        box('d', 110, 160, 180, '테스트 고치기 · 5일 · 12시간', { h: 36 }),
+        box('c', 28, 226, 170, '로그 정리 · 3일 · 4시간', { h: 36 }),
+      ],
+    },
+    {
+      cmd: '효율 = 매달 잃는 시간 ÷ 고치는 데 드는 날',
+      say: '효율을 붙여요. **왼쪽 위**일수록 먼저 갚아요.',
+      relabel: [
+        { id: 'a', label: '빌드 캐시: 하루당 12시간' },
+        { id: 'b', label: '전면 재작성: 하루당 0.75' },
+        { id: 'c', label: '로그 정리: 하루당 1.3' },
+        { id: 'd', label: '테스트 고치기: 하루당 2.4' },
+      ],
+      tone: [{ id: 'a', tone: 'sky' }],
+      glow: ['a'],
+    },
+    {
+      say: '가장 커 보이는 전면 재작성이 먼저는 아니에요. 40일 들여 30시간이면 나중에.',
+      tone: [{ id: 'b', tone: 'muted' }],
+      glow: ['b'],
+    },
+    {
+      say: '팀 시간의 일정 비율 (예: 20%) 을 떼어 두고, 그 안에서 효율 높은 순으로.',
+      add: [{ id: 'budget', kind: 'bar', x: 440, y: 60, w: 130, value: 7, max: 10, label: '이번 상환 (일)' }],
+      tone: [{ id: 'd', tone: 'sky' }],
+      glow: ['a', 'd', 'budget'],
+    },
+  ],
+}
+
+const section = (id: string, i: number, label: string): DNode =>
+  box(id, 28, rowY(52, i, 36, 10), 376, label, { h: 36, tone: 'muted' })
+
+/** The five parts of an ADR fill in; the buy/build answer has a break-even point to note. */
+const ctoAdr: DiagramDef = {
+  id: 'cto-adr',
+  title: 'ADR 한 장이 채워지는 순서',
+  width: 640,
+  height: 300,
+  nodes: [
+    box('doc', 16, 16, 400, 'ADR-012: 검색 서버, 빌릴까 만들까', { h: 270, top: true }),
+    section('s1', 0, '상황: ?'),
+    section('s2', 1, '결정: ?'),
+    section('s3', 2, '근거: ?'),
+    section('s4', 3, '대가: ?'),
+    section('s5', 4, '재검토 조건: ?'),
+  ],
+  steps: [
+    { say: 'ADR 은 "무엇을, 왜 그렇게 정했나" 를 남기는 짧은 문서예요.', glow: ['doc'] },
+    {
+      say: '**상황**: 왜 지금 정해야 하나. 검색 요청이 늘어 비용이 커졌어요.',
+      relabel: [{ id: 's1', label: '상황: 월 요청 80만 건, 비용 증가' }],
+      tone: [{ id: 's1', tone: 'plain' }],
+      glow: ['s1'],
+    },
+    {
+      say: '**결정**과 **근거**는 숫자로. 지금 규모에선 빌려 쓰는 게 싸요.',
+      relabel: [
+        { id: 's2', label: '결정: 빌려 쓰기 (buy)' },
+        { id: 's3', label: '근거: 월 80만 원 vs 직접 150만 원' },
+      ],
+      tone: [
+        { id: 's2', tone: 'plain' },
+        { id: 's3', tone: 'plain' },
+      ],
+      add: [
+        { id: 'buy', kind: 'bar', x: 440, y: 80, w: 130, value: 80, max: 200, label: 'buy (만 원/월)' },
+        { id: 'build', kind: 'bar', x: 440, y: 140, w: 130, value: 150, max: 200, label: 'build (만 원/월)' },
+      ],
+      glow: ['s2', 's3'],
+    },
+    {
+      say: '**대가**: 포기하는 것 · 위험. 비어 있으면 아직 덜 생각한 거예요.',
+      relabel: [{ id: 's4', label: '대가: 업체 의존, 기능 제약' }],
+      tone: [{ id: 's4', tone: 'plain' }],
+      glow: ['s4'],
+    },
+    {
+      say: '요청이 늘면 답이 바뀌어요. 그 지점 (손익분기) 을 **재검토 조건**으로.',
+      relabel: [{ id: 's5', label: '재검토: 월 요청 145만 건 넘으면' }],
+      tone: [{ id: 's5', tone: 'sky' }],
+      bars: [{ id: 'buy', value: 160 }],
+      glow: ['s5', 'buy'],
+    },
+  ],
+}
+
+/** A month's error budget shrinks with each outage; past zero, only that service freezes features. */
+const ctoErrorBudget: DiagramDef = {
+  id: 'cto-error-budget',
+  title: '에러 예산과 동결',
+  width: 640,
+  height: 260,
+  nodes: [
+    { id: 'a', kind: 'bar', x: 16, y: 50, w: 280, value: 43.2, max: 43.2, label: 'A 남은 예산 (분, SLO 99.9%)' },
+    box('deployA', 400, 34, 224, 'A 기능 배포: 진행', { tone: 'sky' }),
+  ],
+  steps: [
+    {
+      say: '99.9% 약속이면 한 달 43,200분 중 **43.2분** 까지 멈춰도 돼요 (에러 예산).',
+      glow: ['a'],
+    },
+    {
+      say: '장애 20분. 예산이 23.2분 남았어요. 남으면 새 기능을 과감히 내보내요.',
+      add: [box('i1', 16, 110, 140, 'A 장애 20분', { h: 36 })],
+      bars: [{ id: 'a', value: 23.2 }],
+    },
+    {
+      say: '장애 40분이 더. 16.8분을 넘었어요: **약속 위반**, A 는 기능 배포 동결.',
+      add: [box('i2', 170, 110, 140, 'A 장애 40분', { h: 36, tone: 'warn' })],
+      bars: [{ id: 'a', value: 0 }],
+      relabel: [{ id: 'deployA', label: 'A 기능 배포: 동결' }],
+      tone: [{ id: 'deployA', tone: 'warn' }],
+    },
+    {
+      say: 'B 는 99.5% 라 예산이 216분. 75분 멈춰도 141분 남아요.',
+      add: [
+        { id: 'b', kind: 'bar', x: 16, y: 210, w: 280, value: 141, max: 216, label: 'B 남은 예산 (분, SLO 99.5%)' },
+        box('deployB', 400, 194, 224, 'B 기능 배포: 진행', { tone: 'sky' }),
+      ],
+      glow: ['b', 'deployB'],
+    },
+    {
+      say: '오래 멈춘 곳이 아니라 **약속을 넘은 곳**을 멈춰요. 해제 조건도 같이.',
+      relabel: [{ id: 'deployA', label: 'A 동결: 30일 무사고면 해제' }],
+      glow: ['deployA'],
+    },
+  ],
+}
+
+const team = (id: string, i: number, label: string, value: number) => ({
+  id,
+  kind: 'bar' as const,
+  x: 16,
+  y: 40 + i * 56,
+  w: 220,
+  value,
+  max: 500,
+  label: `${label} (만 원/월)`,
+})
+const idle = (id: string, i: number, label: string): DNode => box(id, 320, rowY(32, i, 32, 8), 304, label, { h: 32 })
+
+/** Split the bill by team, find idle servers, keep the DR standby, stop (not delete) the rest. */
+const ctoFinops: DiagramDef = {
+  id: 'cto-finops',
+  title: '어디에 나가나 → 노는 것 멈추기',
+  width: 640,
+  height: 270,
+  nodes: [team('t1', 0, '검색팀', 420), team('t2', 1, '데이터팀', 310), team('t3', 2, '앱팀', 120)],
+  steps: [
+    {
+      cmd: 'SELECT team, sum(monthly_cost) FROM cloud_servers GROUP BY team ORDER BY 2 DESC;',
+      say: '먼저 **어디에** 나가는지 봐요. 팀별로 쪼개요.',
+      glow: ['t1'],
+    },
+    {
+      cmd: 'SELECT * FROM cloud_servers WHERE cpu_avg < 5;',
+      say: '그다음 **놀고 있는** 서버를 찾아요. CPU 5% 아래가 넷.',
+      add: [
+        idle('s1', 0, 'gpu-test-1 · CPU 1%'),
+        idle('s2', 1, 'ci-old · CPU 2%'),
+        idle('s3', 2, 'dr-db-standby · CPU 1%'),
+        idle('s4', 3, 'staging-2 · CPU 1%'),
+      ],
+      glow: ['s1', 's2', 's3', 's4'],
+    },
+    {
+      say: '재해 복구 (DR) 대기 서버는 평소에 노는 게 **정상**이에요. 그대로 둬요.',
+      relabel: [{ id: 's3', label: 'dr-db-standby · 그대로 (DR)' }],
+      tone: [{ id: 's3', tone: 'sky' }],
+      glow: ['s3'],
+    },
+    {
+      say: '나머지는 바로 지우지 말고 먼저 **멈춰요**. "그거 쓰는데요" 하면 다시 켜요.',
+      relabel: [
+        { id: 's1', label: 'gpu-test-1 · 멈춤 (stop)' },
+        { id: 's2', label: 'ci-old · 멈춤 (stop)' },
+        { id: 's4', label: 'staging-2 · 멈춤 (stop)' },
+      ],
+      tone: [
+        { id: 's1', tone: 'muted' },
+        { id: 's2', tone: 'muted' },
+        { id: 's4', tone: 'muted' },
+      ],
+      bars: [
+        { id: 't1', value: 300 },
+        { id: 't2', value: 250 },
+      ],
+    },
+    {
+      say: '계속 켜 둘 서버는 크기를 줄이거나 오래 쓸 약정 (예약) 으로 바꿔 더 줄여요.',
+      bars: [
+        { id: 't1', value: 240 },
+        { id: 't2', value: 210 },
+        { id: 't3', value: 100 },
+      ],
+      add: [box('more', 320, 200, 304, '크기 줄이기 · 예약', { tone: 'sky' })],
+      glow: ['more'],
+    },
+  ],
+}
+
+const cand = (id: string, i: number, label: string): DNode => box(id, 420, rowY(48, i, 30, 6), 204, label, { h: 30 })
+
+/** Candidates get RICE scores, line up by score; the top fits this quarter, the rest wait with a way in. */
+const ctoRoadmap: DiagramDef = {
+  id: 'cto-roadmap',
+  title: 'RICE 로 줄 세우기',
+  width: 640,
+  height: 290,
+  nodes: [
+    box('now', 16, 16, 380, '이번 분기 (자리 둘)', { h: 116, top: true }),
+    box('later', 16, 150, 380, '다음에', { h: 116, top: true }),
+    cand('c1', 0, '알림 묶기'),
+    cand('c2', 1, '메타버스 지점'),
+    cand('c3', 2, '검색 개선'),
+    cand('c4', 3, '다크 모드'),
+  ],
+  steps: [
+    { say: '하고 싶은 건 늘 할 수 있는 것보다 많아요. 후보는 넷, 자리는 둘.', glow: ['c1', 'c2', 'c3', 'c4'] },
+    {
+      cmd: '점수 = Reach × Impact × Confidence ÷ Effort',
+      say: '**RICE** 는 아이디어를 같은 잣대로 줄 세우는 점수예요.',
+      glow: ['now'],
+    },
+    {
+      say: '점수를 붙여요. 윗사람의 아이디어도 **같은 점수표**로 봐요.',
+      relabel: [
+        { id: 'c1', label: '알림 묶기 · 2,400' },
+        { id: 'c2', label: '메타버스 지점 · 375' },
+        { id: 'c3', label: '검색 개선 · 1,800' },
+        { id: 'c4', label: '다크 모드 · 600' },
+      ],
+      glow: ['c2'],
+    },
+    {
+      say: '점수 순으로 줄 세워 위의 둘이 이번 분기, 나머지는 **다음에**.',
+      move: [
+        { id: 'c1', x: 28, y: 48 },
+        { id: 'c3', x: 28, y: 84 },
+        { id: 'c4', x: 28, y: 182 },
+        { id: 'c2', x: 28, y: 218 },
+      ],
+      tone: [
+        { id: 'c1', tone: 'sky' },
+        { id: 'c3', tone: 'sky' },
+      ],
+    },
+    {
+      say: '뺄 때는 숫자와 함께 "언제, 어떻게라면 해 볼 수 있는지" 를 내밀어요.',
+      add: [box('reply', 420, 210, 204, '"작게 시험해 보면 어때요?"', { tone: 'dark' }), edge('e', 'c2', 'reply')],
+      glow: ['reply'],
+    },
+  ],
+}
+
+export const leadDiagrams: DiagramDef[] = [
+  leadPlanning,
+  incidentCommand,
+  leadOneOnOne,
+  leadMetrics,
+  leadTechDebt,
+  ctoAdr,
+  ctoErrorBudget,
+  ctoFinops,
+  ctoRoadmap,
+]
