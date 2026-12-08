@@ -6,8 +6,9 @@ import { blackCast, cast } from './blackCast'
 /** How a person looks: drawn from these parts by FaceAvatar (and the player's back view at the desk). */
 
 export type HairStyle = 'short' | 'buzz' | 'curly' | 'bob' | 'long' | 'ponytail'
-export type Outfit = 'hoodie' | 'tee' | 'shirt' | 'knit' | 'jacket' | 'blazer' | 'turtleneck' | 'zipup' | 'vest'
-export type Accessory = 'none' | 'glasses' | 'headphones' | 'cap'
+export type Outfit =
+  'hoodie' | 'tee' | 'shirt' | 'knit' | 'jacket' | 'blazer' | 'turtleneck' | 'zipup' | 'vest' | 'cardigan' | 'padding'
+export type Accessory = 'none' | 'glasses' | 'headphones' | 'cap' | 'beanie' | 'earphones' | 'scarf'
 
 export interface Look {
   skin: string
@@ -33,9 +34,10 @@ export const hairColors = ['#121417', '#3b2a20', '#7a4a2a', '#c99a5b', '#9aa4ae'
 
 /**
  * Outfits open up as the player is promoted: what people wear as they move up. Two more are
- * earned only by clearing hard missions (`hard`: how many).
+ * earned only by clearing hard missions (`hard`: how many), two are bought at 다티몰 (`price`,
+ * 8-6, shop item `look-<id>`).
  */
-export const outfits: { id: Outfit; name: string; from: RankId; hard?: number }[] = [
+export const outfits: { id: Outfit; name: string; from: RankId; hard?: number; price?: number }[] = [
   { id: 'hoodie', name: '후드티', from: 'intern' },
   { id: 'tee', name: '티셔츠', from: 'intern' },
   { id: 'shirt', name: '셔츠', from: 'junior' },
@@ -45,16 +47,25 @@ export const outfits: { id: Outfit; name: string; from: RankId; hard?: number }[
   { id: 'turtleneck', name: '터틀넥', from: 'cto' },
   { id: 'zipup', name: '하드 집업', from: 'intern', hard: 1 },
   { id: 'vest', name: '하드 조끼', from: 'intern', hard: 3 },
+  { id: 'cardigan', name: '가디건', from: 'intern', price: 600_000 },
+  { id: 'padding', name: '패딩', from: 'intern', price: 2_000_000 },
 ]
 
 export const outfitColors = ['#7fbde6', '#2f8fd0', '#121417', '#5a6672', '#f7f9fb', '#e4f2fb']
 
-export const accessories: { id: Accessory; name: string }[] = [
+/** Accessories; the ones with a `price` are bought at 다티몰 first (8-6, shop item `look-<id>`). */
+export const accessories: { id: Accessory; name: string; price?: number }[] = [
   { id: 'none', name: '없음' },
   { id: 'glasses', name: '안경' },
   { id: 'headphones', name: '헤드폰' },
   { id: 'cap', name: '모자' },
+  { id: 'beanie', name: '비니', price: 200_000 },
+  { id: 'earphones', name: '무선 이어폰', price: 300_000 },
+  { id: 'scarf', name: '목도리', price: 400_000 },
 ]
+
+/** The 다티몰 item that opens a bought outfit or accessory. */
+export const lookShopId = (part: Outfit | Accessory) => `look-${part}`
 
 /** The new hire on day one (what the desk scene always showed). */
 export const defaultLook: Look = {
@@ -68,29 +79,45 @@ export const defaultLook: Look = {
 
 const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
 
-/** `hard`: hard missions cleared in this save. */
-export function outfitUnlocked(outfit: Outfit, rank: RankId, hard = 0): boolean {
+/** `hard`: hard missions cleared in this save; `bought`: 다티몰 items owned (`look-<id>`). */
+export function outfitUnlocked(outfit: Outfit, rank: RankId, hard = 0, bought: readonly string[] = []): boolean {
   const o = outfits.find((x) => x.id === outfit)!
+  if (o.price && !bought.includes(lookShopId(o.id))) return false
   return rankIndex(o.from) <= rankIndex(rank) && (o.hard ?? 0) <= hard
 }
 
+export function accessoryUnlocked(accessory: Accessory, bought: readonly string[] = []): boolean {
+  const a = accessories.find((x) => x.id === accessory)
+  return !!a && (!a.price || bought.includes(lookShopId(a.id)))
+}
+
 /** Outfits that open exactly at this rank (said on promotion). */
-export const outfitsFrom = (rank: RankId) => outfits.filter((o) => o.from === rank && !o.hard)
+export const outfitsFrom = (rank: RankId) => outfits.filter((o) => o.from === rank && !o.hard && !o.price)
 
 /** Outfits that open exactly when the `hard`-th hard mission is cleared. */
 export const outfitsForHard = (hard: number) => outfits.filter((o) => o.hard === hard)
 
-/** A look made only of known parts and an outfit the rank allows; anything else falls back to the default part. */
-export function validLook(look: Partial<Look> | undefined, rank: RankId, hard = 0): Look {
+/**
+ * A look made only of known parts, an outfit the rank allows and things bought; anything else
+ * falls back to the default part.
+ */
+export function validLook(
+  look: Partial<Look> | undefined,
+  rank: RankId,
+  hard = 0,
+  bought: readonly string[] = [],
+): Look {
   const l = { ...defaultLook, ...look }
   return {
     skin: skins.includes(l.skin) ? l.skin : defaultLook.skin,
     hair: hairStyles.some((h) => h.id === l.hair) ? l.hair : defaultLook.hair,
     hairColor: hairColors.includes(l.hairColor) ? l.hairColor : defaultLook.hairColor,
     outfit:
-      outfits.some((o) => o.id === l.outfit) && outfitUnlocked(l.outfit, rank, hard) ? l.outfit : defaultLook.outfit,
+      outfits.some((o) => o.id === l.outfit) && outfitUnlocked(l.outfit, rank, hard, bought)
+        ? l.outfit
+        : defaultLook.outfit,
     outfitColor: outfitColors.includes(l.outfitColor) ? l.outfitColor : defaultLook.outfitColor,
-    accessory: accessories.some((a) => a.id === l.accessory) ? l.accessory : defaultLook.accessory,
+    accessory: accessoryUnlocked(l.accessory, bought) ? l.accessory : defaultLook.accessory,
   }
 }
 

@@ -1,5 +1,5 @@
 import { computed, reactive } from 'vue'
-import { outfitUnlocked, outfitsFrom, validLook } from '../data/looks'
+import { accessoryUnlocked, outfitUnlocked, outfitsFrom, validLook } from '../data/looks'
 import type { Look } from '../data/looks'
 import type { RankId } from '../data/ranks'
 import { on } from './events'
@@ -9,7 +9,10 @@ import { say, store } from './store'
 /** Hard missions cleared in this save (two outfits are earned there). */
 export const hardCleared = () => Object.keys(store.hard.cleared).length
 
-export const playerLook = computed(() => validLook(store.look, store.career.rank, hardCleared()))
+/** 다티몰 items that open clothes and accessories (8-6). */
+export const boughtLooks = (): string[] => Object.keys(store.shop?.owned ?? {}).filter((id) => id.startsWith('look-'))
+
+export const playerLook = computed(() => validLook(store.look, store.career.rank, hardCleared(), boughtLooks()))
 
 /** The mirror (at home, or on the first day): pick how you look. */
 export const lookEditor = reactive({ open: false })
@@ -25,10 +28,12 @@ export function closeLook() {
   store.examOpen = false
 }
 
-/** Change part of the look. An outfit the rank has not opened yet is refused. */
+/** Change part of the look. An outfit the rank has not opened yet, or a thing not bought, is refused. */
 export function setLook(part: Partial<Look>): boolean {
-  if (part.outfit && !outfitUnlocked(part.outfit, store.career.rank, hardCleared())) return false
-  store.look = validLook({ ...store.look, ...part }, store.career.rank, hardCleared())
+  const bought = boughtLooks()
+  if (part.outfit && !outfitUnlocked(part.outfit, store.career.rank, hardCleared(), bought)) return false
+  if (part.accessory && !accessoryUnlocked(part.accessory, bought)) return false
+  store.look = validLook({ ...store.look, ...part }, store.career.rank, hardCleared(), bought)
   return true
 }
 

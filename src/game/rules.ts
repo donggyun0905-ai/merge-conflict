@@ -17,6 +17,7 @@ import { installBondRules } from './bond'
 import { installMeetingRules } from './meeting'
 import { installEventCutRules } from './eventCuts'
 import { installDeskRules } from './desk'
+import { installPcRules } from './pc'
 import { installBondSceneRules } from './bondScenes'
 import { installNewsRules } from './news'
 import { installHomeRules } from './home'
@@ -65,6 +66,7 @@ export function installRules() {
   installMeetingRules()
   installEventCutRules()
   installDeskRules()
+  installPcRules()
   installIncidentRules()
   installReviewRules()
   installPromotionRules()

@@ -97,6 +97,26 @@ const inner = computed(() => (line.value === '#3a4450' ? '#f7f9fb' : '#121417'))
         <circle cx="32" cy="59" r="0.9" :fill="line" />
         <circle cx="32" cy="62.5" r="0.9" :fill="line" />
       </template>
+      <!-- Bought at 다티몰 (8-6) -->
+      <template v-else-if="l.outfit === 'cardigan'">
+        <path d="M26 47.5 L32 61 L38 47.5 Z" :fill="inner" />
+        <path d="M26 47.5 Q30.5 52 32 61 M38 47.5 Q33.5 52 32 61" fill="none" :stroke="fold" stroke-width="2.4" />
+        <line x1="32" y1="61" x2="32" y2="66" :stroke="line" stroke-width="0.8" />
+        <circle cx="33.4" cy="62.5" r="0.9" :fill="line" />
+        <g :stroke="fold" stroke-width="0.8">
+          <line x1="21" y1="56" x2="21" y2="64" />
+          <line x1="43" y1="56" x2="43" y2="64" />
+        </g>
+      </template>
+      <template v-else-if="l.outfit === 'padding'">
+        <rect x="24" y="42.5" width="16" height="8.5" rx="4" :fill="fold" />
+        <g fill="none" :stroke="fold" stroke-width="1.2">
+          <path d="M9 57 Q32 60 55 57" />
+          <path d="M8 62.5 Q32 65.5 56 62.5" />
+        </g>
+        <line x1="32" y1="50" x2="32" y2="66" :stroke="line" stroke-width="1.2" />
+        <rect x="30.9" y="51" width="2.2" height="3.4" rx="0.7" :fill="line" />
+      </template>
       <template v-else-if="l.outfit === 'turtleneck'">
         <rect x="25.5" y="41" width="13" height="10" rx="4" :fill="fold" />
         <g :stroke="shade(l.outfitColor, 0.3)" stroke-width="0.7">

@@ -717,6 +717,15 @@ const buildings = [
             rx="8"
             :fill="shade(playerLook.outfitColor, 0.1)"
           />
+          <g v-else-if="playerLook.outfit === 'padding'" :fill="shade(playerLook.outfitColor, 0.15)">
+            <rect x="618" y="446" width="44" height="22" rx="10" />
+            <path
+              d="M566 486 Q640 494 714 486"
+              fill="none"
+              :stroke="shade(playerLook.outfitColor, 0.2)"
+              stroke-width="2.5"
+            />
+          </g>
           <path
             v-if="playerLook.hair === 'long'"
             d="M608 420 L603 478 Q640 488 677 478 L672 420 Z"
@@ -747,6 +756,19 @@ const buildings = [
           <g v-else-if="playerLook.accessory === 'cap'">
             <path d="M604 410 A36 36 0 0 1 676 410 Z" fill="#121417" />
             <rect x="628" y="400" width="24" height="7" rx="3" fill="#2a3038" />
+          </g>
+          <g v-else-if="playerLook.accessory === 'beanie'">
+            <path d="M604 412 A36 36 0 0 1 676 412 Z" fill="#5a6672" />
+            <rect x="602" y="402" width="76" height="13" rx="6" fill="#3a4450" />
+            <circle cx="640" cy="373" r="8" fill="#e4f2fb" />
+          </g>
+          <g v-else-if="playerLook.accessory === 'earphones'" fill="#ffffff" stroke="#9aa4ae" stroke-width="1.5">
+            <circle cx="602" cy="424" r="4" />
+            <circle cx="678" cy="424" r="4" />
+          </g>
+          <g v-else-if="playerLook.accessory === 'scarf'">
+            <path d="M610 450 Q640 460 670 450 L672 468 Q640 478 608 468 Z" fill="#2f8fd0" />
+            <rect x="652" y="462" width="13" height="24" rx="3" fill="#2a7cb8" transform="rotate(-8 658 474)" />
           </g>
           <g v-else-if="playerLook.accessory === 'glasses'" stroke="#121417" stroke-width="3" stroke-linecap="round">
             <line x1="604" y1="420" x2="611" y2="418" />
