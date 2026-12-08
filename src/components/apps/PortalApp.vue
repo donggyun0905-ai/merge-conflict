@@ -20,6 +20,7 @@ import NamingNote from './NamingNote.vue'
 import CapstoneCard from './CapstoneCard.vue'
 import DailyCard from './DailyCard.vue'
 import HardCard from './HardCard.vue'
+import { companyBoard } from '../../game/hard'
 import CareerCard from './CareerCard.vue'
 import HeirCard from './HeirCard.vue'
 import { missionById } from '../../missions'
@@ -88,7 +89,10 @@ const services = computed(() => [
 </script>
 
 <template>
-  <FounderBoard v-if="onFounder()" />
+  <div v-if="onFounder()" class="founder-wrap">
+    <FounderBoard />
+    <HardCard v-if="companyBoard.length" company class="founder-companies" />
+  </div>
   <div v-else class="portal">
     <header class="hero">
       <div>
@@ -183,6 +187,7 @@ const services = computed(() => [
     <CapstoneCard />
     <DailyCard />
     <HardCard v-if="store.career.day >= 2" />
+    <HardCard v-if="companyBoard.length" company />
 
     <div class="grid">
       <section v-if="ticket" class="card ticket">
@@ -487,6 +492,14 @@ const services = computed(() => [
 }
 .ledger .out {
   color: var(--muted);
+}
+.founder-wrap {
+  height: 100%;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.founder-companies {
+  margin: 0 20px 20px;
 }
 .portal {
   padding: 20px;

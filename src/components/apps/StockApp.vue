@@ -15,6 +15,7 @@ import {
 } from '../../game/stocks'
 import { store } from '../../game/store'
 import { won } from '../../game/wallet'
+import InvestPane from './InvestPane.vue'
 
 /**
  * 증권 (8-9): a pretend market of made-up companies. The list on the left, the chosen stock's
@@ -22,6 +23,8 @@ import { won } from '../../game/wallet'
  */
 ensureMarket()
 
+/** 상장 주식 (8-9) or 투자 (8-11: buying into small companies). */
+const tab = ref<'market' | 'invest'>('market')
 const picked = ref<StockId>('dativus')
 const qty = ref(1)
 const message = ref<{ text: string; ok: boolean } | null>(null)
@@ -76,7 +79,11 @@ function order(kind: 'buy' | 'sell') {
     <header>
       <div>
         <h1>증권</h1>
-        <span>게임 안 가상 시장 · 지어낸 회사만 있어요</span>
+        <span>{{
+          tab === 'invest'
+            ? '비상장 투자 · 개발자 프로젝트로 만든 작은 회사'
+            : '게임 안 가상 시장 · 지어낸 회사만 있어요'
+        }}</span>
       </div>
       <dl>
         <div>
@@ -100,7 +107,13 @@ function order(kind: 'buy' | 'sell') {
       </dl>
     </header>
 
-    <div class="main">
+    <nav class="tabs" role="tablist" aria-label="증권">
+      <button role="tab" :aria-selected="tab === 'market'" @click="tab = 'market'">상장 주식</button>
+      <button role="tab" :aria-selected="tab === 'invest'" @click="tab = 'invest'">투자</button>
+    </nav>
+
+    <InvestPane v-if="tab === 'invest'" />
+    <div v-else class="main">
       <ul class="list" role="listbox" aria-label="종목">
         <li
           v-for="r in rows"
@@ -200,6 +213,26 @@ header dd {
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tabs button[aria-selected='true'] {
+  border-bottom-color: #2f8fd0;
+  color: #121417;
 }
 .main {
   display: grid;

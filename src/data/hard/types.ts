@@ -38,4 +38,9 @@ export interface HardMission {
   badge: string
   /** Said by `from` when it is done. */
   done: string
+  /**
+   * A company's work (8-11, data/companies.ts): it opens only once the player owns that company
+   * (51%), ignores rank and mastery, and is listed on its own card, not the hard board.
+   */
+  company?: string
 }

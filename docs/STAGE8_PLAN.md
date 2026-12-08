@@ -436,13 +436,34 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 컷신 시간 테스트에 첫 출근 장면을 더했어요.
 - 테스트 `src/tests/heir.test.ts` (13개). 영상은 만들지 않았어요 (사용자 결정).
 
-### 8-11. 회사 인수 (사용자 프로젝트, 주소 받은 뒤)
+### 8-11. 회사 인수 (사용자 프로젝트, 끝)
 
-- **먼저 사용자에게 GitHub 주소를 받아요.** 받기 전에는 이 PR 을 시작하지 않아요.
+- 주소는 2026-12-08 에 받았어요: BrainSaver/Jejari · donggyun0905-ai/donggyun0905-ai-project02 · donggyun0905-ai/Project01 · donggyun0905-ai/study-notes · carrot-Dativus/Dativus · donggyun0905-ai/Life-Coach · donggyun0905-ai/Clear-Commute · donggyun0905-ai/Side-Project · donggyun0905-ai/Brain_Data.
 - 회사 하나 = 사용자 프로젝트 하나. `src/data/companies.ts`: `{ id, name, repo, stack, desc, price, missions? }`. README 를 읽고 회사 소개와 미션 2~3개를 만들어요 (그 프로젝트의 실제 기술로).
 - 흐름: 리드부터 (창업 루트는 창업 뒤) "투자" 앱 탭에서 지분을 사요. 51% 가 되면 인수 컷신 (그 회사 사무실 · 대표와 악수), 그 회사 미션이 업무 포털에 열리고 분기 배당 (작게).
 - 가격 1억 ~ 5억. 2세가 물려받아요.
 - 개인 정보 주의: README 에 실명 · 이메일이 있으면 게임 글에 넣지 않아요.
+
+**실제로 만든 것 (8-11):**
+
+| 회사 (`id`)                 | 프로젝트                  | 값    | 일 둘 (스택)                                                        |
+| --------------------------- | ------------------------- | ----- | ------------------------------------------------------------------- |
+| 제자리 (`jejari`)           | Jejari                    | 4.5억 | 대기열 위험 점수 · 좌석 선점 (Redis), 중복 좌석 · 부분 UNIQUE (SQL) |
+| 스펙 오디세이 (`spec`)      | donggyun0905-ai-project02 | 2.5억 | 별칭 표 · 격차 뷰 (SQL), 편집 거리 매칭 (Python)                    |
+| 창고지기 물류 (`warehouse`) | Project01                 | 1.5억 | 유통기한 · CHECK · FEFO 뷰 (SQL), 트랜잭션 롤백 커밋 · 태그 (Git)   |
+| 공부노트 아카데미 (`notes`) | study-notes               | 1억   | 과목 폴더 정리 (Linux), 노트 정리 · 인덱스 (MongoDB)                |
+| 다티부스 랩스 (`dativus`)   | Dativus                   | 5억   | 라우터 · 429 폴백 (Python), JSONL 트레이스 (Linux)                  |
+| 라이프코치 (`lifecoach`)    | Life-Coach                | 3억   | 15분 중복 · 하루 합계 뷰 (SQL), 규칙 피드백 단위 (Python)           |
+| 맑은 출근길 (`commute`)     | Clear-Commute             | 1.2억 | 파일 저장소 정리 · 설정 (Linux), 버스 · 미세먼지 캐시 TTL (Redis)   |
+| 사이드랩 스튜디오 (`side`)  | Side-Project              | 1억   | 유전 알고리즘 고르기 · 자르기 (Python), 드론 충돌 (DuckDB)          |
+| 데이터브레인 (`brain`)      | Brain_Data                | 4억   | 토픽 파티션 · 보관 (Kafka), 샘플링 감사 (DuckDB)                    |
+
+- 증권 앱에 탭 둘 (상장 주식 · 투자). 투자는 비상장: 1% 씩 고정 값 (`price / 100`), 인수 전에는 산 값의 90% 로 돌려줄 수 있고 인수한 회사는 못 팔아요.
+- 51% 가 되는 순간 `company-acquire` 컷신 (사용자가 고른 `acquire-generic` 그림 한 장을 9곳이 같이 씀, 대표의 말은 회사마다 `ceoLine`), CTO 메시지, `company.acquired` 이벤트.
+- 회사 일은 하드 업무 모양 (`HardMission` + `company`) 이라 같은 엔진 · 같은 `~/hard` 폴더를 써요: 하드 업무와 한 번에 하나, 직급 · 숙련도 조건 없음, 상금 · 숙련도 · 칭호는 같음. 하드 업무 옷 · 도감 · 창업 조건 (하드 업무 N개) 에는 안 세요 (`look.ts` `hardCleared` 가 `co-` 를 뺌).
+- 배당: 리뷰 주기 (20일) 마다 첫 아침, 가진 지분 가치의 0.5% (인수 안 한 지분도). 4.5억 회사 51% 면 분기에 약 115만 원.
+- 2세: 지분 그대로, 인수한 회사는 1일에 인수한 것으로 (컷신 다시 안 나옴), 회사 일은 다시 풀 수 있어요.
+- 개인 정보: Jejari README 의 작성자 실명은 넣지 않았어요. 실제 기관 이름 (철도 운영사 등) 도 안 넣었어요.
 
 ---
 
@@ -735,6 +756,6 @@ interface DStep {
 | 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 완료 #131                 |
 | 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 완료 #133, 서버 문제 #141 |
 | 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 8-13a~f 완료 #134~#139    |
-| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기                 |
+| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 완료 #143                 |
 
 `data/shop.ts` 의 분류를 고치는 PR (8-5, 8-6, 8-8) 은 `ShopCategory` 줄에서 충돌하기 쉬워요. 먼저 머지된 쪽에 맞춰 다시 올리면 돼요 (rebase).
