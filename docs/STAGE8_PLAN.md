@@ -347,6 +347,21 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 직급 조건: 오피스텔 주니어, 투룸 미들, 아파트 리드.
 - 테스트: 보증금 빠지고 돌아오는지, 월세가 payday 에 빠지는지, 창업 자금 연결.
 
+**8-7 에서 실제로 만든 것 (2026-12-08, #127):**
+
+- 코드: 데이터 `src/data/homes.ts` (집 4개 + 숫자), 규칙 `game/house.ts`, 화면 `components/HousePanel.vue` (집 알아보기 창) · `HomeScene.vue` (집마다 방), 장면 `data/cutscenes/moving.ts`.
+- **"칸" 은 이렇게 풀었어요:** 집 활동에는 원래 개수 제한이 없어서 "집 활동 칸 +1" 은 **새 활동 `건물 헬스장`** (오피스텔부터, 40분 · 컨디션 +6) 으로, 집 꾸미기도 칸이 없어서 "집 꾸미기 칸 +2" 는 **다티몰 집 꾸미기 둘** (`벽걸이 TV` 150만 · `북셸프 스피커` 60만, 투룸부터 팔고, 더 작은 집으로 가면 그림 · 밤잠 +2 가 빠짐) 로 했어요. 큰 집은 작은 집의 효과를 모두 가져요.
+- 출근 시간: 원룸은 지금 값 그대로 (`balance.commuteMinutes` 60분, 계획의 50분이 아님), 오피스텔 40 · 투룸 35 · 아파트 25분. 퇴근해서 집에 오는 시각만 바뀌어요 (아침 출근 시각은 그대로).
+- 아침 컨디션 +3 (오피스텔부터) 은 밤잠 회복에 더해요 (`houseSleepBonus`, 잠자기 버튼 숫자에도 보임). 작업방은 사이드 프로젝트 포트폴리오 +1 → +2.
+- 이사: 집에서 저녁에 `집 알아보기` → 집 카드 4장. 직급 (오피스텔 주니어 · 투룸 미들 · 아파트 리드), 2시간 걸림 (자정 넘으면 안 됨), 한 번 옮기면 5일 뒤에 다시. 예전 보증금을 돌려받고 새 보증금을 내서 **차액만 있으면 돼요.** 장부에 `보증금 돌려받음 (…)` · `보증금 (…)` 두 줄.
+- 월세: 오피스텔만, 주급날 주급 다음에 주급의 8% (`월세 (오피스텔)`). 통장이 모자라면 보증금에서 빠져요. 창업자 루트도 월세는 나가요 (주급은 없음).
+- 창업 자금: 창업한 뒤 집 알아보기에 `보증금을 창업 자금으로` (원룸으로 옮기고 `store.founder.fund` 에 더함). 창업 전에 `startupSaved` 에 더하지는 않았어요 (보증금은 사는 동안 묶인 돈이라서).
+- 상태 `store.house = { place, deposit, movedDay, lived, invitedDay }` (새 맨 위 키, 세이브 버전 6 그대로). 2세 (8-10) 는 `place` · `deposit` 을 넘겨 주면 돼요.
+- 장면 (앨범 `큰일`): `move-officetel` · `move-tworoom` (그림), `move-apartment` (그림 없이 거리, 한결이 집들이를 물어봄). 집마다 처음 한 번, 그날 저녁 집에서. **집들이** (`housewarming`, 앨범 `일상`, 그림 `move-apartment`): 아파트의 집 활동 `손님 초대` (2시간 30분 · 6만 원 · 컨디션 +5, 일주일에 한 번) 가 인연 80 이상 동료 가까운 순서로 셋까지 부르고 그들이 한 줄씩 말해요. 호감도는 올리지 않아요 (학습 원칙 1-1). 블랙기업 루트에서는 그림 대신 골목 배웅.
+- 집 화면: 원룸 그대로, 오피스텔 = 높은 층에서 본 도시 + 벽걸이 에어컨, 투룸 = 왼쪽에 작업방 문 (누르면 한마디), 아파트 = 강과 다리가 보이는 창 + 커튼. 위 제목이 `우리 집 · <집 이름>`.
+- 컷신 시간 테스트에 이사 3번 + 집들이 20번을 넣었어요: 5.0% → **5.3%**.
+- 테스트 `src/tests/house.test.ts` (14개), 영상 `node tools/video/moving.mjs` (원룸 → 오피스텔 장면 → 투룸 · TV · 작업방 문 → 아파트 → 집들이).
+
 ### 8-8. 업적 상 (칭호 · 쿠폰)
 
 - `src/data/titles.ts`: 칭호 = `{ id, name, from: 'achievement' | 'bond' | 'event' }`. 업적 42개 중 30개 안팎에 칭호, 몇 개는 책상 물건 (8-5). 비밀 업적은 짧은 컷신.
@@ -620,7 +635,7 @@ interface DStep {
 | 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 완료 #124 |
 | 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 완료 #125 |
 | 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 완료 #126 |
-| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 대기      |
+| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 완료 #127 |
 | 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9             | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 대기      |
 | 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 대기      |
 | 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 대기      |

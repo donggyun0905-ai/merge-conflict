@@ -18,6 +18,7 @@ import { installMeetingRules } from './meeting'
 import { installEventCutRules } from './eventCuts'
 import { installDeskRules } from './desk'
 import { installPcRules } from './pc'
+import { installHouseRules } from './house'
 import { installBondSceneRules } from './bondScenes'
 import { installNewsRules } from './news'
 import { installHomeRules } from './home'
@@ -50,6 +51,8 @@ export function installRules() {
   installCampaignRules()
   installVisitRules()
   installWalletRules()
+  // Rent is taken on payday, after the pay.
+  installHouseRules()
   installConditionRules()
   installHomeRules()
   installShopRules()

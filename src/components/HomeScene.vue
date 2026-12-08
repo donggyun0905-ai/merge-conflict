@@ -15,6 +15,8 @@ import { react, sceneState, think } from '../game/reactions'
 import { homeThought } from '../game/breaks'
 import { openLook } from '../game/look'
 import { openReference } from '../game/reference'
+import { currentHome, livesIn } from '../game/house'
+import HousePanel from './HousePanel.vue'
 
 const activities = computed(() => availableActivities())
 const recovery = computed(() => sleepRecovery())
@@ -63,6 +65,20 @@ function poke(id: string, e: MouseEvent) {
   pokeTimer = setTimeout(() => (poked.value = ''), 700)
 }
 
+// 이사 (8-7): the room and the view change with the home.
+const house = computed(() => currentHome().id)
+const houseOpen = ref(false)
+const wall = computed(
+  () => ({ studio: '#e7eef5', officetel: '#e9eff6', tworoom: '#eaf0f5', apartment: '#eef3f7' })[house.value],
+)
+const floor = computed(
+  () => ({ studio: '#d5dfe8', officetel: '#d3dde7', tworoom: '#d1dbe4', apartment: '#cdd7e0' })[house.value],
+)
+function workroom(e: MouseEvent) {
+  const box = room.value?.getBoundingClientRect()
+  if (box) think('작업방. 사이드 프로젝트는 저기서 하면 손이 빨라진다.', e.clientX - box.left, e.clientY - box.top - 40)
+}
+
 // The sky gets darker as the night goes on.
 const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (5 * 60))))
 </script>
@@ -71,8 +87,34 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
   <div ref="room" class="home">
     <svg class="room" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <!-- Wall & floor -->
-      <rect width="1280" height="800" fill="#e7eef5" />
-      <rect y="560" width="1280" height="240" fill="#d5dfe8" />
+      <rect width="1280" height="800" :fill="wall" />
+      <rect y="560" width="1280" height="240" :fill="floor" />
+
+      <!-- The work room's door (투룸 · 아파트), half behind the bed -->
+      <g v-if="livesIn('tworoom')" class="obj" @click="workroom">
+        <title>작업방</title>
+        <rect x="-8" y="150" width="112" height="420" fill="#121417" />
+        <rect x="2" y="162" width="92" height="408" fill="#1b2735" />
+        <rect x="18" y="300" width="58" height="38" rx="3" fill="#8fcdf0" opacity="0.85" />
+        <rect x="42" y="338" width="10" height="20" fill="#5a6672" />
+        <rect x="8" y="356" width="80" height="8" fill="#5a6672" />
+        <rect x="20" y="186" width="56" height="20" rx="4" fill="#e4f2fb" />
+        <rect x="28" y="193" width="40" height="6" rx="3" fill="#121417" />
+      </g>
+
+      <!-- Curtains by the big window (아파트) -->
+      <g v-if="house === 'apartment'" class="decor" pointer-events="none">
+        <rect x="96" y="96" width="340" height="10" rx="4" fill="#5a6672" />
+        <path d="M100 104 h34 q-8 120 4 246 h-38 z" fill="#8fcdf0" opacity="0.9" />
+        <path d="M432 104 h-34 q8 120 -4 246 h38 z" fill="#8fcdf0" opacity="0.9" />
+      </g>
+
+      <!-- Wall-mounted air conditioner (오피스텔 on) -->
+      <g v-if="livesIn('officetel')" class="decor">
+        <rect x="250" y="62" width="160" height="38" rx="10" fill="#f7f9fb" stroke="#c4d1dd" stroke-width="3" />
+        <rect x="262" y="88" width="136" height="4" rx="2" fill="#c4d1dd" />
+        <circle cx="394" cy="74" r="3" fill="#8fcdf0" />
+      </g>
       <rect y="556" width="1280" height="8" fill="#c4d1dd" />
 
       <!-- Window: night sky -->
@@ -88,14 +130,65 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
           <circle cx="200" cy="240" r="1.5" />
           <circle cx="380" cy="250" r="1.5" />
         </g>
-        <g fill="#2a3a4e">
+        <!-- The view: the city from a low floor (원룸 · 투룸), from high up (오피스텔), the river (아파트) -->
+        <g v-if="house === 'officetel'">
+          <rect x="300" y="150" width="26" height="178" fill="#1d2b3c" />
+          <rect x="309" y="136" width="8" height="14" fill="#1d2b3c" />
+          <g fill="#2a3a4e">
+            <rect x="132" y="282" width="60" height="46" />
+            <rect x="198" y="270" width="46" height="58" />
+            <rect x="250" y="290" width="44" height="38" />
+            <rect x="334" y="276" width="74" height="52" />
+          </g>
+          <g fill="#f3d98b" opacity="0.85">
+            <rect
+              v-for="(p, i) in [
+                [140, 292],
+                [160, 306],
+                [206, 280],
+                [222, 300],
+                [258, 300],
+                [310, 170],
+                [310, 200],
+                [310, 236],
+                [344, 288],
+                [372, 300],
+                [390, 286],
+              ]"
+              :key="i"
+              :x="p[0]"
+              :y="p[1]"
+              width="6"
+              height="6"
+            />
+          </g>
+        </g>
+        <g v-else-if="house === 'apartment'">
+          <g fill="#2a3a4e">
+            <rect x="132" y="262" width="34" height="26" />
+            <rect x="170" y="252" width="26" height="36" />
+            <rect x="300" y="258" width="40" height="30" />
+            <rect x="350" y="248" width="30" height="40" />
+          </g>
+          <rect x="132" y="288" width="276" height="40" fill="#1f4467" />
+          <ellipse cx="350" cy="306" rx="10" ry="3" fill="#f3e7b4" opacity="0.5" />
+          <path d="M132 276 Q 270 252 408 276" fill="none" stroke="#5a6672" stroke-width="4" />
+          <line x1="132" y1="280" x2="408" y2="280" stroke="#5a6672" stroke-width="3" />
+          <g fill="#f3e7b4" opacity="0.9">
+            <circle v-for="x in [150, 182, 214, 246, 278, 310, 342, 374]" :key="x" :cx="x" cy="279" r="2" />
+          </g>
+          <g stroke="#f3e7b4" stroke-width="2" opacity="0.35">
+            <line v-for="x in [150, 214, 278, 342]" :key="x" :x1="x" y1="294" :x2="x" y2="318" />
+          </g>
+        </g>
+        <g v-else fill="#2a3a4e">
           <rect x="132" y="250" width="50" height="78" />
           <rect x="190" y="222" width="44" height="106" />
           <rect x="242" y="262" width="60" height="66" />
           <rect x="310" y="236" width="40" height="92" />
           <rect x="358" y="270" width="50" height="58" />
         </g>
-        <g fill="#f3d98b" opacity="0.8">
+        <g v-if="house === 'studio' || house === 'tworoom'" fill="#f3d98b" opacity="0.8">
           <rect x="200" y="236" width="6" height="8" />
           <rect x="216" y="262" width="6" height="8" />
           <rect x="320" y="250" width="6" height="8" />
@@ -119,6 +212,13 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
         <rect x="772" y="170" width="60" height="8" rx="4" fill="#121417" />
       </g>
 
+      <!-- Wall TV under the shelf (다티몰, 투룸 on) -->
+      <g v-if="decor.has('tv') && livesIn('tworoom')" class="decor">
+        <rect x="528" y="282" width="164" height="96" rx="4" fill="#121417" />
+        <rect x="534" y="288" width="152" height="84" fill="#1b2735" />
+        <path d="M534 372 L600 320 L640 350 L686 310 L686 372 Z" fill="#2f8fd0" opacity="0.35" />
+      </g>
+
       <!-- Bookshelf -->
       <g class="obj" :class="{ poked: poked === 'shelf' }" @click="poke('shelf', $event)">
         <rect x="500" y="170" width="200" height="12" fill="#121417" />
@@ -136,6 +236,15 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
           <rect x="600" y="120" width="16" height="50" fill="#a77a12" />
           <rect x="620" y="126" width="14" height="44" fill="#c8443a" />
           <rect x="640" y="116" width="18" height="54" fill="#23885a" />
+        </g>
+      </g>
+
+      <!-- Bookshelf speakers (다티몰, 투룸 on) -->
+      <g v-if="decor.has('speaker') && livesIn('tworoom')" class="decor">
+        <g v-for="y in [130, 212]" :key="y">
+          <rect x="664" :y="y" width="30" height="40" rx="4" fill="#2a3038" />
+          <circle cx="679" :cy="y + 13" r="6" fill="#5a6672" />
+          <circle cx="679" :cy="y + 29" r="4" fill="#5a6672" />
         </g>
       </g>
 
@@ -218,7 +327,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
       <div class="hud-box">
         <span class="mark"><GameIcon name="home" :size="18" /></span>
         <div>
-          <strong>우리 집</strong>
+          <strong>우리 집 · {{ currentHome().name }}</strong>
           <span>퇴근 후 저녁 시간</span>
         </div>
       </div>
@@ -257,11 +366,18 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
         </li>
       </ul>
 
+      <button class="house-btn" @click="houseOpen = true">
+        <GameIcon name="home" /> 집 알아보기
+        <small>이사 · 보증금</small>
+      </button>
+
       <button class="sleep" @click="sleep()">
         <GameIcon name="bed" /> 잠자기
         <small>내일 컨디션 +{{ recovery }}{{ recovery < 45 ? ' (늦게 자서 덜 회복)' : '' }}</small>
       </button>
     </aside>
+
+    <HousePanel v-if="houseOpen" @close="houseOpen = false" @done="show" />
 
     <Transition name="toast">
       <p v-if="toast" class="toast">{{ toast }}</p>
@@ -449,12 +565,36 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
   color: var(--ok);
   font-weight: 700;
 }
+.house-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.house-btn:hover {
+  border-color: var(--sky-strong);
+  background: var(--sky-soft);
+}
+.house-btn small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
 .sleep {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  margin-top: auto;
+  margin-top: 0;
   padding: 12px;
   border: 0;
   border-radius: var(--radius-sm);

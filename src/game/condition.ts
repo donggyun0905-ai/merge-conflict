@@ -5,6 +5,7 @@ import { post, store } from './store'
 import { fatigueRate, workEnd } from './black'
 import { MOOD_LAMP_CUT, moodLampOn } from './desk'
 import { spend } from './wallet'
+import { houseSleepBonus, livesIn } from './house'
 import { shopItems } from '../data/shop'
 
 /** Condition each piece of home decor adds to a night's sleep. */
@@ -20,9 +21,9 @@ export function fatigueCut(): number {
   return Math.min(MAX_FATIGUE_CUT, cut)
 }
 
-/** Extra condition from a night's sleep in a room with decor. */
+/** Extra condition from a night's sleep in a room with decor (what needs a bigger home stays packed). */
 export function decorSleepBonus(): number {
-  return shopItems.filter((i) => i.effect.decor && owns(i.id)).length * DECOR_SLEEP
+  return shopItems.filter((i) => i.effect.decor && owns(i.id) && (!i.house || livesIn(i.house))).length * DECOR_SLEEP
 }
 
 const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)))
@@ -79,7 +80,9 @@ export function installConditionRules() {
   // A night's sleep: the later you go to bed, the less you recover.
   on('night.slept', ({ bedtime }) => {
     const lateHours = Math.max(0, bedtime - balance.bedtime) / 60
-    adjustCondition(balance.overnightRecovery - lateHours * balance.lateNightPenaltyPerHour + decorSleepBonus())
+    adjustCondition(
+      balance.overnightRecovery - lateHours * balance.lateNightPenaltyPerHour + decorSleepBonus() + houseSleepBonus(),
+    )
     store.condition.coffeeToday = 0
     strain = 0
   })

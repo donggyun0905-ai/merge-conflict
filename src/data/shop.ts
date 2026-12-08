@@ -2,6 +2,7 @@ import { deskItems } from './deskItems'
 import { accessories, lookShopId, outfits } from './looks'
 import { pcStickers, wallpapers } from './pcItems'
 import type { IconName } from './icons'
+import type { HouseId } from './homes'
 import type { RankId } from './ranks'
 import type { StackId } from './stacks'
 
@@ -24,7 +25,7 @@ export const categoryNames: Record<ShopCategory, string> = {
   startup: '창업 자금',
 }
 
-export type DecorId = 'plant' | 'poster' | 'rug' | 'armchair'
+export type DecorId = 'plant' | 'poster' | 'rug' | 'armchair' | 'tv' | 'speaker'
 
 export interface ShopEffect {
   /** Share of the PC's wear on condition taken away (0.25 = a quarter less). */
@@ -55,6 +56,8 @@ export interface ShopItem {
   price: number
   /** On sale from this rank. */
   from?: RankId
+  /** On sale once the player lives in this home or a bigger one (이사, 8-7). */
+  house?: HouseId
   /** A course for this stack (on sale once the stack is open). */
   stack?: StackId
   /** Can be bought again after this many days (otherwise once). */
@@ -219,6 +222,26 @@ export const shopItems: ShopItem[] = [
     icon: 'chair',
     price: 1_800_000,
     effect: { decor: 'armchair' },
+  },
+  {
+    id: 'decor-tv',
+    category: 'home',
+    name: '벽걸이 TV',
+    desc: '투룸부터 걸 벽이 생겨요. 밤잠 회복 +2.',
+    icon: 'image',
+    price: 1_500_000,
+    house: 'tworoom',
+    effect: { decor: 'tv' },
+  },
+  {
+    id: 'decor-speaker',
+    category: 'home',
+    name: '북셸프 스피커',
+    desc: '투룸부터 소리를 키워도 괜찮아요. 밤잠 회복 +2.',
+    icon: 'megaphone',
+    price: 600_000,
+    house: 'tworoom',
+    effect: { decor: 'speaker' },
   },
 
   {
