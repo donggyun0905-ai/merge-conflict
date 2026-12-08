@@ -1,6 +1,7 @@
 import type { ActorId, Place, SceneDef } from '../../game/scene'
 import { bondCutscenes } from './bond'
 import { companyCutscenes } from './company'
+import { companyAcquireCutscenes } from './companies'
 import { dailyCutscenes } from './daily'
 import { eventCutscenes } from './events'
 import { meetingCutscenes } from './meeting'
@@ -46,6 +47,7 @@ export const cutscenes: CutsceneEntry[] = [
   ...eventCutscenes,
   ...movingCutscenes,
   ...heirCutscenes,
+  ...companyAcquireCutscenes,
   ...secretCutscenes,
   ...companyCutscenes,
   ...demoCutscenes,

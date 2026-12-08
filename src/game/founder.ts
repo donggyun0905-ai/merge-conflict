@@ -29,6 +29,7 @@ import type { Workspace } from '../terminal/workspace'
 import { on } from './events'
 import { cannotEnter, enterPath, onPath } from './path'
 import { recordScene } from './gallery'
+import { hardCleared } from './look'
 import { playScene } from './scene'
 import type { PlayOptions } from './scene'
 import { startupSaved } from './shop'
@@ -62,7 +63,7 @@ export function portfolio(): PortfolioItem[] {
   const strong = Object.values(store.mastery.level as Record<StackId, number>).filter((v) => v >= f.masteryAt).length
   return [
     { label: `캡스톤 ${f.capstones}회 이상 참가`, ok: store.capstone.history.length >= f.capstones },
-    { label: `하드 업무 ${f.hardCleared}개 이상 클리어`, ok: Object.keys(store.hard.cleared).length >= f.hardCleared },
+    { label: `하드 업무 ${f.hardCleared}개 이상 클리어`, ok: hardCleared() >= f.hardCleared },
     {
       label: `개발 노트 ${f.notes}개 이상 (ADR 1개 포함)`,
       ok: store.notes.items.length >= f.notes && store.notes.items.some((n) => n.template === 'adr'),

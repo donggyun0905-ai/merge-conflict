@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { companyById } from '../../data/companies'
+import type { CompanyId } from '../../data/companies'
 import type { HardMission } from '../../data/hard'
 import { rankById } from '../../data/ranks'
 import { stackById } from '../../data/stacks'
@@ -7,6 +9,7 @@ import { staffLabel } from '../../data/staff'
 import {
   activeHard,
   checkHard,
+  companyBoard,
   earnedBadges,
   hardBoard,
   hardFolder,
@@ -21,12 +24,21 @@ import { store } from '../../game/store'
 import { won } from '../../game/wallet'
 import { mainWorkspace } from '../../game/workspaces'
 
+/**
+ * 하드 업무 board; with `company`, the jobs of the companies the player owns (8-11), which run the
+ * same way (one at a time with the hard missions) but have no rank or mastery gate.
+ */
+const props = defineProps<{ company?: boolean }>()
+const board = computed(() => (props.company ? companyBoard.value : hardBoard.value))
+
 const open = ref<string | null>(store.hard.active)
 const busy = ref(false)
 const tried = ref(false)
 const confirmQuit = ref(false)
 
-const cleared = computed(() => hardBoard.value.filter((r) => r.state === 'cleared').length)
+const cleared = computed(() => board.value.filter((r) => r.state === 'cleared').length)
+const where = (m: HardMission) =>
+  m.company ? (companyById[m.company as CompanyId]?.name ?? '인수 회사') : rankById[m.rank].name
 const doneSteps = computed(() => store.hard.done.filter(Boolean).length)
 
 function stateText(m: HardMission, s: HardState): string {
@@ -35,6 +47,7 @@ function stateText(m: HardMission, s: HardState): string {
   if (s === 'rank') return `${rankById[m.rank].name}부터`
   if (s === 'mastery') return `${stackById[m.stack].name} ${m.minMastery} 필요`
   if (s === 'busy') return '다른 업무 진행 중'
+  if (s === 'company') return '인수하면 열려요'
   return '도전 가능'
 }
 
@@ -59,15 +72,17 @@ function quit() {
 <template>
   <section class="card hard">
     <div class="head">
-      <h2>하드 업무</h2>
-      <span class="count">{{ cleared }}/{{ hardBoard.length }}</span>
-      <span class="sub">힌트 없음 · 기한 없음 · 언제든 다시</span>
+      <h2>{{ company ? '인수한 회사 업무' : '하드 업무' }}</h2>
+      <span class="count">{{ cleared }}/{{ board.length }}</span>
+      <span class="sub">{{
+        company ? '회사마다 둘 · 하드 업무와 한 번에 하나' : '힌트 없음 · 기한 없음 · 언제든 다시'
+      }}</span>
     </div>
     <ul>
-      <li v-for="{ mission: m, state } in hardBoard" :key="m.id" :class="[state]">
+      <li v-for="{ mission: m, state } in board" :key="m.id" :class="[state]">
         <button class="row" :aria-expanded="open === m.id" @click="open = open === m.id ? null : m.id">
           <span class="title">{{ m.title }}</span>
-          <span class="meta">{{ rankById[m.rank].name }} · {{ stackById[m.stack].name }} · {{ won(m.prize) }}</span>
+          <span class="meta">{{ where(m) }} · {{ stackById[m.stack].name }} · {{ won(m.prize) }}</span>
           <span class="state">{{ stateText(m, state) }}</span>
         </button>
         <div v-if="open === m.id" class="body">
@@ -98,7 +113,7 @@ function quit() {
         </div>
       </li>
     </ul>
-    <div v-if="earnedBadges.length" class="badges">
+    <div v-if="!company && earnedBadges.length" class="badges">
       <span class="label">칭호</span>
       <button :aria-pressed="store.hard.badge === null" @click="wearBadge(null)">없음</button>
       <button v-for="b in earnedBadges" :key="b" :aria-pressed="store.hard.badge === b" @click="wearBadge(b)">

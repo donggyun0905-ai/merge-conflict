@@ -18,7 +18,8 @@ import type { Progress } from './store'
  *
  * - The child starts over (intern, Day 1, missions, mastery, 호감도, certificates, a fresh disk),
  *   with what the family kept: half the cash left after the cost, the home and its deposit, the
- *   desk, the PC, the clothes, the titles and achievements (with their coupons), the shares.
+ *   desk, the PC, the clothes, the titles and achievements (with their coupons), the shares, and
+ *   the companies bought into (8-11: their jobs open again for the child).
  * - The parent stays as the family's 고문: a word some mornings, a family tip once a week (the
  *   commands of the part the child is on, like a colleague at 인연 100).
  * - Starting over needs a fresh disk and database, so the kept part waits in storage over the
@@ -71,6 +72,13 @@ export function inherit(p: Progress, name: string): Progress {
   stocks.shock = {}
   stocks.insider = false
   const owned = Object.fromEntries(Object.keys(p.shop?.owned ?? {}).map((id) => [id, 1]))
+  // The companies (8-11) stay in the family: the stakes, and owned ones as owned from day 1.
+  const held = copy(p.companies ?? fresh.companies)
+  const companies = {
+    stake: held.stake ?? {},
+    owned: Object.fromEntries(Object.keys(held.owned ?? {}).map((id) => [id, 1])),
+    paidDay: 0,
+  }
   return {
     ...fresh,
     profile: { name },
@@ -89,6 +97,7 @@ export function inherit(p: Progress, name: string): Progress {
     achievementsData: copy(p.achievementsData ?? fresh.achievementsData),
     secretScenes: copy(p.secretScenes ?? []),
     stocks,
+    companies,
     prefs: copy(p.prefs ?? fresh.prefs),
     legacy: { generation: gen, parents: [...copy(before.parents ?? []), me], tipWeek: -1, word: null },
   }

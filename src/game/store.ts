@@ -287,6 +287,15 @@ export function initialProgress() {
       shock: {} as Record<string, number>,
       insider: false,
     },
+    /**
+     * 회사 인수 (game/companies.ts, 8-11): percent held of each company, the day each was owned
+     * (51%), and the last morning a dividend was paid.
+     */
+    companies: {
+      stake: {} as Record<string, number>,
+      owned: {} as Record<string, number>,
+      paidDay: 0,
+    },
     /** Secret achievements whose short scene was queued (game/titles.ts). */
     secretScenes: [] as string[],
     /**
