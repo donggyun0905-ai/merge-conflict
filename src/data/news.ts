@@ -54,6 +54,11 @@ export interface NewsItem {
   tech: string
   /** One line in Korean (empty when the summary step could not run). */
   summary: string
+  /**
+   * 8-12: a question from the title and summary only (the server does not make these yet; the
+   * game checks it with `quizOk` and uses the field's question bank when it is missing).
+   */
+  quiz?: { q: string; choices: string[]; answer: number; why: string }
 }
 
 export const NEWS_LIMITS = { title: 160, url: 500, tech: 40, summary: 120, perDay: 8 }
