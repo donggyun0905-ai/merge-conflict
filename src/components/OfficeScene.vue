@@ -27,6 +27,8 @@ import { onBlack } from '../game/black'
 import { blackOfficeReactions, workEndText } from '../data/blackOffice'
 import OfficeFloor from './OfficeFloor.vue'
 import { floorOpen } from '../game/officeLife'
+import DeskDecor from './desk/DeskDecor.vue'
+import DeskPanel from './desk/DeskPanel.vue'
 
 const props = defineProps<{ visible: boolean; unread: number; rank: string; day: number }>()
 /** The subsidiary on the 블랙기업 path: same desk, a much worse office. */
@@ -101,6 +103,14 @@ function meetingRun() {
   if (attendMeeting()) showNote('주간회의 · 이번 주 일정을 노트에 적었어요')
 }
 const lunchMenus = menuIds.map((id) => ({ id, ...balance.lunch.menus[id] }))
+
+// ── 책상 꾸미기 (8-5) ──
+const deskPanel = ref(false)
+function openDesk() {
+  lunchPanel.value = false
+  deskPanel.value = true
+}
+watch(zoomed, (z) => z && (deskPanel.value = false))
 
 function aimAtMonitor() {
   if (!scene.value || !monitor.value) return
@@ -487,7 +497,12 @@ const buildings = [
           />
           <rect x="1016" y="252" width="34" height="8" fill="#121417" />
         </g>
-        <g v-else class="obj leaves" :class="{ poked: poked === 'shelfPlant' }" @click="poke('shelfPlant', $event)">
+        <g
+          v-else-if="!store.desk.placed.shelf"
+          class="obj leaves"
+          :class="{ poked: poked === 'shelfPlant' }"
+          @click="poke('shelfPlant', $event)"
+        >
           <rect x="1010" y="272" width="30" height="28" rx="4" fill="#ffffff" stroke="#121417" stroke-width="2" />
           <path d="M1025 272 C1012 250 1016 236 1025 230 C1034 236 1038 250 1025 272 Z" fill="#5fae7e" />
           <path d="M1025 272 C1040 258 1050 256 1056 262 C1050 272 1040 274 1025 272 Z" fill="#4c9a6c" />
@@ -532,6 +547,7 @@ const buildings = [
           <rect x="866" y="580" width="68" height="5" rx="2" fill="#8fcdf0" />
         </g>
         <rect x="956" y="636" width="12" height="46" fill="#121417" />
+        <DeskDecor layer="under" :zoomed="zoomed" />
 
         <!-- Desk lamp -->
         <g class="obj" @click="poke('lamp', $event)">
@@ -661,6 +677,7 @@ const buildings = [
           <rect x="560" y="458" width="160" height="10" rx="3" fill="#2a3038" />
           <ellipse cx="748" cy="463" rx="10" ry="5" fill="#2a3038" />
         </g>
+        <DeskDecor layer="over" :zoomed="zoomed" @sit="sitDown" />
 
         <!-- Player, seen from behind -->
         <g class="obj player" :class="{ poked: poked === 'player' }" @click="poke('player', $event)">
@@ -797,7 +814,7 @@ const buildings = [
       </div>
     </header>
 
-    <div class="status" :class="{ hidden: zoomed }">
+    <div class="status" :class="{ hidden: zoomed || deskPanel }">
       <StatusChips />
       <button class="coffee" @click="coffeeRun">
         <GameIcon name="coffee" /> 1층 카페 다녀오기
@@ -819,6 +836,10 @@ const buildings = [
       <button v-if="floorShown && !floorOpen" class="coffee" @click="floorOpen = true">
         <GameIcon name="people" /> 고개 들기
         <small>층 둘러보기</small>
+      </button>
+      <button v-if="store.desk.owned.length && !floorOpen" class="coffee" @click="openDesk">
+        <GameIcon name="layers" /> 책상 꾸미기
+        <small>물건 {{ store.desk.owned.length }}개</small>
       </button>
     </div>
 
@@ -858,6 +879,8 @@ const buildings = [
         <button class="lunch-go" @click="lunchGo">{{ lunchWith.length ? '같이 가기' : '혼자 가기' }}</button>
       </div>
     </div>
+
+    <DeskPanel v-if="deskPanel && !zoomed && !floorOpen" @close="deskPanel = false" />
 
     <button v-if="floorOpen" class="hint" @click="floorOpen = false">
       <span class="hint-dot" />

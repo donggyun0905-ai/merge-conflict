@@ -246,8 +246,20 @@ export function initialProgress() {
     bondScenes: [] as string[],
     /** Titles earned (인연 100 …); 8-8 shows and picks them. */
     titles: [] as string[],
-    /** Desk things owned (gifts from 인연 100 …); 8-5 draws them. */
-    desk: { owned: [] as string[] },
+    /**
+     * 책상 꾸미기 (game/desk.ts, 8-5): things owned (bought or 인연 100 gifts), which is in each
+     * slot, stickers on the drawer, the desk top color (an item id, null = plain), things switched
+     * off (lamp, fan), each plant's last watering day and streak, plants that bloomed.
+     */
+    desk: {
+      owned: [] as string[],
+      placed: {} as Partial<Record<'left' | 'right' | 'monitor' | 'wall' | 'shelf', string>>,
+      stickers: [] as { id: string; x: number; y: number }[],
+      color: null as string | null,
+      off: [] as string[],
+      plants: {} as Record<string, { day: number; streak: number }>,
+      bloomed: [] as string[],
+    },
     /**
      * What 인연 100 gives (game/bondScenes.ts): the week each colleague last looked at a step
      * together with the player, and whether 마도진's one-time raise was used.

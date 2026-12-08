@@ -235,6 +235,13 @@ export const achievements: Achievement[] = [
     desc: '잔고 100만 원',
     check: (p) => p.wallet.cash >= 1_000_000,
   },
+  {
+    id: 'desk-bloom',
+    group: 'life',
+    name: '꽃이 폈다',
+    desc: '책상 화분에 7일 연속 물을 줬다',
+    check: (p) => (p.desk.bloomed ?? []).length >= 1,
+  },
 
   // ── 사고 ──
   {

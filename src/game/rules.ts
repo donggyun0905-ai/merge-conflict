@@ -16,6 +16,7 @@ import { installNotesRules } from './notes'
 import { installBondRules } from './bond'
 import { installMeetingRules } from './meeting'
 import { installEventCutRules } from './eventCuts'
+import { installDeskRules } from './desk'
 import { installBondSceneRules } from './bondScenes'
 import { installNewsRules } from './news'
 import { installHomeRules } from './home'
@@ -63,6 +64,7 @@ export function installRules() {
   installCalendarRules()
   installMeetingRules()
   installEventCutRules()
+  installDeskRules()
   installIncidentRules()
   installReviewRules()
   installPromotionRules()
