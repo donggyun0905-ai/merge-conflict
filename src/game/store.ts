@@ -242,6 +242,15 @@ export function initialProgress() {
       meeting: 'none' as 'none' | 'attended' | 'missed',
       remindedDay: 0,
       later: [] as { id: string; text: string; at: number; day: number }[],
+      /**
+       * 7-4 (game/officeLife.ts), all missing in saves from before (read with `??`): weekly
+       * meetings attended, who was given a word on the head office floor, the rank whose seat the
+       * floor last showed (a promotion opens it once), the subsidiary's floor seen late at night.
+       */
+      meetings: 0,
+      talked: [] as string[],
+      seatRank: null as string | null,
+      lateLook: false,
     },
     /** 인연 장면 queued so far (`<person>-<50|80|100>`, game/bondScenes.ts): each plays once. */
     bondScenes: [] as string[],

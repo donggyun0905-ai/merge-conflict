@@ -26,7 +26,8 @@ import { founderTitleLine, onFounder } from '../game/founder'
 import { onBlack } from '../game/black'
 import { blackOfficeReactions, workEndText } from '../data/blackOffice'
 import OfficeFloor from './OfficeFloor.vue'
-import { floorOpen } from '../game/officeLife'
+import { floorOpen, lookedUp, pendingSeatMove } from '../game/officeLife'
+import { stage } from '../game/scene'
 import DeskDecor from './desk/DeskDecor.vue'
 import DeskPanel from './desk/DeskPanel.vue'
 
@@ -34,10 +35,34 @@ const props = defineProps<{ visible: boolean; unread: number; rank: string; day:
 /** The subsidiary on the 블랙기업 path: same desk, a much worse office. */
 const black = computed(() => onBlack())
 const emit = defineEmits<{ enter: [] }>()
-/** The floor view (7-1): only at the head office; the subsidiary's floor comes in 7-4, the founder works alone. */
-const floorShown = computed(() => !black.value && !onFounder())
+/** The floor view (7-1): the head office's floor, or the subsidiary's (7-4); the founder works alone. */
+const floorShown = computed(() => !onFounder())
 watch(floorShown, (shown) => {
   if (!shown) floorOpen.value = false
+})
+watch(floorOpen, (open) => {
+  if (open) lookedUp()
+})
+
+/**
+ * After a promotion the floor opens once by itself to show the new seat (OFFICE_LIFE.md 2-1):
+ * when the player is back at the desk and the promotion scene (and anything else queued) is over.
+ */
+const seatMove = computed(() => (floorShown.value ? pendingSeatMove() : null))
+const seatReady = computed(
+  () =>
+    props.visible &&
+    !zoomed.value &&
+    !floorOpen.value &&
+    !stage.scene &&
+    !store.discipline.queue.length &&
+    !!seatMove.value,
+)
+watch(seatReady, (ready) => {
+  if (ready)
+    setTimeout(() => {
+      if (seatReady.value) floorOpen.value = true
+    }, 900)
 })
 
 const scene = ref<HTMLDivElement>()
@@ -857,7 +882,7 @@ const buildings = [
       <span v-if="coffeeNote" class="coffee-note">{{ coffeeNote }}</span>
       <button v-if="floorShown && !floorOpen" class="coffee" @click="floorOpen = true">
         <GameIcon name="people" /> 고개 들기
-        <small>층 둘러보기</small>
+        <small>{{ seatMove ? '새 자리 보기' : '층 둘러보기' }}</small>
       </button>
       <button v-if="store.desk.owned.length && !floorOpen" class="coffee" @click="openDesk">
         <GameIcon name="layers" /> 책상 꾸미기
