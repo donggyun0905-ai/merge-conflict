@@ -1007,6 +1007,7 @@ DEL station:name:2204      # 원본이 바뀌었으니 캐시를 지운다 (무�
           {
             warn: '`FLUSHALL` 은 캐시만이 아니라 같은 서버의 로그인 세션 · 락 · 랭킹까지 전부 지워요. 지울 키만 골라서 지워요.',
           },
+          { anim: 'redis-cache' },
         ],
         check: {
           question: '`TTL bus:arrival:101` 의 답이 `(integer) -1` 이면?',
@@ -1041,6 +1042,7 @@ db.messages.dropIndex('userId_1')   // 새 인덱스의 앞부분과 같아서 �
           {
             warn: '인덱스는 공짜가 아니에요. 문서를 넣고 바꿀 때마다 인덱스도 같이 고쳐요. 쓰지 않는 인덱스는 지워요.',
           },
+          { anim: 'mongo-index' },
         ],
         check: {
           question: '`find({ userId: 42 }).sort({ sentAt: -1 })` 에 가장 알맞은 인덱스는?',
@@ -1079,6 +1081,7 @@ ZUNIONSTORE walk:week:2026-W10 5 walk:day:2026-03-02 walk:day:2026-03-03 walk:da
           {
             tip: '랭킹 키는 기간이 끝나면 쓸모가 없어요. 만들 때 `EXPIRE` 로 수명을 정해 두면 메모리가 쌓이지 않아요.',
           },
+          { anim: 'redis-zset' },
         ],
         check: {
           question: '`ZUNIONSTORE week 2 day1 day2` 에서 user:7 이 day1 에 100점, day2 에 50점이면 week 에서 점수는?',
@@ -1113,6 +1116,7 @@ db.members.updateMany(
             warn: '이관 전에 모양이 몇 가지인지부터 세요. `phone` 대신 `tel` 처럼 옛날 오타가 섞여 있으면, 한 번의 updateMany 로는 일부가 빠져요.',
           },
           { tip: '`$out` 은 결과로 컬렉션을 통째로 덮어써요. 백업 이름은 날짜를 붙여 겹치지 않게 해요.' },
+          { anim: 'mongo-migration' },
         ],
         check: {
           question: '이관 전에 가장 먼저 할 일은?',
@@ -1151,6 +1155,7 @@ db.members.updateMany(
             ],
           },
           { warn: '락은 "동시에" 를 막을 뿐이에요. 이미 두 번 나간 쿠폰은 기록을 보고 찾아서 따로 처리해요.' },
+          { anim: 'redis-lock' },
         ],
         check: {
           question: '락을 풀 때 그냥 `DEL lock:coupon` 하면 생기는 문제는?',
@@ -1192,6 +1197,7 @@ SELECT 'missing_user', count(*) FROM 'orders_0307.csv' WHERE user_id IS NULL;`,
           {
             warn: '걸린 줄을 조용히 지우지 마세요. 몇 줄을 왜 뺐는지 남겨야 보낸 쪽이 고칠 수 있어요.',
           },
+          { anim: 'data-quality' },
         ],
         check: {
           question: '`count(*)` 가 125, `count(DISTINCT order_id)` 가 120 이면?',
@@ -1225,6 +1231,7 @@ GROUP BY dt, user_id;`,
           {
             tip: '태스크 시간표에서 하나만 유독 길면 먼저 쏠림을 의심해요. 태스크 수를 늘려도 같은 키는 한 태스크에 모여서 그 하나는 줄지 않아요.',
           },
+          { anim: 'batch-skew' },
         ],
         check: {
           question: '태스크 8개 중 하나만 41분이다. 태스크를 32개로 늘리면?',
@@ -1263,6 +1270,7 @@ TO 'daily_sales/dt=2026-03-04/part-0.csv';   -- 다시 돌리면 이 파일만 �
           {
             tip: '날짜를 인자로 받는 배치를 만들어요. "오늘" 을 코드 안에서 구하면 지난날을 다시 돌릴 수 없어요.',
           },
+          { anim: 'backfill' },
         ],
         check: {
           question: '실패한 날을 다시 돌렸더니 그날 매출이 두 배가 됐다. 원인은?',
@@ -1300,6 +1308,7 @@ TO 'daily_sales/dt=2026-03-04/part-0.csv';   -- 다시 돌리면 이 파일만 �
           {
             warn: '처리 기록(processed)을 청구와 다른 곳에 따로 쓰면, 둘 중 하나만 성공했을 때 또 어긋나요. 같은 트랜잭션에 쓰거나, payment_id 를 기본 키로 두세요.',
           },
+          { anim: 'exactly-once' },
         ],
         check: {
           question: '컨슈머가 처리한 뒤 커밋 전에 재시작됐다. 다시 켜면?',
@@ -1337,6 +1346,7 @@ CONFIG SET maxmemory-policy volatile-lru`,
           {
             warn: '만료 없는 큰 키가 제일 흔한 범인이에요. 일회성 작업도 키를 쓸 땐 TTL 을 붙여요.',
           },
+          { anim: 'redis-memory' },
         ],
         check: {
           question: "`OOM command not allowed when used memory > 'maxmemory'` 오류가 난다. 지금 정책은?",
@@ -1368,6 +1378,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic clicks.debug`
           {
             warn: '토픽을 지우기 전에 `kafka-consumer-groups.sh --describe --all-groups` 로 읽는 그룹이 없는지 봐요. 지운 토픽의 데이터는 돌아오지 않아요.',
           },
+          { anim: 'kafka-retention' },
         ],
         check: {
           question: '`retention.ms=-1` 인 토픽은?',
@@ -1401,6 +1412,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic bus.delay \\
           {
             tip: '결정은 ADR 로 남겨요: 상황 · 결정 · 숫자 근거 · 대가 · 재검토 조건. 반년 뒤 "왜 이렇게 했냐" 에 문서가 답해요.',
           },
+          { anim: 'streaming-design' },
         ],
         check: {
           question: '최대 초당 3,500건, 컨슈머 하나가 초당 1,000건. 파티션은 최소 몇 개?',
@@ -1441,6 +1453,7 @@ SELECT category, sum(amount) FROM 'orders.parquet' GROUP BY category;  -- 두 �
           {
             tip: '원천은 받은 그대로(CSV · JSON) 보관하고, 분석용 사본을 Parquet 로 만들어요. 변환 규칙이 바뀌면 원천에서 다시 만들면 돼요.',
           },
+          { anim: 'columnar-storage' },
         ],
         check: {
           question: '열 100개짜리 큰 테이블에서 금액 합계만 구할 때 Parquet 가 CSV 보다 빠른 가장 큰 이유는?',
@@ -1478,6 +1491,7 @@ SELECT category, sum(amount) FROM 'orders.parquet' GROUP BY category;  -- 두 �
             code: `SELECT dt, count(*) FROM read_csv('/srv/lake/events/*/*.csv', hive_partitioning = true)
 WHERE dt = '2026-03-04' GROUP BY dt;   -- dt=2026-03-04 폴더만 읽어요`,
           },
+          { anim: 'partitioning' },
         ],
         check: {
           question: '이벤트 테이블을 user_id 로 파티셔닝하면 생기기 쉬운 문제는?',
@@ -1512,6 +1526,7 @@ WHERE dt = '2026-03-04' GROUP BY dt;   -- dt=2026-03-04 폴더만 읽어요`,
 FROM '/srv/lake/orders.csv' o JOIN '/srv/lake/users.csv' u USING (user_id)
 GROUP BY u.region;`,
           },
+          { anim: 'shuffle' },
         ],
         check: {
           question: '다음 중 셔플이 꼭 필요한 연산은?',
@@ -1547,6 +1562,7 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
           {
             warn: '품질 검사 단계를 건너뛰는 "급한 수동 실행" 이 사고의 단골이에요. 다시 돌릴 땐 DAG 를 통째로 다시 돌려요.',
           },
+          { anim: 'orchestration' },
         ],
         check: {
           question: '3월 4일 치 작업을 3월 10일에 백필로 돌렸다. 멱등한 작업이라면 무엇을 처리해야 하나?',
@@ -1588,6 +1604,7 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
             code: `kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group point-settler --state
 # STATE 가 계속 PreparingRebalance 이면 의심`,
           },
+          { anim: 'consumer-rebalance' },
         ],
         check: {
           question: '한 건 처리에 2초, max.poll.records=300, max.poll.interval.ms=300000. 무슨 일이 생기나?',
@@ -1622,6 +1639,7 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
           {
             tip: '작은 팀은 "날짜 폴더 + Parquet + 파티션 덮어쓰기" 로 충분할 때가 많아요. 동시에 쓰는 작업이 많아지거나 줄 단위 수정이 필요해질 때 테이블 포맷을 들여요.',
           },
+          { anim: 'lakehouse' },
         ],
         check: {
           question: '테이블 포맷(Iceberg · Delta)이 "읽는 도중 반쯤 바뀐 데이터" 를 막는 방법은?',
