@@ -1,5 +1,5 @@
 import { commuteDust } from './commuteDust'
-import { branchPractice, firstRepo, gitSetup } from './onboarding'
+import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
 import { busCache } from './busCache'
@@ -58,6 +58,7 @@ export const missions: MissionDef[] = [
   gitSetup,
   firstRepo,
   branchPractice,
+  cloneCompany,
   commuteDust,
   busCache,
   strayChanges,

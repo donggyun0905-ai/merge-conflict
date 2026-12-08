@@ -1,8 +1,9 @@
 import git from 'isomorphic-git'
-import { HOME } from '../terminal/fs'
+import { HOME, REPO_DIR } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import { headBranch, readAtRef } from '../terminal/git'
 import { readGlobalConfig } from '../terminal/gitGlobal'
+import { seedCommuteApp } from '../terminal/seed'
 import type { Workspace } from '../terminal/workspace'
 import type { MissionDef } from './types'
 
@@ -17,6 +18,9 @@ export const PRACTICE_DIR = `${HOME}/git-practice`
 const HELLO = 'hello.txt'
 const PRACTICE_BRANCH = 'practice/hello'
 const BRANCH_FILE = 'branch.txt'
+export const COMPANY_URL = 'https://git.dativus.example/dativus/commute-app.git'
+const COPY = 'commute-copy'
+const COPY_DIR = `${HOME}/${COPY}`
 
 const fileAt = (ws: Workspace, ref: string, path: string) => readAtRef(ws.disk.fs, PRACTICE_DIR, ref, path)
 
@@ -307,13 +311,88 @@ export const branchPractice: MissionDef = {
     complete: [
       {
         from: 'angel',
-        text: '교육 끝! config → init → add → commit → branch → merge 까지 했어요. 이제 진짜 업무 들어갑니다. 회사 저장소 `commute-app` 은 IT팀이 이미 받아(clone) 뒀어요.',
+        text: '잘했어요! config → init → add → commit → branch → merge 까지 했어요. 마지막 교육은 회사 저장소를 내 PC 로 받아 오는 `git clone` 이에요.',
       },
     ],
   },
 }
 
-export const onboardingMissions = [gitSetup, firstRepo, branchPractice]
+export const cloneCompany: MissionDef = {
+  id: 'onboard-clone',
+  title: '입사 교육 4: 회사 저장소 받아 오기',
+  summary: `회사 서버의 commute-app 저장소를 git clone 으로 ~/${COPY} 에 받아 오고, 그 안에서 기록을 본다.`,
+  rank: '인턴',
+  skill: 'Git',
+  service: '입사 교육',
+  from: 'angel',
+  chapter: 'git-commands',
+  names: [`~/${COPY}`],
+  parSeconds: 150,
+  parCommands: 6,
+
+  async setup(disk) {
+    await disk.mkdirp(HOME)
+    if (!(await disk.exists(`${REPO_DIR}/.git`))) await seedCommuteApp(disk)
+  },
+
+  steps: [
+    {
+      id: 'clone',
+      label: `회사 저장소를 ~/${COPY} 로 받기`,
+      hint: `홈 폴더 (\`cd ~\`) 에서 \`git clone ${COMPANY_URL} ${COPY}\`. 주소 뒤에 폴더 이름을 쓰면 그 이름으로 받아요.`,
+      check: async (ws) => (await readAtRef(ws.disk.fs, COPY_DIR, 'main', 'README.md')) !== null,
+      async stuck(ws) {
+        if (await ws.disk.exists(`${COPY_DIR}/commute-app/.git`))
+          return `${COPY} 폴더 안에 commute-app 으로 받았어요. clone 은 지금 폴더 아래에 새 폴더를 만들어요. \`cd ~\` 로 홈에 가서 \`git clone ${COMPANY_URL} ${COPY}\` 를 하면 돼요 (만들어 둔 ${COPY} 은 \`rm -r ~/${COPY}\` 로 지우고).`
+        return null
+      },
+    },
+    {
+      id: 'enter',
+      label: `받은 저장소 ~/${COPY} 로 들어가기`,
+      hint: `\`cd ~/${COPY}\`. 들어가서 \`ls\` · \`git log --oneline\` · \`git remote -v\` 로 무엇을 받았는지 봐요.`,
+      check: async (ws) => ws.cwd === COPY_DIR || ws.cwd.startsWith(COPY_DIR + '/'),
+    },
+  ],
+
+  solution: [
+    {
+      title: '회사 저장소 주소 알아내기',
+      commands: ['cd ~/commute-app', 'git remote -v'],
+      text: 'origin 이 회사 서버 주소예요. 처음 오는 사람은 이 주소를 팀 위키나 저장소 페이지에서 받아요.',
+    },
+    {
+      title: '받아 오기 (clone)',
+      commands: ['cd ~', `git clone ${COMPANY_URL} ${COPY}`],
+      text: `clone 은 서버 저장소의 기록 전체를 내 PC 로 복사해요. 폴더 이름을 안 쓰면 commute-app 으로 받는데, 이미 있어서 ${COPY} 로 받아요.`,
+    },
+    {
+      title: '받은 것 확인',
+      commands: [`cd ${COPY}`, 'ls', 'git log --oneline', 'git remote -v'],
+      text: '커밋 기록까지 그대로 왔고, origin 도 자동으로 설정돼 있어요. 그래서 바로 push · pull 을 할 수 있어요.',
+    },
+  ],
+
+  story: {
+    assign: [
+      {
+        from: 'angel',
+        text: `마지막 교육: \`git clone\`! 회사 코드는 서버에 있어요. 홈 폴더에서 \`git clone ${COMPANY_URL} ${COPY}\` 로 받아 오고, \`cd ${COPY}\` 로 들어가서 \`git log --oneline\` 을 봐요. 주소는 \`~/commute-app\` 에서 \`git remote -v\` 로도 볼 수 있어요.`,
+      },
+    ],
+    steps: {
+      clone: [{ from: 'angel', text: `받았어요! 이제 \`cd ${COPY}\` 로 들어가서 기록을 봐요.` }],
+    },
+    complete: [
+      {
+        from: 'angel',
+        text: '교육 끝! config → init → add → commit → branch → merge → clone 까지 했어요. 업무용 `~/commute-app` 은 IT팀이 이렇게 clone 해 둔 거예요. 이제 진짜 업무 들어갑니다.',
+      },
+    ],
+  },
+}
+
+export const onboardingMissions = [gitSetup, firstRepo, branchPractice, cloneCompany]
 
 /** 입사 교육 missions: Day 1's Git lessons before the first real work. */
 export const isTraining = (missionId: string) => missionId.startsWith('onboard-')

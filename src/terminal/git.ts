@@ -1,5 +1,6 @@
 import git from 'isomorphic-git'
 import { readGlobalConfig, writeGlobalConfig } from './gitGlobal'
+import { REPO_DIR } from './fs'
 import type LightningFS from '@isomorphic-git/lightning-fs'
 import { color, println, resolvePath } from './io'
 import type { TermIO } from './io'
@@ -8,6 +9,24 @@ import { author } from './account'
 import { lineDiff, unifiedDiff } from './textTools'
 
 const REMOTE_URL = 'https://git.dativus.example/dativus/commute-app.git'
+/** The company server's copy of commute-app is, on this PC, the repository IT cloned for you. */
+const REMOTE_SOURCE = REPO_DIR
+
+/** Copy a folder and everything in it, byte for byte (a repository's .git, for clone). */
+async function copyTree(fs: LightningFS, from: string, to: string): Promise<number> {
+  let files = 0
+  await fs.promises.mkdir(to).catch(() => {})
+  for (const name of (await fs.promises.readdir(from)) as string[]) {
+    const src = `${from}/${name}`
+    const dst = `${to}/${name}`
+    if ((await fs.promises.stat(src)).isDirectory()) files += await copyTree(fs, src, dst)
+    else {
+      await fs.promises.writeFile(dst, (await fs.promises.readFile(src)) as Uint8Array)
+      files++
+    }
+  }
+  return files
+}
 
 let lastCommitTime = 0
 /**
@@ -139,6 +158,7 @@ export function createGit(ws: Workspace) {
     if (sub === '--version' || sub === 'version') return println(io, GIT_VERSION)
     if (sub === 'init') return await init(io, rest)
     if (sub === 'config' && rest.includes('--global')) return await globalConfig(io, rest)
+    if (sub === 'clone') return await clone(io, rest)
 
     let dir: string
     try {
@@ -1126,6 +1146,46 @@ export function createGit(ws: Workspace) {
         tagger: { ...(await who(dir)), timestamp: commitTime(), timezoneOffset: -540 },
       })
     } else await git.tag({ fs, dir, ref: name, object })
+  }
+
+  /**
+   * `git clone <url> [폴더]`: only the company repository exists on the server. The copy gets main as
+   * it is on the server (the work PC's commute-app main) and no other local branches.
+   */
+  async function clone(io: TermIO, args: string[]) {
+    const [url, folder] = args.filter((a) => !a.startsWith('-'))
+    if (!url) return println(io, 'usage: git clone <저장소 주소> [폴더]')
+    const known = url.replace(/\/$/, '').replace(/\.git$/, '') === REMOTE_URL.replace(/\.git$/, '')
+    if (!known || !(await ws.disk.exists(`${REMOTE_SOURCE}/.git`))) {
+      println(io, `fatal: repository '${url}' not found`)
+      return println(
+        io,
+        color.dim(`회사 저장소 주소는 ${REMOTE_URL} 예요 (git config remote.origin.url 로도 볼 수 있어요).`),
+      )
+    }
+    const name =
+      folder ??
+      url
+        .replace(/\/$/, '')
+        .replace(/\.git$/, '')
+        .split('/')
+        .pop()!
+    const dir = resolvePath(name, ws.cwd)
+    if (await ws.disk.exists(dir)) {
+      const empty = (await ws.disk.isDir(dir)) && !((await fs.promises.readdir(dir)) as string[]).length
+      if (!empty) return println(io, `fatal: destination path '${name}' already exists and is not an empty directory.`)
+    }
+    println(io, `Cloning into '${name}'...`)
+    await ws.disk.mkdirp(dir)
+    const objects = await copyTree(fs, `${REMOTE_SOURCE}/.git`, `${dir}/.git`)
+    // Only what the server has: main, no merge in progress, no stashes of the work PC.
+    for (const b of await git.listBranches({ fs, dir })) if (b !== 'main') await git.deleteBranch({ fs, dir, ref: b })
+    for (const f of ['MERGE_HEAD', 'MERGE_MSG', 'refs/stash', 'logs/refs/stash'])
+      await fs.promises.unlink(`${dir}/.git/${f}`).catch(() => {})
+    await fs.promises.writeFile(`${dir}/.git/HEAD`, 'ref: refs/heads/main\n')
+    await git.checkout({ fs, dir, ref: 'main', force: true })
+    println(io, `remote: Enumerating objects: ${objects}, done.`)
+    println(io, `Receiving objects: 100% (${objects}/${objects}), done.`)
   }
 
   /** `git config --global …`: ~/.gitconfig, works anywhere (no repository needed). */

@@ -7,7 +7,7 @@ import { initialProgress, store, totalUnread } from '../game/store'
 import { migrate, SAVE_VERSION } from '../game/saveMigrations'
 
 const DAY1 = 'commute-dust-grade'
-const TRAINING = ['onboard-git-setup', 'onboard-first-repo', 'onboard-branch']
+const TRAINING = ['onboard-git-setup', 'onboard-first-repo', 'onboard-branch', 'onboard-clone']
 const texts = () => store.messages.filter((m) => !m.system).map((m) => m.text)
 
 /** Day 1 morning, with the 입사 교육 already done: the first real work is open. */
