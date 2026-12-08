@@ -654,6 +654,12 @@ interface DStep {
 - 엔진으로 확인하는 것 (테스트): 세 칸 이동, `main` 은 버그 수정 merge 전까지 그대로, merge 충돌 (`CONFLICT`) 뒤 부모 둘, revert 는 커밋 +1 · reset 은 −1, cherry-pick 은 같은 메시지의 새 커밋이 `release/2.1` 에, `git rm --cached` · `.gitignore` 뒤 `git add .` 해도 안 들어감.
 - Git 그림을 더할 때: `gitSources.ts` 에 한 덩어리 → `npm run diagrams` → 챕터에 `{ anim: 'id' }`.
 
+#### 실제로 만든 것 (8-13c, #136)
+
+- 그림 14개 (13장): sql-select (FROM → WHERE → SELECT → ORDER BY → LIMIT 순서), sql-group (그룹 칸으로 모이고 count · HAVING), sql-change (WHERE 없는 DELETE 경고), sql-restore (BEGIN · ROLLBACK, COMMIT 뒤엔 백업 표), sql-update-from (이력 줄이 짝을 찾아 덮어씀, 짝이 둘이면 모름), sql-join (JOIN · LEFT JOIN · IS NULL), linux-logs (grep → tail → wc → `>`), linux-disk (df · du · rm · restart · logrotate), incident-order (다섯 단계 + 남은 시간 막대), incident-postmortem (타임라인 → 요약 · 원인 · 조치 · 재발 방지), incident-runbook (헬스체크 → 종료 코드 1 → 알림 → 런북), security-login 은 2개 (`security-brute`, `security-injection`), security-pii (원본 · 마스킹 뷰 · 권한).
+- 표의 행은 `data/diagrams/helpers.ts` 의 `rows(prefix, x, y, w, labels)` 로 만들어요 (id `r1`, `r2` …, 다음 행 y 는 `rowY`).
+- 고친 것 (8-13a · b 에도 해당): ① 노드 등장에 쓰던 `TransitionGroup` 을 뺐어요. 그 자체 이동 애니메이션이 노드 위치 (inline transform) 를 지워서 **옮겨진 칩이 왼쪽 위로 튀었어요**. 이제 새 노드는 CSS animation 으로 나타나요 (사라질 때는 바로). ② 담는 칸 (`top`) 은 늘 다른 상자보다 먼저 그려요 (나중에 생긴 칸이 안의 행을 가리던 문제). ③ 코드 · 명령 글꼴의 합자를 껐어요 (`>=` 가 `≥` 로 보이던 문제).
+
 ---
 
 ## 7. 숫자 (`src/config/balance.ts` 에 넣을 첫 값)

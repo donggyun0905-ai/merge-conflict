@@ -1,9 +1,22 @@
 import { collabDiagrams } from './collab'
 import { gitDiagrams } from './gitDiagrams'
+import { incidentDiagrams } from './incident'
+import { linuxDiagrams } from './linux'
+import { securityDiagrams } from './security'
 import { sqlDiagrams } from './sql'
+import { sqlBasicDiagrams } from './sqlBasics'
 import { terminalDiagrams } from './terminal'
 import type { DiagramDef } from './types'
 
 /** Every wiki diagram (8-13), by id. A chapter shows one with the block `{ anim: id }`. */
-export const diagrams: DiagramDef[] = [...terminalDiagrams, ...gitDiagrams, ...collabDiagrams, ...sqlDiagrams]
+export const diagrams: DiagramDef[] = [
+  ...terminalDiagrams,
+  ...gitDiagrams,
+  ...collabDiagrams,
+  ...sqlBasicDiagrams,
+  ...sqlDiagrams,
+  ...linuxDiagrams,
+  ...incidentDiagrams,
+  ...securityDiagrams,
+]
 export const diagramById: Record<string, DiagramDef> = Object.fromEntries(diagrams.map((d) => [d.id, d]))

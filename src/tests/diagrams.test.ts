@@ -35,6 +35,14 @@ describe('위키 그림 연결', () => {
     for (const id of gitSources.map((g) => g.id)) expect(diagramById[id]?.steps.length, id).toBeGreaterThan(1)
   })
 
+  it('8-13c: sql · linux · incident · security 책도 모든 장에 그림', () => {
+    for (const c of chapters.filter((x) => ['sql', 'linux', 'incident', 'security'].includes(x.book.id)))
+      expect(
+        c.blocks.some((b) => 'anim' in b),
+        c.id,
+      ).toBe(true)
+  })
+
   it('검색에는 그림 설명 글만 들어가요', () => {
     const c = chapters.find((x) => x.id === 'sql-index')!
     expect(chapterText(c)).toContain('위 그림과 막대를 비교해 보세요')
@@ -147,6 +155,24 @@ describe('frameAt', () => {
     expect(frameAt(d, 3).nodes.map((n) => n.id)).toEqual(['a', 'n'])
     // The definition itself is never changed.
     expect(d.nodes[0]).toMatchObject({ x: 0, label: 'A' })
+  })
+
+  it('그리는 순서: 선 → 담는 칸 (top) → 나머지. 나중에 생긴 칸도 안의 상자를 가리지 않아요', () => {
+    const g: DiagramDef = {
+      ...d,
+      nodes: [{ id: 'row', kind: 'box', x: 10, y: 30, w: 20, h: 10, label: 'r' }],
+      steps: [
+        { say: '1' },
+        {
+          say: '2',
+          add: [
+            { id: 'area', kind: 'box', x: 0, y: 0, w: 90, h: 90, label: 'A', top: true },
+            { id: 'e', kind: 'edge', from: 'row', to: 'area' },
+          ],
+        },
+      ],
+    }
+    expect(frameAt(g, 1).nodes.map((n) => n.id)).toEqual(['e', 'area', 'row'])
   })
 
   it('범위 밖 단계 번호는 처음 · 끝으로', () => {

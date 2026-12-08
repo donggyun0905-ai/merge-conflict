@@ -1,10 +1,12 @@
 import type { DiagramDef, DNode, DStep, Tone } from './types'
 
+const isArea = (n: DNode) => n.kind === 'box' && !!n.top
+
 /** What the picture looks like at one step: steps up to it applied in order. */
 export interface Frame {
   index: number
   step: DStep
-  /** In drawing order; edges first so boxes cover their ends. */
+  /** In drawing order: edges, areas (`top` boxes), then everything else. */
   nodes: DNode[]
   glow: Set<string>
   dim: Set<string>
@@ -47,7 +49,12 @@ export function frameAt(def: DiagramDef, index: number): Frame {
   return {
     index: i,
     step,
-    nodes: [...list.filter((n) => n.kind === 'edge'), ...list.filter((n) => n.kind !== 'edge')],
+    // Edges first so boxes cover their ends, then areas so the boxes put in them stay on top.
+    nodes: [
+      ...list.filter((n) => n.kind === 'edge'),
+      ...list.filter(isArea),
+      ...list.filter((n) => n.kind !== 'edge' && !isArea(n)),
+    ],
     glow: new Set(step.glow ?? []),
     dim: new Set(step.dim ?? []),
     lines: new Map(step.lines ? [[step.lines.node, new Set(step.lines.lines)]] : []),
