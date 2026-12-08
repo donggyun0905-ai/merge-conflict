@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { MASTERY_CAP, SCORE, readCareer, stackIds } from '../cloud/score'
-import { BOARD_COLUMNS, boardQuery, handleJoin, handleSave, handleTop, resetRate } from '../cloud/server'
+import { BOARD_COLUMNS, boardQuery, handleJoin, handleSave, handleTop, resetRate, titleOf } from '../cloud/server'
 import type { BoardRow, D1Like, D1Stmt } from '../cloud/server'
 import { balance } from '../config/balance'
 import { endDay, startDay } from '../game/career'
@@ -44,6 +44,7 @@ interface Opts {
   best?: number
   promoted?: [string, number][]
   ending?: boolean
+  title?: unknown
 }
 const game = (o: Opts = {}) => ({
   version: 5,
@@ -56,6 +57,7 @@ const game = (o: Opts = {}) => ({
     daily: { best: o.best ?? 0 },
     promotion: { history: (o.promoted ?? []).map(([to, day]) => ({ to, day, passed: true, score: 80 })) },
     ending: { seen: o.ending ?? false },
+    titleWorn: o.title ?? null,
   },
 })
 
@@ -167,6 +169,40 @@ describe('랭킹 보드', { timeout: 60_000 }, () => {
     expect(top).toHaveLength(1)
     expect(top[0]).toMatchObject({ name: '옛사람', hard: 1, score: 200 + 30 * SCORE.mastery + SCORE.hard })
     expect((await board({ DB: db }, 'stack:git'))[0]!.value).toBe(30)
+  })
+
+  it('8-8: 단 칭호가 이름 아래에 (세이브에서 읽고, 모르는 모양은 버림)', async () => {
+    const env = { DB: fakeD1() }
+    const [a, b] = codes
+    await handleSave(post('save', { code: a, save: game({ title: 't-push-20' }) }), env)
+    await handleJoin(post('rank', { code: a, name: '칭호' }), env)
+    await handleSave(post('save', { code: b, save: game({ day: 120, title: '<b>운영자</b>' }) }), env)
+    await handleJoin(post('rank', { code: b, name: '이상한' }), env)
+    const titleOfName = async (n: string) => (await board(env, 'total')).find((r) => r.name === n)?.title
+    expect(await titleOfName('칭호')).toBe('t-push-20')
+    expect(await titleOfName('이상한')).toBeNull()
+    // Taking the title off and saving again clears it on the board.
+    await handleSave(post('save', { code: a, save: game() }), env)
+    expect(await titleOfName('칭호')).toBeNull()
+    expect(titleOf({ progress: { titleWorn: 't-bond-cto' } })).toBe('t-bond-cto')
+    expect(titleOf({ progress: { titleWorn: 7 } })).toBeNull()
+  })
+
+  it('8-8: 칭호 열이 없는 랭킹 표는 처음 쓸 때 더하고 세이브로 채운다', async () => {
+    const pg = new PGlite()
+    const db = fakeD1(pg)
+    await pg.query('CREATE TABLE saves (id TEXT PRIMARY KEY, data TEXT NOT NULL, saved_at INTEGER NOT NULL)')
+    await pg.query(`CREATE TABLE ranks (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, rank TEXT NOT NULL, rank_index INTEGER NOT NULL,
+        day INTEGER NOT NULL, stars INTEGER NOT NULL, missions INTEGER NOT NULL, updated_at INTEGER NOT NULL)`)
+    await pg.query("INSERT INTO saves VALUES ('x', $1, 1)", [JSON.stringify(game({ title: 't-heir-2' }))])
+    await pg.query("INSERT INTO ranks VALUES ('x', '옛사람', '미들', 2, 100, 0, 0, 1)")
+    expect((await board({ DB: db }, 'total'))[0]!.title).toBe('t-heir-2')
+  })
+
+  it('8-8: 칭호 SQL 파일은 서버가 더하는 열과 같다', () => {
+    const sql = readFileSync('migrations/0004_rank_title.sql', 'utf8')
+    expect([...sql.matchAll(/ADD COLUMN (\w+) (\w+)/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['title TEXT'])
   })
 
   it('이전 SQL 파일은 서버가 더하는 열과 같다', () => {
