@@ -18,10 +18,10 @@ export const campaign: DayPlan[] = [
       {
         from: 'angel',
         at: '09:02',
-        text: '입사 축하해요! 오늘은 입사 교육 3개로 Git 을 처음부터 해 보고, 끝나면 첫 업무를 드릴게요. 모르는 건 사내 위키 Git 문서에 있어요.',
+        text: '입사 축하해요! 오늘은 입사 교육 4개로 Git 을 처음부터 해 보고, 끝나면 첫 업무를 드릴게요. 모르는 건 사내 위키 Git 문서에 있어요.',
       },
     ],
-    missions: ['onboard-git-setup', 'onboard-first-repo', 'onboard-branch', 'commute-dust-grade'],
+    missions: ['onboard-git-setup', 'onboard-first-repo', 'onboard-branch', 'onboard-clone', 'commute-dust-grade'],
   },
   { day: 2, morning: [], missions: ['bus-cache-timeout'] },
   { day: 3, morning: [], missions: ['stray-debug-changes'] },

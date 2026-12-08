@@ -1,6 +1,6 @@
 import type { RefEntry } from './types'
 
-/** Git: the 19 commands of an ordinary working day. Examples run in commute-app (setup ones at home). */
+/** Git: the 20 commands of an ordinary working day. Examples run in commute-app (setup ones at home). */
 export const gitEntries: RefEntry[] = [
   {
     id: 'git-config',
@@ -50,6 +50,34 @@ export const gitEntries: RefEntry[] = [
     cautions: ['저장소 안에서 또 init 하지 않아요. 이미 있으면 "Reinitialized" 라고 나와요.'],
     chapters: ['git-commands'],
     seeAlso: ['git-config', 'git-add', 'git-status'],
+  },
+  {
+    id: 'git-clone',
+    name: 'git clone',
+    summary: '서버의 저장소를 내 PC 로 받아 오기',
+    syntax: ['git clone <주소>', 'git clone <주소> <폴더>'],
+    body: '서버에 있는 저장소를 커밋 기록까지 통째로 복사해 와요. 회사에 들어오면 init 이 아니라 clone 으로 시작해요. 받은 저장소에는 origin (받아 온 주소) 이 자동으로 설정돼서 바로 pull · push 할 수 있어요. 폴더 이름을 안 쓰면 주소 끝 이름 (commute-app) 으로 받아요.',
+    options: [],
+    examples: [
+      {
+        title: '회사 저장소를 다른 이름으로 받기',
+        cwd: 'home',
+        steps: [
+          {
+            cmd: 'git clone https://git.dativus.example/dativus/commute-app.git commute-copy',
+            out: "Cloning into 'commute-copy'...\nremote: Enumerating objects: 14, done.\nReceiving objects: 100% (14/14), done.",
+          },
+          { cmd: 'cd commute-copy', out: '' },
+          {
+            cmd: 'git remote -v',
+            out: 'origin\thttps://git.dativus.example/dativus/commute-app.git (fetch)\norigin\thttps://git.dativus.example/dativus/commute-app.git (push)',
+          },
+        ],
+      },
+    ],
+    cautions: ['같은 이름의 폴더가 이미 있으면 받지 않아요 ("already exists"). 다른 폴더 이름을 붙여요.'],
+    chapters: ['git-commands'],
+    seeAlso: ['git-init', 'git-push', 'git-log'],
   },
   {
     id: 'git-status',

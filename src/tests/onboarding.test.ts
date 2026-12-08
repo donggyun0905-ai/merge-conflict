@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { campaign } from '../data/campaign'
 import { namingNote } from '../game/naming'
-import { branchPractice, firstRepo, gitSetup, onboardingMissions } from '../missions/onboarding'
+import {
+  branchPractice,
+  cloneCompany,
+  COMPANY_URL,
+  firstRepo,
+  gitSetup,
+  onboardingMissions,
+} from '../missions/onboarding'
+import { REPO_DIR } from '../terminal/fs'
+import { readAtRef } from '../terminal/git'
 import { plainText } from '../terminal/io'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
@@ -18,7 +27,7 @@ async function setup(def = gitSetup) {
 }
 
 describe('입사 교육 (Day 1)', { timeout: 60_000 }, () => {
-  it('Day 1 은 교육 3개 다음에 첫 업무', () => {
+  it('Day 1 은 교육 4개 다음에 첫 업무', () => {
     expect(campaign.find((p) => p.day === 1)?.missions).toEqual([
       ...onboardingMissions.map((m) => m.id),
       'commute-dust-grade',
@@ -62,5 +71,37 @@ describe('입사 교육 (Day 1)', { timeout: 60_000 }, () => {
       fixed: ['~/git-practice', 'practice/hello', 'branch.txt'],
       free: null,
     })
+  })
+
+  it('git clone 은 회사 저장소의 main 과 기록을 받고 origin 을 둔다', async () => {
+    const { ws, run } = await setup(cloneCompany)
+    await run(`cd ${REPO_DIR}`)
+    await run('git switch -c fix/local')
+    await run('echo local > local.txt')
+    await run('git add local.txt')
+    await run('git commit -m "로컬 전용"')
+    await run('cd ~')
+    expect(await run('git clone https://git.dativus.example/dativus/nope.git')).toContain('not found')
+    expect(await run(`git clone ${COMPANY_URL}`)).toContain('already exists')
+    const out = await run(`git clone ${COMPANY_URL} commute-copy`)
+    expect(out).toContain("Cloning into 'commute-copy'...")
+    expect(await passedSteps(cloneCompany, ws)).toBe(1)
+    await run('cd commute-copy')
+    expect(await passedSteps(cloneCompany, ws)).toBe(2)
+    expect(await run('git branch')).toBe('* main')
+    expect(await run('ls')).not.toContain('local.txt')
+    expect(await run('git log --oneline')).toContain('미세먼지 등급 표시')
+    expect(await readAtRef(ws.disk.fs, '/home/intern/commute-copy', 'main', 'src/DustGrade.java')).not.toBeNull()
+    await run('cd ~')
+    expect(await run(`git clone ${COMPANY_URL} commute-copy`)).toContain('already exists')
+  })
+
+  it('폴더를 먼저 만들고 그 안에서 clone 하면 어디에 받았는지 알려 준다', async () => {
+    const { ws, run } = await setup(cloneCompany)
+    await run('mkdir commute-copy')
+    await run('cd commute-copy')
+    await run(`git clone ${COMPANY_URL}`)
+    expect(await passedSteps(cloneCompany, ws)).toBe(0)
+    expect(await cloneCompany.steps[0]!.stuck!(ws)).toContain('cd ~')
   })
 })
