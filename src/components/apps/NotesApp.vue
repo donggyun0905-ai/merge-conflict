@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { NOTES_MAX_CHARS, NOTES_MAX_COUNT, NOTES_REVIEW_CAP, noteTemplates } from '../../data/notes'
 import type { TemplateId } from '../../data/notes'
 import {
@@ -21,6 +21,7 @@ import { toggleTodo } from '../../notes/markdown'
 import type { GameLinkKind } from '../../notes/markdown'
 import { openApp } from '../../os/windows'
 import MdView from '../notes/MdView.vue'
+import { followCaret } from '../../notes/follow'
 
 const query = ref('')
 const tag = ref<string | null>(null)
@@ -29,6 +30,16 @@ const mode = ref<'split' | 'edit' | 'view'>('split')
 const picking = ref(false)
 const problem = ref<string | null>(null)
 const confirmDelete = ref(false)
+const textBox = ref<HTMLTextAreaElement>()
+const previewBox = ref<HTMLDivElement>()
+
+/** 나란히: keep the preview at the part being written. */
+function follow() {
+  if (mode.value !== 'split') return
+  void nextTick(() => {
+    if (textBox.value && previewBox.value) followCaret(textBox.value, previewBox.value)
+  })
+}
 
 const shown = computed(() => searchNotes(query.value, tag.value))
 const current = computed(() => store.notes.items.find((n) => n.id === openId.value) ?? null)
@@ -76,7 +87,7 @@ function toggle(line: number) {
 }
 
 /** [[제목]]: open that note, or make it (a blank note with that title). */
-function follow(title: string) {
+function followLink(title: string) {
   const found = noteByTitle(title)
   if (found) return open(found.id)
   const made = createNote('blank')
@@ -183,16 +194,19 @@ function remove() {
       <div class="panes" :class="mode">
         <textarea
           v-if="mode !== 'view'"
+          ref="textBox"
           :value="current.body"
           spellcheck="false"
           aria-label="노트 내용 (마크다운)"
           placeholder="마크다운으로 적어요. [[노트 제목]]으로 다른 노트를, #태그로 분류를."
-          @input="edit({ body: ($event.target as HTMLTextAreaElement).value })"
+          @input="(edit({ body: ($event.target as HTMLTextAreaElement).value }), follow())"
+          @click="follow"
+          @keyup="follow"
         />
-        <div v-if="mode !== 'edit'" class="preview">
+        <div v-if="mode !== 'edit'" ref="previewBox" class="preview">
           <MdView
             :src="current.body"
-            @wiki="follow"
+            @wiki="followLink"
             @game="game"
             @tag="(t) => ((tag = t), (query = ''))"
             @toggle="toggle"

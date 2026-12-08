@@ -156,14 +156,18 @@ function keyRecipe(name: 'key' | 'enter') {
   return k === 'off' ? null : keyRecipes[k][name]
 }
 
-/** Typing into a text field (not shortcuts, not arrows): which sound, if any. */
+/**
+ * Typing into a text field (not shortcuts, not arrows): which sound, if any.
+ * Korean (and other IME) input arrives as key "Process" (keyCode 229) while a syllable is composed.
+ */
 export function typingSound(
   e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'repeat'>,
   editable: boolean,
 ) {
   if (!editable || e.ctrlKey || e.metaKey || e.altKey) return null
   if (e.key === 'Enter') return 'enter' as const
-  if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Tab') return 'key' as const
+  if (e.key.length === 1 || e.key === 'Process' || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Tab')
+    return 'key' as const
   return null
 }
 

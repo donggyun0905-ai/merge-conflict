@@ -22,15 +22,17 @@ const on = {
 <template>
   <div class="md">
     <template v-for="(b, i) in blocks" :key="i">
-      <component :is="`h${b.level + 1}`" v-if="b.t === 'h'"><MdInline :inl="b.inl" v-on="on" /></component>
-      <p v-else-if="b.t === 'p'"><MdInline :inl="b.inl" v-on="on" /></p>
-      <ul v-else-if="b.t === 'ul'">
+      <component :is="`h${b.level + 1}`" v-if="b.t === 'h'" :data-line="b.from"
+        ><MdInline :inl="b.inl" v-on="on"
+      /></component>
+      <p v-else-if="b.t === 'p'" :data-line="b.from"><MdInline :inl="b.inl" v-on="on" /></p>
+      <ul v-else-if="b.t === 'ul'" :data-line="b.from">
         <li v-for="(it, j) in b.items" :key="j"><MdInline :inl="it" v-on="on" /></li>
       </ul>
-      <ol v-else-if="b.t === 'ol'">
+      <ol v-else-if="b.t === 'ol'" :data-line="b.from">
         <li v-for="(it, j) in b.items" :key="j"><MdInline :inl="it" v-on="on" /></li>
       </ol>
-      <ul v-else-if="b.t === 'todo'" class="todo">
+      <ul v-else-if="b.t === 'todo'" :data-line="b.from" class="todo">
         <li v-for="it in b.items" :key="it.line" :class="{ done: it.done }">
           <label>
             <input type="checkbox" :checked="it.done" @change="emit('toggle', it.line)" />
@@ -38,8 +40,8 @@ const on = {
           </label>
         </li>
       </ul>
-      <pre v-else-if="b.t === 'code'"><code>{{ b.text }}</code></pre>
-      <div v-else-if="b.t === 'table'" class="table">
+      <pre v-else-if="b.t === 'code'" :data-line="b.from"><code>{{ b.text }}</code></pre>
+      <div v-else-if="b.t === 'table'" :data-line="b.from" class="table">
         <table>
           <thead>
             <tr>
@@ -53,8 +55,8 @@ const on = {
           </tbody>
         </table>
       </div>
-      <blockquote v-else-if="b.t === 'quote'"><MdInline :inl="b.inl" v-on="on" /></blockquote>
-      <hr v-else-if="b.t === 'hr'" />
+      <blockquote v-else-if="b.t === 'quote'" :data-line="b.from"><MdInline :inl="b.inl" v-on="on" /></blockquote>
+      <hr v-else-if="b.t === 'hr'" :data-line="b.from" />
     </template>
   </div>
 </template>
