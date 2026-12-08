@@ -1,6 +1,6 @@
 import type { Progress } from './store'
 
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
 export interface SaveData {
   version: number
@@ -51,6 +51,24 @@ const migrations: Record<number, (save: OldSave) => OldSave> = {
   3: (save) => ({ ...save, version: 4, progress: { ...save.progress, introSeen: true } }),
   // v5 has save slots, each with the player's name. Older saves become slot 1 and have no name yet.
   4: (save) => ({ ...save, version: 5, progress: { profile: { name: null }, ...save.progress } }),
+  // v6 (8-5 책상 꾸미기) keeps more on the desk than the gifts owned: fill the new parts in.
+  5: (save) => ({
+    ...save,
+    version: 6,
+    progress: {
+      ...save.progress,
+      desk: {
+        owned: [],
+        placed: {},
+        stickers: [],
+        color: null,
+        off: [],
+        plants: {},
+        bloomed: [],
+        ...(save.progress.desk ?? {}),
+      },
+    },
+  }),
 }
 
 /** Remove emoji from a line of text, tidying the spaces around them. */

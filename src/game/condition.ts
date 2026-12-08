@@ -3,6 +3,7 @@ import { balance } from '../config/balance'
 import { on } from './events'
 import { post, store } from './store'
 import { fatigueRate, workEnd } from './black'
+import { MOOD_LAMP_CUT, moodLampOn } from './desk'
 import { spend } from './wallet'
 import { shopItems } from '../data/shop'
 
@@ -66,7 +67,9 @@ export function installConditionRules() {
   // Working at the PC wears you down, faster after hours.
   on('clock.tick', ({ minute }) => {
     if (store.view !== 'computer') return
-    strain += (minute >= workEnd() ? 2 : 1) * (1 - fatigueCut()) * fatigueRate()
+    // After hours twice as fast; the mood lamp on the desk (8-5) takes a little off that.
+    const late = minute >= workEnd() ? 2 * (1 - (moodLampOn() ? MOOD_LAMP_CUT : 0)) : 1
+    strain += late * (1 - fatigueCut()) * fatigueRate()
     if (strain >= balance.fatigueMinutesPerPoint) {
       strain = 0
       adjustCondition(-1)

@@ -1,3 +1,4 @@
+import { deskItems } from './deskItems'
 import type { IconName } from './icons'
 import type { RankId } from './ranks'
 import type { StackId } from './stacks'
@@ -7,7 +8,7 @@ import type { StackId } from './stacks'
  * and certificates grow the player, holidays and team dinners restore them, the home gets nicer,
  * and the start-up fund is saved toward the founder ending (stage 6).
  */
-export type ShopCategory = 'gear' | 'course' | 'vacation' | 'dinner' | 'home' | 'startup'
+export type ShopCategory = 'gear' | 'course' | 'vacation' | 'dinner' | 'home' | 'desk' | 'startup'
 
 export const categoryNames: Record<ShopCategory, string> = {
   gear: '장비',
@@ -15,6 +16,7 @@ export const categoryNames: Record<ShopCategory, string> = {
   vacation: '휴가',
   dinner: '팀 회식',
   home: '집 꾸미기',
+  desk: '책상',
   startup: '창업 자금',
 }
 
@@ -245,6 +247,12 @@ export const shopItems: ShopItem[] = [
     from: 'lead',
     effect: { startup: true },
   },
+  // 책상 꾸미기 (8-5): bought here, placed on the desk in the office (game/desk.ts).
+  ...deskItems.flatMap((d): ShopItem[] =>
+    d.price === null
+      ? []
+      : [{ id: d.id, category: 'desk', name: d.name, desc: d.desc, icon: d.icon, price: d.price, effect: {} }],
+  ),
 ]
 
 export const shopItemById: Record<string, ShopItem> = Object.fromEntries(shopItems.map((i) => [i.id, i]))

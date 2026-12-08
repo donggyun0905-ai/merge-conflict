@@ -3,6 +3,7 @@ import type { BondLevel, BondPerson } from '../data/cutscenes/bond'
 import { staffById } from '../data/staff'
 import { addBond, bondOf } from './bond'
 import { afterCut } from './cutscene'
+import { receiveDesk } from './desk'
 import { on } from './events'
 import { addMastery } from './mastery'
 import { createNote, updateNote } from './notes'
@@ -92,7 +93,7 @@ function after80(person: BondPerson, result: SceneResult) {
 function after100(person: BondPerson) {
   const { title, gift } = bondStories[person]
   if (!store.titles.includes(title)) store.titles.push(title)
-  if (!store.desk.owned.includes(gift.id)) store.desk.owned.push(gift.id)
+  receiveDesk(gift.id)
   note(person, `칭호 「${title}」 · 책상에 둘 「${gift.name}」 을 받았어요`)
 }
 

@@ -7,6 +7,8 @@ import { fatigueCut } from '../../game/condition'
 import { store } from '../../game/store'
 import { won } from '../../game/wallet'
 import GameIcon from '../GameIcon.vue'
+import { deskItemById } from '../../data/deskItems'
+import { ownsDesk, placeDesk, setDeskColor, slotFor, slotOf } from '../../game/desk'
 
 const categories = Object.keys(categoryNames) as ShopCategory[]
 const tab = ref<ShopCategory>('gear')
@@ -33,6 +35,22 @@ function purchase(item: ShopItem) {
 }
 
 const times = (item: ShopItem) => store.shop.count[item.id] ?? 0
+
+// ── 책상 꾸미기 (8-5): an owned desk thing can be put on the desk from here ──
+/** 'on' (on the desk / the desk's color), 'off' (owned, in the drawer), or null (not a desk thing to place). */
+function deskState(item: ShopItem): 'on' | 'off' | null {
+  const d = deskItemById[item.id]
+  if (!d || !ownsDesk(d.id) || d.slot === 'sticker') return null
+  if (d.slot === 'color') return store.desk.color === d.id ? 'on' : 'off'
+  return slotOf(d.id) ? 'on' : slotFor(d) ? 'off' : null
+}
+const placedNote = ref<{ id: string; text: string } | null>(null)
+function putOnDesk(item: ShopItem) {
+  const d = deskItemById[item.id]!
+  const slot = d.slot === 'color' ? null : slotFor(d)
+  const why = d.slot === 'color' ? setDeskColor(d.id) : slot ? placeDesk(d.id, slot) : '놓을 자리가 없어요.'
+  placedNote.value = { id: item.id, text: why ?? '책상에 놓았어요. 사무실에서 책상 꾸미기로 옮길 수 있어요.' }
+}
 </script>
 
 <template>
@@ -80,13 +98,18 @@ const times = (item: ShopItem) => store.shop.count[item.id] ?? 0
         <div class="text">
           <strong>{{ item.name }}</strong>
           <p>{{ item.desc }}</p>
-          <small v-if="justBought === item.id" class="done">구매했어요.</small>
+          <small v-if="placedNote?.id === item.id" class="done">{{ placedNote.text }}</small>
+          <small v-else-if="justBought === item.id" class="done">
+            구매했어요.<template v-if="deskState(item) === 'on'"> 책상에 놓였어요.</template>
+          </small>
           <small v-else-if="failed?.id === item.id" class="why">{{ failed.why }}</small>
           <small v-else-if="item.cooldownDays && times(item)" class="muted">지금까지 {{ times(item) }}번</small>
         </div>
         <div class="buy">
           <span class="price">{{ won(item.price) }}</span>
           <button :disabled="!state(item).can" @click="purchase(item)">{{ state(item).label }}</button>
+          <button v-if="deskState(item) === 'off'" class="place" @click="putOnDesk(item)">책상에 놓기</button>
+          <small v-else-if="deskState(item) === 'on'" class="muted">책상에 있음</small>
         </div>
       </li>
     </ul>
@@ -243,6 +266,11 @@ nav button:focus-visible,
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
+}
+.buy button.place {
+  border-color: var(--sky-strong);
+  background: var(--sky);
+  color: var(--text);
 }
 .buy button:disabled {
   border-color: var(--line);
