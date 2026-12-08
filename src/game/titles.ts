@@ -1,10 +1,11 @@
-import { achievementById } from '../data/achievements'
+import { achievements } from '../data/achievements'
 import { COUPONS, NO_COUPON_CATEGORIES, achievementDesk, eventTitles, titleById, titles } from '../data/titles'
 import type { Title } from '../data/titles'
 import type { ShopItem } from '../data/shop'
 import { receiveDesk } from './desk'
 import { on } from './events'
-import { note, store } from './store'
+import { floatText } from './fx'
+import { store } from './store'
 
 /**
  * 업적 상 (STAGE8_PLAN.md 8-8).
@@ -86,11 +87,23 @@ export function syncAwards(tell = true): number[] {
     if (earned() < c.at || store.coupons.some((x) => x.at === c.at)) continue
     store.coupons.push({ at: c.at, pct: c.pct, used: false })
     got.push(c.pct)
-    if (tell) note('angel', `업적 ${c.at}개! 다티몰 ${c.pct}% 할인 쿠폰이 생겼어요.`)
+    if (tell) floatText(`업적 ${c.at}개 · 다티몰 ${c.pct}% 쿠폰`, 'up')
   }
   for (const [achId, itemId] of Object.entries(achievementDesk))
     if (store.achievements[achId] && !store.desk.owned.includes(itemId)) receiveDesk(itemId)
   return got
+}
+
+/**
+ * A secret achievement's short scene, the morning after (never on top of the scolding, the 시말서
+ * or the transfer the same thing may have brought). One a morning.
+ */
+export function queueSecretScene(): string | null {
+  const a = achievements.find((x) => x.secret && store.achievements[x.id] && !store.secretScenes.includes(x.id))
+  if (!a) return null
+  store.secretScenes.push(a.id)
+  store.discipline.queue.push({ type: 'cut', id: `secret-${a.id}` })
+  return a.id
 }
 
 /** Give an event's title (once). */
@@ -98,19 +111,20 @@ export function giveEventTitle(source: string) {
   const t = eventTitles.find((x) => x.source === source)
   if (!t || store.titles.includes(t.name)) return
   store.titles.push(t.name)
-  note('angel', `칭호 「${t.name}」 을 받았어요.`)
+  floatText(`칭호 「${t.name}」`, 'up')
 }
 
 export function installTitleRules() {
   on('achievement.unlocked', ({ id }) => {
     const t = titles.find((x) => x.from === 'achievement' && x.source === id)
-    if (t) note('angel', `칭호 「${t.name}」 이 생겼어요. 포털의 커리어 카드에서 달 수 있어요.`)
+    if (t) floatText(`칭호 「${t.name}」`, 'up')
     syncAwards()
-    // A secret one: a short scene at the next quiet moment.
-    if (achievementById[id]?.secret) store.discipline.queue.push({ type: 'cut', id: `secret-${id}` })
   })
-  // After loading a save whose achievements were recorded quietly.
-  on('day.started', () => void syncAwards(false))
+  on('day.started', () => {
+    // After loading a save whose achievements were recorded quietly.
+    syncAwards(false)
+    queueSecretScene()
+  })
   on('house.moved', ({ to }) => {
     if (to === 'apartment') giveEventTitle('house-apartment')
   })

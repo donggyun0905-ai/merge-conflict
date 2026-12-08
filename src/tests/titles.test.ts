@@ -76,11 +76,20 @@ describe('칭호', () => {
     expect(store.titles.filter((t) => t === titleById['t-house-apartment']!.name)).toHaveLength(1)
   })
 
-  it('업적이 생기면 알림, 숨은 업적은 장면이 큐에', () => {
+  it('숨은 업적 장면은 다음 날 아침, 하루에 하나씩, 한 번만', () => {
     store.achievements['oops-db'] = 'Day 30'
+    store.achievements['devil-0'] = 'Day 30'
     emit('achievement.unlocked', { id: 'oops-db' })
-    expect(store.discipline.queue).toContainEqual({ type: 'cut', id: 'secret-oops-db' })
-    expect(store.messages.some((m) => m.text.includes('DROP 해 본 사람'))).toBe(true)
+    expect(store.discipline.queue.filter((c) => c.type === 'cut' && c.id.startsWith('secret-'))).toEqual([])
+    emit('day.started', { day: 31 })
+    emit('day.started', { day: 32 })
+    emit('day.started', { day: 33 })
+    // Other morning rules may queue their own scenes; only the secret ones are looked at.
+    const secrets = store.discipline.queue.filter((c) => c.type === 'cut' && c.id.startsWith('secret-'))
+    expect(secrets).toEqual([
+      { type: 'cut', id: 'secret-devil-0' },
+      { type: 'cut', id: 'secret-oops-db' },
+    ])
   })
 })
 

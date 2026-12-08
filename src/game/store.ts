@@ -252,6 +252,8 @@ export function initialProgress() {
     titles: [] as string[],
     titleWorn: null as string | null,
     coupons: [] as { at: number; pct: number; used: boolean }[],
+    /** Secret achievements whose short scene was queued (game/titles.ts). */
+    secretScenes: [] as string[],
     /**
      * 책상 꾸미기 (game/desk.ts, 8-5): things owned (bought or 인연 100 gifts), which is in each
      * slot, stickers on the drawer, the desk top color (an item id, null = plain), things switched

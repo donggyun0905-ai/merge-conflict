@@ -49,12 +49,14 @@ await record('rewards', async ({ page, sleep, shot }) => {
   await sleep(2500)
   await shot('1-desk-trophy')
 
-  // A secret one: its short scene.
+  // A secret one: its short scene, the next morning.
   await page.evaluate(async () => {
     const { store } = await window.__mod('/src/game/store.ts')
     const { emit } = await window.__mod('/src/game/events.ts')
+    const { queueSecretScene } = await window.__mod('/src/game/titles.ts')
     store.achievements['oops-secret'] = 'Day 40'
     emit('achievement.unlocked', { id: 'oops-secret' })
+    queueSecretScene() // what the next morning does
   })
   await playThrough(page, sleep, shot, '2-secret', [0])
 
