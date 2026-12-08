@@ -1,4 +1,6 @@
+import { bigdataDiagrams } from './bigdata'
 import { collabDiagrams } from './collab'
+import { dataplatformDiagrams } from './dataplatform'
 import { aiDiagrams, eventDiagrams } from './events'
 import { gitDiagrams } from './gitDiagrams'
 import { incidentDiagrams } from './incident'
@@ -23,5 +25,7 @@ export const diagrams: DiagramDef[] = [
   ...pythonDiagrams,
   ...eventDiagrams,
   ...aiDiagrams,
+  ...dataplatformDiagrams,
+  ...bigdataDiagrams,
 ]
 export const diagramById: Record<string, DiagramDef> = Object.fromEntries(diagrams.map((d) => [d.id, d]))

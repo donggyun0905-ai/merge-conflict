@@ -666,6 +666,12 @@ interface DStep {
 - 선 위 글 (`edge-label`) 에 바탕색 테두리를 둘러서 선과 겹쳐도 읽혀요.
 - 코드 줄 그림은 `kind: 'code'` 노드의 `lines` 에 적고, 단계의 `lines` 로 줄을 켜요. 역따옴표 · 역슬래시가 든 `say` 는 `String.raw` 대신 보통 문자열에 `\\` 로 적어요 (`String.raw` 는 `` \` `` 의 역슬래시를 그대로 남겨요).
 
+#### 실제로 만든 것 (8-13e, #138)
+
+- 그림 18개 (18장). dataplatform 12: redis-cache (miss → TTL → hit → 옛 값 → 무효화), mongo-index (COLLSCAN → IXSCAN + SORT → ESR 복합 인덱스로 행이 다시 줄 섬 → 앞부분 인덱스 지움), redis-zset (ZINCRBY 로 순위가 바뀜, ZUNIONSTORE 합, EXPIRE), mongo-migration (모양 세기 → 백업 → `$rename` · `$set` → 빠진 `tel` 모양 → 한 번 더), redis-lock (두 번 발급 → `NX PX` → 만료 → 남의 락 DEL → Lua → SADD), data-quality (규칙마다 걸린 줄 수, 0 도 남김, 보고서), batch-skew (태스크 막대, 소금, 두 단계 집계), backfill (append 두 배 → 날짜 파일 덮어쓰기 → 날짜 인자), exactly-once (처리 → 커밋 전 재시작 → 중복 → 멱등 키 → 같은 트랜잭션), redis-memory (noeviction OOM → MEMORY USAGE → volatile-lru), kafka-retention (`-1` → 늦게 읽는 그룹 → 너무 짧으면 오프셋이 튐), streaming-design (누가 몇 초 안에 → 파티션 수 계산 → ADR). bigdata 6: columnar-storage, partitioning (가지치기 · user_id 폴더 폭발 · 작은 파일 · compaction), shuffle (같은 키 칩이 모으는 곳으로 이동), orchestration (DAG · 실행 날짜 · 재시도 · 검사 실패 시 멈춤 · 파티션 덮어쓰기 · 백필), consumer-rebalance (배치 시간 막대 > 300초 → 쫓겨남 반복 → `max.poll.records` 줄임 → CooperativeSticky), lakehouse (목록 v1 → 새 파일 → 목록만 교체 → 타임 트래블).
+- `helpers.ts` 에 `box(id, x, y, w, label, { h, tone, top })` 와 `edge(id, from, to, { label, dashed })` 를 더했어요. 새 그림은 이 둘과 `rows` 로 짧게 써요.
+- 흐린 색 (`muted`) 은 "꺼짐 · 안 씀" 으로 읽혀요. 평범한 상자는 tone 없이 두고, `muted` 는 지운 인덱스 · 어제 목록처럼 쓰지 않는 것에만 써요.
+
 ---
 
 ## 7. 숫자 (`src/config/balance.ts` 에 넣을 첫 값)
@@ -720,7 +726,7 @@ interface DStep {
 | 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 완료 #130                          |
 | 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 완료 #131                          |
 | 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 완료 #133 (서버 문제 보류)         |
-| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 8-13a~c 완료 #134~#136, 8-13d #137 |
+| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 8-13a~d 완료 #134~#137, 8-13e #138 |
 | 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기                          |
 
 `data/shop.ts` 의 분류를 고치는 PR (8-5, 8-6, 8-8) 은 `ShopCategory` 줄에서 충돌하기 쉬워요. 먼저 머지된 쪽에 맞춰 다시 올리면 돼요 (rebase).

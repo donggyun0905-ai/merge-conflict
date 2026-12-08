@@ -1,0 +1,422 @@
+import { box, edge, rowY } from './helpers'
+import type { DiagramDef, DNode } from './types'
+
+const csvRow = (id: string, i: number, label: string): DNode => box(id, 28, rowY(48, i, 30, 8), 266, label, { h: 30 })
+const column = (id: string, i: number, label: string): DNode => box(id, 342 + i * 70, 48, 64, label, { h: 150 })
+
+/** Row storage reads every column; Parquet keeps columns together and reads only the ones asked for. */
+const columnarStorage: DiagramDef = {
+  id: 'columnar-storage',
+  title: '행 저장 (CSV) 과 열 저장 (Parquet)',
+  width: 640,
+  height: 290,
+  nodes: [
+    box('csv', 16, 16, 290, 'orders.csv (행)', { h: 200, top: true }),
+    csvRow('r1', 0, '1001, 17, 책, 12000, …'),
+    csvRow('r2', 1, '1002, 9, 옷, 30000, …'),
+    csvRow('r3', 2, '1003, 17, 책, 8000, …'),
+  ],
+  steps: [
+    { say: 'CSV 는 **한 줄에 한 건**. 주문 하나를 통째로 읽고 쓰기 좋아요.', glow: ['r1'] },
+    {
+      cmd: "SELECT sum(amount) FROM 'orders.csv';",
+      say: '"금액 합계" 만 필요해도 CSV 는 **모든 열**을 다 읽어요.',
+      add: [{ id: 'read', kind: 'bar', x: 16, y: 256, w: 240, value: 100, max: 100, label: '읽는 양 (%)' }],
+      token: { along: ['r1', 'r2', 'r3'] },
+      glow: ['r1', 'r2', 'r3', 'read'],
+    },
+    {
+      cmd: "COPY (SELECT * FROM 'orders.csv') TO 'orders.parquet' (FORMAT parquet);",
+      say: '**Parquet** 는 같은 열의 값끼리 모아 적어요 (열 저장).',
+      add: [
+        box('pq', 330, 16, 294, 'orders.parquet (열)', { h: 200, top: true }),
+        column('c1', 0, 'order_id'),
+        column('c2', 1, 'user'),
+        column('c3', 2, 'category'),
+        column('c4', 3, 'amount'),
+        edge('e', 'csv', 'pq'),
+      ],
+      token: { along: ['csv', 'pq'], count: 3 },
+    },
+    {
+      cmd: "SELECT category, sum(amount) FROM 'orders.parquet' GROUP BY category;",
+      say: '필요한 **두 열만** 읽어요. 나머지 열은 열지도 않아요.',
+      bars: [{ id: 'read', value: 20 }],
+      tone: [
+        { id: 'c3', tone: 'sky' },
+        { id: 'c4', tone: 'sky' },
+      ],
+      dim: ['c1', 'c2', 'csv', 'r1', 'r2', 'r3'],
+      glow: ['read'],
+    },
+    {
+      say: '비슷한 값끼리 모여 **압축**이 잘 되고, 조각마다 최솟값 · 최댓값을 적어 둬요.',
+      add: [box('stat', 330, 230, 294, 'amount 조각: min 8000 · max 30000', { h: 36, tone: 'sky' })],
+      glow: ['stat'],
+    },
+    {
+      say: '원천은 받은 그대로 보관하고, 분석용 **사본**을 Parquet 로 만들어요.',
+      relabel: [{ id: 'csv', label: 'orders.csv (원천 보관)' }],
+      tone: [{ id: 'csv', tone: 'muted' }],
+      glow: ['csv', 'pq'],
+    },
+  ],
+}
+
+const folder = (id: string, i: number, label: string): DNode => box(id, 28, rowY(48, i, 36, 10), 376, label, { h: 36 })
+
+/** Date folders let a query skip other days; high-cardinality keys and tiny files make listing the slow part. */
+const partitioning: DiagramDef = {
+  id: 'partitioning',
+  title: '날짜 폴더 · 가지치기 · 작은 파일',
+  width: 640,
+  height: 270,
+  nodes: [
+    box('lake', 16, 16, 400, 'events/', { h: 238, top: true }),
+    folder('f1', 0, 'dt=2026-03-02/'),
+    folder('f2', 1, 'dt=2026-03-03/'),
+    folder('f3', 2, 'dt=2026-03-04/'),
+    folder('f4', 3, 'dt=2026-03-05/'),
+  ],
+  steps: [
+    { say: '매일 쌓이는 데이터는 **날짜 폴더**로 나눠요.', glow: ['lake'] },
+    {
+      cmd: "SELECT dt, count(*) FROM read_csv(…, hive_partitioning = true) WHERE dt = '2026-03-04'",
+      say: "`dt = '2026-03-04'` 면 다른 날 폴더는 **열지도 않아요** (가지치기).",
+      add: [box('q', 440, 48, 184, "WHERE dt = '03-04'", { tone: 'dark' }), edge('e-q', 'q', 'f3')],
+      token: { along: ['q', 'f3'] },
+      glow: ['f3'],
+      dim: ['f1', 'f2', 'f4'],
+    },
+    {
+      say: 'user_id 로 나누면? 값이 수십만 개라 폴더도 **수십만 개**가 생겨요.',
+      relabel: [
+        { id: 'f1', label: 'user_id=1/' },
+        { id: 'f2', label: 'user_id=2/' },
+        { id: 'f3', label: 'user_id=3/' },
+        { id: 'f4', label: '… user_id=310000/' },
+      ],
+      tone: [{ id: 'f4', tone: 'warn' }],
+      remove: ['q', 'e-q'],
+    },
+    {
+      say: '날짜로 돌아와도, 몇 초마다 파일을 쓰면 **작은 파일**이 잔뜩 생겨요.',
+      relabel: [
+        { id: 'f1', label: 'dt=2026-03-02/' },
+        { id: 'f2', label: 'dt=2026-03-03/' },
+        { id: 'f3', label: 'dt=2026-03-04/  파일 8,640개 (각 40KB)' },
+        { id: 'f4', label: 'dt=2026-03-05/' },
+      ],
+      tone: [
+        { id: 'f3', tone: 'warn' },
+        { id: 'f4', tone: 'plain' },
+      ],
+      add: [
+        { id: 'open', kind: 'bar', x: 440, y: 130, w: 130, value: 90, max: 100, label: '파일 여는 시간' },
+        { id: 'read', kind: 'bar', x: 440, y: 190, w: 130, value: 10, max: 100, label: '데이터 읽는 시간' },
+      ],
+      glow: ['f3'],
+    },
+    {
+      say: '주기적으로 모아 큰 파일로 다시 써요 (**compaction**). 수십 MB ~ 1GB 가 무난해요.',
+      relabel: [{ id: 'f3', label: 'dt=2026-03-04/  파일 4개 (각 90MB)' }],
+      tone: [{ id: 'f3', tone: 'sky' }],
+      bars: [
+        { id: 'open', value: 5 },
+        { id: 'read', value: 40 },
+      ],
+      glow: ['f3'],
+    },
+  ],
+}
+
+const SX = [16, 225, 434]
+const server = (id: string, i: number, label: string, y: number, h: number): DNode =>
+  box(id, SX[i]!, y, 190, label, { h, top: true })
+const chip = (id: string, i: number, y: number, label: string): DNode => box(id, SX[i]! + 12, y, 166, label, { h: 28 })
+
+/** Row-wise work stays local; GROUP BY moves every row with the same key to one place (the shuffle). */
+const shuffle: DiagramDef = {
+  id: 'shuffle',
+  title: '셔플: 같은 키를 한 곳으로',
+  width: 640,
+  height: 300,
+  nodes: [
+    server('s1', 0, '서버 1', 16, 110),
+    server('s2', 1, '서버 2', 16, 110),
+    server('s3', 2, '서버 3', 16, 110),
+    chip('a1', 0, 48, 'user 7'),
+    chip('a2', 0, 82, 'user 9'),
+    chip('b1', 1, 48, 'user 9'),
+    chip('b2', 1, 82, 'user 7'),
+    chip('c1', 2, 48, 'user 7'),
+    chip('c2', 2, 82, 'user 5'),
+  ],
+  steps: [
+    { say: '데이터는 조각으로 나뉘어 서버 여럿이 **동시에** 처리해요.', glow: ['s1', 's2', 's3'] },
+    {
+      cmd: 'WHERE amount > 0',
+      say: '거르기 · 열 계산은 줄마다 따로 해요. 서버끼리 **안 기다려요**.',
+      glow: ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'],
+    },
+    {
+      cmd: 'GROUP BY user_id',
+      say: '`GROUP BY` 는 같은 키를 **한 곳에 모아야** 해요. 모든 서버가 주고받아요.',
+      add: [
+        server('g1', 0, '모으는 곳: user 7', 150, 140),
+        server('g2', 1, '모으는 곳: user 9', 150, 140),
+        server('g3', 2, '모으는 곳: user 5', 150, 140),
+      ],
+      move: [
+        { id: 'a1', y: 182 },
+        { id: 'b2', x: SX[0]! + 12, y: 216 },
+        { id: 'c1', x: SX[0]! + 12, y: 250 },
+        { id: 'a2', x: SX[1]! + 12, y: 182 },
+        { id: 'b1', y: 216 },
+        { id: 'c2', y: 182 },
+      ],
+    },
+    {
+      say: '이게 **셔플**. 네트워크 · 디스크를 가장 많이 써서, 느린 작업은 대개 여기서 느려요.',
+      glow: ['g1', 'g2', 'g3'],
+    },
+    {
+      say: 'user 7 이 몰리면 그 키를 받은 곳만 오래 걸려요 (쏠림 → 소금 치기).',
+      tone: [{ id: 'g1', tone: 'warn' }],
+      glow: ['g1'],
+    },
+    {
+      say: '셔플 전에 거르고 열을 줄여요. 작은 표는 모든 서버에 복사 (**broadcast join**).',
+      tone: [
+        { id: 'g1', tone: 'plain' },
+        { id: 's1', tone: 'sky' },
+        { id: 's2', tone: 'sky' },
+        { id: 's3', tone: 'sky' },
+      ],
+    },
+  ],
+}
+
+const job = (id: string, x: number, w: number): DNode => box(id, x, 110, w, id)
+
+/** A DAG of tasks; run date; retries; a failed check stops the rest; overwrite the run date's partition; backfill. */
+const orchestration: DiagramDef = {
+  id: 'orchestration',
+  title: 'DAG: 순서 · 재시도 · 백필',
+  width: 640,
+  height: 260,
+  nodes: [
+    job('extract', 16, 120),
+    job('quality_check', 160, 130),
+    job('build_mart', 314, 120),
+    job('refresh_dashboard', 458, 166),
+    edge('e1', 'extract', 'quality_check'),
+    edge('e2', 'quality_check', 'build_mart'),
+    edge('e3', 'build_mart', 'refresh_dashboard'),
+  ],
+  steps: [
+    {
+      cmd: 'extract >> quality_check >> build_mart >> refresh_dashboard',
+      say: '파이프라인은 순서가 있는 작업들. 이 순서를 **DAG** 로 적어요.',
+      token: { along: ['extract', 'quality_check', 'build_mart', 'refresh_dashboard'] },
+    },
+    {
+      say: 'Airflow 가 시간마다 돌려요. "3월 4일 치" 는 언제 돌든 4일 데이터만.',
+      add: [box('ds', 16, 20, 300, '실행 날짜 ds = 2026-03-04', { tone: 'dark' })],
+      glow: ['ds'],
+    },
+    {
+      say: '네트워크 같은 일시적 실패는 몇 분 뒤 **자동 재시도**해요.',
+      relabel: [{ id: 'extract', label: 'extract: 재시도 1' }],
+      tone: [{ id: 'extract', tone: 'warn' }],
+      glow: ['extract'],
+    },
+    {
+      say: '품질 검사가 실패하면 뒤 작업은 **돌지 않아요**. 나쁜 데이터가 안 퍼져요.',
+      relabel: [{ id: 'extract', label: 'extract' }],
+      tone: [
+        { id: 'extract', tone: 'sky' },
+        { id: 'quality_check', tone: 'warn' },
+      ],
+      token: { along: ['extract', 'quality_check'] },
+      dim: ['build_mart', 'refresh_dashboard'],
+    },
+    {
+      cmd: "COPY (… WHERE dt = '{{ ds }}') TO 'mart/dt={{ ds }}/part-0.parquet'",
+      say: '작업은 실행 날짜의 파티션을 **통째로 덮어써요**. 다시 돌려도 같아요 (멱등).',
+      tone: [
+        { id: 'quality_check', tone: 'sky' },
+        { id: 'build_mart', tone: 'sky' },
+      ],
+      add: [box('out', 314, 200, 310, 'mart/dt=2026-03-04/part-0.parquet'), edge('e4', 'build_mart', 'out')],
+      token: { along: ['quality_check', 'build_mart', 'out'] },
+    },
+    {
+      say: '**백필**: 지난 날짜들을 같은 DAG 로. 검사를 건너뛰는 수동 실행은 사고의 단골.',
+      relabel: [{ id: 'ds', label: '백필: ds = 03-01 ~ 03-04' }],
+      token: { along: ['extract', 'quality_check', 'build_mart', 'refresh_dashboard'], count: 4 },
+      glow: ['ds'],
+    },
+  ],
+}
+
+const part = (n: number): DNode => box(`p${n}`, 16, 20 + n * 54, 120, `파티션 ${n}`, { h: 36 })
+const reads = (p: number, c: number, id = `r${p}`): DNode => edge(id, `p${p}`, `c${c}`)
+
+/** A batch longer than max.poll.interval.ms gets a live consumer kicked out again and again. */
+const consumerRebalance: DiagramDef = {
+  id: 'consumer-rebalance',
+  title: '리밸런스 폭주',
+  width: 640,
+  height: 300,
+  nodes: [
+    part(0),
+    part(1),
+    part(2),
+    part(3),
+    box('c1', 300, 30, 170, 'c1: 처리 중', { tone: 'sky' }),
+    box('c2', 300, 120, 170, 'c2: 처리 중', { tone: 'sky' }),
+    box('state', 490, 30, 134, 'Stable'),
+    reads(0, 1),
+    reads(1, 1),
+    reads(2, 2),
+    reads(3, 2),
+    { id: 'batch', kind: 'bar', x: 16, y: 270, w: 220, value: 0, max: 600, label: '배치 하나 처리 시간 (초)' },
+  ],
+  steps: [
+    {
+      say: '같은 그룹의 컨슈머가 파티션을 나눠 맡아요. 들고 나면 다시 나눠요 (**리밸런스**).',
+      token: { along: ['p0', 'c1'] },
+    },
+    {
+      cmd: 'max.poll.records=500 · 한 건 1초',
+      say: '500건 × 1초 = **500초**. `max.poll.interval.ms` 300초를 넘어요.',
+      bars: [{ id: 'batch', value: 500 }],
+      glow: ['batch', 'c1'],
+    },
+    {
+      say: '그룹은 c1 이 멈췄다고 보고 **내보내요**. 파티션을 다시 나눠요.',
+      remove: ['r0', 'r1'],
+      add: [reads(0, 2, 'r0b'), reads(1, 2, 'r1b')],
+      relabel: [
+        { id: 'c1', label: 'c1: 쫓겨남' },
+        { id: 'state', label: 'PreparingRebalance' },
+      ],
+      tone: [
+        { id: 'c1', tone: 'muted' },
+        { id: 'state', tone: 'warn' },
+      ],
+    },
+    {
+      cmd: 'kafka-consumer-groups.sh … --describe --group point-settler --state',
+      say: '다시 들어오면 또 리밸런스, 또 같은 배치, 또 초과. 커밋은 **한 번도** 못 해요.',
+      remove: ['r0b', 'r1b'],
+      add: [reads(0, 1), reads(1, 1)],
+      relabel: [{ id: 'c1', label: 'c1: 다시 들어옴' }],
+      tone: [{ id: 'c1', tone: 'warn' }],
+      glow: ['state'],
+    },
+    {
+      cmd: 'max.poll.records=100',
+      say: '먼저 한 번에 가져오는 양을 줄여요. 100 × 1초 = 100초, 300초의 절반 안.',
+      bars: [{ id: 'batch', value: 100 }],
+      relabel: [
+        { id: 'c1', label: 'c1: 처리 중' },
+        { id: 'state', label: 'Stable' },
+      ],
+      tone: [
+        { id: 'c1', tone: 'sky' },
+        { id: 'state', tone: 'sky' },
+      ],
+      glow: ['batch'],
+    },
+    {
+      say: '**CooperativeSticky** 는 주인이 바뀌는 파티션만 넘겨요. 나머지는 계속 읽어요.',
+      add: [box('c3', 300, 210, 170, 'c3: 새로 들어옴', { tone: 'sky' }), reads(3, 3, 'r3c')],
+      remove: ['r3'],
+      token: { along: ['p0', 'c1'], count: 2 },
+      glow: ['c3'],
+    },
+  ],
+}
+
+const file = (id: string, i: number, label: string, tone?: 'sky' | 'warn'): DNode =>
+  box(id, 28, rowY(48, i, 32, 10), 276, label, { h: 32, ...(tone ? { tone } : {}) })
+
+/** A table format keeps a list of files beside them and swaps it in one step; old lists give time travel. */
+const lakehouse: DiagramDef = {
+  id: 'lakehouse',
+  title: '테이블 포맷: 파일 목록을 한 번에 바꾸기',
+  width: 640,
+  height: 260,
+  nodes: [
+    box('dir', 16, 16, 300, '폴더 (Parquet 파일)', { h: 228, top: true }),
+    file('f1', 0, 'part-0.parquet (새로 쓰는 중)', 'warn'),
+    file('f2', 1, 'part-1.parquet (옛것)'),
+    box('reader', 360, 110, 264, '읽는 쪽', { tone: 'dark' }),
+    edge('e-r', 'reader', 'dir'),
+  ],
+  steps: [
+    {
+      say: '레이크는 폴더 + 파일. 덮어쓰는 **도중**에 읽으면 반쯤 바뀐 데이터를 봐요.',
+      token: { along: ['reader', 'f1', 'f2'] },
+      glow: ['f1'],
+    },
+    {
+      say: '**Iceberg · Delta**: 파일 옆에 "지금 테이블은 이 파일들" 이라는 목록을 둬요.',
+      relabel: [
+        { id: 'f1', label: 'part-0.parquet' },
+        { id: 'f2', label: 'part-1.parquet' },
+      ],
+      tone: [{ id: 'f1', tone: 'plain' }],
+      remove: ['e-r'],
+      add: [
+        box('meta', 360, 30, 264, '목록 v1: part-0, part-1'),
+        edge('m1', 'meta', 'f1'),
+        edge('m2', 'meta', 'f2'),
+        edge('e-r2', 'reader', 'meta'),
+      ],
+      glow: ['meta'],
+    },
+    {
+      say: '새 파일을 쓰는 동안에도 읽는 쪽은 목록 v1 의 파일만 봐요.',
+      add: [file('f3', 2, 'part-2.parquet (쓰는 중)', 'sky'), file('f4', 3, 'part-3.parquet (쓰는 중)', 'sky')],
+      token: { along: ['reader', 'meta', 'f1'] },
+    },
+    {
+      say: '다 쓰면 **목록만 한 번에** 바꿔요. 읽는 쪽은 바뀌기 전 또는 후 하나만 봐요.',
+      relabel: [
+        { id: 'meta', label: '목록 v2: part-2, part-3' },
+        { id: 'f3', label: 'part-2.parquet' },
+        { id: 'f4', label: 'part-3.parquet' },
+      ],
+      tone: [{ id: 'meta', tone: 'sky' }],
+      move: [{ id: 'meta', y: 200 }],
+      remove: ['m1', 'm2'],
+      add: [edge('m3', 'meta', 'f3'), edge('m4', 'meta', 'f4')],
+      token: { along: ['reader', 'meta', 'f3'] },
+    },
+    {
+      say: '어제 목록 (v1) 으로 읽으면 어제 테이블 그대로 (**타임 트래블**). 사고 복구에 써요.',
+      add: [
+        box('v1', 360, 30, 264, '목록 v1 (어제)', { tone: 'muted' }),
+        edge('o1', 'v1', 'f1', { dashed: true }),
+        edge('o2', 'v1', 'f2', { dashed: true }),
+      ],
+      glow: ['v1'],
+    },
+    {
+      say: '작은 팀은 날짜 폴더 + 파티션 덮어쓰기로 충분할 때가 많아요.',
+      glow: ['dir'],
+    },
+  ],
+}
+
+export const bigdataDiagrams: DiagramDef[] = [
+  columnarStorage,
+  partitioning,
+  shuffle,
+  orchestration,
+  consumerRebalance,
+  lakehouse,
+]

@@ -29,3 +29,34 @@ export function rows(
 
 /** Ids `${prefix}1` … `${prefix}n`. */
 export const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`)
+
+/** One box; `h` defaults to 40. */
+export function box(
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  label: string,
+  o: { h?: number; tone?: Tone; top?: boolean } = {},
+): DNode {
+  return {
+    id,
+    kind: 'box',
+    x,
+    y,
+    w,
+    h: o.h ?? 40,
+    label,
+    ...(o.tone ? { tone: o.tone } : {}),
+    ...(o.top ? { top: true } : {}),
+  }
+}
+
+/** A line from one node to another. */
+export const edge = (id: string, from: string, to: string, o: { label?: string; dashed?: boolean } = {}): DNode => ({
+  id,
+  kind: 'edge',
+  from,
+  to,
+  ...o,
+})
