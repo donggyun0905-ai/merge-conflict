@@ -384,6 +384,10 @@ text {
 .edge-label {
   font-size: 11px;
   fill: var(--muted);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .code > rect:first-child {

@@ -1,7 +1,9 @@
 import { collabDiagrams } from './collab'
+import { aiDiagrams, eventDiagrams } from './events'
 import { gitDiagrams } from './gitDiagrams'
 import { incidentDiagrams } from './incident'
 import { linuxDiagrams } from './linux'
+import { pythonDiagrams } from './python'
 import { securityDiagrams } from './security'
 import { sqlDiagrams } from './sql'
 import { sqlBasicDiagrams } from './sqlBasics'
@@ -18,5 +20,8 @@ export const diagrams: DiagramDef[] = [
   ...linuxDiagrams,
   ...incidentDiagrams,
   ...securityDiagrams,
+  ...pythonDiagrams,
+  ...eventDiagrams,
+  ...aiDiagrams,
 ]
 export const diagramById: Record<string, DiagramDef> = Object.fromEntries(diagrams.map((d) => [d.id, d]))

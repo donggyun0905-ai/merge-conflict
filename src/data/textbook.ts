@@ -772,6 +772,7 @@ total += int(delay)`,
           {
             warn: '빈 값을 0으로 넣으면 에러는 사라지지만 평균이 틀어져요. "이 값이 없으면 무엇을 뜻하나?" 를 먼저 정하세요.',
           },
+          { anim: 'python-traceback' },
         ],
         check: {
           question: "Traceback 맨 아래가 `ValueError: invalid literal for int() with base 10: ''` 이다. 원인은?",
@@ -811,6 +812,7 @@ ms = int(m.group(3))`,
           },
           { tip: '`print` 한 결과도 셸의 `>` 로 파일에 저장돼요. 에러 메시지는 화면에 그대로 남아요.' },
           { warn: '테스트를 내 결과에 맞게 고쳐서 통과시키는 건 반칙이에요.' },
+          { anim: 'python-text' },
         ],
         check: {
           question: "`m = re.search(r'\\((\\d+)ms\\)', '... 200 (53ms)')` 일 때 `m.group(1)` 은?",
@@ -847,6 +849,7 @@ except ProviderError:
             tip: '폴백은 느리거나 품질이 조금 낮아도 괜찮아요. "멈추는 것" 보다 "조금 느린 것" 이 사용자에겐 훨씬 나아요.',
           },
           { warn: '테스트가 실패할 때 테스트를 고쳐서 통과시키지 마세요. 테스트는 약속이에요.' },
+          { anim: 'python-fallback' },
         ],
         check: {
           question: '외부 LLM API 가 503 을 낼 때 가장 좋은 처리는?',
@@ -880,6 +883,7 @@ except ProviderError:
           {
             tip: '`capacity` 는 "잠깐 몰려도 괜찮은 양", `refill_per_sec` 은 "평소 허용 속도" 예요. 새로고침 몇 번은 받아 주고, 배치 폭주는 막아요.',
           },
+          { anim: 'python-rate-limit' },
         ],
         check: {
           question:
@@ -1674,6 +1678,7 @@ publish(TOPIC, event)          # 여기서 Kafka 가 죽으면? 이벤트는 영
           {
             warn: '이미 빠진 데이터는 패턴을 바꿔도 돌아오지 않아요. DB 와 발행 기록을 맞춰 보고(대사), 빠진 것을 outbox 에 다시 넣어요(백필).',
           },
+          { anim: 'event-outbox' },
         ],
         check: {
           question: 'Outbox 패턴에서 이벤트가 사라지지 않는 이유는?',
@@ -1713,6 +1718,7 @@ engram-classifier          2              20             320     300   # 여기�
             tip: '배치를 처리하다 죽으면 커밋 전 메시지를 다시 받아요. 처리는 **멱등**하게: 이미 처리한 id 면 건너뛰어요.',
           },
           { warn: 'DLQ 는 버리는 곳이 아니에요. 쌓인 메시지는 원인을 고친 뒤 사람이 확인하고 다시 넣어요.' },
+          { anim: 'event-consumer-lag' },
         ],
         check: {
           question: '파티션 4개 토픽에서 컨슈머를 8개로 늘리면?',
@@ -1762,6 +1768,7 @@ app.invoke({'text': '환불해 주세요', 'amount': 12000})`,
           {
             tip: '되돌리기 어려운 결정(큰 환불, 계정 삭제)은 에이전트가 하지 말고 사람에게 넘겨요. 이걸 **human-in-the-loop** 라고 해요.',
           },
+          { anim: 'agent-graph' },
         ],
         check: {
           question: '상담 에이전트가 같은 주문을 여러 번 환불했다. 가장 먼저 의심할 것은?',

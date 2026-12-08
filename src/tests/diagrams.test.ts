@@ -35,8 +35,10 @@ describe('위키 그림 연결', () => {
     for (const id of gitSources.map((g) => g.id)) expect(diagramById[id]?.steps.length, id).toBeGreaterThan(1)
   })
 
-  it('8-13c: sql · linux · incident · security 책도 모든 장에 그림', () => {
-    for (const c of chapters.filter((x) => ['sql', 'linux', 'incident', 'security'].includes(x.book.id)))
+  it('8-13c · d: sql · linux · incident · security · python · events · ai 책도 모든 장에 그림', () => {
+    for (const c of chapters.filter((x) =>
+      ['sql', 'linux', 'incident', 'security', 'python', 'events', 'ai'].includes(x.book.id),
+    ))
       expect(
         c.blocks.some((b) => 'anim' in b),
         c.id,
