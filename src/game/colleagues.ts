@@ -3,7 +3,7 @@ import { expertFor, isBossRoom, roomName, staffById, staffLabel } from '../data/
 import { stuckOn } from './help'
 import { chatted, expertHint, hardHelper, hardTip, openRequest } from './bond'
 import { isCoworker } from '../data/bond'
-import { pendingNews } from './news'
+import { pendingNews, pendingQuiz } from './news'
 import { canLookTogether, useLookTogether } from './bondScenes'
 import { voiceOf } from '../data/voices'
 import { note, say, sayMine, store } from './store'
@@ -24,7 +24,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** What the player can ask this colleague right now (nothing for the two bosses: they have their own replies). */
 export function questionsFor(id: RoomId): Question[] {
-  if (isBossRoom(id) || store.typing || openRequest.value?.from === id || pendingNews(id) || replyPending(id)) return []
+  if (
+    isBossRoom(id) ||
+    store.typing ||
+    openRequest.value?.from === id ||
+    pendingNews(id) ||
+    pendingQuiz(id) ||
+    replyPending(id)
+  )
+    return []
   const list: Question[] = []
   const at = stuckOn.value
   if (at) list.push({ topic: 'work', text: `지금 하는 「${at.step.label}」 물어보기` })
