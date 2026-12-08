@@ -643,6 +643,17 @@ interface DStep {
 - 그림을 더할 때: `data/diagrams/<책>.ts` 에 `DiagramDef` 를 쓰고 `index.ts` 에 넣고, 챕터 blocks 에 `{ anim: 'id' }`. 좌표는 640 기준, 테스트가 겹침을 알려 줘요.
 - 영상은 만들지 않았어요 (사용자 결정). 미리 보기는 Playwright 스크린샷으로만 확인했어요.
 
+#### 실제로 만든 것 (8-13b, #135)
+
+- Git 그림 9개는 명령 목록만 써요: `src/data/diagrams/gitSources.ts` (`setup` + 단계마다 `run` · `show` · `say` · `glow`). 게임에 `git init` 이 없어서 실행기가 `~/demo` 에 저장소를 만들고 (isomorphic-git `init`), 나머지는 전부 게임 셸 (`createShell(...).run`) 이 실행해요.
+- 실행기 `src/tests/gitDiagramRun.ts` → 단계마다 상태 (커밋 · 브랜치 · HEAD · 추적 파일 · `git status` 파일 · 마지막 출력 6줄) 를 `src/data/diagrams/git.gen.json` 에 저장. **커밋 해시는 시계를 따라 바뀌어서** 커밋은 만든 순서대로 `c1`, `c2` … 로 바꾸고, 출력 속 해시는 `#` 으로 가려요. (`Date.now` 를 고정하면 엔진이 멈춰서 고정하지 않아요. 엔진이 커밋마다 1초 이상 띄우니 순서는 늘 같아요.)
+- `npm run diagrams` (`tools/diagrams.mjs`) 가 JSON 을 다시 써요. `-- --check` 는 비교만. 같은 일을 `src/tests/gitDiagrams.test.ts` 가 보통 테스트에서도 해서, 엔진이 바뀌어 그림이 달라지면 CI 가 빨갛게 돼요 → `npm run diagrams` 로 다시 만들고 그림을 확인해요. JSON 은 `.prettierignore` 에 있어요.
+- 그림으로 바꾸기: `gitDiagrams.ts` 의 `fromGit` (순수 함수). 커밋은 만든 순서로 왼쪽 → 오른쪽, 줄 (lane) 은 엔진의 `historyGraph` 열. 지금 브랜치 꼬리표는 검정, HEAD 가 떨어져 있으면 `HEAD` 꼬리표. `areas: true` 면 위에 세 칸 (작업 폴더 · 스테이징 · 저장소) 과 파일 칩 (새 파일 · 고침 · 지움 · 충돌). 단계는 앞 단계와의 차이 (`add` · `remove` · `move` · `relabel` · `tone`) 로 만들어서 커밋 · 꼬리표 · 칩이 미끄러져 가요. 새로 생기거나 바뀐 것은 저절로 강조.
+- 상자 `top: true` 를 더했어요 (글이 위에, 다른 상자를 담는 칸). 겹침 테스트는 `top` 상자 안에 다 들어간 상자는 봐줘요.
+- `code-review` 는 사람의 흐름이라 손으로 그렸어요 (`data/diagrams/collab.ts`).
+- 엔진으로 확인하는 것 (테스트): 세 칸 이동, `main` 은 버그 수정 merge 전까지 그대로, merge 충돌 (`CONFLICT`) 뒤 부모 둘, revert 는 커밋 +1 · reset 은 −1, cherry-pick 은 같은 메시지의 새 커밋이 `release/2.1` 에, `git rm --cached` · `.gitignore` 뒤 `git add .` 해도 안 들어감.
+- Git 그림을 더할 때: `gitSources.ts` 에 한 덩어리 → `npm run diagrams` → 챕터에 `{ anim: 'id' }`.
+
 ---
 
 ## 7. 숫자 (`src/config/balance.ts` 에 넣을 첫 값)

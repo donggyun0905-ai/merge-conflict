@@ -1,0 +1,1866 @@
+{
+  "git-why": [
+    {
+      "commits": [],
+      "branches": [],
+      "branch": "main",
+      "head": null,
+      "tracked": [],
+      "files": [],
+      "out": []
+    },
+    {
+      "commits": [],
+      "branches": [],
+      "branch": "main",
+      "head": null,
+      "tracked": [],
+      "files": [
+        {
+          "file": "weather.txt",
+          "staged": null,
+          "unstaged": "?",
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [],
+      "branches": [],
+      "branch": "main",
+      "head": null,
+      "tracked": [],
+      "files": [
+        {
+          "file": "weather.txt",
+          "staged": "A",
+          "unstaged": null,
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [],
+      "out": [
+        "[main #] feat: 날씨",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "fix: 흐림",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "main",
+      "head": "c2",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [],
+      "out": [
+        "[main #] fix: 흐림",
+        " 1 file changed"
+      ]
+    }
+  ],
+  "git-commands": [
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [
+        {
+          "file": "weather.txt",
+          "staged": null,
+          "unstaged": "M",
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [
+        {
+          "file": "weather.txt",
+          "staged": null,
+          "unstaged": "M",
+          "conflicted": false
+        }
+      ],
+      "out": [
+        "On branch main",
+        "Changes not staged for commit:",
+        "  (use \"git add <file>...\" to update what will be committed)",
+        "\tmodified:   weather.txt"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [
+        {
+          "file": "weather.txt",
+          "staged": null,
+          "unstaged": "M",
+          "conflicted": false
+        }
+      ],
+      "out": [
+        "diff --git a/weather.txt b/weather.txt",
+        "--- a/weather.txt",
+        "+++ b/weather.txt",
+        "@@ -1 +1,2 @@",
+        " 맑음",
+        "+흐림"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [
+        {
+          "file": "weather.txt",
+          "staged": "M",
+          "unstaged": null,
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "fix: 흐림",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "main",
+      "head": "c2",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [],
+      "out": [
+        "[main #] fix: 흐림",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "fix: 흐림",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "main",
+      "head": "c2",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [],
+      "out": [
+        "# fix: 흐림",
+        "# feat: 날씨"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "fix: 흐림",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "fix/rain",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "fix/rain",
+      "head": "c2",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [],
+      "out": [
+        "Switched to a new branch 'fix/rain'"
+      ]
+    }
+  ],
+  "git-bugfix": [
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 예보",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "main",
+      "head": "c2",
+      "tracked": [
+        "dust.txt",
+        "forecast.txt"
+      ],
+      "files": [],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 예보",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "fix/dust",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "fix/dust",
+      "head": "c2",
+      "tracked": [
+        "dust.txt",
+        "forecast.txt"
+      ],
+      "files": [],
+      "out": [
+        "Switched to a new branch 'fix/dust'"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 예보",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "fix/dust",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "fix/dust",
+      "head": "c2",
+      "tracked": [
+        "dust.txt",
+        "forecast.txt"
+      ],
+      "files": [
+        {
+          "file": "dust.txt",
+          "staged": null,
+          "unstaged": "M",
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 예보",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "fix/dust",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "fix/dust",
+      "head": "c2",
+      "tracked": [
+        "dust.txt",
+        "forecast.txt"
+      ],
+      "files": [
+        {
+          "file": "dust.txt",
+          "staged": null,
+          "unstaged": "M",
+          "conflicted": false
+        }
+      ],
+      "out": [
+        "diff --git a/dust.txt b/dust.txt",
+        "--- a/dust.txt",
+        "+++ b/dust.txt",
+        "@@ -1 +1 @@",
+        "-좋음 30",
+        "+좋음 80"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 예보",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "fix: 기준 80",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "fix/dust",
+          "at": "c3"
+        },
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "fix/dust",
+      "head": "c3",
+      "tracked": [
+        "dust.txt",
+        "forecast.txt"
+      ],
+      "files": [],
+      "out": [
+        "[fix/dust #] fix: 기준 80",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 예보",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "fix: 기준 80",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "fix/dust",
+          "at": "c3"
+        },
+        {
+          "name": "main",
+          "at": "c3"
+        }
+      ],
+      "branch": "main",
+      "head": "c3",
+      "tracked": [
+        "dust.txt",
+        "forecast.txt"
+      ],
+      "files": [],
+      "out": [
+        "Switched to branch 'main'",
+        "Updating #..#",
+        "Fast-forward"
+      ]
+    }
+  ],
+  "collab-message": [
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "시작",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "시작",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "수정",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "최종",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        },
+        {
+          "name": "try/a",
+          "at": "c3"
+        }
+      ],
+      "branch": "try/a",
+      "head": "c3",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": [
+        "Switched to a new branch 'try/a'",
+        "[try/a #] 수정",
+        " 1 file changed",
+        "[try/a #] 최종",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "시작",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "수정",
+          "parents": [
+            "c1"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c3",
+          "title": "최종",
+          "parents": [
+            "c2"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c4",
+          "title": "fix: 기준 80",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c5",
+          "title": "feat: 이모지",
+          "parents": [
+            "c4"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/emoji",
+          "at": "c5"
+        },
+        {
+          "name": "main",
+          "at": "c1"
+        },
+        {
+          "name": "try/a",
+          "at": "c3"
+        }
+      ],
+      "branch": "feat/emoji",
+      "head": "c5",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": [
+        "Switched to branch 'main'",
+        "Switched to a new branch 'feat/emoji'",
+        "[feat/emoji #] fix: 기준 80",
+        " 1 file changed",
+        "[feat/emoji #] feat: 이모지",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "시작",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "수정",
+          "parents": [
+            "c1"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c3",
+          "title": "최종",
+          "parents": [
+            "c2"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c4",
+          "title": "fix: 기준 80",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c5",
+          "title": "feat: 이모지",
+          "parents": [
+            "c4"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/emoji",
+          "at": "c5"
+        },
+        {
+          "name": "main",
+          "at": "c1"
+        },
+        {
+          "name": "try/a",
+          "at": "c3"
+        }
+      ],
+      "branch": "feat/emoji",
+      "head": "c5",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": [
+        "# feat: 이모지",
+        "# fix: 기준 80",
+        "# 시작"
+      ]
+    }
+  ],
+  "collab-restore": [
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [
+        {
+          "file": "debug.log",
+          "staged": "A",
+          "unstaged": null,
+          "conflicted": false
+        },
+        {
+          "file": "weather.txt",
+          "staged": "M",
+          "unstaged": null,
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [
+        {
+          "file": "debug.log",
+          "staged": null,
+          "unstaged": "?",
+          "conflicted": false
+        },
+        {
+          "file": "weather.txt",
+          "staged": "M",
+          "unstaged": null,
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [
+        {
+          "file": "debug.log",
+          "staged": null,
+          "unstaged": "?",
+          "conflicted": false
+        },
+        {
+          "file": "weather.txt",
+          "staged": null,
+          "unstaged": "M",
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [
+        {
+          "file": "debug.log",
+          "staged": null,
+          "unstaged": "?",
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "main",
+      "head": "c1",
+      "tracked": [
+        "weather.txt"
+      ],
+      "files": [],
+      "out": []
+    }
+  ],
+  "collab-merge": [
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 표정",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/emoji",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c1"
+        }
+      ],
+      "branch": "feat/emoji",
+      "head": "c2",
+      "tracked": [
+        "dust.txt"
+      ],
+      "files": [],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 표정",
+          "parents": [
+            "c1"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c3",
+          "title": "fix: 기준 50",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/emoji",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c3"
+        }
+      ],
+      "branch": "main",
+      "head": "c3",
+      "tracked": [
+        "dust.txt"
+      ],
+      "files": [],
+      "out": [
+        "Switched to branch 'main'",
+        "[main #] fix: 기준 50",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 표정",
+          "parents": [
+            "c1"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c3",
+          "title": "fix: 기준 50",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/emoji",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c3"
+        }
+      ],
+      "branch": "main",
+      "head": "c3",
+      "tracked": [
+        "dust.txt"
+      ],
+      "files": [
+        {
+          "file": "dust.txt",
+          "staged": "M",
+          "unstaged": "U",
+          "conflicted": true
+        }
+      ],
+      "out": [
+        "Auto-merging dust.txt",
+        "CONFLICT (content): Merge conflict in dust.txt",
+        "Automatic merge failed; fix conflicts and then commit the result."
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 표정",
+          "parents": [
+            "c1"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c3",
+          "title": "fix: 기준 50",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/emoji",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c3"
+        }
+      ],
+      "branch": "main",
+      "head": "c3",
+      "tracked": [
+        "dust.txt"
+      ],
+      "files": [
+        {
+          "file": "dust.txt",
+          "staged": "M",
+          "unstaged": null,
+          "conflicted": false
+        }
+      ],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 등급",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 표정",
+          "parents": [
+            "c1"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c3",
+          "title": "fix: 기준 50",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c4",
+          "title": "merge: 표정",
+          "parents": [
+            "c3",
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/emoji",
+          "at": "c2"
+        },
+        {
+          "name": "main",
+          "at": "c4"
+        }
+      ],
+      "branch": "main",
+      "head": "c4",
+      "tracked": [
+        "dust.txt"
+      ],
+      "files": [],
+      "out": [
+        "[main #] merge: 표정"
+      ]
+    }
+  ],
+  "collab-revert": [
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 등급",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "fix: 버그",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c3"
+        }
+      ],
+      "branch": "main",
+      "head": "c3",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 등급",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "fix: 버그",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c4",
+          "title": "Revert \"fix: 버그\"",
+          "parents": [
+            "c3"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c4"
+        }
+      ],
+      "branch": "main",
+      "head": "c4",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": [
+        "[main #] Revert \"fix: 버그\"",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 등급",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "fix: 버그",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c4",
+          "title": "Revert \"fix: 버그\"",
+          "parents": [
+            "c3"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c5",
+          "title": "wip: 실수",
+          "parents": [
+            "c4"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "local",
+          "at": "c5"
+        },
+        {
+          "name": "main",
+          "at": "c4"
+        }
+      ],
+      "branch": "local",
+      "head": "c5",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": [
+        "Switched to a new branch 'local'",
+        "[local #] wip: 실수",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 날씨",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 등급",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "fix: 버그",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c4",
+          "title": "Revert \"fix: 버그\"",
+          "parents": [
+            "c3"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "local",
+          "at": "c4"
+        },
+        {
+          "name": "main",
+          "at": "c4"
+        }
+      ],
+      "branch": "local",
+      "head": "c4",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": [
+        "HEAD is now at # Revert \"fix: 버그\""
+      ]
+    }
+  ],
+  "collab-cherry-pick": [
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "v2.1",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 재시도",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "fix: 시간 초과",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/retry",
+          "at": "c3"
+        },
+        {
+          "name": "main",
+          "at": "c1"
+        },
+        {
+          "name": "release/2.1",
+          "at": "c1"
+        }
+      ],
+      "branch": "feat/retry",
+      "head": "c3",
+      "tracked": [
+        "app.txt",
+        "retry.txt",
+        "timeout.txt"
+      ],
+      "files": [],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "v2.1",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 재시도",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "fix: 시간 초과",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/retry",
+          "at": "c3"
+        },
+        {
+          "name": "main",
+          "at": "c1"
+        },
+        {
+          "name": "release/2.1",
+          "at": "c1"
+        }
+      ],
+      "branch": "release/2.1",
+      "head": "c1",
+      "tracked": [
+        "app.txt"
+      ],
+      "files": [],
+      "out": [
+        "Switched to branch 'release/2.1'"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "v2.1",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 재시도",
+          "parents": [
+            "c1"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c3",
+          "title": "fix: 시간 초과",
+          "parents": [
+            "c2"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c4",
+          "title": "fix: 시간 초과",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/retry",
+          "at": "c3"
+        },
+        {
+          "name": "main",
+          "at": "c1"
+        },
+        {
+          "name": "release/2.1",
+          "at": "c4"
+        }
+      ],
+      "branch": "release/2.1",
+      "head": "c4",
+      "tracked": [
+        "app.txt",
+        "timeout.txt"
+      ],
+      "files": [],
+      "out": [
+        "[release/2.1 #] fix: 시간 초과",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "v2.1",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 재시도",
+          "parents": [
+            "c1"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c3",
+          "title": "fix: 시간 초과",
+          "parents": [
+            "c2"
+          ],
+          "lane": 1
+        },
+        {
+          "id": "c4",
+          "title": "fix: 시간 초과",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "feat/retry",
+          "at": "c3"
+        },
+        {
+          "name": "main",
+          "at": "c1"
+        },
+        {
+          "name": "release/2.1",
+          "at": "c4"
+        }
+      ],
+      "branch": "release/2.1",
+      "head": "c4",
+      "tracked": [
+        "app.txt",
+        "timeout.txt"
+      ],
+      "files": [],
+      "out": []
+    }
+  ],
+  "collab-secret": [
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 앱",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 푸시",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "main",
+      "head": "c2",
+      "tracked": [
+        "app.txt",
+        "push.env"
+      ],
+      "files": [],
+      "out": [
+        "[main #] feat: 푸시",
+        " 1 file changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 앱",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 푸시",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c2"
+        }
+      ],
+      "branch": "main",
+      "head": "c2",
+      "tracked": [
+        "app.txt",
+        "push.env"
+      ],
+      "files": [
+        {
+          "file": "push.env",
+          "staged": "D",
+          "unstaged": null,
+          "conflicted": false
+        }
+      ],
+      "out": [
+        "rm 'push.env'"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 앱",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 푸시",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "chore: env 무시",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c3"
+        }
+      ],
+      "branch": "main",
+      "head": "c3",
+      "tracked": [
+        ".gitignore",
+        "app.txt"
+      ],
+      "files": [],
+      "out": [
+        "[main #] chore: env 무시",
+        " 2 files changed"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 앱",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 푸시",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "chore: env 무시",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c3"
+        }
+      ],
+      "branch": "main",
+      "head": "c3",
+      "tracked": [
+        ".gitignore",
+        "app.txt"
+      ],
+      "files": [],
+      "out": []
+    },
+    {
+      "commits": [
+        {
+          "id": "c1",
+          "title": "feat: 앱",
+          "parents": [],
+          "lane": 0
+        },
+        {
+          "id": "c2",
+          "title": "feat: 푸시",
+          "parents": [
+            "c1"
+          ],
+          "lane": 0
+        },
+        {
+          "id": "c3",
+          "title": "chore: env 무시",
+          "parents": [
+            "c2"
+          ],
+          "lane": 0
+        }
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "at": "c3"
+        }
+      ],
+      "branch": "main",
+      "head": "c3",
+      "tracked": [
+        ".gitignore",
+        "app.txt"
+      ],
+      "files": [],
+      "out": []
+    }
+  ]
+}
