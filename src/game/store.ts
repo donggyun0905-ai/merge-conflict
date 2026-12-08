@@ -433,7 +433,14 @@ export function initialProgress() {
      * 기술 소식 (game/news.ts): the day news was last told, that day's news and your replies, and the
      * ids already told (so nothing comes twice).
      */
-    news: { day: 0, today: [] as DeliveredNews[], seen: [] as string[] },
+    news: {
+      day: 0,
+      today: [] as DeliveredNews[],
+      seen: [] as string[],
+      /** 8-12: bank questions asked (id → day), and the day's mastery from right answers (missing in older saves). */
+      quizSeen: {} as Record<string, number>,
+      quizGain: { day: 0, n: 0 },
+    },
     /**
      * 동료 호감도 (game/bond.ts): each colleague's bond (missing = balance.bond.start); old saves are
      * seeded once from finished missions; today's question waiting in the messenger and those already

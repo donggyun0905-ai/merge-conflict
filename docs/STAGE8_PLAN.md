@@ -465,6 +465,15 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 테스트: 맞힘 · 틀림 호감도, 하루 숙련도 상한, 서버 문제 검사 (`parsePicks` 처럼 순수 함수로), 문제 없는 소식은 은행에서, 30일 안 반복 없음.
 - 이 PR 은 다른 8단계 PR 과 파일이 겹치지 않아서 **언제든 먼저 해도 돼요** (`MessengerApp.vue` 를 고치는 다른 열린 PR 만 확인).
 
+**8-12 에서 실제로 만든 것 (2026-12-08, #132) — 문제 은행만, 서버 문제는 보류:**
+
+- **흐름:** 소식 → `관심 있어요 (문제 하나)` → 동료가 "그럼 하나만 물어볼게요. …" → 메신저 아래 보기 3개 (그리고 `링크 열기`) → 고르면 동료가 맞음 / "아쉬워요. 답은 「…」 예요." + 한 줄 설명. 맞히면 호감도 +3 (`balance.bond.newsRight`), 틀리면 +1 (`newsWrong`). 둘 다 개발 노트에 저장 (`## 문제`: 문제 · 내 답 · 정답 · 설명). `나중에` 는 그대로. 문제는 그날 안에 메신저에 남아요 (`pendingQuiz`).
+- **숙련도:** 맞히면 그 소식 분야 스택에 +0.5 (`balance.news.quizPoints`), 하루 2번까지 (`quizPerDay`, `store.news.quizGain`). 분야 → 스택: stream → Kafka, sql → SQL, data → Python, linux → Linux, security → 보안, git → Git. 프런트엔드 · 아키텍처는 맞는 스택이 없어 호감도만.
+- **문제 은행** `src/data/newsQuiz.ts`: 분야 8개 × 6문제 = 48문제 (기본 개념). 보기는 날마다 씨앗으로 섞어 답 자리가 바뀌어요. 같은 은행 문제는 30일 안에 다시 안 내요 (`store.news.quizSeen`, id → 날), 다 봤으면 가장 오래전 것.
+- **서버 문제 (Groq) 는 안 했어요:** D1 `news` 표에 `quiz` 열을 더해야 해서 (라이브 D1 표 바꾸기) 사용자에게 먼저 물어요. 대신 받을 자리는 만들었어요: `NewsItem.quiz?` 가 오면 `quizOk` (순수 함수, 서버도 쓸 수 있음: 보기 3개 서로 다름 · 답 0~2 · 설명 60자 이내) 로 검사해서 쓰고, 틀리면 은행 문제를 써요. 승인을 받으면 `src/cloud/news.ts` `summaryPrompt` 에 quiz 를 더하고, 받은 뒤 `quizOk` 로 거르고, D1 열 (`migrations/0004_news_quiz.sql` + 첫 요청 때 `ALTER TABLE`) 을 더하면 돼요.
+- 8-12 전에 받은 오늘 소식 (문제 없음) 은 예전처럼 바로 +3 · 노트 저장. 블랙기업 루트는 같은 문제, 말투만 `voiced` (자회사 말투).
+- 테스트 `src/tests/newsQuiz.test.ts` (10개), `morningNews.test.ts` 의 관심 있어요 테스트를 문제 흐름으로 바꿈.
+
 ### 8-13. 위키 교과서에 움직이는 그림 (모든 챕터)
 
 사용자 요청 (2026-12-08): 교과서 (사내 위키) 에서 구조도를 보여 주며 **움직임으로** 설명해요. "이렇게 흘러가서 이쪽이 더 빠르다", "이 코드는 이 역할을 한다", "이 저장소에서 이 명령을 치면 안에 이런 브랜치가 생긴다" 같은 것을 그림이 움직이며 보여 줘요. **필요한 곳은 전부** 넣어요 (아래 표, 챕터 62개).
@@ -659,25 +668,25 @@ interface DStep {
 
 동시에 해도 되는 것은 "같이 가능" 칸에 적었어요 (고치는 파일이 겹치지 않음).
 
-| 순서 | PR                               | 먼저 필요        | 같이 가능            | 주로 고치는 파일                                                        | 상태      |
-| ---- | -------------------------------- | ---------------- | -------------------- | ----------------------------------------------------------------------- | --------- |
-| 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                  | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 완료 #120 |
-| 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1             | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 완료 #121 |
-| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 완료 #116 |
-| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 완료 #118 |
-| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 완료 #119 |
-| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `game/breaks.ts`, `data/cutscenes/daily.ts`, `OfficeScene.vue`          | 완료 #122 |
-| 6-2  | 7-3 주간회의 · 있는 사람만 도움  | 8-3              | 8-5, 8-6             | `game/meeting.ts`, `game/colleagues.ts`, `game/bond.ts`                 | 완료 #123 |
-| 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 완료 #124 |
-| 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 완료 #125 |
-| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 완료 #126 |
-| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 완료 #127 |
-| 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9             | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 완료 #128 |
-| 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 완료 #129 |
-| 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 완료 #130 |
-| 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 완료 #131 |
-| 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 대기      |
-| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 대기      |
-| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기 |
+| 순서 | PR                               | 먼저 필요        | 같이 가능            | 주로 고치는 파일                                                        | 상태                       |
+| ---- | -------------------------------- | ---------------- | -------------------- | ----------------------------------------------------------------------- | -------------------------- |
+| 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                  | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 완료 #120                  |
+| 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1             | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 완료 #121                  |
+| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 완료 #116                  |
+| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 완료 #118                  |
+| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 완료 #119                  |
+| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `game/breaks.ts`, `data/cutscenes/daily.ts`, `OfficeScene.vue`          | 완료 #122                  |
+| 6-2  | 7-3 주간회의 · 있는 사람만 도움  | 8-3              | 8-5, 8-6             | `game/meeting.ts`, `game/colleagues.ts`, `game/bond.ts`                 | 완료 #123                  |
+| 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 완료 #124                  |
+| 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 완료 #125                  |
+| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 완료 #126                  |
+| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 완료 #127                  |
+| 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9             | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 완료 #128                  |
+| 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 완료 #129                  |
+| 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 완료 #130                  |
+| 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 완료 #131                  |
+| 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 완료 #132 (서버 문제 보류) |
+| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 대기                       |
+| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기                  |
 
 `data/shop.ts` 의 분류를 고치는 PR (8-5, 8-6, 8-8) 은 `ShopCategory` 줄에서 충돌하기 쉬워요. 먼저 머지된 쪽에 맞춰 다시 올리면 돼요 (rebase).
