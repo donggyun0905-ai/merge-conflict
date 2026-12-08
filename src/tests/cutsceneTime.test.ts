@@ -21,7 +21,8 @@ import type { SceneDef } from '../game/scene'
  * - every daily pool every day (lunch, café, pantry, meeting someone at the pantry): the first time
  *   a variant plays it is long, after that short (the setting is on by default);
  * - every Monday's weekly meeting; all 39 인연 scenes; 5 promotions; a contest won every month (10)
- *   and 4 capstones; a team dinner every 10 days (20); a hotel night every week (40, no short version).
+ *   and 4 capstones; a team dinner every 10 days (20); a hotel night every week (40, no short version);
+ *   three moves and a housewarming every week for the last 20 weeks (8-7).
  * - Study: 6 hours at the PC a day (lunch, breaks and meetings taken out of the 9 hours).
  */
 
@@ -100,6 +101,12 @@ describe('컷신 시간 (학습 원칙 4번)', () => {
         { menu: 'team' },
       ),
       vacation: (DAYS / 5) * watchSeconds(cutsceneById['vacation-hotel']!('who=park')),
+      // 8-7: three moves, and guests over every week for the last half (from 리드, 20 times).
+      moving: ['move-officetel', 'move-tworoom', 'move-apartment'].reduce(
+        (s, id) => s + watchSeconds(cutsceneById[id]!()),
+        0,
+      ),
+      housewarming: 20 * watchSeconds(cutsceneById.housewarming!('who=park,yuna,seojun')),
     }
     const total = Object.values(parts).reduce((a, b) => a + b, 0)
     const share = total / STUDY_SECONDS

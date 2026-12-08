@@ -12,6 +12,7 @@ import { blackVoice, cast } from '../data/blackCast'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 import type { StatId } from '../data/home'
+import type { HouseId } from '../data/homes'
 import { stackIds } from '../data/stacks'
 import type { StackId } from '../data/stacks'
 import { defaultLook } from '../data/looks'
@@ -256,6 +257,17 @@ export function initialProgress() {
      * `prefs.wallpaper`), stickers on the desktop (x, y: share of its width and height).
      */
     pc: { wallpaper: null as string | null, stickers: [] as { id: string; x: number; y: number }[] },
+    /**
+     * 이사 (game/house.ts, 8-7): the home lived in, the deposit paid for it, the day of the last
+     * move, every home lived in (the moving-day scene plays once each), the last guest night.
+     */
+    house: {
+      place: 'studio' as HouseId,
+      deposit: 0,
+      movedDay: null as number | null,
+      lived: ['studio'] as HouseId[],
+      invitedDay: null as number | null,
+    },
     desk: {
       owned: [] as string[],
       placed: {} as Partial<Record<'left' | 'right' | 'monitor' | 'wall' | 'shelf', string>>,

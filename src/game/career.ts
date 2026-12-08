@@ -6,6 +6,7 @@ import { DAY_START, store } from './store'
 import { workEnd } from './black'
 import { hasOpenWork } from './work'
 import { logOut } from '../os/windows'
+import { commuteMinutes } from './house'
 
 export const rankName = computed(() => rankById[store.career.rank].name)
 
@@ -33,7 +34,7 @@ export function leaveOffice() {
   store.home.did = []
   // Finishing early still means staying until the end of the working day (meetings, reviews).
   const leaveAt = Math.max(store.clock, workEnd())
-  store.clock = Math.min(balance.lastMinute, leaveAt + balance.commuteMinutes)
+  store.clock = Math.min(balance.lastMinute, leaveAt + commuteMinutes())
 }
 
 /** Go to bed: the next working day starts. */

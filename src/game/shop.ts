@@ -4,6 +4,8 @@ import type { RankId } from '../data/ranks'
 import { shopItemById, shopItems } from '../data/shop'
 import type { DecorId, ShopItem } from '../data/shop'
 import { stackById } from '../data/stacks'
+import { homeById } from '../data/homes'
+import { livesIn } from './house'
 import { adjustCondition } from './condition'
 import { emit, on } from './events'
 import { addMastery } from './mastery'
@@ -31,6 +33,7 @@ export function cannotBuy(item: ShopItem): string | null {
     return `${ranks[rankIndex(item.from)]!.name}부터`
   if (item.stack && rankIndex(store.career.rank) < rankIndex(stackById[item.stack].opens))
     return `${ranks[rankIndex(stackById[item.stack].opens)]!.name}부터`
+  if (item.house && !livesIn(item.house)) return `${homeById[item.house].name}부터`
   if (!item.cooldownDays && store.shop.owned[item.id] !== undefined) return '보유 중'
   const ready = readyOn(item)
   if (ready !== null) return `Day ${ready}부터 다시`

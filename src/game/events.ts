@@ -29,6 +29,8 @@ export interface GameEvents {
   'hard.cleared': { id: string }
   /** Something was bought at the welfare mall (game/shop.ts). */
   'shop.bought': { itemId: string }
+  /** The player moved house (game/house.ts, 8-7). */
+  'house.moved': { from: string; to: string }
   'push.rejected': { branch: string }
   /** Something broke at work because of the player (game/accidents.ts); `count`: times this kind happened. */
   'accident.happened': { kind: AccidentKind; target: string; weight: Weight; count: number }
