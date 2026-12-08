@@ -6,6 +6,7 @@ import { tickMinute } from '../game/clock'
 import { on } from '../game/events'
 import { installRules } from '../game/rules'
 import { initialProgress, store } from '../game/store'
+import { completeWork } from '../game/debug'
 import { chooseVisit, closeVisit, counters, requestClockOut, setRandom, startVisit, visitLines } from '../game/visits'
 
 beforeAll(() => installRules())
@@ -14,6 +15,12 @@ beforeEach(() => {
   setRandom(() => 0) // every chance roll succeeds
 })
 
+/** A morning with real work open (Day 1 starts with the 입사 교육, which nobody chases). */
+function workDay() {
+  startDay(1)
+  while (store.work.current?.startsWith('onboard-')) completeWork()
+}
+
 /** Let in-game minutes pass, closing any visit that pops up with its first choice. */
 function passMinutes(n: number) {
   for (let i = 0; i < n; i++) tickMinute()
@@ -21,7 +28,7 @@ function passMinutes(n: number) {
 
 describe('퇴근길 방문', () => {
   it('업무가 남았는데 퇴근하면 실장이 찾아오고, 남으면 퇴근하지 않는다', () => {
-    startDay(1)
+    workDay()
     requestClockOut()
     expect(store.visit?.id).toBe('devil-leave-unfinished')
     expect(store.career.day).toBe(1)
@@ -33,13 +40,20 @@ describe('퇴근길 방문', () => {
   })
 
   it('그래도 퇴근하면 호감도가 깎이고 집으로 간다', () => {
-    startDay(1)
+    workDay()
     requestClockOut()
     chooseVisit(1)
     closeVisit()
     expect(store.affinity.devil).toBe(50 - balance.leaveUnfinishedPenalty)
     expect(store.view).toBe('home')
     expect(store.home.at).toBe(true)
+  })
+
+  it('입사 교육 중에 퇴근해도 실장은 막지 않는다 (교육은 그대로 남는다)', () => {
+    startDay(1)
+    requestClockOut()
+    expect(store.visit?.id).not.toBe('devil-leave-unfinished')
+    expect(store.work.current).toBe('onboard-git-setup')
   })
 
   it('업무를 끝냈으면 아무도 막지 않고 바로 퇴근한다', () => {
@@ -51,7 +65,7 @@ describe('퇴근길 방문', () => {
   })
 
   it('팀장 호감도가 높으면 팀장이 감싸 주고, 손해는 절반이 된다', () => {
-    startDay(1)
+    workDay()
     store.affinity.angel = balance.shieldAffinity
     requestClockOut()
     expect(store.visit?.shielded).toBe(true)
@@ -64,7 +78,7 @@ describe('퇴근길 방문', () => {
 
 describe('근무 중 방문', () => {
   it('자리를 오래 비우면 실장이 찾아온다', () => {
-    startDay(1)
+    workDay()
     store.view = 'computer'
     passMinutes(1)
     store.view = 'office'

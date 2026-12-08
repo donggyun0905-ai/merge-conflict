@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { isTraining } from '../missions/onboarding'
 import { missionById } from '../missions'
 import type { MissionDef } from '../missions'
 import { emit } from './events'
@@ -34,6 +35,9 @@ export const ticket = computed(() => {
 
 /** The current mission is still open. */
 export const hasOpenWork = () => !!store.work.current && !store.work.completed
+
+/** The 입사 교육 is open: practice, not work anyone is waiting on. */
+export const inTraining = () => hasOpenWork() && isTraining(store.work.current!)
 
 let running: Promise<void> = Promise.resolve()
 
