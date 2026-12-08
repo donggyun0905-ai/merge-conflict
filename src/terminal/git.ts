@@ -1200,7 +1200,11 @@ export function createGit(ws: Workspace) {
         return
       }
       await git.branch({ fs, dir, ref: name })
-      return
+      // Real git says nothing here; beginners then edit on the old branch thinking they moved.
+      return println(
+        io,
+        color.dim(`브랜치 '${name}' 를 만들었어요 (아직 옮겨 가지 않음). 옮겨 가려면 git switch ${name}`),
+      )
     }
     const current = await branchOf(dir)
     for (const b of await git.listBranches({ fs, dir })) {
@@ -1564,7 +1568,28 @@ export function createGit(ws: Workspace) {
     }
 
     const branches = await git.listBranches({ fs, dir })
-    if (!branches.includes(name)) return println(io, `error: src refspec ${name} does not match any`)
+    if (!branches.includes(name)) {
+      println(io, `error: src refspec ${name} does not match any`)
+      println(io, `error: failed to push some refs to '${REMOTE_URL}'`)
+      // The usual slip: pushing the name from a hint instead of the branch actually made.
+      const current = await branchOf(dir).catch(() => 'HEAD')
+      const others = branches.filter((b) => b !== 'main')
+      if (current !== 'main' && current !== 'HEAD')
+        return println(
+          io,
+          color.yellow(
+            `hint: '${name}' 라는 브랜치는 없어요. 지금 브랜치는 '${current}' 예요 → git push origin ${current}`,
+          ),
+        )
+      return println(
+        io,
+        color.yellow(
+          others.length
+            ? `hint: '${name}' 라는 브랜치는 없어요. 있는 브랜치: ${others.join(', ')} (git branch 로 확인)`
+            : `hint: '${name}' 라는 브랜치는 없어요. 먼저 git switch -c ${name} 으로 만들어요.`,
+        ),
+      )
+    }
 
     const mainOids = new Set((await git.log({ fs, dir, ref: 'main' })).map((c) => c.oid))
     const ahead = (await git.log({ fs, dir, ref: name })).filter((c) => !mainOids.has(c.oid))

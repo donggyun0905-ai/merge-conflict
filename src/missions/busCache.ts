@@ -7,7 +7,8 @@ import type { MissionDef } from './types'
 
 const BUS = 'src/BusService.java'
 const fixed = (src: string | null) => !!src && /new Cache<>\(\s*10\s*\)/.test(src)
-const CONVENTION = /^(fix|perf)(\([^)]*\))?: \S/
+/** `fix: …` (a space after the colon is the convention, but `fix:…` is accepted too). */
+const CONVENTION = /^(fix|perf)(\([^)]*\))?:\s*\S/i
 
 /** A work branch cut fresh from main (not yesterday's branch with the dust fix on it). */
 async function freshBranch(ws: Workspace): Promise<string | null> {
@@ -41,9 +42,12 @@ export const busCache: MissionDef = {
       hint: '어제 브랜치 말고, main으로 돌아가서(`git switch main`) 새 브랜치를 따요. 이름은 자유예요. 예) `git switch -c fix/bus-cache`. 어제 브랜치 위에서 이미 만들었다면 `git branch -D <이름>` 으로 지우고 다시 따거나, 다른 이름을 써요.',
       check: async (ws) => !!(await freshBranch(ws)),
       async stuck(ws) {
-        // A branch made today (never pushed) that still carries yesterday's fix: cut from the wrong place.
         const b = await workBranch(ws)
-        if (!b || ws.pushes.some((p) => p.branch === b) || (await freshBranch(ws))) return null
+        if (!b || (await freshBranch(ws))) return null
+        // Still on yesterday's branch (already pushed): today's work needs a new one.
+        if (ws.pushes.some((p) => p.branch === b))
+          return `지금 터미널은 어제 브랜치(${b})에 있어요. 오늘 업무는 새 브랜치에서 해요: \`git switch main\` 다음 \`git switch -c fix/bus-cache\`.`
+        // A branch made today that still carries yesterday's fix: cut from the wrong place.
         return `브랜치 이름(${b})은 괜찮아요! 다만 어제 미세먼지 브랜치 위에서 따서 어제 수정까지 딸려 있어요. \`git switch main\` 으로 돌아가서 다시 따 주세요. 지금 브랜치는 \`git branch -D ${b}\` 로 지워도 돼요.`
       },
     },
@@ -61,6 +65,15 @@ export const busCache: MissionDef = {
         const b = await freshBranch(ws)
         if (!b || !fixed(await fileAt(ws, b, BUS))) return false
         return (await aheadOfMain(ws, b)).some((c) => CONVENTION.test(c.commit.message.trim()))
+      },
+      async stuck(ws) {
+        // Committed the fix, but the message does not start with a type.
+        const b = await freshBranch(ws)
+        if (!b || !fixed(await fileAt(ws, b, BUS))) return null
+        const last = (await aheadOfMain(ws, b))[0]
+        if (!last) return null
+        const msg = last.commit.message.trim().split('\n')[0]
+        return `커밋은 됐어요! 다만 메시지(${msg})가 규칙과 달라요. 맨 앞에 종류를 붙여요: \`git commit --amend -m "fix: 버스 도착 캐시 10초로 단축"\` 으로 마지막 커밋 메시지만 고칠 수 있어요.`
       },
     },
     {
@@ -115,7 +128,7 @@ export const busCache: MissionDef = {
       {
         from: 'angel',
         at: '09:05',
-        text: '아, 터미널은 어제 있던 브랜치에 그대로 있어요. 새 업무는 `git switch main` 으로 돌아가서 새 브랜치를 따요. 그리고 커밋 메시지 규칙! `fix: 무엇을 고쳤는지` 처럼 앞에 종류를 붙여요. 기능 추가는 `feat:`, 문서는 `docs:`.',
+        text: '아, 터미널은 어제 있던 브랜치에 그대로 있어요. 새 업무는 `git switch main` 으로 돌아가서 새 브랜치를 따요. 이름은 `fix/bus-cache` 로 해요 (push 할 때도 이 이름이에요). 그리고 커밋 메시지 규칙! `fix: 무엇을 고쳤는지` 처럼 앞에 종류를 붙여요. 기능 추가는 `feat:`, 문서는 `docs:`.',
       },
     ],
     steps: {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { busCache } from '../missions/busCache'
+import { commuteDust } from '../missions/commuteDust'
 import { plainText } from '../terminal/io'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
@@ -66,5 +67,57 @@ describe('처음 며칠의 Git 실수 되돌리기', { timeout: 60_000 }, () => 
     const out = await run('cd commute-app')
     expect(out).toContain('그런 디렉터리가 없습니다')
     expect(out).toContain('이미 commute-app 안에 있어요')
+  })
+
+  it('fix: 뒤 띄어쓰기가 없어도 커밋 규칙을 통과한다', async () => {
+    const { ws, disk, run } = await setup()
+    await run('cd commute-app')
+    await run('git switch -c fix/bus')
+    await fixBusCache(disk)
+    await run('git commit -am "fix:..."')
+    expect(await passedSteps(busCache, ws)).toBe(3)
+  })
+
+  it('커밋 메시지가 규칙과 다르면 왜 안 되는지 알려 준다', async () => {
+    const { ws, disk, run } = await setup()
+    await run('cd commute-app')
+    await run('git switch -c fix/bus-cache')
+    await fixBusCache(disk)
+    await run('git commit -am "버스 캐시 수정"')
+    const reason = await busCache.steps[2]!.stuck!(ws)
+    expect(reason).toContain('버스 캐시 수정')
+    expect(reason).toContain('git commit --amend')
+  })
+
+  it('push 할 브랜치 이름이 틀리면 지금 브랜치 이름을 알려 준다', async () => {
+    const { disk, run } = await setup()
+    await run('cd commute-app')
+    await run('git switch -c fix/bus')
+    await fixBusCache(disk)
+    await run('git commit -am "fix: 버스 캐시 10초"')
+    const out = await run('git push origin fix/bus-cache')
+    expect(out).toContain('src refspec fix/bus-cache does not match any')
+    expect(out).toContain("지금 브랜치는 'fix/bus'")
+    expect(out).toContain('git push origin fix/bus')
+  })
+
+  it('git branch 로 만들기만 하면 아직 옮겨 가지 않았다고 알려 준다', async () => {
+    const { run } = await setup()
+    await run('cd commute-app')
+    expect(await run('git branch fix/bus-cache')).toContain('git switch fix/bus-cache')
+  })
+
+  it('어제 push 한 브랜치에 그대로 있으면 새 브랜치를 따라고 알려 준다', async () => {
+    const { ws, disk, run } = await setup()
+    await run('cd commute-app')
+    await run('git switch -c fix/dust-grade')
+    const dust = commuteDust.solution.find((s) => s.edit)!.edit!
+    await disk.writeText(dust.file, (await disk.readText(dust.file)).replace(dust.find, dust.replace))
+    await run('git commit -am "fix: 미세먼지 좋음 기준"')
+    await run('git push origin fix/dust-grade')
+    expect(await passedSteps(busCache, ws)).toBe(0)
+    const reason = await busCache.steps[0]!.stuck!(ws)
+    expect(reason).toContain('어제 브랜치(fix/dust-grade)')
+    expect(reason).toContain('git switch main')
   })
 })
