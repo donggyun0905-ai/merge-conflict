@@ -7,10 +7,14 @@
  * line each, and they are kept in D1 for everyone. One collecting run a day (a lock row per try,
  * a failed try may be retried after an hour, at most three a day). Nothing here may break the game:
  * a feed that fails is skipped, no Groq key means titles sorted by keywords, no D1 means 503.
+ *
+ * 8-12: Groq also writes one three-choice question per pick from the title and summary only. A
+ * question that fails `quizOk` is dropped (the game then asks one from its field's bank).
  */
 import { DEFAULT_MODEL } from '../ai/server'
 import { NEWS_LIMITS, newsTopics, topicNames, topicOf } from '../data/news'
 import type { NewsItem, NewsSource, NewsTopic } from '../data/news'
+import { QUIZ_LIMITS, quizOk } from '../data/newsQuiz'
 import type { CloudEnv, D1Like } from './server'
 
 export interface NewsEnv extends CloudEnv {
@@ -152,11 +156,22 @@ export async function readFeeds(fetchFn: Fetch = fetch, now = Date.now()): Promi
 
 // ── Picking and summarising ──
 
+export type NewsItemQuiz = NonNullable<NewsItem['quiz']>
+
 export interface Picked {
   index: number
   topic: NewsTopic
   tech: string
   summary: string
+  quiz?: NewsItemQuiz
+}
+
+/** A question from Groq, trimmed to its four fields, or null when it is not well formed. */
+export function cleanQuiz(x: unknown): NewsItemQuiz | null {
+  if (!quizOk(x)) return null
+  const trim = (v: string) => clip(v, Infinity) // no emoji or control characters; lengths are checked below
+  const quiz = { q: trim(x.q), choices: x.choices.map(trim), answer: x.answer, why: trim(x.why) }
+  return quizOk(quiz) ? quiz : null
 }
 
 export function summaryPrompt(headlines: Headline[]): { system: string; user: string } {
@@ -167,8 +182,12 @@ export function summaryPrompt(headlines: Headline[]): { system: string; user: st
       '광고, 채용, 정치, 개발과 무관한 글, 아래 분야 어디에도 딱 맞지 않는 글은 고르지 않는다.',
       `분야: ${newsTopics.map((t) => `${t}(${topicNames[t]})`).join(', ')}.`,
       '각 항목: index(목록 번호), topic(위 분야 id 하나), tech(기술 이름, 20자 이내),',
-      'summary(제목에 적힌 사실만으로 쓴 한국어 한 문장, 60자 이내. 제목보다 크게 말하거나 짐작해서 덧붙이지 않는다).',
-      'JSON으로만 답한다: {"picks":[{"index":0,"topic":"sql","tech":"SQLite","summary":"..."}]}',
+      'summary(제목에 적힌 사실만으로 쓴 한국어 한 문장, 60자 이내. 제목보다 크게 말하거나 짐작해서 덧붙이지 않는다),',
+      `quiz(그 소식으로 동료가 내는 한국어 3지선다 문제: q ${QUIZ_LIMITS.q}자 이내, choices 보기 3개 (서로 다르고 각 ${QUIZ_LIMITS.choice}자 이내),`,
+      `answer 정답 번호 0~2, why 정답 이유 ${QUIZ_LIMITS.why}자 이내).`,
+      '문제는 제목과 summary 에 적힌 사실만으로 답할 수 있어야 한다. 적히지 않은 숫자 · 날짜 · 버전을 지어내지 않는다.',
+      '정답이 아닌 보기도 그럴듯하지만 제목 · summary 를 읽으면 틀린 것을 알 수 있게 한다.',
+      'JSON으로만 답한다: {"picks":[{"index":0,"topic":"sql","tech":"SQLite","summary":"...","quiz":{"q":"...","choices":["...","...","..."],"answer":1,"why":"..."}}]}',
     ].join('\n'),
     user: headlines.map((h, i) => `${i}. [${h.source}] ${h.title}`).join('\n'),
   }
@@ -195,7 +214,8 @@ export function parsePicks(text: string, count: number): Picked[] {
     const summary = clip(p.summary, NEWS_LIMITS.summary)
     if (!tech || !summary) continue
     used.add(index)
-    out.push({ index, topic, tech, summary })
+    const quiz = cleanQuiz(p.quiz)
+    out.push(quiz ? { index, topic, tech, summary, quiz } : { index, topic, tech, summary })
     if (out.length >= NEWS_LIMITS.perDay) break
   }
   return out
@@ -250,7 +270,33 @@ async function tables(db: D1Like) {
     .run()
   await db.prepare('CREATE INDEX IF NOT EXISTS news_date ON news (date)').run()
   await db.prepare('CREATE TABLE IF NOT EXISTS news_runs (key TEXT PRIMARY KEY, at BIGINT NOT NULL)').run()
+  await migrateQuiz(db)
   ready.add(db)
+}
+
+/** 8-12: the `quiz` column (JSON, migrations/0005_news_quiz.sql), added on first use. */
+async function migrateQuiz(db: D1Like) {
+  try {
+    await db.prepare('SELECT quiz FROM news LIMIT 1').first()
+    return
+  } catch {
+    // Not there yet.
+  }
+  try {
+    await db.prepare('ALTER TABLE news ADD COLUMN quiz TEXT').run()
+  } catch {
+    // Added by an earlier, interrupted run.
+  }
+}
+
+/** A stored question read back (bad or missing JSON means none). */
+function readQuiz(text: unknown): NewsItemQuiz | null {
+  if (typeof text !== 'string' || !text) return null
+  try {
+    return cleanQuiz(JSON.parse(text))
+  } catch {
+    return null
+  }
 }
 
 /** The news of the latest day that has any (today's once collected). */
@@ -259,10 +305,13 @@ export async function latestNews(db: D1Like): Promise<NewsItem[]> {
   const last = await db.prepare('SELECT MAX(date) AS date FROM news').first<{ date: string | null }>()
   if (!last?.date) return []
   const { results } = await db
-    .prepare('SELECT id, date, source, title, url, topic, tech, summary FROM news WHERE date = ? ORDER BY id')
+    .prepare('SELECT id, date, source, title, url, topic, tech, summary, quiz FROM news WHERE date = ? ORDER BY id')
     .bind(last.date)
-    .all<NewsItem>()
-  return results
+    .all<Omit<NewsItem, 'quiz'> & { quiz: string | null }>()
+  return results.map(({ quiz, ...item }) => {
+    const q = readQuiz(quiz)
+    return q ? { ...item, quiz: q } : item
+  })
 }
 
 /**
@@ -309,15 +358,29 @@ export async function collectNews(env: NewsEnv, now = Date.now(), fetchFn: Fetch
     topic: p.topic,
     tech: p.tech,
     summary: p.summary,
+    ...(p.quiz ? { quiz: p.quiz } : {}),
   }))
   const at = Math.floor(now / 1000)
   await db
     .prepare(
-      `INSERT INTO news (id, date, source, title, url, topic, tech, summary, added_at) VALUES ${rows
-        .map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      `INSERT INTO news (id, date, source, title, url, topic, tech, summary, quiz, added_at) VALUES ${rows
+        .map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .join(', ')} ON CONFLICT (id) DO NOTHING`,
     )
-    .bind(...rows.flatMap((r) => [r.id, r.date, r.source, r.title, r.url, r.topic, r.tech, r.summary, at]))
+    .bind(
+      ...rows.flatMap((r) => [
+        r.id,
+        r.date,
+        r.source,
+        r.title,
+        r.url,
+        r.topic,
+        r.tech,
+        r.summary,
+        r.quiz ? JSON.stringify(r.quiz) : null,
+        at,
+      ]),
+    )
     .run()
   return rows.length
 }
