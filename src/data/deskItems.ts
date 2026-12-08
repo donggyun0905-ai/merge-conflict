@@ -564,7 +564,65 @@ const gifts: DeskItem[] = [
   },
 ]
 
-export const deskItems: DeskItem[] = [...shopThings, ...gifts]
+/** Given by achievements (8-8, data/titles.ts `achievementDesk`). */
+const awards: DeskItem[] = [
+  {
+    id: 'ach-extinguisher',
+    name: '소화기 모형',
+    desc: '장애 5건을 막은 사람에게. 진짜 불은 못 꺼요.',
+    price: null,
+    slot: 'shelf',
+    from: 'achievement',
+    icon: 'shield',
+    lines: ['장애 다섯 건. 하나하나 다 기억난다.', '이걸 볼 때마다 백업 먼저 확인하게 된다.'],
+    shapes: [
+      { t: 'rect', a: { x: -10, y: -46, width: 20, height: 46, rx: 7, fill: BLUE, ...ink(2) } },
+      { t: 'rect', a: { x: -5, y: -54, width: 10, height: 8, rx: 2, fill: INK } },
+      { t: 'path', a: { d: 'M5 -51 Q18 -50 16 -30', fill: 'none', ...ink(2.5) } },
+      { t: 'rect', a: { x: -7, y: -32, width: 14, height: 12, rx: 2, fill: PAPER } },
+      { t: 'text', a: label(0, -23, 7), text: '5' },
+    ],
+  },
+  {
+    id: 'ach-trophy',
+    name: '사내 대회 트로피',
+    desc: '코딩 대회 1등. 이름이 새겨져 있어요.',
+    price: null,
+    slot: 'shelf',
+    from: 'achievement',
+    icon: 'trophy',
+    lines: ['사내 대회 1등. 마지막 문제는 아직도 꿈에 나온다.', '트로피는 가벼운데 어깨가 무거워졌다.'],
+    shapes: [
+      { t: 'path', a: { d: 'M-16 -48 Q-24 -46 -15 -36', fill: 'none', ...ink(2.5) } },
+      { t: 'path', a: { d: 'M16 -48 Q24 -46 15 -36', fill: 'none', ...ink(2.5) } },
+      { t: 'path', a: { d: 'M-16 -54 L16 -54 L11 -32 Q0 -24 -11 -32 Z', fill: SKY, ...ink(2) } },
+      { t: 'text', a: label(0, -38, 11), text: '1' },
+      { t: 'rect', a: { x: -2.5, y: -27, width: 5, height: 12, fill: INK } },
+      { t: 'rect', a: { x: -13, y: -15, width: 26, height: 15, rx: 2, fill: INK } },
+      { t: 'rect', a: { x: -8, y: -10, width: 16, height: 4, rx: 1, fill: GREY } },
+    ],
+  },
+  {
+    id: 'ach-certificate',
+    name: 'S 등급 상장',
+    desc: '분기 평가 S. 액자에 넣어 벽에.',
+    price: null,
+    slot: 'wall',
+    from: 'achievement',
+    icon: 'medal',
+    lines: ['S 등급. 그 분기는 정말 열심히 했다.', '다음 분기에도 이 액자 옆에 하나 더 걸 수 있을까.'],
+    shapes: [
+      { t: 'rect', a: { x: -42, y: -76, width: 84, height: 66, rx: 3, fill: INK } },
+      { t: 'rect', a: { x: -37, y: -71, width: 74, height: 56, fill: PAPER } },
+      { t: 'text', a: label(0, -58, 8), text: '상  장' },
+      { t: 'circle', a: { cx: 0, cy: -38, r: 11, fill: SKY } },
+      { t: 'text', a: label(0, -33.5, 14, { fill: INK }), text: 'S' },
+      { t: 'rect', a: { x: -26, y: -23, width: 52, height: 3, rx: 1, fill: GREY } },
+    ],
+  },
+]
+
+export const deskItems: DeskItem[] = [...shopThings, ...gifts, ...awards]
 export const deskItemById: Record<string, DeskItem> = Object.fromEntries(deskItems.map((i) => [i.id, i]))
 
 // ── Stickers: drawn around (0, 0), about 24 across ──

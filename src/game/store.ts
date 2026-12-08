@@ -245,8 +245,13 @@ export function initialProgress() {
     },
     /** 인연 장면 queued so far (`<person>-<50|80|100>`, game/bondScenes.ts): each plays once. */
     bondScenes: [] as string[],
-    /** Titles earned (인연 100 …); 8-8 shows and picks them. */
+    /**
+     * Titles kept by name: 인연 100 and events (achievement titles come from `achievements`,
+     * game/titles.ts). The one worn (a title id, 8-8), and the mall coupons earned by achievements.
+     */
     titles: [] as string[],
+    titleWorn: null as string | null,
+    coupons: [] as { at: number; pct: number; used: boolean }[],
     /**
      * 책상 꾸미기 (game/desk.ts, 8-5): things owned (bought or 인연 100 gifts), which is in each
      * slot, stickers on the drawer, the desk top color (an item id, null = plain), things switched
