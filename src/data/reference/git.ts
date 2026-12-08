@@ -1,7 +1,56 @@
 import type { RefEntry } from './types'
 
-/** Git: the 17 commands of an ordinary working day. Examples run in commute-app. */
+/** Git: the 19 commands of an ordinary working day. Examples run in commute-app (setup ones at home). */
 export const gitEntries: RefEntry[] = [
+  {
+    id: 'git-config',
+    name: 'git config',
+    summary: 'Git 버전 확인 · 내 이름과 이메일 등록',
+    syntax: ['git --version', 'git config --global user.name "이름"', 'git config --global --list'],
+    body: 'Git 을 처음 쓰면 커밋에 남을 이름과 이메일부터 등록해요. `--global` 은 이 PC 의 모든 저장소에 쓰는 설정이라 저장소 밖에서도 돼요 (~/.gitconfig 에 저장). `--global` 없이 치면 지금 저장소에만 적용돼요.',
+    options: [
+      ['--global', '이 PC 전체 설정 (~/.gitconfig)'],
+      ['--list', '설정 목록 보기'],
+    ],
+    examples: [
+      {
+        title: '설치 확인 · 이름 등록',
+        cwd: 'home',
+        steps: [
+          { cmd: 'git --version', out: 'git version 2.43.0' },
+          { cmd: 'git config --global user.name "김인턴"', out: '' },
+          { cmd: 'git config --global user.email "intern@dativus.example"', out: '' },
+          { cmd: 'git config --global --list', out: 'user.name=김인턴\nuser.email=intern@dativus.example' },
+        ],
+      },
+    ],
+    cautions: ['이름은 공개 저장소에 그대로 남아요. 회사 저장소에는 회사 이메일을 써요.'],
+    chapters: ['git-why'],
+    seeAlso: ['git-init', 'git-commit'],
+  },
+  {
+    id: 'git-init',
+    name: 'git init',
+    summary: '지금 폴더를 새 Git 저장소로',
+    syntax: ['git init', 'git init <폴더>'],
+    body: '폴더 안에 숨은 `.git` 폴더를 만들어서 기록을 시작해요. 이미 있는 회사 저장소는 init 하지 않고 받아(clone) 와요. 내 연습 · 새 프로젝트를 시작할 때 써요.',
+    options: [['-b 이름', '첫 브랜치 이름 (기본 main)']],
+    examples: [
+      {
+        title: '연습 저장소 만들기',
+        cwd: 'home',
+        steps: [
+          { cmd: 'mkdir git-practice', out: '' },
+          { cmd: 'cd git-practice', out: '' },
+          { cmd: 'git init', out: 'Initialized empty Git repository in /home/intern/git-practice/.git/' },
+          { cmd: 'ls -a', out: '.git/' },
+        ],
+      },
+    ],
+    cautions: ['저장소 안에서 또 init 하지 않아요. 이미 있으면 "Reinitialized" 라고 나와요.'],
+    chapters: ['git-commands'],
+    seeAlso: ['git-config', 'git-add', 'git-status'],
+  },
   {
     id: 'git-status',
     name: 'git status',
@@ -249,7 +298,10 @@ export const gitEntries: RefEntry[] = [
         title: '만들고 · 보고 · 지우기',
         cwd: 'repo',
         steps: [
-          { cmd: 'git branch fix/dust-grade', out: '' },
+          {
+            cmd: 'git branch fix/dust-grade',
+            out: "브랜치 'fix/dust-grade' 를 만들었어요 (아직 옮겨 가지 않음). 옮겨 가려면 git switch fix/dust-grade",
+          },
           { cmd: 'git branch', out: '  fix/dust-grade\n* main' },
           { cmd: 'git branch -d fix/dust-grade', out: 'Deleted branch fix/dust-grade (was df37d3e).' },
         ],
