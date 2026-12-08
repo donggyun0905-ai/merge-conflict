@@ -465,7 +465,7 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 테스트: 맞힘 · 틀림 호감도, 하루 숙련도 상한, 서버 문제 검사 (`parsePicks` 처럼 순수 함수로), 문제 없는 소식은 은행에서, 30일 안 반복 없음.
 - 이 PR 은 다른 8단계 PR 과 파일이 겹치지 않아서 **언제든 먼저 해도 돼요** (`MessengerApp.vue` 를 고치는 다른 열린 PR 만 확인).
 
-**8-12 에서 실제로 만든 것 (2026-12-08, #132) — 문제 은행만, 서버 문제는 보류:**
+**8-12 에서 실제로 만든 것 (2026-12-08, #133) — 문제 은행만, 서버 문제는 보류:**
 
 - **흐름:** 소식 → `관심 있어요 (문제 하나)` → 동료가 "그럼 하나만 물어볼게요. …" → 메신저 아래 보기 3개 (그리고 `링크 열기`) → 고르면 동료가 맞음 / "아쉬워요. 답은 「…」 예요." + 한 줄 설명. 맞히면 호감도 +3 (`balance.bond.newsRight`), 틀리면 +1 (`newsWrong`). 둘 다 개발 노트에 저장 (`## 문제`: 문제 · 내 답 · 정답 · 설명). `나중에` 는 그대로. 문제는 그날 안에 메신저에 남아요 (`pendingQuiz`).
 - **숙련도:** 맞히면 그 소식 분야 스택에 +0.5 (`balance.news.quizPoints`), 하루 2번까지 (`quizPerDay`, `store.news.quizGain`). 분야 → 스택: stream → Kafka, sql → SQL, data → Python, linux → Linux, security → 보안, git → Git. 프런트엔드 · 아키텍처는 맞는 스택이 없어 호감도만.
@@ -685,7 +685,7 @@ interface DStep {
 | 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 완료 #129                  |
 | 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 완료 #130                  |
 | 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 완료 #131                  |
-| 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 완료 #132 (서버 문제 보류) |
+| 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 완료 #133 (서버 문제 보류) |
 | 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 대기                       |
 | 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기                  |
 
