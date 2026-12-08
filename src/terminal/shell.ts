@@ -1122,8 +1122,16 @@ else:
     let lastOut = ''
     let stdin: string | null = null
     for (const [i, stage] of stages.entries()) {
-      const [name, ...args] = await expand(stage)
+      let [name, ...args] = await expand(stage)
       if (!name) break
+      // cd.. · cd~ · cd/tmp: run as cd with the rest as its folder, and say how a real shell wants it.
+      const glued = name.match(/^cd(\.\.?|~|\/)(.*)$/)
+      if (glued && !commands[name]) {
+        const dir = glued[1]! + glued[2]!
+        println(io, color.dim(`(진짜 터미널에서는 cd 뒤에 띄어 써요: cd ${dir})`))
+        args = [dir, ...args]
+        name = 'cd'
+      }
       // cmd < file: the file is the input.
       const from = args.indexOf('<')
       if (from >= 0) {

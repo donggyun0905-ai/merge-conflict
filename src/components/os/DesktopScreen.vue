@@ -47,8 +47,12 @@ import {
   isOpen,
   openApp,
   pushToast,
+  runShortcut,
   sideBySide,
+  switcher,
+  switcherCommit,
   taskbarClick,
+  winShortcut,
 } from '../../os/windows'
 import type { AppId } from '../../os/windows'
 import { onPath } from '../../game/path'
@@ -73,13 +77,35 @@ const area = ref<HTMLDivElement>()
 const selected = ref<AppId | null>(null)
 let observer: ResizeObserver | null = null
 
+/** Alt+` · Alt+W · Alt+M · Alt+Enter · Alt+D: before the terminal or an editor sees the key. */
+function onShortcut(e: KeyboardEvent) {
+  if (!props.active || !desktop.loggedIn) return
+  const action = winShortcut(e)
+  if (!action) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (!e.repeat || action.startsWith('switch')) runShortcut(action)
+}
+function onAltUp(e: KeyboardEvent) {
+  if (e.key === 'Alt') switcherCommit()
+}
+const onBlur = () => switcherCommit()
+
 onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
     desktop.bounds = { w: entry.contentRect.width, h: entry.contentRect.height }
   })
   observer.observe(area.value!)
+  window.addEventListener('keydown', onShortcut, true)
+  window.addEventListener('keyup', onAltUp, true)
+  window.addEventListener('blur', onBlur)
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  window.removeEventListener('keydown', onShortcut, true)
+  window.removeEventListener('keyup', onAltUp, true)
+  window.removeEventListener('blur', onBlur)
+})
 
 const clockText = computed(() => {
   const h = Math.floor(store.clock / 60)
@@ -326,6 +352,20 @@ const appDesc: Record<string, string> = {
 
       <ThoughtBubble :width="areaWidth" />
 
+      <div v-if="switcher.open" class="switcher" role="listbox" aria-label="창 전환">
+        <div
+          v-for="(app, i) in switcher.list"
+          :key="app"
+          :class="['sw-item', { on: i === switcher.index }]"
+          role="option"
+          :aria-selected="i === switcher.index"
+        >
+          <AppIcon :app="app" :size="44" />
+          <span>{{ nameOf(apps.find((a) => a.id === app) ?? { id: app, name: app }) }}</span>
+        </div>
+        <p class="sw-tip">Alt 를 누른 채 ` 로 넘기기 · Shift 는 거꾸로</p>
+      </div>
+
       <Transition name="start">
         <div v-if="desktop.startOpen" class="start-menu">
           <div class="profile">
@@ -342,6 +382,13 @@ const appDesc: Record<string, string> = {
               <span>{{ nameOf(app) }}</span>
             </button>
           </div>
+          <p class="section">단축키</p>
+          <ul class="keys">
+            <li><kbd>Alt</kbd>+<kbd>`</kbd> 창 전환 (Alt+Tab 대신)</li>
+            <li><kbd>Alt</kbd>+<kbd>W</kbd> 창 닫기 (Alt+F4 대신)</li>
+            <li><kbd>Alt</kbd>+<kbd>M</kbd> 내리기 · <kbd>Alt</kbd>+<kbd>Enter</kbd> 크게</li>
+            <li><kbd>Alt</kbd>+<kbd>D</kbd> 모두 내리고 바탕화면</li>
+          </ul>
           <div class="start-foot">
             <button class="danger" @click="confirmNewGame">새로 시작</button>
             <template v-if="store.home.at">
@@ -409,6 +456,63 @@ const appDesc: Record<string, string> = {
 </template>
 
 <style scoped>
+.switcher {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 100000;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 80%;
+  padding: 16px 16px 10px;
+  background: rgba(18, 20, 23, 0.92);
+  border: 1px solid #8fcdf0;
+  border-radius: 12px;
+}
+.sw-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 96px;
+  padding: 10px 6px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 12px;
+  text-align: center;
+}
+.sw-item.on {
+  border-color: #8fcdf0;
+  background: rgba(143, 205, 240, 0.16);
+}
+.sw-tip {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  color: #9aa3ad;
+  font-size: 11px;
+  text-align: center;
+}
+.keys {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0 14px;
+  font-size: 12px;
+  color: #4a525c;
+  line-height: 1.8;
+}
+.keys kbd {
+  padding: 0 4px;
+  border: 1px solid #c9d1d9;
+  border-radius: 3px;
+  background: #f4f7fa;
+  font-family: inherit;
+  font-size: 11px;
+}
+
 .desktop {
   display: flex;
   flex-direction: column;
@@ -417,6 +521,8 @@ const appDesc: Record<string, string> = {
 
 .area {
   position: relative;
+  /* Windows stack only among themselves: never above a visit, a scene or the office behind. */
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   overflow: hidden;

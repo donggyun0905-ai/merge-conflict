@@ -23,7 +23,7 @@ export type Inline =
 export type GameLinkKind = '업무' | '장애' | '문제'
 const GAME_KINDS: GameLinkKind[] = ['업무', '장애', '문제']
 
-export type Block =
+export type Block = (
   | { t: 'h'; level: 1 | 2 | 3; inl: Inline[] }
   | { t: 'p'; inl: Inline[] }
   | { t: 'ul'; items: Inline[][] }
@@ -34,6 +34,7 @@ export type Block =
   | { t: 'table'; head: Inline[][]; rows: Inline[][][] }
   | { t: 'quote'; inl: Inline[] }
   | { t: 'hr' }
+) & { from?: number }
 
 const INLINE =
   /(\*\*([^*]+)\*\*)|(\*([^*\s][^*]*)\*)|(`([^`]+)`)|(\[\[([^\]|]+)(?:\|([^\]]+))?\]\])|(\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))|((?:^|(?<=\s))#([\p{L}\p{N}_/-]+))/gu
@@ -82,29 +83,33 @@ export function parseMarkdown(src: string): Block[] {
   const lines = src.replace(/\r\n?/g, '\n').split('\n')
   const blocks: Block[] = []
   let i = 0
+  let start = 0
+  // Each block remembers the line it starts on (\`from\`), so a preview can follow the writing.
+  const add = (b: Block) => blocks.push({ ...b, from: start })
   while (i < lines.length) {
     const line = lines[i]!
     if (!line.trim()) {
       i++
       continue
     }
+    start = i
     const fence = /^```\s*([\w+-]*)\s*$/.exec(line)
     if (fence) {
       const body: string[] = []
       i++
       while (i < lines.length && !/^```\s*$/.test(lines[i]!)) body.push(lines[i++]!)
       i++ // the closing fence (or the end)
-      blocks.push({ t: 'code', lang: fence[1] ?? '', text: body.join('\n') })
+      add({ t: 'code', lang: fence[1] ?? '', text: body.join('\n') })
       continue
     }
     const h = /^(#{1,3}) (.*)$/.exec(line)
     if (h) {
-      blocks.push({ t: 'h', level: h[1]!.length as 1 | 2 | 3, inl: parseInline(h[2]!.trim()) })
+      add({ t: 'h', level: h[1]!.length as 1 | 2 | 3, inl: parseInline(h[2]!.trim()) })
       i++
       continue
     }
     if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) {
-      blocks.push({ t: 'hr' })
+      add({ t: 'hr' })
       i++
       continue
     }
@@ -113,13 +118,13 @@ export function parseMarkdown(src: string): Block[] {
       const rows: Inline[][][] = []
       i += 2
       while (i < lines.length && lines[i]!.trim().startsWith('|')) rows.push(cells(lines[i++]!))
-      blocks.push({ t: 'table', head, rows })
+      add({ t: 'table', head, rows })
       continue
     }
     if (line.startsWith('>')) {
       const body: string[] = []
       while (i < lines.length && lines[i]!.startsWith('>')) body.push(lines[i++]!.replace(/^>\s?/, ''))
-      blocks.push({ t: 'quote', inl: parseInline(body.join(' ')) })
+      add({ t: 'quote', inl: parseInline(body.join(' ')) })
       continue
     }
     if (TODO.test(line)) {
@@ -129,7 +134,7 @@ export function parseMarkdown(src: string): Block[] {
         items.push({ done: m[1] !== ' ', inl: parseInline(m[2]!), line: i })
         i++
       }
-      blocks.push({ t: 'todo', items })
+      add({ t: 'todo', items })
       continue
     }
     if (UL.test(line) || OL.test(line)) {
@@ -138,7 +143,7 @@ export function parseMarkdown(src: string): Block[] {
       const items: Inline[][] = []
       while (i < lines.length && re.test(lines[i]!) && !TODO.test(lines[i]!))
         items.push(parseInline(re.exec(lines[i++]!)![1]!))
-      blocks.push(ordered ? { t: 'ol', items } : { t: 'ul', items })
+      add(ordered ? { t: 'ol', items } : { t: 'ul', items })
       continue
     }
     const para: string[] = []
@@ -153,7 +158,7 @@ export function parseMarkdown(src: string): Block[] {
       // A line no rule took (e.g. a lone "|"): keep it as text.
       para.push(lines[i++]!.trim())
     }
-    blocks.push({ t: 'p', inl: parseInline(para.join(' ')) })
+    add({ t: 'p', inl: parseInline(para.join(' ')) })
   }
   return blocks
 }

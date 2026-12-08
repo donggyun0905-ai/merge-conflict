@@ -148,6 +148,7 @@ describe('키보드 소리', () => {
     })
     expect(typingSound(k('a'), true)).toBe('key')
     expect(typingSound(k('한'), true)).toBe('key')
+    expect(typingSound(k('Process'), true)).toBe('key')
     expect(typingSound(k('Backspace'), true)).toBe('key')
     expect(typingSound(k('Enter'), true)).toBe('enter')
     expect(typingSound(k('ArrowUp'), true)).toBeNull()

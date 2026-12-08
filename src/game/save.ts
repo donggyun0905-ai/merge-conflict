@@ -27,6 +27,7 @@ import { collect } from './gallery'
 import { seedMastery } from './mastery'
 import { seedBond } from './bond'
 import { applyHeir, heirArg, takePendingHeir } from './heir'
+import { installNotebook } from './notes'
 
 /** The save of the slot in play (see slots.ts). */
 const SAVE_KEY = active.save
@@ -133,6 +134,8 @@ export const gameReady: Promise<void> = (async () => {
     startDay(1)
     if (heir) store.discipline.queue.push({ type: 'cut', id: 'heir-first-day', arg: heirArg() })
   }
+  // 개발 노트 보관함: every game's notes, kept apart from the slot (a new game keeps them).
+  installNotebook()
   // The name typed on the title screen before the reload (a new game, or an older save without one).
   const name = takePendingName()
   if (name && !store.profile.name) store.profile.name = name
