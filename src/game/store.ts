@@ -252,6 +252,20 @@ export function initialProgress() {
     titles: [] as string[],
     titleWorn: null as string | null,
     coupons: [] as { at: number; pct: number; used: boolean }[],
+    /**
+     * 주식 (game/stocks.ts, 8-9): the market's day, yesterday's and today's closing prices, the
+     * chart (closes, last 60 days), shares held (average price paid), price moves waiting for the
+     * next open, and whether 다티부스 was sold during an incident.
+     */
+    stocks: {
+      day: null as number | null,
+      prev: {} as Record<string, number>,
+      close: {} as Record<string, number>,
+      history: {} as Record<string, number[]>,
+      held: {} as Record<string, { qty: number; avg: number }>,
+      shock: {} as Record<string, number>,
+      insider: false,
+    },
     /** Secret achievements whose short scene was queued (game/titles.ts). */
     secretScenes: [] as string[],
     /**

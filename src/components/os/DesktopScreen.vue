@@ -19,6 +19,7 @@ import KafkaApp from '../apps/KafkaApp.vue'
 import RedisApp from '../apps/RedisApp.vue'
 import CloudApp from '../apps/CloudApp.vue'
 import ShopApp from '../apps/ShopApp.vue'
+import StockApp from '../apps/StockApp.vue'
 import NotesApp from '../apps/NotesApp.vue'
 import { hasSideBySide } from '../../game/shop'
 import type { RoomId } from '../../data/messages'
@@ -283,6 +284,7 @@ const appDesc: Record<string, string> = {
         <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
         <ShopApp v-else-if="win.app === 'shop'" />
+        <StockApp v-else-if="win.app === 'stock'" />
         <NotesApp v-else-if="win.app === 'notes'" />
         <PairApp v-else-if="win.app === 'pair'" />
       </AppWindow>

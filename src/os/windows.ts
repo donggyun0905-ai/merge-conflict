@@ -22,6 +22,7 @@ export type AppId =
   | 'server'
   | 'cloud'
   | 'shop'
+  | 'stock'
   | 'notes'
   | 'pair'
 
@@ -136,6 +137,17 @@ export const apps: AppMeta[] = [
   },
   { id: 'notes', name: '개발 노트', glyph: '', icon: 'note', tile: '#ffffff', ink: '#121417', w: 980, h: 620 },
   { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },
+  {
+    id: 'stock',
+    name: '증권',
+    glyph: '',
+    icon: 'chart',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 820,
+    h: 540,
+    minRank: 'junior',
+  },
   { id: 'pair', name: 'AI 짝꿍', glyph: 'AI', tile: '#121417', ink: '#8fcdf0', w: 720, h: 560, founder: true },
   { id: 'cloud', name: '클라우드 · 랭킹', glyph: '', icon: 'cloud', tile: '#ffffff', ink: '#2f8fd0', w: 760, h: 560 },
 ]
