@@ -15,6 +15,8 @@ import { installPlayStatsRules } from './playStats'
 import { installNotesRules } from './notes'
 import { installBondRules } from './bond'
 import { installMeetingRules } from './meeting'
+import { installFloorRules } from './officeLife'
+import { installHeirRules } from './heir'
 import { installEventCutRules } from './eventCuts'
 import { installDeskRules } from './desk'
 import { installPcRules } from './pc'
@@ -56,6 +58,8 @@ export function installRules() {
   // Rent is taken on payday, after the pay.
   installHouseRules()
   installStockRules()
+  installFloorRules()
+  installHeirRules()
   installConditionRules()
   installHomeRules()
   installShopRules()

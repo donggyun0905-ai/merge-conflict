@@ -4,6 +4,7 @@ import { missions } from '../missions'
 import { chapters } from './textbook'
 import { ranks } from './ranks'
 import type { RankId } from './ranks'
+import { floorPeople, MEETINGS_FOR_ACHIEVEMENT } from './officeLife'
 
 /**
  * Achievements: small milestones read from the save (never from what was typed). Some are proud,
@@ -290,6 +291,28 @@ export const achievements: Achievement[] = [
     desc: '장애가 한창일 때 우리 회사 주식을 팔았다 (8-9 증권)',
     secret: true,
     check: (p) => !!p.stocks?.insider,
+  },
+  // 7-4: life on the floor (game/officeLife.ts, game/meeting.ts).
+  {
+    id: 'floor-hello',
+    group: 'people',
+    name: '층 한 바퀴',
+    desc: '개발 층 자리에 앉은 8명 모두에게 말 걸기',
+    check: (p) => floorPeople.every((id) => p.floor.talked?.includes(id)),
+  },
+  {
+    id: 'floor-meetings',
+    group: 'life',
+    name: '회의실 붙박이',
+    desc: `월요일 주간회의 ${MEETINGS_FOR_ACHIEVEMENT}번 들어가기`,
+    check: (p) => (p.floor.meetings ?? 0) >= MEETINGS_FOR_ACHIEVEMENT,
+  },
+  {
+    id: 'black-floor-late',
+    group: 'life',
+    name: '꺼지지 않는 층',
+    desc: '자회사에서 밤 9시 넘어 고개 들어 층 보기',
+    check: (p) => !!p.floor.lateLook,
   },
 ]
 

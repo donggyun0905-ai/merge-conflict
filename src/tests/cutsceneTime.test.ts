@@ -22,7 +22,7 @@ import type { SceneDef } from '../game/scene'
  *   a variant plays it is long, after that short (the setting is on by default);
  * - every Monday's weekly meeting; all 39 인연 scenes; 5 promotions; a contest won every month (10)
  *   and 4 capstones; a team dinner every 10 days (20); a hotel night every week (40, no short version);
- *   three moves and a housewarming every week for the last 20 weeks (8-7).
+ *   three moves and a housewarming every week for the last 20 weeks (8-7); a 2세 first day (8-10).
  * - Study: 6 hours at the PC a day (lunch, breaks and meetings taken out of the 9 hours).
  */
 
@@ -107,6 +107,8 @@ describe('컷신 시간 (학습 원칙 4번)', () => {
         0,
       ),
       housewarming: 20 * watchSeconds(cutsceneById.housewarming!('who=park,yuna,seojun')),
+      // 8-10: a run started as the next generation begins with the first-day scene.
+      heir: watchSeconds(cutsceneById['heir-first-day']!('parent=%EA%B9%80&gen=2&path=cto')),
     }
     const total = Object.values(parts).reduce((a, b) => a + b, 0)
     const share = total / STUDY_SECONDS

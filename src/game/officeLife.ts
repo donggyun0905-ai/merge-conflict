@@ -4,6 +4,11 @@ import { incidentById } from '../data/incidents'
 import {
   AWAY_EVERY,
   AWAY_FROM_DAY,
+  blackBusyLines,
+  blackFloorPeople,
+  blackPantry,
+  blackRoutines,
+  blackWeeklyMeeting,
   closenessOf,
   floorLines,
   floorPeople,
@@ -14,12 +19,16 @@ import {
   routines,
   weeklyMeeting,
   weeklyMeetingPeople,
+  LATE_LOOK_MINUTE as LATE_LOOK,
 } from '../data/officeLife'
 import type { FloorPerson, Meeting } from '../data/officeLife'
 import type { StaffId } from '../data/staff'
+import { staffById } from '../data/staff'
 import { isCoworker } from '../data/bond'
 import { chatted, expertOfMission } from './bond'
 import { closeness } from './bondScenes'
+import { on } from './events'
+import { onPath } from './path'
 import { store } from './store'
 
 /**
@@ -61,11 +70,26 @@ export interface Segment {
   note?: string
 }
 
+/** Which floor: the head office's development floor, or the subsidiary's (7-4). */
+export type FloorKind = 'head' | 'black'
+
+/** The floor this slot works on, or null for the founder (who works alone). */
+export function floorKind(): FloorKind | null {
+  // (path.ts rather than black.ts / founder.ts, which import a lot: no import cycle)
+  if (onPath('founder')) return null
+  return onPath('black') ? 'black' : 'head'
+}
+
+/** The people with a desk on that floor. */
+export const peopleOn = (kind: FloorKind): readonly FloorPerson[] => (kind === 'black' ? blackFloorPeople : floorPeople)
+
 export interface FloorContext {
   /** A company event is held today: everyone is in, no meetings, they leave together. */
   event: boolean
   /** The colleague an emergency in progress belongs to (they stand at their desk). */
   incidentExpert: StaffId | null
+  /** Which floor (the head office when left out). */
+  kind?: FloorKind
 }
 
 const DAY_END = 24 * 60
@@ -103,8 +127,37 @@ const free = (plan: Segment[], from: number, to: number) =>
 
 const meetingOn = (m: Meeting | undefined, weekday: number) => (m && m.weekday === weekday ? m : null)
 
+/**
+ * A day at the subsidiary (7-4): in early, out late, one short coffee, 실적 점검 on Monday morning.
+ * No company events, nobody out (nobody dares).
+ */
+function blackDayPlan(id: StaffId, day: number): Segment[] {
+  const routine = blackRoutines[id as FloorPerson | 'devil']
+  if (!routine) return [{ from: 0, to: DAY_END, state: 'elsewhere' }]
+  const random = randomFrom(`${day}:black:${id}`)
+  const arrive = routine.arrive + Math.floor(random() * 11)
+  const leave = routine.leave + Math.floor(random() * 4) * 10
+  const roll = [random(), random()]
+  let plan: Segment[] = [
+    { from: 0, to: arrive, state: 'before' },
+    { from: arrive, to: leave, state: 'seat' },
+    { from: leave, to: DAY_END, state: 'gone' },
+  ]
+  const m = blackWeeklyMeeting
+  if (dateOfDay(day).weekday === m.weekday)
+    plan = id === 'devil' ? plan : overlay(plan, m.at, m.at + m.minutes, 'meeting', '실적 점검')
+  if (!routine.noPantry) {
+    const [start, end] = blackPantry.afternoon
+    const length = blackPantry.minMinutes + Math.floor(roll[0]! * (blackPantry.maxMinutes - blackPantry.minMinutes + 1))
+    const at = start + Math.floor((roll[1]! * Math.max(0, end - start - length)) / 5) * 5
+    if (free(plan, at, at + length)) plan = overlay(plan, at, at + length, 'pantry')
+  }
+  return plan.filter((s) => s.to > s.from)
+}
+
 /** Someone's whole day, from midnight to midnight. */
-export function dayPlan(id: StaffId, day: number, event = false): Segment[] {
+export function dayPlan(id: StaffId, day: number, event = false, kind: FloorKind = 'head'): Segment[] {
+  if (kind === 'black') return blackDayPlan(id, day)
   if (!isFloorPerson(id) && id !== 'devil') return [{ from: 0, to: DAY_END, state: 'elsewhere' }]
   const routine = routines[id]
   const random = randomFrom(`${day}:${id}`)
@@ -156,12 +209,12 @@ export const awayAllDay = (id: StaffId, day: number) => dayPlan(id, day)[0]!.sta
 /** Plans of the day kept while the day lasts (the floor reads them every game minute). */
 const kept = new Map<string, Segment[]>()
 
-function planFor(id: StaffId, day: number, event: boolean): Segment[] {
-  const key = `${day}|${event ? 1 : 0}|${id}`
+function planFor(id: StaffId, day: number, event: boolean, kind: FloorKind = 'head'): Segment[] {
+  const key = `${kind}|${day}|${event ? 1 : 0}|${id}`
   let plan = kept.get(key)
   if (!plan) {
     if (kept.size > 200) kept.clear()
-    plan = dayPlan(id, day, event)
+    plan = dayPlan(id, day, event, kind)
     kept.set(key, plan)
   }
   return plan
@@ -170,10 +223,12 @@ function planFor(id: StaffId, day: number, event: boolean): Segment[] {
 /** Today's event and emergency, from the game. */
 export function floorContext(): FloorContext {
   const day = store.career.day
-  const event = Object.values(store.calendar.events).includes(day)
+  const kind = floorKind() ?? 'head'
+  // The subsidiary holds no company events.
+  const event = kind === 'head' && Object.values(store.calendar.events).includes(day)
   const inc = store.incident
   const def = inc && !inc.done.every(Boolean) ? incidentById[inc.id] : undefined
-  return { event, incidentExpert: def ? expertOfMission(def.missionId) : null }
+  return { event, incidentExpert: def ? expertOfMission(def.missionId) : null, kind }
 }
 
 export interface Whereabouts {
@@ -190,7 +245,7 @@ export function whereIs(
   minute: number,
   ctx: FloorContext = { event: false, incidentExpert: null },
 ): Whereabouts {
-  const plan = planFor(id, day, ctx.event)
+  const plan = planFor(id, day, ctx.event, ctx.kind)
   const seg = plan.find((s) => s.from <= minute && minute < s.to) ?? plan.at(-1)!
   // An emergency in their field brings them back to their desk, standing.
   if (ctx.incidentExpert === id && (seg.state === 'seat' || seg.state === 'pantry' || seg.state === 'meeting'))
@@ -199,14 +254,15 @@ export function whereIs(
 }
 
 /** Every minute of `day` at which someone on the floor moves (for drawing only then). */
-export function changeTimes(day: number, event = false): number[] {
+export function changeTimes(day: number, event = false, kind: FloorKind = 'head'): number[] {
   const at = new Set<number>()
-  for (const id of [...floorPeople, 'devil' as const])
-    for (const s of planFor(id, day, event)) if (s.from > 0) at.add(s.from)
+  for (const id of [...peopleOn(kind), 'devil' as const])
+    for (const s of planFor(id, day, event, kind)) if (s.from > 0) at.add(s.from)
   return [...at].sort((a, b) => a - b)
 }
 
 /** Who is where right now, for everyone with a place on the floor. */
+/** Everyone with a desk on the head office floor (those not on the subsidiary's are `elsewhere` there). */
 export function floorNow(day = store.career.day, minute = store.clock, ctx = floorContext()) {
   return Object.fromEntries(
     [...floorPeople, 'devil' as const].map((id) => [id, whereIs(id, day, minute, ctx)]),
@@ -227,8 +283,9 @@ export interface Pass {
 }
 
 /** Who crosses the floor today and when (the same every time for the same day). */
-export function passesOn(day: number, event = false): Pass[] {
-  if (event) return []
+export function passesOn(day: number, event = false, kind: FloorKind = 'head'): Pass[] {
+  // Nobody from another floor comes down to the subsidiary's.
+  if (event || kind === 'black') return []
   const out: Pass[] = []
   for (const id of otherFloorPeople) {
     const random = randomFrom(`${day}:pass:${id}`)
@@ -255,15 +312,60 @@ export interface Talk {
  * a short busy line and nothing else), or crossing the floor (`passing`).
  */
 export function talkTo(id: keyof typeof floorLines, state: 'seat' | 'incident' | 'passing'): Talk {
-  const lines = floorLines[id]
+  const black = floorKind() === 'black'
   const kind = state === 'incident' ? 'busy' : closenessOf(closeness(id))
-  const key = `${store.career.day}:${id}:${kind}`
+  // At the subsidiary: their own small talk (blackCast.ts), and no warmth however close.
+  const pool = black
+    ? state === 'incident'
+      ? blackBusyLines
+      : (staffById[id].talk ?? blackBusyLines)
+    : floorLines[id][kind]
+  const key = `${black ? 'black:' : ''}${store.career.day}:${id}:${black && state !== 'incident' ? 'talk' : kind}`
   const n = said.get(key) ?? 0
   said.set(key, n + 1)
-  const start = Math.floor(randomFrom(key)() * lines[kind].length)
-  const text = lines[kind][(start + n) % lines[kind].length]!
+  const start = Math.floor(randomFrom(key)() * pool.length)
+  const text = pool[(start + n) % pool.length]!
+  if (!black && isFloorPerson(id)) {
+    const f = store.floor
+    if (!(f.talked ??= []).includes(id)) f.talked.push(id)
+  }
   if (state === 'incident' || !isCoworker(id)) return { text, gained: 0 }
   const before = closeness(id)
   chatted(id, false)
   return { text, gained: closeness(id) - before }
+}
+
+// ── 7-4: my seat moves with my rank ──
+
+/** Remember the seat now in the save, quietly (a new game, or a save from before 7-4). */
+export function knowSeat() {
+  store.floor.seatRank ??= store.career.rank
+}
+
+/**
+ * After a promotion the floor opens once to show the new seat (OFFICE_LIFE.md 2-1). The move waits
+ * in `seatMove` until the floor has been seen; null when there is nothing to show.
+ */
+export function pendingSeatMove(): { from: string; to: string } | null {
+  const f = store.floor
+  if (!f.seatRank || f.seatRank === store.career.rank) return null
+  return { from: f.seatRank, to: store.career.rank }
+}
+
+/** The floor has shown the new seat. */
+export function seatSeen() {
+  store.floor.seatRank = store.career.rank
+}
+
+export function installFloorRules() {
+  on('day.started', knowSeat)
+  // A save from before 7-4 promoted before its first morning here: the seat it had is `from`.
+  on('career.promoted', ({ from }) => {
+    store.floor.seatRank ??= from
+  })
+}
+
+/** The subsidiary's floor looked at late at night (7-4 achievement). */
+export function lookedUp() {
+  if (floorKind() === 'black' && store.clock >= LATE_LOOK) store.floor.lateLook = true
 }

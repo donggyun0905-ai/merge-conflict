@@ -121,10 +121,10 @@ describe('행사 · 장애가 일정을 이겨요', () => {
 
   it('게임 상태에서 읽기: 오늘 행사, 진행 중인 장애의 담당', () => {
     store.career.day = 9
-    expect(floorContext()).toEqual({ event: false, incidentExpert: null })
+    expect(floorContext()).toEqual({ event: false, incidentExpert: null, kind: 'head' })
     store.calendar.events.workshop = 9
     store.incident = { id: 'db-delete', startedAt: 600, deadline: 840, done: [false] }
-    expect(floorContext()).toEqual({ event: true, incidentExpert: 'sungho' })
+    expect(floorContext()).toEqual({ event: true, incidentExpert: 'sungho', kind: 'head' })
     store.incident.done = [true]
     expect(floorContext().incidentExpert).toBeNull()
   })

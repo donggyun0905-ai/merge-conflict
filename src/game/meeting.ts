@@ -86,6 +86,7 @@ export function attendMeeting(): boolean {
   if (!meetingOpen()) return false
   const day = store.career.day
   Object.assign(f(), { meetingDay: day, meeting: 'attended' })
+  f().meetings = (f().meetings ?? 0) + 1
   store.clock = Math.max(store.clock, MEETING_END)
   const short = shortScenes() && sceneSeen('weekly-meeting')
   // Someone from the team who came in today says their goal (both out: 한결 alone).
