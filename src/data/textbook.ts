@@ -405,6 +405,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             code: "SELECT * FROM members LIMIT 10;          -- 앞 10행\nSELECT count(*) FROM members;              -- 몇 행?\nSELECT name, email FROM members WHERE grade = 'VIP';\nSELECT * FROM commute_reports ORDER BY pm10 DESC LIMIT 5;",
           },
           { p: '`WHERE` 로 거르고, `ORDER BY … DESC` 로 큰 순서, `LIMIT` 로 앞 몇 줄만.' },
+          { anim: 'sql-select' },
         ],
         check: {
           question: '회원이 몇 명인지 세는 쿼리는?',
@@ -427,6 +428,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           },
           { p: '`WHERE` 는 묶기 **전** 행을 거르고, `HAVING` 은 묶은 **뒤** 그룹을 걸러요.' },
           { tip: '조회 결과를 표로 남기려면 `CREATE TABLE 새이름 AS SELECT …`' },
+          { anim: 'sql-group' },
         ],
         check: {
           question: '"중복 가입된 회원"(같은 member_id 가 2줄 이상)을 찾을 때 쓰는 조건은?',
@@ -453,6 +455,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           {
             p: '같은 데이터가 다시 안 생기게 하려면 제약 조건: `ALTER TABLE signup_log ADD CONSTRAINT … UNIQUE (member_id);`',
           },
+          { anim: 'sql-change' },
         ],
         check: {
           question: "`UPDATE members SET grade = 'VIP';` 를 실행하면?",
@@ -472,6 +475,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             code: 'BEGIN;\nDELETE FROM members WHERE id = 42;\nSELECT count(*) FROM members;   -- 확인\nROLLBACK;                       -- 취소 (괜찮으면 COMMIT)',
           },
           { p: '트랜잭션 안에서 한 변경은 `COMMIT` 전까지 확정되지 않아요. 무서운 작업은 `BEGIN` 부터.' },
+          { anim: 'sql-restore' },
         ],
         check: {
           question: '백업은 어젯밤 것인데 오늘 아침 가입자도 살려야 한다. 어디서 찾나요?',
@@ -491,6 +495,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           {
             warn: '한 행에 이어지는 줄이 여러 개면 **어느 줄 값이 들어갈지 몰라요**. 이번 사고 줄만 고르는 조건이 꼭 필요해요.',
           },
+          { anim: 'sql-update-from' },
         ],
         check: {
           question: '`grade_audit` 으로 되돌릴 때 `changed_by` 조건을 빼면 생길 수 있는 일은?',
@@ -533,6 +538,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           {
             tip: '`NOT EXISTS (SELECT 1 FROM members m WHERE m.id = r.member_id)` 도 같은 뜻이에요. `NOT IN` 은 안쪽에 NULL 이 하나라도 있으면 아무것도 안 나오니 조심.',
           },
+          { anim: 'sql-join' },
         ],
         check: {
           question: '탈퇴해서 members 에 없는 회원의 제보만 찾으려면?',
@@ -576,6 +582,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             p: '`|` (파이프)는 앞 명령의 결과를 뒤 명령에 넘겨요. `>` 는 화면 대신 파일로, `>>` 는 파일 끝에 덧붙여요.',
           },
           { tip: '설정 파일(`.properties`, `.yml`)은 서버가 **켜질 때** 읽어요. 고쳤으면 재시작해야 적용돼요.' },
+          { anim: 'linux-logs' },
         ],
         check: {
           question: 'app.log 에서 ERROR 줄이 몇 개인지 세는 명령은?',
@@ -603,6 +610,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             warn: '디스크가 꽉 차면 서버가 로그를 못 써서 **멈춰요**. 지금 쓰고 있는 로그(`app.log`)는 지우지 말고, 날짜별로 돌려 놓은 옛 로그(`app.log.1`, `.2` …)부터 정리해요.',
           },
           { p: '같은 일이 반복되지 않게 하려면 **logrotate** 로 오래된 로그를 자동으로 압축 · 삭제해요.' },
+          { anim: 'linux-disk' },
         ],
         check: {
           question: '`rm app.log.*` 를 실행하면 지워지는 것은?',
@@ -634,6 +642,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             ],
           },
           { tip: '긴급 상황엔 제한 시간이 있어요. 시간을 넘기면 다른 팀이 대신 복구하고 평가가 깎여요.' },
+          { anim: 'incident-order' },
         ],
         check: {
           question: '장애가 터졌을 때 가장 먼저 할 일은?',
@@ -662,6 +671,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             code: 'git switch -c docs/postmortem-1204\nmkdir -p docs\ncp ~/templates/postmortem.md docs/postmortem-1204.md\ncode docs/postmortem-1204.md\ngit add docs/postmortem-1204.md\ngit commit -m "docs: 출근길 지연 장애 회고"\ngit push origin docs/postmortem-1204',
           },
           { tip: '회고도 코드처럼 브랜치 · 커밋 · 리뷰를 거쳐요. 커밋 종류는 `docs:`.' },
+          { anim: 'incident-postmortem' },
         ],
         check: {
           question: '좋은 장애 회고의 "원인" 칸은?',
@@ -700,6 +710,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             tip: '연락처는 사내 주소록에서 찾아요. "인프라팀에 문의" 보다 "인프라팀 오태식 책임" 이 새벽엔 훨씬 빨라요.',
           },
           { warn: '모르는 상태는 "살아 있다" 고 가정하지 마세요. 상태 파일이 없으면 down 으로 봐요.' },
+          { anim: 'incident-runbook' },
         ],
         check: {
           question: '헬스체크가 "하나라도 죽었으면 종료 코드 1" 을 내는 이유는?',
@@ -902,6 +913,7 @@ except ProviderError:
           {
             p: '급한 불은 **차단**: 공격 IP 를 설정(`security.blocked-ips=…`)에 넣고 서버를 재시작해요. 정상 회원 IP 까지 막지 않게 기준(예: 실패 20번 이상)을 정해요.',
           },
+          { anim: 'security-brute' },
           {
             p: "**SQL 인젝션**: 사용자 입력을 SQL 글자에 이어 붙이면, 입력이 SQL 의 일부가 돼요. 아이디에 `admin'--` 를 넣으면 `'` 가 문자열을 닫고 `--` 뒤(비밀번호 조건)는 주석이 돼요.",
           },
@@ -915,6 +927,7 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
           {
             warn: 'IP 차단은 땜질이에요. 공격자는 IP 를 바꿔요. 근본 조치는 구멍 난 코드를 고치는 것, 그리고 로그인 실패 횟수 제한(rate limit).',
           },
+          { anim: 'security-injection' },
         ],
         check: {
           question: '사용자 입력을 SQL 에 안전하게 넣는 방법은?',
@@ -942,6 +955,7 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
             p: '**뷰(VIEW)** 는 데이터를 복사하지 않고 SELECT 를 이름 붙여 저장한 것이에요. 원본이 바뀌면 뷰도 따라 바뀌어요. 열 구성을 바꿀 땐 `DROP VIEW` 후 다시 만들어요.',
           },
           { warn: '엑셀로 통째로 내보내면 그 파일은 메일 · 메신저로 흘러 다녀요. 한 번 나간 개인정보는 못 돌려요.' },
+          { anim: 'security-pii' },
         ],
         check: {
           question: '분석팀이 회원 테이블을 달라고 한다. 가장 알맞은 방법은?',

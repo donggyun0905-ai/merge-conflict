@@ -147,7 +147,7 @@ const ends = (n: DNode) => (n.kind === 'edge' ? edgeEnds(n, all.value) : null)
           <path d="M0 0 L10 5 L0 10 z" class="arrow" />
         </marker>
       </defs>
-      <TransitionGroup name="dg" tag="g">
+      <g>
         <template v-for="n in frame.nodes" :key="n.id">
           <g v-if="n.kind === 'edge'" class="edge" :class="cls(n)">
             <template v-if="ends(n)">
@@ -216,7 +216,7 @@ const ends = (n: DNode) => (n.kind === 'edge' ? edgeEnds(n, all.value) : null)
             <text class="bar-value" :x="n.w + 6" y="12.5">{{ n.value.toLocaleString() }}</text>
           </g>
         </template>
-      </TransitionGroup>
+      </g>
       <g v-for="(t, j) in tokens" v-show="t.show" :key="`tok-${index}-${j}`" class="token">
         <circle :cx="t.x" :cy="t.y" r="6" />
       </g>
@@ -338,6 +338,7 @@ text {
   fill: var(--accent);
 }
 .commit text {
+  font-variant-ligatures: none;
   font-size: 11px;
   fill: var(--muted);
   font-family: var(--mono);
@@ -395,6 +396,8 @@ text {
 }
 .code text {
   font-family: var(--mono);
+  /* No ligatures: >= must look like what you type, not ≥. */
+  font-variant-ligatures: none;
   white-space: pre;
   text-anchor: start;
 }
@@ -445,23 +448,39 @@ text {
   stroke: none;
 }
 
-.dg-enter-from,
-.dg-leave-to {
-  opacity: 0;
+/*
+ * New things fade in. (Not TransitionGroup: its own move animation clears the inline
+ * transform that places each node, so moved nodes would jump to the corner.)
+ */
+.edge,
+.box,
+.commit,
+.ref,
+.code,
+.bar {
+  animation: dg-in 0.4s ease backwards;
 }
-.dg-enter-active,
-.dg-leave-active {
-  transition: opacity 0.4s ease;
+@keyframes dg-in {
+  from {
+    opacity: 0;
+  }
 }
 .still .move,
-.still .bar .fill,
-.still .dg-enter-active,
-.still .dg-leave-active {
+.still .bar .fill {
   transition: none;
+}
+.still .edge,
+.still .box,
+.still .commit,
+.still .ref,
+.still .code,
+.still .bar {
+  animation: none;
 }
 
 .cmd {
   margin: 10px 0 0;
+  font-variant-ligatures: none;
   padding: 6px 10px;
   border-radius: 8px;
   background: var(--term-bg);

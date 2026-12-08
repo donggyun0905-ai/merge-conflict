@@ -1,0 +1,197 @@
+import { rows } from './helpers'
+import type { DiagramDef, DNode } from './types'
+
+const orderBox = (i: number, label: string): DNode => ({
+  id: `s${i + 1}`,
+  kind: 'box',
+  x: 16 + i * 126,
+  y: 50,
+  w: 108,
+  h: 44,
+  label,
+  tone: 'muted',
+})
+
+/** The response order, with the time limit running down. */
+const incidentOrder: DiagramDef = {
+  id: 'incident-order',
+  title: '장애 대응 순서',
+  width: 640,
+  height: 190,
+  nodes: [
+    ...['피해 확인', '복구 수단', '복구', '검증', '회고'].map((l, i) => orderBox(i, l)),
+    ...[1, 2, 3, 4].map((i): DNode => ({ id: `e${i}`, kind: 'edge', from: `s${i}`, to: `s${i + 1}` })),
+    { id: 'time', kind: 'bar', x: 16, y: 140, w: 400, value: 240, max: 240, label: '남은 시간 (분)' },
+  ],
+  steps: [
+    { say: '장애가 나면 순서대로 가요. 당황해도 이 순서는 지켜요.', glow: ['time'] },
+    {
+      say: '1. **피해 확인**: 무엇이 얼마나 망가졌나? (`count(*)`, `git log`)',
+      tone: [{ id: 's1', tone: 'sky' }],
+      glow: ['s1'],
+      bars: [{ id: 'time', value: 210 }],
+    },
+    {
+      say: '2. **복구 수단 찾기**: 백업 표 · 이력 표 · 이전 커밋.',
+      token: { along: ['s1', 's2'] },
+      tone: [{ id: 's2', tone: 'sky' }],
+      glow: ['s2'],
+      bars: [{ id: 'time', value: 170 }],
+    },
+    {
+      say: '3. **복구**: 가장 작은 범위부터, 되도록 트랜잭션 안에서.',
+      token: { along: ['s2', 's3'] },
+      tone: [{ id: 's3', tone: 'sky' }],
+      glow: ['s3'],
+      bars: [{ id: 'time', value: 110 }],
+    },
+    {
+      say: '4. **검증**: 기대한 숫자 · 결과와 맞는지 다시 확인해요.',
+      token: { along: ['s3', 's4'] },
+      tone: [{ id: 's4', tone: 'sky' }],
+      glow: ['s4'],
+      bars: [{ id: 'time', value: 80 }],
+    },
+    {
+      say: '5. **회고**: 왜 일어났고 어떻게 막을지. 사람이 아니라 구조를 고쳐요.',
+      token: { along: ['s4', 's5'] },
+      tone: [{ id: 's5', tone: 'sky' }],
+      glow: ['s5'],
+    },
+    {
+      say: '제한 시간이 있어요. 넘기면 다른 팀이 대신 복구하고 평가가 깎여요.',
+      token: { along: ['s1', 's2', 's3', 's4', 's5'] },
+      glow: ['time'],
+    },
+  ],
+}
+
+const tl = (i: number, label: string): DNode => ({
+  id: `t${i + 1}`,
+  kind: 'box',
+  x: 16 + i * 155,
+  y: 24,
+  w: 140,
+  h: 34,
+  label,
+  tone: 'muted',
+})
+
+/** A timeline, then the four sections of a postmortem filling in. */
+const incidentPostmortem: DiagramDef = {
+  id: 'incident-postmortem',
+  title: '회고 문서가 채워지는 순서',
+  width: 640,
+  height: 260,
+  nodes: [
+    ...['09:12 알림', '09:20 원인 찾음', '09:41 복구', '10:05 공지'].map((l, i) => tl(i, l)),
+    ...[1, 2, 3].map((i): DNode => ({ id: `e${i}`, kind: 'edge', from: `t${i}`, to: `t${i + 1}` })),
+    ...rows('r', 16, 90, 608, ['요약 —', '원인 —', '조치 —', '재발 방지 —'], { h: 30, gap: 10, tone: 'muted' }),
+  ],
+  steps: [
+    { say: '장애가 끝나면 **회고**를 써요. 벌이 아니라 다시 안 겪으려고요.' },
+    {
+      say: '먼저 **타임라인**: 언제 알았고 언제 무엇을 했나, 시간순으로.',
+      token: { along: ['t1', 't2', 't3', 't4'] },
+      tone: ['t1', 't2', 't3', 't4'].map((id) => ({ id, tone: 'sky' as const })),
+    },
+    {
+      say: '**요약**: 언제 · 무엇이 · 얼마나. 숫자로 적어요.',
+      relabel: [{ id: 'r1', label: '요약 — 09:12 ~ 09:41, 등급 화면이 틀림 (회원 3,200명)' }],
+      tone: [{ id: 'r1', tone: 'plain' }],
+      glow: ['r1'],
+    },
+    {
+      say: '**원인**은 사람이 아니라 구조예요. "박 대리 실수" 는 원인이 아니에요.',
+      relabel: [{ id: 'r2', label: '원인 — WHERE 없는 UPDATE 를 막는 장치가 없었음 (증거: 로그)' }],
+      tone: [{ id: 'r2', tone: 'plain' }],
+      glow: ['r2'],
+    },
+    {
+      say: '**조치**: 무엇을 해서 복구했나.',
+      relabel: [{ id: 'r3', label: '조치 — 이력 표로 UPDATE … FROM, 3,200행 되돌림' }],
+      tone: [{ id: 'r3', tone: 'plain' }],
+      glow: ['r3'],
+    },
+    {
+      say: '**재발 방지**: 체크리스트 · 알림 · 자동화로 구조를 바꿔요.',
+      relabel: [{ id: 'r4', label: '재발 방지 — 운영 DB 변경은 트랜잭션 + 리뷰 필수' }],
+      tone: [{ id: 'r4', tone: 'sky' }],
+      glow: ['r4'],
+    },
+    {
+      cmd: 'git commit -m "docs: 출근길 지연 장애 회고"',
+      say: '회고도 브랜치 · 커밋 · 리뷰를 거쳐요. 커밋 종류는 `docs:`.',
+      glow: ['r1', 'r2', 'r3', 'r4'],
+    },
+  ],
+}
+
+const target = (id: string, x: number, label: string): DNode => ({ id, kind: 'box', x, y: 16, w: 140, h: 36, label })
+
+/** A health check asks each dependency, one down → exit code 1 → alert → runbook. */
+const incidentRunbook: DiagramDef = {
+  id: 'incident-runbook',
+  title: '헬스체크 → 알림 → 런북',
+  width: 640,
+  height: 250,
+  nodes: [
+    { id: 'hc', kind: 'box', x: 16, y: 110, w: 150, h: 40, label: 'healthcheck.py', tone: 'sky' },
+    target('groq', 190, 'groq'),
+    target('ollama', 345, 'ollama'),
+    target('vdb', 500, 'vectordb'),
+    { id: 'e1', kind: 'edge', from: 'hc', to: 'groq', dashed: true },
+    { id: 'e2', kind: 'edge', from: 'hc', to: 'ollama', dashed: true },
+    { id: 'e3', kind: 'edge', from: 'hc', to: 'vdb', dashed: true },
+  ],
+  steps: [
+    { say: '**헬스체크**는 "지금 살아 있나?" 를 기계가 묻는 작은 프로그램이에요.', glow: ['hc'] },
+    {
+      cmd: 'python3 healthcheck.py',
+      say: '서비스가 기대는 것 (외부 API · DB · 서버) 을 하나씩 확인해요.',
+      token: { along: ['hc', 'groq'] },
+      relabel: [
+        { id: 'groq', label: 'groq: up' },
+        { id: 'ollama', label: 'ollama: up' },
+      ],
+      tone: [
+        { id: 'groq', tone: 'sky' },
+        { id: 'ollama', tone: 'sky' },
+      ],
+    },
+    {
+      say: '하나라도 죽었으면 **종료 코드 1** 로 알려요.',
+      token: { along: ['hc', 'vdb'] },
+      relabel: [{ id: 'vdb', label: 'vectordb: down' }],
+      tone: [{ id: 'vdb', tone: 'warn' }],
+      glow: ['vdb'],
+    },
+    {
+      cmd: 'echo $?',
+      say: '`$?` 가 1 이면 알림 시스템이 **사람을 깨워요**.',
+      relabel: [{ id: 'hc', label: '종료 코드 1' }],
+      add: [
+        { id: 'alert', kind: 'box', x: 240, y: 190, w: 150, h: 40, label: '알림 (온콜)', tone: 'dark' },
+        { id: 'e4', kind: 'edge', from: 'hc', to: 'alert' },
+      ],
+      token: { along: ['hc', 'alert'] },
+    },
+    {
+      say: '**런북**: 증상 → 확인 → 조치 → 연락처. 새벽에 처음 봐도 따라 해요.',
+      add: [
+        { id: 'book', kind: 'box', x: 450, y: 190, w: 170, h: 40, label: '런북: vectordb down', tone: 'sky' },
+        { id: 'e5', kind: 'edge', from: 'alert', to: 'book' },
+      ],
+      token: { along: ['alert', 'book'] },
+      glow: ['book'],
+    },
+    {
+      say: '상태를 모르면 "살아 있다" 고 가정하지 말고 **down** 으로 봐요.',
+      relabel: [{ id: 'ollama', label: 'ollama: 모름 = down' }],
+      tone: [{ id: 'ollama', tone: 'warn' }],
+      glow: ['ollama'],
+    },
+  ],
+}
+
+export const incidentDiagrams: DiagramDef[] = [incidentOrder, incidentPostmortem, incidentRunbook]
