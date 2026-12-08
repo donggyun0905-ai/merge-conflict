@@ -19,6 +19,7 @@ import { installEventCutRules } from './eventCuts'
 import { installDeskRules } from './desk'
 import { installPcRules } from './pc'
 import { installHouseRules } from './house'
+import { installTitleRules } from './titles'
 import { installBondSceneRules } from './bondScenes'
 import { installNewsRules } from './news'
 import { installHomeRules } from './home'
@@ -84,6 +85,7 @@ export function installRules() {
   installLookRules()
   // Last: achievements look at the save after every other rule has had its say.
   installAchievementRules()
+  installTitleRules()
 
   // Leaving with unfinished work is handled in person (visits.ts: devil-leave-unfinished).
   on('day.ended', ({ unfinished }) => {

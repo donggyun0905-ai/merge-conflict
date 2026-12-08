@@ -5,6 +5,8 @@ import { rankById } from '../../data/ranks'
 import { careerRecord } from '../../game/record'
 import { store } from '../../game/store'
 import { openApp } from '../../os/windows'
+import { titles } from '../../data/titles'
+import { openCoupons, ownedTitles, wearTitle, wornTitle } from '../../game/titles'
 
 /** 내 커리어 기록: the whole career in numbers, and the career score the ranking uses. */
 const r = careerRecord
@@ -40,6 +42,15 @@ const steps = computed(() =>
     .filter((rank) => c.value?.reached[rank] !== undefined)
     .map((rank) => ({ name: rankById[rank].name, day: c.value!.reached[rank]! })),
 )
+
+// 칭호 · 쿠폰 (8-8)
+const mine = computed(() => ownedTitles())
+const worn = computed(() => wornTitle())
+const coupons = computed(() => openCoupons())
+function pick(e: Event) {
+  const v = (e.target as HTMLSelectElement).value
+  wearTitle(v || null)
+}
 </script>
 
 <template>
@@ -48,6 +59,19 @@ const steps = computed(() =>
       <h2>내 커리어 기록</h2>
       <span class="sub">Day {{ store.career.day }} · {{ rankById[store.career.rank].name }}</span>
       <button class="link" @click="openApp('cloud')">랭킹 보기</button>
+    </div>
+
+    <div class="titles">
+      <span class="label">칭호</span>
+      <select :value="worn?.id ?? ''" aria-label="칭호 고르기" @change="pick">
+        <option value="">달지 않기</option>
+        <option v-for="t in mine" :key="t.id" :value="t.id">{{ t.name }} · {{ t.how }}</option>
+      </select>
+      <span class="count">{{ mine.length }} / {{ titles.length }}</span>
+      <span v-if="coupons.length" class="coupons">
+        다티몰 쿠폰
+        <b v-for="cp in coupons" :key="cp.index">{{ cp.pct }}%</b>
+      </span>
     </div>
 
     <div class="body">
@@ -82,6 +106,37 @@ const steps = computed(() =>
 </template>
 
 <style scoped>
+.titles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.titles .label,
+.titles .count {
+  color: var(--muted);
+}
+.titles select {
+  max-width: 260px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.coupons {
+  margin-left: auto;
+  color: var(--muted);
+}
+.coupons b {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
 .career {
   margin-top: 14px;
   padding: 16px;

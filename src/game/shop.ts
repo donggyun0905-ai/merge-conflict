@@ -6,6 +6,7 @@ import type { DecorId, ShopItem } from '../data/shop'
 import { stackById } from '../data/stacks'
 import { homeById } from '../data/homes'
 import { livesIn } from './house'
+import { couponBlocker, priceWith, useCoupon } from './titles'
 import { adjustCondition } from './condition'
 import { emit, on } from './events'
 import { addMastery } from './mastery'
@@ -27,8 +28,8 @@ export function readyOn(item: ShopItem): number | null {
   return day > store.career.day ? day : null
 }
 
-/** Why `item` can't be bought right now, or null. */
-export function cannotBuy(item: ShopItem): string | null {
+/** Why `item` can't be bought right now (with coupon `coupon`, an index in `store.coupons`), or null. */
+export function cannotBuy(item: ShopItem, coupon: number | null = null): string | null {
   if (item.from && rankIndex(store.career.rank) < rankIndex(item.from))
     return `${ranks[rankIndex(item.from)]!.name}부터`
   if (item.stack && rankIndex(store.career.rank) < rankIndex(stackById[item.stack].opens))
@@ -37,17 +38,24 @@ export function cannotBuy(item: ShopItem): string | null {
   if (!item.cooldownDays && store.shop.owned[item.id] !== undefined) return '보유 중'
   const ready = readyOn(item)
   if (ready !== null) return `Day ${ready}부터 다시`
-  if (store.wallet.cash < item.price) return '잔액 부족'
+  if (coupon !== null) {
+    const why = couponBlocker(item, coupon)
+    if (why) return why
+  }
+  if (store.wallet.cash < priceWith(item, coupon)) return '잔액 부족'
   return null
 }
 
 /** Buy an item and apply what it does. Returns why not, or null when bought. */
-export function buy(id: string): string | null {
+export function buy(id: string, coupon: number | null = null): string | null {
   const item = shopItemById[id]
   if (!item) return '없는 상품이에요.'
-  const why = cannotBuy(item)
+  const why = cannotBuy(item, coupon)
   if (why) return why
-  if (!spend(item.price, item.name)) return '잔액 부족'
+  const price = priceWith(item, coupon)
+  const pct = coupon === null ? 0 : store.coupons[coupon]!.pct
+  if (!spend(price, pct ? `${item.name} (쿠폰 ${pct}%)` : item.name)) return '잔액 부족'
+  if (coupon !== null) useCoupon(coupon)
   const day = store.career.day
   if (store.shop.owned[id] === undefined) store.shop.owned[id] = day
   store.shop.used[id] = day

@@ -5,6 +5,7 @@ import { dailyCutscenes } from './daily'
 import { eventCutscenes } from './events'
 import { meetingCutscenes } from './meeting'
 import { movingCutscenes } from './moving'
+import { secretCutscenes } from './secrets'
 import { demoCutscenes } from './demo'
 
 /**
@@ -43,6 +44,7 @@ export const cutscenes: CutsceneEntry[] = [
   ...meetingCutscenes,
   ...eventCutscenes,
   ...movingCutscenes,
+  ...secretCutscenes,
   ...companyCutscenes,
   ...demoCutscenes,
 ]

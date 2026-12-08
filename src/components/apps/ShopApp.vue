@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { categoryNames, shopItems } from '../../data/shop'
 import type { ShopCategory, ShopItem } from '../../data/shop'
 import { buy, cannotBuy, certPoints, CERT_CAP, spentAtShop, startupSaved } from '../../game/shop'
+import { couponAllowed, openCoupons, priceWith } from '../../game/titles'
 import { fatigueCut } from '../../game/condition'
 import { store } from '../../game/store'
 import { won } from '../../game/wallet'
@@ -17,14 +18,21 @@ const items = computed(() => shopItems.filter((i) => i.category === tab.value))
 const justBought = ref<string | null>(null)
 const failed = ref<{ id: string; why: string } | null>(null)
 
+// 쿠폰 (8-8): picked here, used on the next purchase it fits.
+const coupons = computed(() => openCoupons())
+const coupon = ref<number | null>(null)
+const couponFor = (item: ShopItem) => (coupon.value !== null && couponAllowed(item) ? coupon.value : null)
+
 function state(item: ShopItem) {
-  const why = cannotBuy(item)
+  const why = cannotBuy(item, couponFor(item))
   if (!why) return { can: true, label: '구매' }
   return { can: false, label: why }
 }
 
 function purchase(item: ShopItem) {
-  const why = buy(item.id)
+  const used = couponFor(item)
+  const why = buy(item.id, used)
+  if (!why && used !== null) coupon.value = null
   if (why) {
     failed.value = { id: item.id, why }
     justBought.value = null
@@ -92,6 +100,21 @@ function putOnDesk(item: ShopItem) {
       </button>
     </nav>
 
+    <div v-if="coupons.length" class="coupon-bar" role="group" aria-label="할인 쿠폰">
+      <span>업적 쿠폰</span>
+      <button :class="{ on: coupon === null }" @click="coupon = null">안 씀</button>
+      <button
+        v-for="c in coupons"
+        :key="c.index"
+        :class="{ on: coupon === c.index }"
+        :aria-pressed="coupon === c.index"
+        @click="coupon = c.index"
+      >
+        {{ c.pct }}% 할인
+      </button>
+      <small>한 번 사면 끝 · 창업 자금에는 못 써요</small>
+    </div>
+
     <ul class="items">
       <li v-for="item in items" :key="item.id" :class="{ owned: times(item) > 0 && !item.cooldownDays }">
         <span class="pic"><GameIcon :name="item.icon" :size="26" /></span>
@@ -106,7 +129,10 @@ function putOnDesk(item: ShopItem) {
           <small v-else-if="item.cooldownDays && times(item)" class="muted">지금까지 {{ times(item) }}번</small>
         </div>
         <div class="buy">
-          <span class="price">{{ won(item.price) }}</span>
+          <span v-if="couponFor(item) !== null && priceWith(item, couponFor(item)) < item.price" class="price">
+            <s>{{ won(item.price) }}</s> {{ won(priceWith(item, couponFor(item))) }}
+          </span>
+          <span v-else class="price">{{ won(item.price) }}</span>
           <button :disabled="!state(item).can" @click="purchase(item)">{{ state(item).label }}</button>
           <button v-if="deskState(item) === 'off'" class="place" @click="putOnDesk(item)">책상에 놓기</button>
           <small v-else-if="deskState(item) === 'on'" class="muted">책상에 있음</small>
@@ -122,6 +148,38 @@ function putOnDesk(item: ShopItem) {
 </template>
 
 <style scoped>
+.coupon-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--sky-soft);
+  font-size: 12px;
+}
+.coupon-bar button {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.coupon-bar button.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.coupon-bar small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.price s {
+  color: var(--muted);
+  font-weight: 400;
+}
 .shop {
   display: flex;
   flex-direction: column;
