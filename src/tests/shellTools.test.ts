@@ -285,3 +285,13 @@ describe('cd 붙여 쓰기', () => {
     expect(t.ws.cwd).toBe(`${HOME}/logs`)
   })
 })
+
+describe('ls 를 파이프로', () => {
+  it('파이프 · 파일로 보내면 한 줄에 이름 하나 (화면은 그대로)', async () => {
+    expect(await run('ls logs | wc -l')).toBe('3')
+    expect(await run('ls logs | grep log')).toBe('a.log')
+    await run('ls logs > list.txt')
+    expect(await read('list.txt')).toBe('a.log\nnote.txt\nold\n')
+    expect(await run('ls logs')).toBe('a.log  note.txt  old/')
+  })
+})
