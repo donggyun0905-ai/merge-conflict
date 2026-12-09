@@ -48,7 +48,7 @@ describe('/admin 답지', { timeout: 30_000 }, () => {
   const good = basic('admin', 'correct-horse')
   beforeEach(() => {
     resetAdminFails()
-    env = { DB: fakeD1(), amdin_id: 'admin', amdin_pw: 'correct-horse' }
+    env = { DB: fakeD1(), admin_id: 'admin', admin_pw: 'correct-horse' }
   })
 
   it('비밀값이 없으면 페이지가 없는 것처럼 404', async () => {
@@ -115,7 +115,7 @@ describe('/admin 답지', { timeout: 30_000 }, () => {
   })
 
   it('D1 없이도 잠금은 메모리로 동작', async () => {
-    const mem: AdminEnv = { amdin_id: 'admin', amdin_pw: 'correct-horse' }
+    const mem: AdminEnv = { admin_id: 'admin', admin_pw: 'correct-horse' }
     for (let i = 0; i < ADMIN_LIMITS.failMax; i++) await handleAdmin(req('/admin', { auth: basic('a', 'b') }), mem)
     expect((await handleAdmin(req('/admin', { auth: good }), mem)).status).toBe(429)
   })

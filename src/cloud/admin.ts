@@ -2,7 +2,7 @@
  * The admin page behind functions/admin/[[path]].ts: one walkthrough page (답지) for the owner.
  *
  * - The login is the browser's own box (HTTP Basic). The id and password are Pages secrets
- *   amdin_id / amdin_pw (spelled so on purpose: the names already set in Cloudflare), never in the repository. Without them /admin answers 404.
+ *   admin_id / admin_pw, never in the repository. Without them /admin answers 404.
  * - The walkthrough is not in the repository (it is public): the owner uploads it once at
  *   /admin/upload and it is kept in D1 (`admin_docs`).
  * - Wrong logins are counted per address (only its SHA-256 is kept). After FAIL_LIMIT within the
@@ -13,8 +13,8 @@ import type { D1Like } from './server'
 
 export interface AdminEnv {
   DB?: D1Like
-  amdin_id?: string
-  amdin_pw?: string
+  admin_id?: string
+  admin_pw?: string
 }
 
 export const ADMIN_LIMITS = {
@@ -165,7 +165,7 @@ export function sameOrigin(request: Request): boolean {
 }
 
 export async function handleAdmin(request: Request, env: AdminEnv): Promise<Response> {
-  if (!env.amdin_id || !env.amdin_pw) return new Response('Not found', { status: 404 })
+  if (!env.admin_id || !env.admin_pw) return new Response('Not found', { status: 404 })
   const url = new URL(request.url)
   const path = url.pathname.replace(/\/+$/, '') || '/'
   if (request.method !== 'GET' && request.method !== 'POST') return send('', 405, { allow: 'GET, POST' })
@@ -186,7 +186,7 @@ export async function handleAdmin(request: Request, env: AdminEnv): Promise<Resp
     )
 
   const cred = readBasic(request.headers.get('authorization'))
-  const ok = !!cred && (await sameSecret(cred.user, env.amdin_id)) && (await sameSecret(cred.pass, env.amdin_pw))
+  const ok = !!cred && (await sameSecret(cred.user, env.admin_id)) && (await sameSecret(cred.pass, env.admin_pw))
   if (!ok) {
     if (cred) await addFail(env, k, now)
     return send(shell('로그인 필요', '<h1>로그인이 필요해요</h1>'), 401, {

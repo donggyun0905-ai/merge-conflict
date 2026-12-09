@@ -124,8 +124,8 @@ D1 이 없어도 게임은 그대로 돌아가요. 진행은 브라우저에 저
 운영자만 보는 답지 페이지예요. 비밀값이 없으면 `/admin` 은 404 로, 없는 페이지처럼 보여요.
 
 1. Pages → merge-conflict → Settings → Variables and Secrets 에서 Production 에 **Secret** 두 개를 추가합니다.
-   - `amdin_id`: 관리자 아이디 (이름 철자가 `admin` 이 아니라 `amdin` 이에요. Cloudflare 에 넣은 이름에 맞췄어요)
-   - `amdin_pw`: 관리자 비밀번호 (길게. 저장소에는 절대 적지 않아요)
+   - `admin_id`: 관리자 아이디 (소문자 그대로)
+   - `admin_pw`: 관리자 비밀번호 (길게. 저장소에는 절대 적지 않아요)
 2. 위의 D1 바인딩 (`DB`) 이 있어야 답지를 저장할 수 있어요. 다시 배포합니다.
 3. `/admin/upload` 에 들어가 브라우저 로그인 창에 아이디 · 비밀번호를 넣고, 답지 HTML 파일을 올립니다. 답지는 저장소가 아니라 D1 (`admin_docs`) 에만 있어요.
 4. 이후 `/admin` 에서 봐요.
