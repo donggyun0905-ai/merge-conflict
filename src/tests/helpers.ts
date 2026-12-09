@@ -1,6 +1,7 @@
 import { createDisk, HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import { createShell } from '../terminal/shell'
+import { logCommand } from '../terminal/workspace'
 import type { Workspace } from '../terminal/workspace'
 import type { MissionDef } from '../missions'
 import { createDb } from '../sql/db'
@@ -28,6 +29,10 @@ export function testWorkspace(disk: Disk) {
       this.openFilePath = path
     },
     afterChange: async () => {},
+    commandLog: [],
+    onCommand(input, kind) {
+      logCommand(ws, input, kind)
+    },
   }
   const shell = createShell({ write: (s) => output.push(s), clear: () => {} }, ws)
   return { ws, shell, output }

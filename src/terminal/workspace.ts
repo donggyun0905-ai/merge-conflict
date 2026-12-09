@@ -7,6 +7,15 @@ export interface PythonRun {
   exitCode: number
 }
 
+/** Where a command was typed: the terminal or one of the database consoles. */
+export type CommandKind = 'shell' | 'sql' | 'redis' | 'mongo' | 'duck' | 'kafka'
+
+/** One command line (or console line) as typed. */
+export interface CommandRecord {
+  input: string
+  kind: CommandKind
+}
+
 export interface PushRecord {
   branch: string
   oid: string
@@ -33,7 +42,9 @@ export interface Workspace {
   /** Called after every command and every editor save. */
   afterChange(): Promise<void>
   /** Called once per command line (terminal) or statement batch (SQL console) that was run. */
-  onCommand?(input: string, kind: 'shell' | 'sql' | 'redis' | 'mongo' | 'duck' | 'kafka'): void
+  onCommand?(input: string, kind: CommandKind): void
+  /** Commands run here lately, oldest first (kept in memory only; checks for commands that change nothing). */
+  commandLog?: CommandRecord[]
   /** Called around each SQL batch run in the console (the work PC watches for accidents). */
   beforeSql?(): Promise<void>
   afterSql?(): Promise<void>
@@ -42,3 +53,16 @@ export interface Workspace {
   /** Called when a push to the protected main branch is rejected. */
   onMainPushRejected?(): void
 }
+
+const LOG_SIZE = 300
+
+/** Remember a command in the workspace's log (the last LOG_SIZE). */
+export function logCommand(ws: Workspace, input: string, kind: CommandKind) {
+  if (!ws.commandLog) return
+  ws.commandLog.push({ input, kind })
+  if (ws.commandLog.length > LOG_SIZE) ws.commandLog.splice(0, ws.commandLog.length - LOG_SIZE)
+}
+
+/** A command of one of these kinds matching `pattern` was run here. */
+export const ranCommand = (ws: Workspace, kinds: CommandKind[], pattern: RegExp) =>
+  (ws.commandLog ?? []).some((c) => kinds.includes(c.kind) && pattern.test(c.input))

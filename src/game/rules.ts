@@ -1,4 +1,4 @@
-import { blackTrackUpTo, campaign, carryOverMorning, planFor, rankTrack } from '../data/campaign'
+import { blackTrackUpTo, campaign, carryOverMorning, planFor, rankTrack, trainingBefore } from '../data/campaign'
 import { blackAssignLine, installBlackRules, onBlack } from './black'
 import { installFounderRules, onFounder } from './founder'
 import type { BossId, Line } from '../data/messages'
@@ -195,7 +195,10 @@ function installCampaignRules() {
     if (hasOpenWork()) return carryOverMorning.forEach(post)
     if (eligible()) return // HR announces the promotion review instead
     const track = nextTrackMission()
-    if (track) assign(track)
-    else (quietMorning() ?? plan.morning).forEach(post)
+    if (track) {
+      // A first job with a new tool comes after its 기초 교육 (skipped if already done).
+      for (const id of trainingBefore[track] ?? []) if (!store.records[id]) assign(id)
+      assign(track)
+    } else (quietMorning() ?? plan.morning).forEach(post)
   })
 }

@@ -1,5 +1,9 @@
 import { commuteDust } from './commuteDust'
 import { sqlRead, sqlWrite } from './training/sql'
+import { linuxTraining } from './training/linux'
+import { redisTraining } from './training/redis'
+import { mongoTraining } from './training/mongo'
+import { duckTraining } from './training/duck'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
@@ -75,9 +79,13 @@ export const missions: MissionDef[] = [
   vipUpgrade,
   signupDedupe,
   reportIndex,
+  linuxTraining,
   apiTimeoutLogs,
+  redisTraining,
   cacheTtl,
+  mongoTraining,
   mongoIndex,
+  duckTraining,
   dataQuality,
   serverDiskFull,
   slowPostmortem,

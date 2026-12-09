@@ -138,3 +138,14 @@ export const carryOverMorning: Line[] = [
 ]
 
 export const planFor = (day: number): DayPlan => campaign.find((p) => p.day === day) ?? quietDay(day)
+
+/**
+ * 기초 교육 handed out on the same morning as the first job with a new tool, just before it
+ * (job id → training ids). Only when that job is handed out, so saves past it never see them.
+ */
+export const trainingBefore: Record<string, string[]> = {
+  'api-timeout-logs': ['edu-linux-logs'],
+  'cache-ttl-stale': ['edu-redis-basics'],
+  'mongo-chat-index': ['edu-mongo-basics'],
+  'orders-quality-check': ['edu-duckdb-basics'],
+}
