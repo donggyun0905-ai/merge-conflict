@@ -24,7 +24,17 @@ export const campaign: DayPlan[] = [
     missions: ['onboard-git-setup', 'onboard-first-repo', 'onboard-branch', 'onboard-clone', 'commute-dust-grade'],
   },
   { day: 2, morning: [], missions: ['bus-cache-timeout'] },
-  { day: 3, morning: [], missions: ['stray-debug-changes'] },
+  {
+    day: 3,
+    morning: [
+      {
+        from: 'angel',
+        at: '09:02',
+        text: '오늘은 업무 하나 끝나면 DB 기초 교육 2개가 있어요. 회사 DB 를 처음 여는 날이에요!',
+      },
+    ],
+    missions: ['stray-debug-changes', 'edu-sql-read', 'edu-sql-write'],
+  },
   { day: 5, morning: [], missions: ['release-merge-conflict'] },
   { day: 7, morning: [], missions: ['revert-test-server'] },
 ]

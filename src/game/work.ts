@@ -53,6 +53,8 @@ export function assign(missionId: string) {
   store.work.black = onBlack()
   store.work.done = def.steps.map(() => false)
   store.work.completed = false
+  // A DB job (or the DB 기초 교육) comes with the DB client.
+  if (def.tool === 'sql') store.flags.dbAccess = true
   startDeadline()
   emit('mission.assigned', { missionId })
   void prepare(def)
