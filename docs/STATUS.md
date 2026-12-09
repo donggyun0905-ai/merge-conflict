@@ -94,6 +94,7 @@
 - AI 문제 생성: `.github/workflows/ai-problems.yml` 매일 20:00 UTC. Groq 모델 `openai/gpt-oss-120b`. 비밀값 GROQ_API_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, D1_DATABASE_ID 는 들어가 있고 2026-12-07 실행이 성공했어요.
 - 기술 소식 (`/api/news`) 은 하루 최대 3번 모아요.
 - 관리자 답지 `/admin` (2026-12-08): Pages Secret `admin_id` · `admin_pw` 가 있어야 켜져요 (없으면 404). **사용자가 직접 넣어요.** 답지 본문은 저장소에 없고 사용자가 `/admin/upload` 로 올린 HTML 이 D1 `admin_docs` 에 있어요. 틀린 로그인은 D1 `admin_fails` (주소의 SHA-256) 에 세요. README "관리자 답지" 참고.
+- 답지 파일은 `docs/answers/` 에도 있어요 (2026-12-09 사용자 요청, md · html). `/admin/upload` 에 올리는 것이 html 이에요. 업무를 바꾸면 답지는 저절로 안 바뀌어요.
 - `/api` 공통 검사: `functions/api/_middleware.ts` → `src/cloud/guard.ts` (GET · POST 만, 다른 사이트 POST 거절, 1.1MB 본문 제한, 오류 내용 숨김). 새 API 를 더하면 이 검사를 그대로 지나요.
 
 ## 최근 PR

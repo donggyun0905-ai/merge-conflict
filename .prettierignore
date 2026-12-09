@@ -3,3 +3,6 @@ node_modules
 package-lock.json
 # Written by npm run diagrams
 src/data/diagrams/git.gen.json
+
+# 답지 (전체 풀이를 엔진 데이터에서 뽑아 만든 것, 손으로 고치지 않음)
+docs/answers
