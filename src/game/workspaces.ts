@@ -1,6 +1,7 @@
 import { mainDisk } from '../terminal/fs'
 import { mainDb } from '../sql/db'
-import type { Workspace } from '../terminal/workspace'
+import { logCommand } from '../terminal/workspace'
+import type { CommandRecord, Workspace } from '../terminal/workspace'
 import { openInEditor, store } from './store'
 import { checkWork } from './work'
 import { checkIncident } from './incidents'
@@ -41,7 +42,9 @@ export const mainWorkspace: Workspace = {
     return store.pushes
   },
   openFile: openInEditor,
+  commandLog: [] as CommandRecord[],
   onCommand(input, kind) {
+    logCommand(mainWorkspace, input, kind)
     countCommand(input, kind)
     action = { before: stepKey(), tried: isAttempt(input, kind), shell: kind === 'shell' ? input : null }
   },

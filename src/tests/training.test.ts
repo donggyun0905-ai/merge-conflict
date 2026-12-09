@@ -1,5 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { campaign } from '../data/campaign'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { campaign, rankTrack, trainingBefore } from '../data/campaign'
+import { startDay } from '../game/career'
+import { installRules } from '../game/rules'
+import type { MissionRecord } from '../game/store'
+import { setRandom } from '../game/visits'
+import { missionById } from '../missions'
+import { ranCommand } from '../terminal/workspace'
 import { initialProgress, store } from '../game/store'
 import { assign } from '../game/work'
 import { isTraining } from '../missions/onboarding'
@@ -8,8 +14,10 @@ import { runSql } from '../sql/console'
 import { MEMBER_COUNT, countRows } from '../sql/seed'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
+beforeAll(() => installRules())
 beforeEach(() => {
-  Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null })
+  Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null, examOpen: false })
+  setRandom(() => 0.99)
 })
 
 describe('기초 교육: SQL (Day 3)', { timeout: 60_000 }, () => {
@@ -58,5 +66,73 @@ describe('기초 교육: SQL (Day 3)', { timeout: 60_000 }, () => {
     expect(await passedSteps(sqlWrite, ws)).toBe(4)
     await sqlWrite.setupDb!(ws.db)
     expect(await passedSteps(sqlWrite, ws)).toBe(0)
+  })
+})
+
+const done = (): MissionRecord => ({ doneAt: 'Day 1 10:00', runs: 0, stars: 0, bestSeconds: null, bestCommands: null })
+
+/** A junior whose campaign and rank-track work before `job` is finished. */
+function juniorBefore(job: string) {
+  for (const p of campaign) for (const id of p.missions) store.records[id] = done()
+  store.career.rank = 'junior'
+  const track = rankTrack.junior!
+  for (const id of track.slice(0, track.indexOf(job))) store.records[id] = done()
+}
+
+describe('기초 교육: 주니어 도구', { timeout: 60_000 }, () => {
+  it('교육은 모두 실제 업무이고, 앞에 오는 업무는 주니어 순번에 있다', () => {
+    for (const [job, ids] of Object.entries(trainingBefore)) {
+      expect(rankTrack.junior, job).toContain(job)
+      for (const id of ids) {
+        expect(missionById[id], id).toBeTruthy()
+        expect(isTraining(id), id).toBe(true)
+        expect(missionById[id]!.from).toBe('angel')
+      }
+    }
+  })
+
+  it('도구 첫 업무가 오는 아침에 교육이 먼저 온다', () => {
+    for (const [job, ids] of Object.entries(trainingBefore)) {
+      Object.assign(store, initialProgress())
+      juniorBefore(job)
+      startDay(30)
+      expect([store.work.current, ...store.work.queue], job).toEqual([...ids, job])
+    }
+  })
+
+  it('교육을 이미 마쳤으면 업무만 온다', () => {
+    juniorBefore('cache-ttl-stale')
+    store.records['edu-redis-basics'] = done()
+    startDay(30)
+    expect([store.work.current, ...store.work.queue]).toEqual(['cache-ttl-stale'])
+  })
+
+  it('그 업무를 이미 했으면 (예전 세이브) 교육도 오지 않는다', () => {
+    juniorBefore('orders-quality-check')
+    store.records['orders-quality-check'] = done()
+    startDay(30)
+    expect(store.work.current).not.toBe('edu-duckdb-basics')
+    expect(store.work.queue).not.toContain('edu-duckdb-basics')
+  })
+
+  it('명령 기록: 터미널과 콘솔 앱에서 친 것이 남는다', async () => {
+    const { ws, shell } = testWorkspace(freshDisk())
+    await shell.run('redis-cli PING')
+    ws.onCommand!('PING', 'redis')
+    expect(ranCommand(ws, ['shell'], /redis-cli PING/)).toBe(true)
+    expect(ranCommand(ws, ['redis'], /^PING$/)).toBe(true)
+    expect(ranCommand(ws, ['mongo'], /PING/)).toBe(false)
+  })
+
+  it('Redis 교육은 내 키만 지운다 (다른 키는 그대로)', async () => {
+    const def = missionById['edu-redis-basics']!
+    const t = testWorkspace(freshDisk())
+    await t.shell.run('redis-cli SET session:u1 keep')
+    await def.setup(t.ws.disk)
+    for (const s of def.solution) for (const c of s.commands ?? []) await t.shell.run(c)
+    expect(await passedSteps(def, t.ws)).toBe(def.steps.length)
+    const from = t.output.length
+    await t.shell.run('redis-cli GET session:u1')
+    expect(t.output.slice(from).join('')).toContain('keep')
   })
 })

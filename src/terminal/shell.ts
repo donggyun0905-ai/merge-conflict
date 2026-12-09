@@ -833,6 +833,9 @@ else:
       if (a === '--eval') {
         code = args[++i] ?? null
         if (code === null) return println(io, 'MongoshInvalidInputError: --eval 뒤에 실행할 코드를 넣으세요')
+      } else if (a === '--version') {
+        const { MONGOSH_VERSION } = await import('../mongo/engine')
+        return println(io, MONGOSH_VERSION)
       } else if (a === '--quiet' || a === '--norc') continue
       else if (a.startsWith('-')) return println(io, `mongosh: ${a} 옵션은 지원하지 않아요`)
       else {

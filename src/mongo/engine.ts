@@ -139,6 +139,10 @@ class Method {
   }
 }
 
+/** The server version db.version() reports (mongosh 2 talks to MongoDB 7). */
+export const MONGO_VERSION = '7.0.14'
+export const MONGOSH_VERSION = '2.3.1'
+
 const DB_METHODS = new Set([
   'runCommand',
   'getCollectionInfos',
@@ -149,6 +153,7 @@ const DB_METHODS = new Set([
   'dropDatabase',
   'getSiblingDB',
   'stats',
+  'version',
 ])
 const COLL_METHODS = new Set([
   'find',
@@ -574,6 +579,8 @@ export class Mongo {
 
   private dbMethod(db: DbRef, name: string, a: unknown[]): unknown {
     switch (name) {
+      case 'version':
+        return MONGO_VERSION
       case 'getName':
         return db.name
       case 'getCollectionNames':
