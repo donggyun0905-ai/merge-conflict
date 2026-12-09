@@ -139,31 +139,32 @@ export const duckTraining: MissionDef = {
 
   story: {
     assign: [
+      { from: 'angel', text: '데이터팀 일도 조금씩 와요! DuckDB 교육은 {{jiyoon}} 님이 해 줄 거예요.' },
       {
-        from: 'angel',
-        text: '데이터팀 일도 조금씩 와요! 먼저 DuckDB 교육. 연습 파일은 `~/edu-duck/sales.csv` 예요. `duckdb --version` 부터 쳐 봐요.',
+        from: 'jiyoon',
+        text: '안녕하세요! 바로 시작해요. 연습 파일은 `~/edu-duck/sales.csv`. `duckdb --version` 부터!',
       },
     ],
     steps: {
       version: [
         {
-          from: 'angel',
-          text: `\`cd ~/edu-duck\` 하고 \`${Q("SELECT * FROM 'sales.csv' LIMIT 5")}\` 로 파일을 표처럼 봐요.`,
+          from: 'jiyoon',
+          text: `좋아요! \`cd ~/edu-duck\` 하고 \`${Q("SELECT * FROM 'sales.csv' LIMIT 5")}\` 로 파일을 표처럼 봐요.`,
         },
       ],
-      peek: [{ from: 'angel', text: `요약: \`${Q("SUMMARIZE SELECT * FROM 'sales.csv'")}\`` }],
-      summarize: [{ from: 'angel', text: `도시별 합계: \`${Q(GROUP)}\`` }],
+      peek: [{ from: 'jiyoon', text: `바로바로! 요약: \`${Q("SUMMARIZE SELECT * FROM 'sales.csv'")}\`` }],
+      summarize: [{ from: 'jiyoon', text: `아 그리고! 도시별 합계: \`${Q(GROUP)}\`` }],
       group: [
         {
-          from: 'angel',
-          text: `마지막으로 결과를 파일로: \`${Q("COPY (SELECT city, sum(amount) AS total FROM 'sales.csv' GROUP BY city) TO 'by_city.csv'")}\``,
+          from: 'jiyoon',
+          text: `마지막! 결과를 파일로: \`${Q("COPY (SELECT city, sum(amount) AS total FROM 'sales.csv' GROUP BY city) TO 'by_city.csv'")}\``,
         },
       ],
     },
     complete: [
       {
-        from: 'angel',
-        text: "DuckDB 교육 끝! FROM '파일' · SUMMARIZE · GROUP BY · COPY TO. 큰 파일도 이렇게 불러오지 않고 바로 세요.",
+        from: 'jiyoon',
+        text: "DuckDB 교육 끝! FROM '파일' · SUMMARIZE · GROUP BY · COPY TO. 큰 파일도 이렇게 불러오지 않고 바로 세요. 빠르죠?",
       },
     ],
   },

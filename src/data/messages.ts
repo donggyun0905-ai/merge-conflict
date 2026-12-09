@@ -24,7 +24,8 @@ export interface Message {
 
 /** A line a boss says, written in content files (campaign, missions). */
 export interface Line {
-  from: BossId
+  /** A boss, or a colleague (a 기초 교육's teacher, TRAINING2_PLAN T2-1). Only a boss's line offers replies. */
+  from: RoomId
   text: string
   /** Offer the player these reply choices afterwards (a prompt id). */
   prompt?: string

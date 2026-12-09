@@ -98,30 +98,31 @@ export const redisTraining: MissionDef = {
 
   story: {
     assign: [
+      { from: 'angel', text: '이번 주부터 캐시(Redis)도 만져요! Redis 교육은 {{jaehyun}} 님이 해 줄 거예요.' },
       {
-        from: 'angel',
-        text: `이번 주부터 캐시(Redis)도 만져요! 먼저 짧은 교육. 내 연습 키는 \`${EDU_KEY}\` 하나예요. \`redis-cli PING\` 부터 쳐 봐요.`,
+        from: 'jaehyun',
+        text: `음… 캐시는 냉장고 같은 거예요. 내 연습 키는 \`${EDU_KEY}\` 하나예요. \`redis-cli PING\` 부터 쳐 봐요.`,
       },
     ],
     steps: {
       ping: [
         {
-          from: 'angel',
-          text: `PONG! 이제 \`redis-cli SET ${EDU_KEY} "${EDU_VALUE}"\` 하고 \`redis-cli GET ${EDU_KEY}\` 로 읽어 봐요.`,
+          from: 'jaehyun',
+          text: `음… PONG 이 왔네요. 이제 \`redis-cli SET ${EDU_KEY} "${EDU_VALUE}"\` 하고 \`redis-cli GET ${EDU_KEY}\` 로 읽어 봐요.`,
         },
       ],
       set: [
         {
-          from: 'angel',
-          text: `\`redis-cli TTL ${EDU_KEY}\` 를 봐요. -1 이면 영원히 남아요. \`redis-cli EXPIRE ${EDU_KEY} 600\` 으로 만료를 걸어요.`,
+          from: 'jaehyun',
+          text: `TTL 은 유통기한이에요. \`redis-cli TTL ${EDU_KEY}\` 를 봐요. -1 이면 영원히 남아요. \`redis-cli EXPIRE ${EDU_KEY} 600\` 으로 만료를 걸어요.`,
         },
       ],
-      expire: [{ from: 'angel', text: `마지막: \`redis-cli DEL ${EDU_KEY}\`. 내 키만 지워요.` }],
+      expire: [{ from: 'jaehyun', text: `마지막: \`redis-cli DEL ${EDU_KEY}\`. 내 키만 지워요.` }],
     },
     complete: [
       {
-        from: 'angel',
-        text: 'Redis 교육 끝! PING · SET · GET · TTL · EXPIRE · DEL. 캐시 키는 TTL 이 있어야 하고, FLUSHALL 은 금지예요.',
+        from: 'jaehyun',
+        text: '음… Redis 교육 끝이에요. PING · SET · GET · TTL · EXPIRE · DEL. 캐시 키는 TTL 이 있어야 하고, FLUSHALL 은 냉장고를 통째로 비우는 거라 금지예요.',
       },
     ],
   },

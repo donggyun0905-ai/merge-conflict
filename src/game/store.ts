@@ -7,7 +7,7 @@ import type { PathHow, PathId } from '../data/paths'
 import { reactive } from 'vue'
 import { bosses } from '../data/messages'
 import type { BossId, Line, Message, RoomId } from '../data/messages'
-import { isBossRoom, roomOrder } from '../data/staff'
+import { isBossRoom, roomOrder, staffById } from '../data/staff'
 import type { StaffId } from '../data/staff'
 import { blackVoice, cast } from '../data/blackCast'
 import { rankById } from '../data/ranks'
@@ -511,15 +511,19 @@ export function say(from: RoomId, text: string, prompt?: string) {
   if (prompt && isBossRoom(from)) store.pending[from] = prompt
 }
 
+/** `{{sungho}}` in a line: that person's name, whoever holds the role (the subsidiary's person on the 블랙기업 path). */
+const names = (text: string) => text.replace(/\{\{(\w+)\}\}/g, (m, id: string) => staffById[id as StaffId]?.name ?? m)
+
 /** On the 블랙기업 path a line comes out in the voice of the subsidiary's person in that role. */
-export const voiced = (from: RoomId, text: string) => (cast.black ? blackVoice(from as StaffId, text) : text)
+export const voiced = (from: RoomId, text: string) =>
+  cast.black ? blackVoice(from as StaffId, names(text)) : names(text)
 
 /** Post a content line; lines with a fixed time move the clock there. */
 export function post(line: Line) {
   if (line.at) {
     store.clock = Math.max(store.clock, toMinutes(line.at))
     store.messages.push({ from: line.from, time: stamp(), text: voiced(line.from, line.text) })
-    if (line.prompt) store.pending[line.from] = line.prompt
+    if (line.prompt && isBossRoom(line.from)) store.pending[line.from] = line.prompt
   } else {
     say(line.from, line.text, line.prompt)
   }

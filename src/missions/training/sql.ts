@@ -94,23 +94,31 @@ export const sqlRead: MissionDef = {
       {
         from: 'angel',
         at: '09:03',
-        text: '오늘은 DB 기초 교육이에요! 이제부터 회사 DB 를 볼 수 있어요. 바탕화면의 DB 클라이언트를 열고 `SELECT version();` 부터 실행해 봐요. 이번 교육은 읽기만 해서 아무것도 안 바뀌어요.',
+        text: '오늘은 DB 기초 교육이에요! {{sungho}} 님이 해 줄 거예요. 이제부터 회사 DB 를 볼 수 있어요.',
+      },
+      {
+        from: 'sungho',
+        text: '에휴, DB 는 조심 또 조심이에요… 바탕화면의 DB 클라이언트를 열고 `SELECT version();` 부터 실행해 봐요. 이번 교육은 읽기만 해서 아무것도 안 바뀌어요.',
       },
     ],
     steps: {
-      connect: [{ from: 'angel', text: '접속 OK! 이제 `SELECT * FROM members LIMIT 5;` 로 회원 표를 봐요.' }],
-      look: [{ from: 'angel', text: "좋아요. 이번엔 조건: `SELECT count(*) FROM members WHERE grade = 'VIP';`" }],
+      connect: [
+        { from: 'sungho', text: '접속됐네요… 다행이에요. 이제 `SELECT * FROM members LIMIT 5;` 로 회원 표를 봐요.' },
+      ],
+      look: [
+        { from: 'sungho', text: "좋아요. 이번엔 조건이에요… `SELECT count(*) FROM members WHERE grade = 'VIP';`" },
+      ],
       filter: [
         {
-          from: 'angel',
+          from: 'sungho',
           text: '마지막으로 정렬: `SELECT name, joined_at FROM members ORDER BY joined_at DESC LIMIT 3;`',
         },
       ],
     },
     complete: [
       {
-        from: 'angel',
-        text: 'SELECT · WHERE · count · ORDER BY 까지! 다음은 내 연습 표를 만들어서 직접 바꿔 볼 거예요.',
+        from: 'sungho',
+        text: '잘했어요. SELECT · WHERE · count · ORDER BY 까지! 다음은 내 연습 표를 만들어서 직접 바꿔 봐요. 천천히요.',
       },
     ],
   },
@@ -193,24 +201,29 @@ export const sqlWrite: MissionDef = {
   story: {
     assign: [
       {
-        from: 'angel',
-        text: `이번엔 쓰기 연습! 회사 표 말고 내 연습 표 \`${MEMO}\` 를 만들어서 해요. 먼저 \`CREATE TABLE ${MEMO} (id integer PRIMARY KEY, body text NOT NULL, done boolean NOT NULL DEFAULT false);\``,
+        from: 'sungho',
+        text: `이번엔 쓰기 연습이에요… 회사 표 말고 내 연습 표 \`${MEMO}\` 를 만들어서 해요. 먼저 \`CREATE TABLE ${MEMO} (id integer PRIMARY KEY, body text NOT NULL, done boolean NOT NULL DEFAULT false);\``,
       },
     ],
     steps: {
-      create: [{ from: 'angel', text: '표가 생겼어요. 이제 INSERT 로 세 줄 넣어요 (id 1, 2, 3).' }],
-      insert: [{ from: 'angel', text: '이번엔 id 2 만 done 을 true 로. UPDATE 에는 WHERE 꼭!' }],
+      create: [{ from: 'sungho', text: '표가 생겼어요. 이제 INSERT 로 세 줄 넣어요 (id 1, 2, 3).' }],
+      insert: [
+        {
+          from: 'sungho',
+          text: '이번엔 id 2 만 done 을 true 로. UPDATE 에는 WHERE 꼭이요… 예전에 WHERE 를 빠뜨려서 모든 줄이 바뀐 걸 본 적이 있어요.',
+        },
+      ],
       update: [
         {
-          from: 'angel',
+          from: 'sungho',
           text: `마지막: \`BEGIN; DELETE FROM ${MEMO}; ROLLBACK;\` 을 한 번에 실행하고 count 로 세 줄이 그대로인지 봐요.`,
         },
       ],
     },
     complete: [
       {
-        from: 'angel',
-        text: 'DB 교육 끝! CREATE · INSERT · UPDATE WHERE · BEGIN/ROLLBACK 까지 했어요. 회사 표 (members 등) 에서는 WHERE 없는 UPDATE · DELETE 를 절대 하지 않아요.',
+        from: 'sungho',
+        text: 'DB 교육 끝! CREATE · INSERT · UPDATE WHERE · BEGIN/ROLLBACK 까지 했어요. 회사 표 (members 등) 에서는 WHERE 없는 UPDATE · DELETE 를 절대 하지 않아요. 꼭이요.',
       },
     ],
   },

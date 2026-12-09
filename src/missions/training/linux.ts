@@ -131,31 +131,32 @@ export const linuxTraining: MissionDef = {
 
   story: {
     assign: [
+      { from: 'angel', text: '서버 교육은 {{taesik}} 님이 해 줄 거예요. 주니어가 되면 서버 로그를 직접 봐요!' },
       {
-        from: 'angel',
-        text: '주니어가 되면 서버 로그를 직접 봐요! 그 전에 짧은 교육 하나. 연습 로그는 `~/edu-linux/sample.log` 예요. 먼저 `uname -a` 로 어떤 서버인지 봐요.',
+        from: 'taesik',
+        text: '오태식입니다. 연습 로그는 `~/edu-linux/sample.log`. 먼저 `uname -a`. 어떤 서버인지.',
       },
     ],
     steps: {
       where: [
         {
-          from: 'angel',
-          text: '좋아요. `wc -l ~/edu-linux/sample.log` 로 줄 수, `tail -n 5 ~/edu-linux/sample.log` 로 마지막 5줄을 봐요.',
+          from: 'taesik',
+          text: '됐네요. `wc -l ~/edu-linux/sample.log` 로 줄 수, `tail -n 5 ~/edu-linux/sample.log` 로 마지막 5줄.',
         },
       ],
-      tail: [{ from: 'angel', text: '이번엔 에러만 세요: `grep -c ERROR ~/edu-linux/sample.log`' }],
+      tail: [{ from: 'taesik', text: '에러만 세요. `grep -c ERROR ~/edu-linux/sample.log`' }],
       count: [
         {
-          from: 'angel',
-          text: '그 줄들을 파일로: `grep ERROR ~/edu-linux/sample.log > ~/edu-linux/errors.txt`',
+          from: 'taesik',
+          text: '그 줄을 파일로. `grep ERROR ~/edu-linux/sample.log > ~/edu-linux/errors.txt`',
         },
       ],
-      save: [{ from: 'angel', text: '마지막! `systemctl status commute-api` 로 서버가 켜져 있는지 봐요.' }],
+      save: [{ from: 'taesik', text: '마지막. `systemctl status commute-api`. 켜져 있는지.' }],
     },
     complete: [
       {
-        from: 'angel',
-        text: '서버 교육 끝! uname · wc · tail · grep · `>` · systemctl 까지. 진짜 로그는 /var/log/commute-api/app.log 에 있어요.',
+        from: 'taesik',
+        text: '끝. uname · wc · tail · grep · `>` · systemctl. 진짜 로그는 /var/log/commute-api/app.log.',
       },
     ],
   },

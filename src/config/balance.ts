@@ -175,6 +175,8 @@ export const balance = {
     start: 40,
     /** The expert of a finished mission's field; a daily problem; hard work cleared. */
     mission: 3,
+    /** A 기초 교육 (onboard- · edu-) finished: its teacher, the stack expert (TRAINING2_PLAN T2-1). */
+    training: 2,
     daily: 1,
     hardCleared: 6,
     /** Their question in the messenger, answered right / wrong (they still thank you for trying). */

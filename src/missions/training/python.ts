@@ -141,30 +141,31 @@ export const pythonTraining: MissionDef = {
 
   story: {
     assign: [
+      { from: 'angel', text: '미들이 되면 파이썬 배치도 맡아요! 파이썬 교육은 {{haneul}} 님이 해 줄 거예요.' },
       {
-        from: 'angel',
-        text: '미들이 되면 파이썬 배치도 맡아요! 먼저 짧은 교육. 파일은 `~/edu-python` 에 있어요. `python3 --version` 부터 쳐 봐요.',
+        from: 'haneul',
+        text: '오! 파이썬 교육이에요! 파일은 `~/edu-python` 에 있어요. `python3 --version` 부터 쳐 봐요.',
       },
     ],
     steps: {
-      version: [{ from: 'angel', text: '`cd ~/edu-python` 하고 `python3 hello.py` 를 실행해 봐요.' }],
+      version: [{ from: 'haneul', text: '오, 좋아요! `cd ~/edu-python` 하고 `python3 hello.py` 를 실행해 봐요.' }],
       hello: [
         {
-          from: 'angel',
-          text: '이번엔 일부러 터지는 파일: `python3 average.py`. 에러가 나도 괜찮아요, 읽는 연습이에요.',
+          from: 'haneul',
+          text: '이번엔 일부러 터지는 파일이에요! `python3 average.py`. 에러가 나도 괜찮아요, 읽는 연습이에요.',
         },
       ],
       crash: [
         {
-          from: 'angel',
-          text: 'Traceback 은 맨 아래부터! ZeroDivisionError 가 난 줄을 `code average.py` 로 고치고 `python3 test_average.py` 를 돌려요.',
+          from: 'haneul',
+          text: '오! Traceback 은 맨 아래부터! ZeroDivisionError 가 난 줄을 `code average.py` 로 고치고 `python3 test_average.py` 를 돌려요.',
         },
       ],
     },
     complete: [
       {
-        from: 'angel',
-        text: '파이썬 교육 끝! 실행 · Traceback 은 아래부터 · 고치고 테스트. 내일 배치 장애도 이 순서예요.',
+        from: 'haneul',
+        text: '오! 파이썬 교육 끝! 실행 · Traceback 은 아래부터 · 고치고 테스트. 내일 배치 장애도 이 순서예요.',
       },
     ],
   },

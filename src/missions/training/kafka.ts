@@ -126,26 +126,27 @@ export const kafkaTraining: MissionDef = {
 
   story: {
     assign: [
+      { from: 'angel', text: '시니어 축하해요! 이제 Kafka 를 직접 다뤄요. Kafka 교육은 {{jiyoon}} 님이 해 줄 거예요.' },
       {
-        from: 'angel',
-        text: `시니어 축하해요! 이제 Kafka 를 직접 다뤄요. 먼저 짧은 교육. 내 토픽은 \`${EDU_TOPIC}\`, 그룹은 \`${EDU_GROUP}\` 예요. \`kafka-topics.sh --version\` 과 \`kafka-topics.sh ${BS} --list\` 부터 봐요.`,
+        from: 'jiyoon',
+        text: `바로 가요! 내 토픽은 \`${EDU_TOPIC}\`, 그룹은 \`${EDU_GROUP}\` 예요. \`kafka-topics.sh --version\` 과 \`kafka-topics.sh ${BS} --list\` 부터 봐요.`,
       },
     ],
     steps: {
-      list: [{ from: 'angel', text: `토픽 만들기: \`${CREATE}\`` }],
+      list: [{ from: 'jiyoon', text: `좋아요! 토픽 만들기: \`${CREATE}\`` }],
       create: [
         {
-          from: 'angel',
+          from: 'jiyoon',
           text: `메시지 넣기: \`${PRODUCE('u1', '첫 주문')}\` 처럼 u2:두 번째 주문, u1:세 번째 주문까지 3개.`,
         },
       ],
-      produce: [{ from: 'angel', text: `읽기: \`${CONSUME}\`` }],
-      consume: [{ from: 'angel', text: `마지막: \`${DESCRIBE}\` 로 LAG 이 0 인지 봐요.` }],
+      produce: [{ from: 'jiyoon', text: `아 그리고! 읽기: \`${CONSUME}\`` }],
+      consume: [{ from: 'jiyoon', text: `마지막: \`${DESCRIBE}\` 로 LAG 이 0 이면 다 읽은 거예요.` }],
     },
     complete: [
       {
-        from: 'angel',
-        text: 'Kafka 교육 끝! 토픽 · 파티션 · 키 · 컨슈머 그룹 · LAG. 회사 토픽 (orders 등) 은 함부로 지우거나 offset 을 바꾸지 않아요.',
+        from: 'jiyoon',
+        text: 'Kafka 교육 끝! 토픽 · 파티션 · 키 · 컨슈머 그룹 · LAG. 회사 토픽 (orders 등) 은 함부로 지우거나 offset 을 바꾸지 않아요. 멱등하게요!',
       },
     ],
   },

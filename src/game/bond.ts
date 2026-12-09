@@ -6,6 +6,7 @@ import { Rand, hashSeed } from '../data/daily/rand'
 import { hardById } from '../data/hard'
 import { expertFor, roomName } from '../data/staff'
 import { missionById } from '../missions'
+import { isTraining } from '../missions/onboarding'
 import { emit, on } from './events'
 import { activeHard } from './hard'
 import { stuckOn } from './help'
@@ -47,6 +48,9 @@ export function addBondAll(delta: number, ids: readonly CoworkerId[] = coworkerI
   for (const id of ids) addBond(id, delta, false)
 }
 
+/** Bond for a finished mission: a 기초 교육 counts less (its teacher is the field's expert). */
+const missionBond = (missionId: string) => (isTraining(missionId) ? B.training : B.mission)
+
 /** The colleague who knows a mission's field best (the one the messenger sends you to). */
 export function expertOfMission(missionId: string): CoworkerId | null {
   const def = missionById[missionId]
@@ -68,7 +72,7 @@ export function seedBond() {
   store.bond.seeded = true
   for (const id of Object.keys(store.records)) {
     const who = expertOfMission(id)
-    if (who) addBond(who, B.mission, false)
+    if (who) addBond(who, missionBond(id), false)
   }
 }
 
@@ -169,7 +173,7 @@ export function installBondRules() {
   on('mission.completed', ({ missionId }) => {
     seedBond()
     const who = expertOfMission(missionId)
-    if (who) addBond(who, B.mission)
+    if (who) addBond(who, missionBond(missionId))
   })
   on('daily.solved', ({ stack }) => addBond(stackExpert[stack], B.daily, false))
   on('shop.bought', ({ itemId }) => {

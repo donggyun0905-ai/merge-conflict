@@ -14,6 +14,15 @@ import { MEMO, sqlRead, sqlWrite } from '../missions/training/sql'
 import { runSql } from '../sql/console'
 import { MEMBER_COUNT, countRows } from '../sql/seed'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
+import { balance } from '../config/balance'
+import { stackExpert } from '../data/bond'
+import { cast } from '../data/blackCast'
+import { blackCast } from '../data/blackCast'
+import { headOfficeStaff } from '../data/staff'
+import { voiced } from '../game/store'
+import { bondOf, expertOfMission } from '../game/bond'
+import { emit } from '../game/events'
+import { missionStacks } from '../game/mastery'
 
 beforeAll(() => installRules())
 beforeEach(() => {
@@ -139,5 +148,56 @@ describe('기초 교육: 도구 첫 업무 앞', { timeout: 60_000 }, () => {
     const from = t.output.length
     await t.shell.run('redis-cli GET session:u1')
     expect(t.output.slice(from).join('')).toContain('keep')
+  })
+})
+
+describe('2차 T2-1: 담당 동료가 가르친다', () => {
+  const edu = Object.values(missionById).filter((m) => m.id.startsWith('edu-'))
+
+  it('교육 대사는 그 도구 담당 동료가, 한결 팀장은 첫 줄만', () => {
+    expect(edu.length).toBe(8)
+    for (const m of edu) {
+      const teacher = expertOfMission(m.id)
+      expect(teacher, m.id).toBe(stackExpert[missionStacks(m)[0]!])
+      const story = m.story!
+      const lines = [...story.assign, ...Object.values(story.steps ?? {}).flat(), ...(story.complete ?? [])]
+      const boss = lines.filter((l) => l.from === 'angel')
+      // The second SQL training follows the first on the same morning: no second introduction.
+      expect(boss.length, m.id).toBe(m.id === sqlWrite.id ? 0 : 1)
+      if (boss.length) {
+        expect(story.assign[0]!.from).toBe('angel')
+        expect(story.assign[0]!.text).toContain(`{{${teacher}}}`)
+      }
+      for (const l of lines.filter((x) => x.from !== 'angel')) expect(l.from, m.id).toBe(teacher)
+    }
+  })
+
+  it('팀장이 부르는 이름은 그 자리의 사람 (블랙기업 루트면 자회사 사람)', () => {
+    const line = '오늘 교육은 {{sungho}} 님이 해 줄 거예요.'
+    expect(voiced('angel', line)).toContain(`${headOfficeStaff.sungho.name} 님이`)
+    cast.black = true
+    try {
+      expect(voiced('angel', line)).toContain(`${blackCast.sungho!.name} 님이`)
+    } finally {
+      cast.black = false
+    }
+  })
+
+  it('입사 교육 (Git) 은 첫날이라 한결 팀장 그대로', () => {
+    for (const m of Object.values(missionById).filter((x) => x.id.startsWith('onboard-')))
+      for (const l of m.story!.assign) expect(l.from).toBe('angel')
+  })
+
+  it(`교육을 끝내면 담당 동료 호감도 +${balance.bond.training} (업무 +${balance.bond.mission} 보다 작게)`, () => {
+    expect(balance.bond.training).toBeLessThan(balance.bond.mission)
+    for (const m of edu) {
+      const who = expertOfMission(m.id)!
+      const before = bondOf(who)
+      emit('mission.completed', { missionId: m.id })
+      expect(bondOf(who) - before, m.id).toBe(balance.bond.training)
+    }
+    const before = bondOf('jaehyun')
+    emit('mission.completed', { missionId: 'cache-ttl-stale' })
+    expect(bondOf('jaehyun') - before).toBe(balance.bond.mission)
   })
 })

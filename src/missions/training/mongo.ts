@@ -111,31 +111,34 @@ export const mongoTraining: MissionDef = {
 
   story: {
     assign: [
+      { from: 'angel', text: 'Engram 은 대화를 MongoDB 에 저장해요. Mongo 교육은 {{jaehyun}} 님이 해 줄 거예요.' },
       {
-        from: 'angel',
-        text: `Engram 은 대화를 MongoDB 에 저장해요. 먼저 짧은 교육! 연습 DB 는 \`${EDU_DB}\`, 컬렉션은 \`${EDU_COLL}\` 이에요. \`mongosh --eval 'db.version()'\` 부터 쳐 봐요.`,
+        from: 'jaehyun',
+        text: `음… 천천히 해 봐요. 연습 DB 는 \`${EDU_DB}\`, 컬렉션은 \`${EDU_COLL}\` 이에요. \`mongosh --eval 'db.version()'\` 부터요.`,
       },
     ],
     steps: {
       ping: [
         {
-          from: 'angel',
-          text: `붙었어요! 이제 문서 3개: \`mongosh ${EDU_DB} --eval '${INSERT}'\``,
+          from: 'jaehyun',
+          text: `음… 붙었네요. 이제 문서 3개: \`mongosh ${EDU_DB} --eval '${INSERT}'\``,
         },
       ],
       insert: [
         {
-          from: 'angel',
-          text: `찾기: \`mongosh ${EDU_DB} --eval '${FIND}'\` 와 \`db.memo.countDocuments({ done: true })\``,
+          from: 'jaehyun',
+          text: `찾기는… \`mongosh ${EDU_DB} --eval '${FIND}'\` 와 \`db.memo.countDocuments({ done: true })\``,
         },
       ],
-      find: [{ from: 'angel', text: `인덱스: \`mongosh ${EDU_DB} --eval '${INDEX}'\`` }],
-      index: [{ from: 'angel', text: `마지막으로 explain: \`mongosh ${EDU_DB} --eval '${EXPLAIN}'\`` }],
+      find: [
+        { from: 'jaehyun', text: `음… 인덱스는 책 뒤의 찾아보기 같은 거예요: \`mongosh ${EDU_DB} --eval '${INDEX}'\`` },
+      ],
+      index: [{ from: 'jaehyun', text: `마지막으로 explain: \`mongosh ${EDU_DB} --eval '${EXPLAIN}'\`` }],
     },
     complete: [
       {
-        from: 'angel',
-        text: 'Mongo 교육 끝! insertMany · find · countDocuments · createIndex · explain. 회사 DB (engram) 에서도 같은 명령이에요.',
+        from: 'jaehyun',
+        text: '음… 잘했어요. insertMany · find · countDocuments · createIndex · explain. 회사 DB (engram) 에서도 같은 명령이에요. 급할수록 천천히요.',
       },
     ],
   },
