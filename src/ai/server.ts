@@ -58,7 +58,10 @@ export async function handleChat(request: Request, env: ChatEnv): Promise<Respon
 
   let body: unknown
   try {
-    body = await request.json()
+    // Without content-length (chunked) the size is checked on the text itself.
+    const text = await request.text()
+    if (text.length > 8000) return json({ error: 'bad' }, 413)
+    body = JSON.parse(text)
   } catch {
     return json({ error: 'bad' }, 400)
   }
