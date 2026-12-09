@@ -4,6 +4,8 @@ import { linuxTraining } from './training/linux'
 import { redisTraining } from './training/redis'
 import { mongoTraining } from './training/mongo'
 import { duckTraining } from './training/duck'
+import { pythonTraining } from './training/python'
+import { kafkaTraining } from './training/kafka'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
@@ -89,6 +91,7 @@ export const missions: MissionDef[] = [
   dataQuality,
   serverDiskFull,
   slowPostmortem,
+  pythonTraining,
   batchCrash,
   cherryPickHotfix,
   slowReport,
@@ -101,6 +104,7 @@ export const missions: MissionDef[] = [
   batchSkew,
   martBackfill,
   redisOom,
+  kafkaTraining,
   engramOutbox,
   consumerLag,
   kafkaDisk,

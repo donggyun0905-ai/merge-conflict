@@ -148,4 +148,6 @@ export const trainingBefore: Record<string, string[]> = {
   'cache-ttl-stale': ['edu-redis-basics'],
   'mongo-chat-index': ['edu-mongo-basics'],
   'orders-quality-check': ['edu-duckdb-basics'],
+  'daily-stats-batch-crash': ['edu-python-basics'],
+  'engram-outbox': ['edu-kafka-basics'],
 }
