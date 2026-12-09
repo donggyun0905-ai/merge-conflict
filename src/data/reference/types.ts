@@ -53,6 +53,8 @@ export interface RefEntry {
   chapters: string[]
   /** Other entries worth reading next (ids). */
   seeAlso: string[]
+  /** A wiki diagram (8-13) that shows what it does, drawn under the description. */
+  anim?: string
   /**
    * How to spot it in mission walkthroughs when it is not a command word (SQL keywords, Python
    * syntax): matched against their SQL, commands and code edits.

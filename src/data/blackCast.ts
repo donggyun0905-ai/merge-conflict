@@ -2,8 +2,11 @@ import { reactive } from 'vue'
 import type { Look, Mark } from './looks'
 import type { StaffId } from './staff'
 
-/** Which cast is on: the head office's, or the subsidiary's (set by game/black.ts from the slot's path). */
-export const cast = reactive({ black: false })
+/**
+ * Which cast is on: the head office's, or the subsidiary's (set by game/black.ts from the slot's
+ * path). `later`: a second generation's time (game/heir.ts, 8-10), years on (이서준 is a 선임).
+ */
+export const cast = reactive({ black: false, later: false })
 
 /**
  * 블랙기업 루트의 사람들: the subsidiary 다티부스 솔루션즈. On that path each role in the game

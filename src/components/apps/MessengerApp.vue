@@ -14,7 +14,7 @@ import GameIcon from '../GameIcon.vue'
 import { canChat, chatsLeft, talk } from '../../game/aiChat'
 import { answerRequest, bondOf, openRequest } from '../../game/bond'
 import { isCoworker } from '../../data/bond'
-import { openNewsLink, pendingNews, replyToNews } from '../../game/news'
+import { answerNewsQuiz, openNewsLink, pendingNews, pendingQuiz, replyToNews } from '../../game/news'
 import type { NewsReply } from '../../game/news'
 
 const props = defineProps<{ active: boolean }>()
@@ -30,6 +30,17 @@ const coworker = computed(() => (isCoworker(room.value) ? room.value : null))
 const request = computed(() => (openRequest.value?.from === room.value ? openRequest.value : null))
 /** Today's news from this colleague, waiting for a reply. */
 const news = computed(() => pendingNews(room.value))
+/** The colleague's question after 관심 있어요 (8-12), waiting for an answer. */
+const quiz = computed(() => pendingQuiz(room.value))
+async function answerQuiz(i: number) {
+  if (sending.value) return
+  sending.value = true
+  try {
+    await answerNewsQuiz(room.value, i)
+  } finally {
+    sending.value = false
+  }
+}
 async function replyNews(reply: NewsReply) {
   if (sending.value) return
   sending.value = true
@@ -203,10 +214,23 @@ watch(
             </button>
           </div>
         </template>
+        <template v-else-if="quiz?.quiz">
+          <p class="composer-label">소식 문제 · {{ quiz.item.tech }}</p>
+          <div class="choices">
+            <button v-for="(c, i) in quiz.quiz.choices" :key="i" :disabled="sending" @click="answerQuiz(i)">
+              {{ c }}
+            </button>
+            <button :disabled="sending" @click="openNewsLink(room)">
+              링크 열기{{ quiz.opened ? ' (열어 봤어요)' : '' }}
+            </button>
+          </div>
+        </template>
         <template v-else-if="news">
           <p class="composer-label">소식 답장 · {{ news.item.tech }}</p>
           <div class="choices">
-            <button :disabled="sending" @click="replyNews('like')">관심 있어요 (노트에 저장)</button>
+            <button :disabled="sending" @click="replyNews('like')">
+              관심 있어요{{ news.quiz ? ' (문제 하나)' : ' (노트에 저장)' }}
+            </button>
             <button :disabled="sending" @click="replyNews('later')">나중에 볼게요</button>
             <button :disabled="sending" @click="openNewsLink(room)">
               링크 열기{{ news.opened ? ' (열어 봤어요)' : '' }}

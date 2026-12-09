@@ -186,7 +186,15 @@ export const desktop = reactive({
   toasts: [] as Toast[],
 })
 
-let zTop = 10
+/**
+ * Window stacking: 1 … n, the front one highest. Kept small so the desktop's own overlays
+ * (notifications 40, start menu 9000) and the game's (visits, scenes) always stay above windows.
+ */
+function raise(win: Win) {
+  const others = desktop.windows.filter((w) => w !== win).sort((a, b) => a.z - b.z)
+  others.forEach((w, i) => (w.z = i + 1))
+  win.z = others.length + 1
+}
 let cascade = 0
 
 const findWin = (app: AppId) => desktop.windows.find((w) => w.app === app)
@@ -202,7 +210,7 @@ export function focusApp(app: AppId) {
   const win = findWin(app)
   if (!win) return
   win.minimized = false
-  if (win.z !== zTop) win.z = ++zTop
+  raise(win)
 }
 
 export function openApp(app: AppId) {
@@ -219,7 +227,7 @@ export function openApp(app: AppId) {
     h,
     x: Math.max(20, Math.min(140 + step * 34, bw - w - 20)),
     y: Math.max(16, Math.min(28 + step * 28, bh - h - 16)),
-    z: ++zTop,
+    z: Math.max(0, ...desktop.windows.map((w) => w.z)) + 1,
     minimized: false,
     maximized: false,
   })
@@ -273,10 +281,88 @@ export function taskbarClick(app: AppId) {
 
 /** Sign out of the PC: every window closes, like a real end of day. */
 export function logOut() {
+  switcher.open = false
   desktop.loggedIn = false
   desktop.startOpen = false
   desktop.windows = []
   desktop.toasts = []
+}
+
+/**
+ * 창 전환기 (Alt+\`): the browser keeps Alt+Tab and Alt+F4 for itself, so the PC uses Alt+\` to step
+ * through windows, most recent first, and picks the one shown when Alt is let go.
+ */
+export const switcher = reactive({ open: false, list: [] as AppId[], index: 0 })
+
+/** Windows most recently in front first (minimized ones too: Alt+Tab brings them back). */
+export function recentWindows(): AppId[] {
+  return [...desktop.windows].sort((a, b) => b.z - a.z).map((w) => w.app)
+}
+
+/** One press of Alt+\` (back = with Shift). */
+export function switcherStep(back = false) {
+  if (!switcher.open) {
+    const list = recentWindows()
+    if (list.length < 2) {
+      if (list[0]) focusApp(list[0])
+      return
+    }
+    switcher.list = list
+    switcher.index = 0
+    switcher.open = true
+  }
+  const n = switcher.list.length
+  switcher.index = (switcher.index + (back ? -1 : 1) + n) % n
+}
+
+/** Alt let go: the chosen window comes to the front. */
+export function switcherCommit() {
+  if (!switcher.open) return
+  const app = switcher.list[switcher.index]
+  switcher.open = false
+  if (app) focusApp(app)
+}
+
+export type WinShortcut = 'switch' | 'switch-back' | 'close' | 'minimize' | 'maximize' | 'desktop'
+
+/** PC shortcuts (Alt + a key the browser leaves alone), by physical key so they work in any layout. */
+export function winShortcut(e: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'code'>) {
+  if (!e.altKey || e.ctrlKey || e.metaKey) return null
+  const map: Record<string, WinShortcut> = {
+    Backquote: e.shiftKey ? 'switch-back' : 'switch',
+    KeyW: 'close',
+    KeyM: 'minimize',
+    Enter: 'maximize',
+    KeyD: 'desktop',
+  }
+  return map[e.code] ?? null
+}
+
+/** Do a shortcut; false when there was nothing to do it to. */
+export function runShortcut(action: WinShortcut): boolean {
+  const front = focusedApp.value
+  switch (action) {
+    case 'switch':
+    case 'switch-back':
+      if (!desktop.windows.length) return false
+      switcherStep(action === 'switch-back')
+      return true
+    case 'close':
+      if (!front) return false
+      closeApp(front)
+      return true
+    case 'minimize':
+      if (!front) return false
+      minimizeApp(front)
+      return true
+    case 'maximize':
+      if (!front) return false
+      toggleMaximize(front)
+      return true
+    case 'desktop':
+      for (const w of desktop.windows) w.minimized = true
+      return desktop.windows.length > 0
+  }
 }
 
 export function isOpen(app: AppId) {

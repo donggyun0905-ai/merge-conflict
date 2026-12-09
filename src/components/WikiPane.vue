@@ -4,6 +4,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { books, chapterById, chapters, chapterText } from '../data/textbook'
 import { answerCheck, isLearned, isRead, learnedCount, markRead, wiki } from '../game/textbook'
 import RichText from './RichText.vue'
+import DiagramPlayer from './diagram/DiagramPlayer.vue'
 import { refEntries } from '../data/reference'
 import { openReference } from '../game/reference'
 
@@ -31,6 +32,17 @@ watch(
     body.value?.scrollTo({ top: 0 })
     // Keep the open chapter visible in the list.
     void nextTick(() => document.querySelector('.wiki .ch.on')?.scrollIntoView({ block: 'nearest' }))
+  },
+  { immediate: true },
+)
+
+// "그림으로 보기" (mission hints): after the chapter is shown, bring its first diagram into view.
+watch(
+  () => wiki.toDiagram,
+  (on) => {
+    if (!on) return
+    wiki.toDiagram = false
+    void nextTick(() => body.value?.querySelector('figure.diagram')?.scrollIntoView({ block: 'start' }))
   },
   { immediate: true },
 )
@@ -97,6 +109,7 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
         <ul v-else-if="'list' in b">
           <li v-for="(l, j) in b.list" :key="j"><RichText :text="l" /></li>
         </ul>
+        <DiagramPlayer v-else-if="'anim' in b" :id="b.anim" :caption="b.caption" />
         <table v-else-if="'table' in b">
           <tbody>
             <tr v-for="(row, j) in b.table" :key="j">

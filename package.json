@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "ai:problems": "vitest run src/aiProblems/generate.test.ts",
+    "diagrams": "node tools/diagrams.mjs",
     "check": "npm run lint && npm run format:check && npm test && npm run build"
   },
   "dependencies": {

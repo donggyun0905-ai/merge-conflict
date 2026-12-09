@@ -7,22 +7,35 @@ import { initialProgress, store, totalUnread } from '../game/store'
 import { migrate, SAVE_VERSION } from '../game/saveMigrations'
 
 const DAY1 = 'commute-dust-grade'
+const TRAINING = ['onboard-git-setup', 'onboard-first-repo', 'onboard-branch', 'onboard-clone']
 const texts = () => store.messages.filter((m) => !m.system).map((m) => m.text)
+
+/** Day 1 morning, with the 입사 교육 already done: the first real work is open. */
+async function day1AtWork() {
+  const { completeWork } = await import('../game/debug')
+  startDay(1)
+  while (store.work.current?.startsWith('onboard-')) completeWork()
+}
 
 beforeAll(() => installRules())
 beforeEach(() => Object.assign(store, initialProgress()))
 
 describe('출근 · 퇴근', () => {
-  it('Day 1 출근: 아침 메시지와 첫 업무, 답장 선택지가 준비된다', () => {
+  it('Day 1 출근: 입사 교육 3개가 먼저, 끝나면 첫 업무와 답장 선택지가 온다', async () => {
     startDay(1)
+    expect(store.work.current).toBe(TRAINING[0])
+    expect(store.work.queue).toEqual([...TRAINING.slice(1), DAY1])
+    expect(store.pending).toEqual({ devil: null, angel: null })
+    expect(totalUnread()).toBe(2) // 아침 인사 + 첫 교육 (Day 구분선은 세지 않는다)
+
+    await day1AtWork()
     expect(store.work.current).toBe(DAY1)
     expect(store.pending).toEqual({ devil: 'd1-start', angel: 'a1-start' })
-    expect(store.messages.find((m) => m.from === 'devil' && !m.system)?.time).toBe('09:05')
-    expect(totalUnread()).toBe(3) // Day 구분선은 안 읽은 메시지로 세지 않는다
+    expect(store.messages.some((m) => m.from === 'devil' && !m.system)).toBe(true)
   })
 
-  it('업무를 남기고 하루가 끝나면 업무는 다음 날로 이월된다 (벌점은 퇴근길 방문에서)', () => {
-    startDay(1)
+  it('업무를 남기고 하루가 끝나면 업무는 다음 날로 이월된다 (벌점은 퇴근길 방문에서)', async () => {
+    await day1AtWork()
     endDay()
     expect(store.career.day).toBe(2)
     expect(store.affinity.devil).toBe(50)
@@ -34,7 +47,7 @@ describe('출근 · 퇴근', () => {
   })
 
   it('업무를 끝내고 퇴근하면 벌점 없이 다음 날은 빈 업무로 시작한다', () => {
-    for (const id of ['commute-dust-grade', 'bus-cache-timeout', 'stray-debug-changes']) {
+    for (const id of [...TRAINING, 'commute-dust-grade', 'bus-cache-timeout', 'stray-debug-changes']) {
       store.records[id] = { doneAt: 'Day 1 10:00', runs: 0, stars: 0, bestSeconds: null, bestCommands: null }
     }
     startDay(3) // the next day (4) has nothing planned
@@ -49,8 +62,8 @@ describe('출근 · 퇴근', () => {
 })
 
 describe('업무', () => {
-  it('진행 중인 업무가 있으면 새 업무는 대기열로 간다', () => {
-    startDay(1)
+  it('진행 중인 업무가 있으면 새 업무는 대기열로 간다', async () => {
+    await day1AtWork()
     assign(DAY1)
     expect(store.work.queue).toEqual([DAY1])
   })
@@ -116,7 +129,7 @@ describe('세이브 마이그레이션', () => {
 describe('개발자 패널 동작', () => {
   it('다음 단계 완료 · 업무 완료는 실제 플레이와 같은 이벤트를 낸다', async () => {
     const { completeNextStep, completeWork } = await import('../game/debug')
-    startDay(1)
+    await day1AtWork()
     completeNextStep()
     expect(store.work.done[0]).toBe(true)
     expect(texts().some((t) => t.startsWith('좋아요! main에서 바로 고치면'))).toBe(true) // 단계 대사

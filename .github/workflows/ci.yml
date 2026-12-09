@@ -5,8 +5,38 @@ on:
   push:
     branches: [main]
 
+# 같은 PR (또는 main) 에 새로 push 하면 아직 도는 이전 실행은 취소해요.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  check:
+  # 문서 (docs/, *.md) 만 바뀐 PR 은 아래 검사를 건너뛰어요. main push 는 항상 다 돌려요.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}")
+          echo "$files"
+          if echo "$files" | grep -qvE '^docs/|\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -19,7 +49,36 @@ jobs:
         run: npm run lint
       - name: Format
         run: npm run format:check
-      - name: Test (미션 자동 풀이 · 엔진 · 콘텐츠 검사)
-        run: npm test
       - name: Build
         run: npm run build
+
+  # 테스트는 4 조각으로 나눠 동시에 돌려요 (빼는 테스트는 없어요).
+  test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Test ${{ matrix.shard }}/4 (미션 자동 풀이 · 엔진 · 콘텐츠 검사)
+        run: npx vitest run --shard=${{ matrix.shard }}/4
+
+  # 결과 하나로 모아요: 위 작업 중 하나라도 실패 · 취소되면 실패. 건너뛴 것 (문서만 바뀜) 은 통과.
+  check:
+    needs: [changes, lint, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "changes=${{ needs.changes.result }} lint=${{ needs.lint.result }} test=${{ needs.test.result }}"
+          for r in "${{ needs.changes.result }}" "${{ needs.lint.result }}" "${{ needs.test.result }}"; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then exit 1; fi
+          done

@@ -374,7 +374,7 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 
 - 코드: 데이터 `src/data/titles.ts` (칭호 · 쿠폰 · 업적 물건 표), 규칙 `game/titles.ts`, 숨은 업적 장면 `data/cutscenes/secrets.ts`, 업적 물건 3개는 `data/deskItems.ts` 의 `awards`.
 - **칭호 49개:** 업적 35개 (첫걸음 · 진급 · 돈 업적은 빼고, 숨은 업적 6개 포함), 인연 100 의 13개 (8-1 그대로), 사건 1개 (`강이 보이는 집`, 아파트로 이사). 계획과 다르게 **`store.titles` 는 8-1 이 만든 이름 목록 그대로** 두고 (세이브 고칠 일 없음), 업적 칭호는 업적이 있으면 가진 것으로 셈해요 (따로 저장 안 함). 단 칭호는 `store.titleWorn` (칭호 id, 새 맨 위 키).
-- 칭호를 다는 곳: 포털 **커리어 카드** (`칭호` 고르기, 가진 수 / 전체, 쓰지 않은 쿠폰). 보이는 곳: 커리어 카드, PC **로그인 화면** (이름 · 직급 아래 「칭호」). 메신저에는 플레이어 프로필 화면이 없어서 안 했어요. **랭킹 이름 아래 칭호도 안 했어요:** 랭킹은 서버 D1 `ranks` 표의 줄을 보여 주는데 칭호 칸을 더하려면 라이브 D1 표를 바꿔야 해서 사용자에게 먼저 물어야 해요 (`src/cloud/server.ts` 의 `BOARD_COLUMNS` 처럼 열을 더하면 서버가 알아서 `ALTER TABLE` 해요).
+- 칭호를 다는 곳: 포털 **커리어 카드** (`칭호` 고르기, 가진 수 / 전체, 쓰지 않은 쿠폰). 보이는 곳: 커리어 카드, PC **로그인 화면** (이름 · 직급 아래 「칭호」). 메신저에는 플레이어 프로필 화면이 없어서 안 했어요. **랭킹 이름 아래 칭호 (#140, 2026-12-08 사용자 승인):** D1 `ranks` 에 `title TEXT` 열 (`migrations/0004_rank_title.sql`). 서버가 처음 쓸 때 `migrateTitle` 로 더하고 클라우드 세이브에서 채워요. 값은 세이브의 `titleWorn` (칭호 id, `t-…` 모양만) 을 서버가 읽어요: 브라우저가 따로 보내지 않아요. 저장 · 랭킹 참가마다 갱신. 랭킹 표는 id 를 `titleById` 로 글로 바꿔 이름 아래 작게 보여요 (모르는 id 는 안 보임).
 - **쿠폰:** 업적 10 · 20 · 30 · 42개에 5 · 10 · 15 · 20% 한 장씩 (`store.coupons = { at, pct, used }[]`, 새 맨 위 키). 업적이 생길 때와 매일 아침 (`syncAwards`, 불러온 세이브도) 개수를 보고 아직 안 준 것만 줘요. 다티몰 위에 `업적 쿠폰` 줄 (안 씀 · 5% 할인 …) 에서 고르면 값이 줄 긋기로 바뀌고, 사면 그 쿠폰은 끝. `창업 자금` 분류는 못 써요 (보증금 · 주식 · 2세는 다티몰이 아니라 원래 못 씀). 깎은 값은 100원 단위. 장부에 `<이름> (쿠폰 5%)`. `buy(id, coupon)` · `cannotBuy(item, coupon)`.
 - **업적 물건 3개** (`from: 'achievement'`, 안 팔아요): 장애 5건 → 소화기 모형 (선반), 사내 대회 1등 → 트로피 (선반), 분기 평가 S → 상장 액자 (벽). 받으면 빈 칸에 놓이고 칸이 차 있으면 서랍에.
 - **숨은 업적 장면 6개** (`secret-<업적>`, 앨범 `회사`): 2 ~ 3줄, 책상에서. **다음 날 아침** 큐에 (하루에 하나, 한 번씩, `store.secretScenes` 새 맨 위 키). 같은 날 바로 넣으면 그 사고가 부른 꾸중 · 시말서 · 전출 장면보다 먼저 나와서 미뤘어요. 8-8 전에 얻은 숨은 업적도 아침마다 하나씩 나와요. 칭호 · 쿠폰이 생기면 메신저 대신 화면에 떠오르는 글 (`floatText`) 로 알려요 (메신저 순서를 보는 다른 테스트 · 흐름을 건드리지 않게).
@@ -423,13 +423,47 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 컷신: 아이 첫 출근 (부모가 배웅) 1장, 그림 1장.
 - 테스트: 물려받는 것 / 지워지는 것 목록, 돈 50%, 세대 수, 예전 세이브 (legacy 없음).
 
-### 8-11. 회사 인수 (사용자 프로젝트, 주소 받은 뒤)
+**8-10 에서 실제로 만든 것 (2026-12-08, #131):**
 
-- **먼저 사용자에게 GitHub 주소를 받아요.** 받기 전에는 이 PR 을 시작하지 않아요.
+- 코드: 규칙 `src/game/heir.ts`, 데이터 `src/data/heir.ts` (부모 기록 형태 · 부모 한마디), 화면 `src/components/apps/HeirCard.vue` (포털 커리어 카드 아래), 장면 `src/data/cutscenes/heir.ts`, 값 `balance.heir` (5,000만 원 · 남은 돈의 50% · 비법 주기 5일).
+- **열리는 때:** 엔딩을 본 뒤 (`store.ending.seen`: CTO · 블랙 · 창업 모두 여기에 적혀요), 포털의 `다음 세대` 칸. 5,000만 원이 있어야 하고 장애 중에는 안 돼요. `다음 세대 알아보기` → 물려받는 것 목록 · 아이 이름 → `다음` → `정말로 ○○ 에게 넘기기` (두 번 물어요). 집 화면에는 버튼을 두지 않았어요 (포털 한 곳).
+- **넘기는 방법:** 미션을 처음부터 하려면 PC 디스크와 DB 를 새로 만들어야 해서, 새 게임과 같은 길을 써요. 물려받을 것만 계산해 (`inherit`, 순수 함수) 슬롯별 localStorage 키 (`<세이브 키>:heir`) 에 두고 → 슬롯을 지우고 새로고침 (`wipeThisSlot`) → 첫 아침 전에 꺼내 넣어요 (`save.ts` 의 `gameReady`). 같은 슬롯이에요.
+- **물려받는 것:** 값을 낸 뒤 남은 돈의 50% (천 원 단위), 집 · 보증금 (이사 날짜는 지움), 책상 물건 (식물 날짜는 지움), PC 꾸밈, 다티몰에서 산 것 (산 날은 1일로, 쿨타임 기록은 지움), 칭호 · **업적** · 쿠폰 (계획의 "업적 기록은 그대로" 를 세이브 안 업적도 남기는 것으로 했어요: 업적 칭호 · 쿠폰이 업적에서 나와서), 숨은 업적 장면 기록, 주식 (시장 날짜만 0 으로), 설정. 첫 안내는 다시 안 봐요.
+- **처음부터:** 직급 · 날짜 · 루트 · 업무 · 숙련도 · 호감도 · 인연 장면 · 자격증 · 노트 · 장부 · 엔딩, 그리고 얼굴 (아이 얼굴은 기본 얼굴, 거울에서 바꿔요; 산 옷은 그대로). 도감 · 앨범은 이 기기에 따로 있어서 그대로예요.
+- **세대:** `store.legacy = { generation, parents: { name, look, path, rank, day }[], tipWeek, word }` (새 맨 위 키). 세대 칭호 「2대째 개발자」 · 「3대째 개발자」 · 「개발자 집안」 (4세부터) 을 받고 바로 달아요. 칭호 53 → 56개.
+- **고문 (부모):** 메신저 방은 직원 id 만 받아서 (새 방을 만들면 여러 곳이 바뀜) 메신저 대신 **포털 고문 칸**에 두었어요. 사흘에 하루쯤 아침에 한마디가 화면에 떠오르고 (`floatText`, 부모 루트마다 다른 말), 마지막 말이 고문 칸에 남아요. **집안 비법 (주 1회, 5일마다):** 지금 하는 단계가 속한 부분의 명령 순서 (인연 100 "같이 보기" 와 같은 방식). 부모 얼굴 (`look`) 은 저장만 하고 아직 어디에도 그리지 않았어요.
+- **알아보기:** 첫 아침에 장면 `heir-first-day` (앨범 `큰일`): 로비에서 부모가 사원증 줄을 건넴 (사용자가 #115 에서 고른 그림 그대로) → 한결 "혹시 ○○ 님 댁 아이예요?" → 이서준 "이제 제가 선임이에요!" → 마도진 (부모 루트마다 다른 말). 2세부터 이서준 직함은 `선임` (`cast.later`, 메신저 말투의 "동기님" 같은 말은 그대로).
+- 컷신 시간 테스트에 첫 출근 장면을 더했어요.
+- 테스트 `src/tests/heir.test.ts` (13개). 영상은 만들지 않았어요 (사용자 결정).
+
+### 8-11. 회사 인수 (사용자 프로젝트, 끝)
+
+- 주소는 2026-12-08 에 받았어요: BrainSaver/Jejari · donggyun0905-ai/donggyun0905-ai-project02 · donggyun0905-ai/Project01 · donggyun0905-ai/study-notes · carrot-Dativus/Dativus · donggyun0905-ai/Life-Coach · donggyun0905-ai/Clear-Commute · donggyun0905-ai/Side-Project · donggyun0905-ai/Brain_Data.
 - 회사 하나 = 사용자 프로젝트 하나. `src/data/companies.ts`: `{ id, name, repo, stack, desc, price, missions? }`. README 를 읽고 회사 소개와 미션 2~3개를 만들어요 (그 프로젝트의 실제 기술로).
 - 흐름: 리드부터 (창업 루트는 창업 뒤) "투자" 앱 탭에서 지분을 사요. 51% 가 되면 인수 컷신 (그 회사 사무실 · 대표와 악수), 그 회사 미션이 업무 포털에 열리고 분기 배당 (작게).
 - 가격 1억 ~ 5억. 2세가 물려받아요.
 - 개인 정보 주의: README 에 실명 · 이메일이 있으면 게임 글에 넣지 않아요.
+
+**실제로 만든 것 (8-11):**
+
+| 회사 (`id`)                 | 프로젝트                  | 값    | 일 둘 (스택)                                                        |
+| --------------------------- | ------------------------- | ----- | ------------------------------------------------------------------- |
+| 제자리 (`jejari`)           | Jejari                    | 4.5억 | 대기열 위험 점수 · 좌석 선점 (Redis), 중복 좌석 · 부분 UNIQUE (SQL) |
+| 스펙 오디세이 (`spec`)      | donggyun0905-ai-project02 | 2.5억 | 별칭 표 · 격차 뷰 (SQL), 편집 거리 매칭 (Python)                    |
+| 창고지기 물류 (`warehouse`) | Project01                 | 1.5억 | 유통기한 · CHECK · FEFO 뷰 (SQL), 트랜잭션 롤백 커밋 · 태그 (Git)   |
+| 공부노트 아카데미 (`notes`) | study-notes               | 1억   | 과목 폴더 정리 (Linux), 노트 정리 · 인덱스 (MongoDB)                |
+| 다티부스 랩스 (`dativus`)   | Dativus                   | 5억   | 라우터 · 429 폴백 (Python), JSONL 트레이스 (Linux)                  |
+| 라이프코치 (`lifecoach`)    | Life-Coach                | 3억   | 15분 중복 · 하루 합계 뷰 (SQL), 규칙 피드백 단위 (Python)           |
+| 맑은 출근길 (`commute`)     | Clear-Commute             | 1.2억 | 파일 저장소 정리 · 설정 (Linux), 버스 · 미세먼지 캐시 TTL (Redis)   |
+| 사이드랩 스튜디오 (`side`)  | Side-Project              | 1억   | 유전 알고리즘 고르기 · 자르기 (Python), 드론 충돌 (DuckDB)          |
+| 데이터브레인 (`brain`)      | Brain_Data                | 4억   | 토픽 파티션 · 보관 (Kafka), 샘플링 감사 (DuckDB)                    |
+
+- 증권 앱에 탭 둘 (상장 주식 · 투자). 투자는 비상장: 1% 씩 고정 값 (`price / 100`), 인수 전에는 산 값의 90% 로 돌려줄 수 있고 인수한 회사는 못 팔아요.
+- 51% 가 되는 순간 `company-acquire` 컷신 (사용자가 고른 `acquire-generic` 그림 한 장을 9곳이 같이 씀, 대표의 말은 회사마다 `ceoLine`), CTO 메시지, `company.acquired` 이벤트.
+- 회사 일은 하드 업무 모양 (`HardMission` + `company`) 이라 같은 엔진 · 같은 `~/hard` 폴더를 써요: 하드 업무와 한 번에 하나, 직급 · 숙련도 조건 없음, 상금 · 숙련도 · 칭호는 같음. 하드 업무 옷 · 도감 · 창업 조건 (하드 업무 N개) 에는 안 세요 (`look.ts` `hardCleared` 가 `co-` 를 뺌).
+- 배당: 리뷰 주기 (20일) 마다 첫 아침, 가진 지분 가치의 0.5% (인수 안 한 지분도). 4.5억 회사 51% 면 분기에 약 115만 원.
+- 2세: 지분 그대로, 인수한 회사는 1일에 인수한 것으로 (컷신 다시 안 나옴), 회사 일은 다시 풀 수 있어요.
+- 개인 정보: Jejari README 의 작성자 실명은 넣지 않았어요. 실제 기관 이름 (철도 운영사 등) 도 안 넣었어요.
 
 ---
 
@@ -451,6 +485,16 @@ export function pickVariant(pool: string, list: CutsceneVariant[], c: CutCtx): C
 - 블랙기업 루트: 같은 문제, 말투만 `blackVoice`.
 - 테스트: 맞힘 · 틀림 호감도, 하루 숙련도 상한, 서버 문제 검사 (`parsePicks` 처럼 순수 함수로), 문제 없는 소식은 은행에서, 30일 안 반복 없음.
 - 이 PR 은 다른 8단계 PR 과 파일이 겹치지 않아서 **언제든 먼저 해도 돼요** (`MessengerApp.vue` 를 고치는 다른 열린 PR 만 확인).
+
+**8-12 에서 실제로 만든 것 (2026-12-08, #133) — 문제 은행만, 서버 문제는 보류:**
+
+- **흐름:** 소식 → `관심 있어요 (문제 하나)` → 동료가 "그럼 하나만 물어볼게요. …" → 메신저 아래 보기 3개 (그리고 `링크 열기`) → 고르면 동료가 맞음 / "아쉬워요. 답은 「…」 예요." + 한 줄 설명. 맞히면 호감도 +3 (`balance.bond.newsRight`), 틀리면 +1 (`newsWrong`). 둘 다 개발 노트에 저장 (`## 문제`: 문제 · 내 답 · 정답 · 설명). `나중에` 는 그대로. 문제는 그날 안에 메신저에 남아요 (`pendingQuiz`).
+- **숙련도:** 맞히면 그 소식 분야 스택에 +0.5 (`balance.news.quizPoints`), 하루 2번까지 (`quizPerDay`, `store.news.quizGain`). 분야 → 스택: stream → Kafka, sql → SQL, data → Python, linux → Linux, security → 보안, git → Git. 프런트엔드 · 아키텍처는 맞는 스택이 없어 호감도만.
+- **문제 은행** `src/data/newsQuiz.ts`: 분야 8개 × 6문제 = 48문제 (기본 개념). 보기는 날마다 씨앗으로 섞어 답 자리가 바뀌어요. 같은 은행 문제는 30일 안에 다시 안 내요 (`store.news.quizSeen`, id → 날), 다 봤으면 가장 오래전 것.
+- **서버 문제 (Groq) 는 안 했어요:** D1 `news` 표에 `quiz` 열을 더해야 해서 (라이브 D1 표 바꾸기) 사용자에게 먼저 물어요. 대신 받을 자리는 만들었어요: `NewsItem.quiz?` 가 오면 `quizOk` (순수 함수, 서버도 쓸 수 있음: 보기 3개 서로 다름 · 답 0~2 · 설명 60자 이내) 로 검사해서 쓰고, 틀리면 은행 문제를 써요. 승인을 받으면 `src/cloud/news.ts` `summaryPrompt` 에 quiz 를 더하고, 받은 뒤 `quizOk` 로 거르고, D1 열 (`migrations/0004_news_quiz.sql` + 첫 요청 때 `ALTER TABLE`) 을 더하면 돼요.
+- **서버 문제 (Groq, #141, 2026-12-08 사용자 승인):** `summaryPrompt` 가 소식마다 `quiz` 도 달라고 해요 (제목 · 요약에 적힌 사실만, 숫자 · 버전 지어내기 금지). `parsePicks` 가 `cleanQuiz` (요약처럼 이모지 · 제어 문자 정리 → `quizOk`) 로 거르고, 틀린 문제는 버리되 소식은 남겨요. D1 `news` 에 `quiz TEXT` (JSON) 열: 첫 요청 때 `migrateQuiz` 가 `ALTER TABLE`, 같은 SQL 은 `migrations/0005_news_quiz.sql` (0004 는 랭킹 칭호가 씀). `latestNews` 가 읽을 때도 다시 검사해요. 게임은 원래대로 `quizOk` 를 통과한 서버 문제를 먼저 쓰고, 없으면 은행 문제.
+- 8-12 전에 받은 오늘 소식 (문제 없음) 은 예전처럼 바로 +3 · 노트 저장. 블랙기업 루트는 같은 문제, 말투만 `voiced` (자회사 말투).
+- 테스트 `src/tests/newsQuiz.test.ts` (10개), `morningNews.test.ts` 의 관심 있어요 테스트를 문제 흐름으로 바꿈.
 
 ### 8-13. 위키 교과서에 움직이는 그림 (모든 챕터)
 
@@ -610,6 +654,53 @@ interface DStep {
 - 영상: 8-13a 와 8-13b 는 위키에서 그림을 재생하는 영상 (`tools/video/diagram.mjs`).
 - 8-13 은 다른 8단계 PR 과 파일이 겹치지 않아요 (`textbook.ts` · `WikiPane.vue` · 새 폴더). 다만 8-13c~f 는 모두 `textbook.ts` 에 `anim` 블록을 넣으니 **한 번에 하나씩** 머지해요.
 
+#### 실제로 만든 것 (8-13a, #134)
+
+- 형식: `src/data/diagrams/types.ts` (계획의 모양 + `relabel` (상자 글 바꾸기) · `tone` (색 바꾸기) 두 가지를 더함). 단계 계산은 순수 함수 `frameAt(def, i)` (`data/diagrams/frame.ts`): `add` · `remove` · `move` · `bars` · `relabel` · `tone` 은 쌓이고, `glow` · `dim` · `lines` · `token` 은 그 단계만이에요. 좌표 (`rectOf` · `edgeEnds`) 도 같은 파일이라 테스트가 겹침 · 화면 밖을 검사해요.
+- `ref` 는 `at` 의 commit 위에 붙고, 같은 commit 에 여러 개면 위로 쌓여요. `code` 노드 크기는 줄 길이로 정해요 (한글은 두 칸).
+- 그리기: `components/diagram/DiagramPlayer.vue`. 위치 · 막대는 CSS transition, 점 (`token`) 은 requestAnimationFrame 으로 1.3초 동안 지나가고 도착하면 사라져요. 재생은 2.8초마다 한 단계. 움직임 줄이기 설정이면 transition 이 없고 점도 안 그려요 (강조만).
+- 위키: `Block` 에 `{ anim; caption? }`. 검색 (`chapterText`) 에는 `caption` 만 들어가요.
+- 그림: `term-move`, `term-files`, `sql-index-seq`, `sql-index-tree` (인덱스 장은 2개, 막대로 1,000 대 3 비교).
+- 테스트 `src/tests/diagrams.test.ts`: anim id 있음 · 모든 그림이 쓰임, 단계마다 가리키는 노드가 그 순간 있음, 80자, Tone 만, 선의 양 끝, viewBox 안, **상자끼리 안 겹침** (모든 단계). "모든 챕터에 그림" 은 `it.todo` 로 두고 8-13f 에서 켜요.
+- 그림을 더할 때: `data/diagrams/<책>.ts` 에 `DiagramDef` 를 쓰고 `index.ts` 에 넣고, 챕터 blocks 에 `{ anim: 'id' }`. 좌표는 640 기준, 테스트가 겹침을 알려 줘요.
+- 영상은 만들지 않았어요 (사용자 결정). 미리 보기는 Playwright 스크린샷으로만 확인했어요.
+
+#### 실제로 만든 것 (8-13b, #135)
+
+- Git 그림 9개는 명령 목록만 써요: `src/data/diagrams/gitSources.ts` (`setup` + 단계마다 `run` · `show` · `say` · `glow`). 게임에 `git init` 이 없어서 실행기가 `~/demo` 에 저장소를 만들고 (isomorphic-git `init`), 나머지는 전부 게임 셸 (`createShell(...).run`) 이 실행해요.
+- 실행기 `src/tests/gitDiagramRun.ts` → 단계마다 상태 (커밋 · 브랜치 · HEAD · 추적 파일 · `git status` 파일 · 마지막 출력 6줄) 를 `src/data/diagrams/git.gen.json` 에 저장. **커밋 해시는 시계를 따라 바뀌어서** 커밋은 만든 순서대로 `c1`, `c2` … 로 바꾸고, 출력 속 해시는 `#` 으로 가려요. (`Date.now` 를 고정하면 엔진이 멈춰서 고정하지 않아요. 엔진이 커밋마다 1초 이상 띄우니 순서는 늘 같아요.)
+- `npm run diagrams` (`tools/diagrams.mjs`) 가 JSON 을 다시 써요. `-- --check` 는 비교만. 같은 일을 `src/tests/gitDiagrams.test.ts` 가 보통 테스트에서도 해서, 엔진이 바뀌어 그림이 달라지면 CI 가 빨갛게 돼요 → `npm run diagrams` 로 다시 만들고 그림을 확인해요. JSON 은 `.prettierignore` 에 있어요.
+- 그림으로 바꾸기: `gitDiagrams.ts` 의 `fromGit` (순수 함수). 커밋은 만든 순서로 왼쪽 → 오른쪽, 줄 (lane) 은 엔진의 `historyGraph` 열. 지금 브랜치 꼬리표는 검정, HEAD 가 떨어져 있으면 `HEAD` 꼬리표. `areas: true` 면 위에 세 칸 (작업 폴더 · 스테이징 · 저장소) 과 파일 칩 (새 파일 · 고침 · 지움 · 충돌). 단계는 앞 단계와의 차이 (`add` · `remove` · `move` · `relabel` · `tone`) 로 만들어서 커밋 · 꼬리표 · 칩이 미끄러져 가요. 새로 생기거나 바뀐 것은 저절로 강조.
+- 상자 `top: true` 를 더했어요 (글이 위에, 다른 상자를 담는 칸). 겹침 테스트는 `top` 상자 안에 다 들어간 상자는 봐줘요.
+- `code-review` 는 사람의 흐름이라 손으로 그렸어요 (`data/diagrams/collab.ts`).
+- 엔진으로 확인하는 것 (테스트): 세 칸 이동, `main` 은 버그 수정 merge 전까지 그대로, merge 충돌 (`CONFLICT`) 뒤 부모 둘, revert 는 커밋 +1 · reset 은 −1, cherry-pick 은 같은 메시지의 새 커밋이 `release/2.1` 에, `git rm --cached` · `.gitignore` 뒤 `git add .` 해도 안 들어감.
+- Git 그림을 더할 때: `gitSources.ts` 에 한 덩어리 → `npm run diagrams` → 챕터에 `{ anim: 'id' }`.
+
+#### 실제로 만든 것 (8-13c, #136)
+
+- 그림 14개 (13장): sql-select (FROM → WHERE → SELECT → ORDER BY → LIMIT 순서), sql-group (그룹 칸으로 모이고 count · HAVING), sql-change (WHERE 없는 DELETE 경고), sql-restore (BEGIN · ROLLBACK, COMMIT 뒤엔 백업 표), sql-update-from (이력 줄이 짝을 찾아 덮어씀, 짝이 둘이면 모름), sql-join (JOIN · LEFT JOIN · IS NULL), linux-logs (grep → tail → wc → `>`), linux-disk (df · du · rm · restart · logrotate), incident-order (다섯 단계 + 남은 시간 막대), incident-postmortem (타임라인 → 요약 · 원인 · 조치 · 재발 방지), incident-runbook (헬스체크 → 종료 코드 1 → 알림 → 런북), security-login 은 2개 (`security-brute`, `security-injection`), security-pii (원본 · 마스킹 뷰 · 권한).
+- 표의 행은 `data/diagrams/helpers.ts` 의 `rows(prefix, x, y, w, labels)` 로 만들어요 (id `r1`, `r2` …, 다음 행 y 는 `rowY`).
+- 고친 것 (8-13a · b 에도 해당): ① 노드 등장에 쓰던 `TransitionGroup` 을 뺐어요. 그 자체 이동 애니메이션이 노드 위치 (inline transform) 를 지워서 **옮겨진 칩이 왼쪽 위로 튀었어요**. 이제 새 노드는 CSS animation 으로 나타나요 (사라질 때는 바로). ② 담는 칸 (`top`) 은 늘 다른 상자보다 먼저 그려요 (나중에 생긴 칸이 안의 행을 가리던 문제). ③ 코드 · 명령 글꼴의 합자를 껐어요 (`>=` 가 `≥` 로 보이던 문제).
+
+#### 실제로 만든 것 (8-13d, #137)
+
+- 그림 7개 (7장): python-traceback (호출 스택이 쌓이고 에러가 거슬러 내려오며 Traceback 을 남김 → 맨 아래 줄부터 읽기, `continue`), python-text (정규식 그룹 1 · 2 · 3 이 로그 한 줄을 잡음, `None`, 테스트), python-fallback (`try` 의 Groq 실패 → `except ProviderError` → Ollama 폴백 → 안내, 다 잡는 `except:` 경고), python-rate-limit (고객별 토큰 버킷, 429, `capacity` · `refill_per_sec`), event-outbox (이중 쓰기 실패 → 같은 트랜잭션 outbox → 릴레이 → 컨슈머 id 로 중복 거름), event-consumer-lag (들어오는 · 처리 속도 막대, lag 막대, 컨슈머 늘리기, 남는 컨슈머, 독 메시지 → DLQ), agent-graph (classify → 도구 루프 → do_refund · 사람 → END, `recursion_limit`).
+- 선 위 글 (`edge-label`) 에 바탕색 테두리를 둘러서 선과 겹쳐도 읽혀요.
+- 코드 줄 그림은 `kind: 'code'` 노드의 `lines` 에 적고, 단계의 `lines` 로 줄을 켜요. 역따옴표 · 역슬래시가 든 `say` 는 `String.raw` 대신 보통 문자열에 `\\` 로 적어요 (`String.raw` 는 `` \` `` 의 역슬래시를 그대로 남겨요).
+
+#### 실제로 만든 것 (8-13e, #138)
+
+- 그림 18개 (18장). dataplatform 12: redis-cache (miss → TTL → hit → 옛 값 → 무효화), mongo-index (COLLSCAN → IXSCAN + SORT → ESR 복합 인덱스로 행이 다시 줄 섬 → 앞부분 인덱스 지움), redis-zset (ZINCRBY 로 순위가 바뀜, ZUNIONSTORE 합, EXPIRE), mongo-migration (모양 세기 → 백업 → `$rename` · `$set` → 빠진 `tel` 모양 → 한 번 더), redis-lock (두 번 발급 → `NX PX` → 만료 → 남의 락 DEL → Lua → SADD), data-quality (규칙마다 걸린 줄 수, 0 도 남김, 보고서), batch-skew (태스크 막대, 소금, 두 단계 집계), backfill (append 두 배 → 날짜 파일 덮어쓰기 → 날짜 인자), exactly-once (처리 → 커밋 전 재시작 → 중복 → 멱등 키 → 같은 트랜잭션), redis-memory (noeviction OOM → MEMORY USAGE → volatile-lru), kafka-retention (`-1` → 늦게 읽는 그룹 → 너무 짧으면 오프셋이 튐), streaming-design (누가 몇 초 안에 → 파티션 수 계산 → ADR). bigdata 6: columnar-storage, partitioning (가지치기 · user_id 폴더 폭발 · 작은 파일 · compaction), shuffle (같은 키 칩이 모으는 곳으로 이동), orchestration (DAG · 실행 날짜 · 재시도 · 검사 실패 시 멈춤 · 파티션 덮어쓰기 · 백필), consumer-rebalance (배치 시간 막대 > 300초 → 쫓겨남 반복 → `max.poll.records` 줄임 → CooperativeSticky), lakehouse (목록 v1 → 새 파일 → 목록만 교체 → 타임 트래블).
+- `helpers.ts` 에 `box(id, x, y, w, label, { h, tone, top })` 와 `edge(id, from, to, { label, dashed })` 를 더했어요. 새 그림은 이 둘과 `rows` 로 짧게 써요.
+- 흐린 색 (`muted`) 은 "꺼짐 · 안 씀" 으로 읽혀요. 평범한 상자는 tone 없이 두고, `muted` 는 지운 인덱스 · 어제 목록처럼 쓰지 않는 것에만 써요.
+
+#### 실제로 만든 것 (8-13f, #139)
+
+- lead 책 그림 9개: lead-planning (용량 칸에 P0 가 들어가며 P1 이 "미룸" 으로 밀려남 → 선택지로 답하기), incident-command (세 명이 같은 서버 재시작 → 지휘자 · 역할 셋 · 한 채널 · 업데이트 시각 → 재시작 한 번), lead-one-on-one (주별 야근 막대 → 2주 연속 신호 → 1:1 → 조정), lead-metrics (속도 · 안정성 칸의 지표 막대 네 개, 월 1회 배포는 더 위험, 자동 점검), lead-tech-debt (영향 × 비용 칸의 부채, 하루당 효율, 상환 예산), cto-adr (상황 · 결정 · 근거 · 대가 · 재검토가 채워지고 buy · build 막대가 엇갈림), cto-error-budget (A 예산 막대가 장애마다 줄어 동결, B 는 남음, 해제 조건), cto-finops (팀별 비용 막대 → CPU 5% 아래 서버 → DR 은 그대로 → 나머지는 멈춤 → 크기 줄이기 · 예약), cto-roadmap (후보에 RICE 점수 → 이번 분기 · 다음에 칸으로 줄 섬 → 거절 대신 제안).
+- **교과서 60장 모두에 그림이 있어요.** "모든 챕터에 그림" 테스트를 켰어요 (계획의 62장은 실제로 60장).
+- 레퍼런스 책: `RefEntry.anim` (선택) 을 두면 설명 아래에 같은 `DiagramPlayer` 로 그려요. git 7개에 붙였어요 (add → git-why, commit → git-commands, restore → collab-restore, merge → collab-merge, revert · reset → collab-revert, cherry-pick → collab-cherry-pick). 테스트가 id 가 있는지 봐요.
+- 미션 힌트 (`StepHint.vue`): 미션 장에 그림이 있으면 "그림으로 보기" 링크가 늘 보여요 (장을 익히기 전에도). `openChapter(id, true)` 가 `wiki.toDiagram` 을 켜고, `WikiPane` 이 그 장의 첫 그림 (`figure.diagram`) 으로 스크롤한 뒤 꺼요.
+
 ---
 
 ## 7. 숫자 (`src/config/balance.ts` 에 넣을 첫 값)
@@ -646,25 +737,25 @@ interface DStep {
 
 동시에 해도 되는 것은 "같이 가능" 칸에 적었어요 (고치는 파일이 겹치지 않음).
 
-| 순서 | PR                               | 먼저 필요        | 같이 가능            | 주로 고치는 파일                                                        | 상태      |
-| ---- | -------------------------------- | ---------------- | -------------------- | ----------------------------------------------------------------------- | --------- |
-| 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                  | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 완료 #120 |
-| 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1             | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 완료 #121 |
-| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 완료 #116 |
-| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 완료 #118 |
-| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 완료 #119 |
-| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `game/breaks.ts`, `data/cutscenes/daily.ts`, `OfficeScene.vue`          | 완료 #122 |
-| 6-2  | 7-3 주간회의 · 있는 사람만 도움  | 8-3              | 8-5, 8-6             | `game/meeting.ts`, `game/colleagues.ts`, `game/bond.ts`                 | 완료 #123 |
-| 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 완료 #124 |
-| 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 완료 #125 |
-| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 완료 #126 |
-| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 완료 #127 |
-| 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9             | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 완료 #128 |
-| 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 완료 #129 |
-| 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 완료 #130 |
-| 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 대기      |
-| 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 대기      |
-| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 대기      |
-| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 주소 대기 |
+| 순서 | PR                               | 먼저 필요        | 같이 가능            | 주로 고치는 파일                                                        | 상태                      |
+| ---- | -------------------------------- | ---------------- | -------------------- | ----------------------------------------------------------------------- | ------------------------- |
+| 1    | 7-1 층 배치 + `whereIs`          | -                | 8-0                  | `OfficeScene.vue` → `OfficeFloor.vue`, `data/officeLife.ts`             | 완료 #120                 |
+| 2    | 7-2 걷기 + 말 걸기               | 7-1              | 8-0, 8-1             | `OfficeFloor.vue`, `game/officeLife.ts`                                 | 완료 #121                 |
+| 3    | **8-0 기반 (장소 · 큐 · 앨범)**  | -                | 7-1, 7-2             | `scene.ts`, `ScenePlace.vue`, `discipline.ts`, `gallery.ts`             | 완료 #116                 |
+| 4    | 8-1 인연 틀 + 5명                | 8-0              | 7-2                  | `bond.ts`, `store.ts` (`adjustAffinity`), `data/cutscenes/bond.ts`      | 완료 #118                 |
+| 5    | 8-2 인연 8명                     | 8-1              | 8-5, 8-6             | `data/cutscenes/bond.ts`                                                | 완료 #119                 |
+| 6    | 8-3 점심 · 카페 · 탕비실 (+ 7-3) | 7-2, 8-0         | 8-5, 8-6             | `game/breaks.ts`, `data/cutscenes/daily.ts`, `OfficeScene.vue`          | 완료 #122                 |
+| 6-2  | 7-3 주간회의 · 있는 사람만 도움  | 8-3              | 8-5, 8-6             | `game/meeting.ts`, `game/colleagues.ts`, `game/bond.ts`                 | 완료 #123                 |
+| 7    | 8-4 이벤트 컷신                  | 8-0              | 8-5, 8-6             | `promotion.ts`, `contest.ts`, `capstone.ts`, `data/cutscenes/events.ts` | 완료 #124                 |
+| 8    | 8-5 책상 꾸미기                  | 8-0              | 8-2, 8-3, 8-4, 8-6   | `data/deskItems.ts`, `DeskDecor.vue`, `data/shop.ts`                    | 완료 #125                 |
+| 9    | 8-6 PC · 캐릭터 꾸미기           | -                | 8-2 ~ 8-5            | `DesktopScreen.vue`, `data/pcItems.ts`, `looks.ts`, `HeadParts.vue`     | 완료 #126                 |
+| 10   | 8-7 이사                         | 8-0              | 8-8, 8-9             | `data/homes.ts`, `HomeScene.vue`, `wallet.ts`                           | 완료 #127                 |
+| 11   | 8-8 업적 상 (칭호 · 쿠폰)        | 8-5 (물건)       | 8-7, 8-9             | `data/titles.ts`, `game/shop.ts`, `ShopApp.vue`                         | 완료 #128, 랭킹 칭호 #140 |
+| 12   | 8-9 주식                         | -                | 8-7, 8-8             | `data/stocks.ts`, `game/stocks.ts`, `StockApp.vue`                      | 완료 #129                 |
+| 13   | 7-4 자회사 층 · 자리 이동        | 7-2              | 8-9                  | `OfficeFloor.vue`                                                       | 완료 #130                 |
+| 14   | 8-10 2세                         | 8-7, 8-8         | -                    | `game/heir.ts`, `store.ts`, `ending.ts`                                 | 완료 #131                 |
+| 0    | 8-12 기술 소식 문제              | -                | 모두                 | `news.ts` (game · data · cloud), `MessengerApp.vue`, `data/newsQuiz.ts` | 완료 #133, 서버 문제 #141 |
+| 0    | 8-13a~f 위키 움직이는 그림       | -                | 모두 (서로는 하나씩) | `textbook.ts`, `WikiPane.vue`, `components/diagram/`, `data/diagrams/`  | 8-13a~f 완료 #134~#139    |
+| 15   | 8-11 회사 인수                   | 사용자 주소, 8-9 | -                    | `data/companies.ts`, `StockApp.vue` (투자 탭)                           | 완료 #143                 |
 
 `data/shop.ts` 의 분류를 고치는 PR (8-5, 8-6, 8-8) 은 `ShopCategory` 줄에서 충돌하기 쉬워요. 먼저 머지된 쪽에 맞춰 다시 올리면 돼요 (rebase).

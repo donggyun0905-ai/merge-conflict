@@ -37,7 +37,7 @@ const inner = computed(() => (line.value === '#3a4450' ? '#f7f9fb' : '#121417'))
       <HeadParts :look="l" layer="back" />
 
       <!-- Shoulders and outfit -->
-      <path d="M7 66 Q8 50 32 48 Q56 50 57 66 Z" :fill="l.outfitColor" />
+      <path d="M0 66 Q0 51 12 49.5 L32 47.5 L52 49.5 Q64 51 64 66 Z" :fill="l.outfitColor" />
       <rect x="27" y="38" width="10" height="11" rx="3" :fill="l.skin" />
       <rect x="27" y="38" width="10" height="4" :fill="shade(l.skin, 0.12)" />
       <template v-if="l.outfit === 'hoodie'">

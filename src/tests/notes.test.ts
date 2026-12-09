@@ -80,7 +80,9 @@ describe('마크다운', () => {
     ].join('\n')
     expect(parseMarkdown(src).map((b) => b.t)).toEqual(['h', 'ul', 'ol', 'todo', 'code', 'table', 'quote', 'hr', 'p'])
     const code = parseMarkdown(src)[4]
-    expect(code).toEqual({ t: 'code', lang: 'bash', text: 'git status\n# 주석' })
+    expect(code).toEqual({ t: 'code', lang: 'bash', text: 'git status\n# 주석', from: 6 })
+    // Each block knows its first line, for the side-by-side preview to follow the writing.
+    expect(parseMarkdown(src).map((b) => b.from)).toEqual([0, 1, 3, 4, 6, 10, 13, 14, 15])
   })
 
   it('체크박스를 누르면 그 줄만 바뀐다', () => {

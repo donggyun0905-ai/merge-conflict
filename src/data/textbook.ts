@@ -12,6 +12,8 @@ export type Block =
   | { warn: string }
   | { list: string[]; ordered?: boolean }
   | { table: [string, string][] }
+  /** A moving diagram (8-13): the id in src/data/diagrams, and an optional line under it. */
+  | { anim: string; caption?: string }
 
 export interface CheckQuestion {
   question: string
@@ -58,6 +60,7 @@ export const books: Book[] = [
             ],
           },
           { tip: '**Tab** 키로 파일 이름이 자동 완성되고, **↑ / ↓** 로 이전 명령을 다시 불러와요.' },
+          { anim: 'term-move' },
         ],
         check: {
           question: '`.gitignore` 처럼 점으로 시작하는 파일까지 보려면?',
@@ -80,6 +83,7 @@ export const books: Book[] = [
           },
           { code: 'echo "*.env" >> .gitignore   # .gitignore 끝에 한 줄 추가\ncat .gitignore' },
           { warn: '`>` 는 기존 내용을 **지우고** 써요. 덧붙이려면 꼭 `>>`.' },
+          { anim: 'term-files' },
         ],
         check: {
           question: '이미 있는 `.gitignore` 의 내용을 살리고 끝에 한 줄만 더하려면?',
@@ -112,6 +116,7 @@ export const books: Book[] = [
               '**push**: 내 커밋을 회사 원격 저장소로 올리기',
             ],
           },
+          { anim: 'git-why' },
         ],
         check: {
           question: '`git add` 를 하면 변경은 어디로 가나요?',
@@ -136,6 +141,7 @@ export const books: Book[] = [
             ],
           },
           { tip: '헷갈리면 일단 `git status`. 다음에 뭘 하면 되는지 대부분 알려줘요.' },
+          { anim: 'git-commands' },
         ],
         check: {
           question: '커밋 기록을 한 줄씩 짧게 보는 명령은?',
@@ -165,6 +171,7 @@ export const books: Book[] = [
               '`git push origin fix/버그이름` 후 PR 요청',
             ],
           },
+          { anim: 'git-bugfix' },
         ],
         check: {
           question: '버그를 고칠 때 가장 먼저 할 일은?',
@@ -199,6 +206,7 @@ export const books: Book[] = [
             ],
           },
           { tip: '새 업무는 항상 `git switch main` → `git switch -c 새-브랜치` 로 시작해요.' },
+          { anim: 'collab-message' },
         ],
         check: {
           question: '규칙에 맞는 커밋 메시지는?',
@@ -219,6 +227,7 @@ export const books: Book[] = [
             ],
           },
           { warn: '커밋하기 전에 `git status` 로 **내가 넣으려던 파일만** 스테이징됐는지 꼭 봐요.' },
+          { anim: 'collab-restore' },
         ],
         check: {
           question: '`debug.log` 를 실수로 `git add` 했다. 파일은 남기고 스테이징만 취소하려면?',
@@ -251,6 +260,7 @@ export const books: Book[] = [
           },
           { tip: '겁나면 `git merge --abort` 로 합치기 전으로 돌아갈 수 있어요.' },
           { warn: '표시 줄이 남은 채로 커밋 · push 하면 빌드가 깨져요. 커밋 전에 `git diff --staged` 로 확인!' },
+          { anim: 'collab-merge' },
         ],
         check: {
           question: '충돌을 고친 파일에 `=======` 줄이 남아 있다. 어떻게 하나요?',
@@ -274,6 +284,7 @@ export const books: Book[] = [
           {
             p: '이미 공유된 기록은 지우지 않고, "되돌리는 커밋"을 위에 쌓아요. 그래서 팀원이 받아 간 기록과 어긋나지 않고, 누가 왜 되돌렸는지도 남아요.',
           },
+          { anim: 'collab-revert' },
         ],
         check: {
           question: '이미 push 한 커밋 하나만 취소하고, 그 뒤 커밋은 살리려면?',
@@ -304,6 +315,7 @@ export const books: Book[] = [
           {
             p: '**아직 push 하지 않은** 실수는 `git reset --hard` 로 없던 일로 할 수 있어요. 이미 push 했다면 팀원이 받아 갔을 수 있으니 reset 말고 `git revert`.',
           },
+          { anim: 'collab-cherry-pick' },
         ],
         check: {
           question: '기능 브랜치에 "기능 A(미완성)" 와 "버그 수정 B" 커밋이 있다. 릴리스에 B만 넣으려면?',
@@ -328,6 +340,7 @@ export const books: Book[] = [
             p: 'API 키 · 비밀번호가 한 번이라도 push 됐다면 **예전 커밋에 그대로 남아 있어요**. 파일을 지우는 것만으로는 부족하고, 키를 **폐기하고 새로 발급**해야 합니다.',
           },
           { tip: '새 프로젝트는 .gitignore 부터 만들어요. `*.env`, `*.log`, `node_modules/` 가 단골이에요.' },
+          { anim: 'collab-secret' },
         ],
         check: {
           question: 'API 키가 든 파일을 push 해 버렸다. 파일을 지우고 다시 push 하면 끝일까?',
@@ -362,6 +375,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           },
           { tip: '잘한 점도 꼭 적어요. 리뷰가 지적만 있으면 작성자는 다음 PR 을 올리기 무서워져요.' },
           { warn: '결론을 분명히: 승인인지 변경 요청인지. "괜찮은 것 같아요" 는 결론이 아니에요.' },
+          { anim: 'code-review' },
         ],
         check: {
           question: '정책이 "3만 원 이상은 상담사 승인" 일 때 코드가 `if amount > 30000` 이다. 리뷰에 뭐라고 쓸까?',
@@ -391,6 +405,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             code: "SELECT * FROM members LIMIT 10;          -- 앞 10행\nSELECT count(*) FROM members;              -- 몇 행?\nSELECT name, email FROM members WHERE grade = 'VIP';\nSELECT * FROM commute_reports ORDER BY pm10 DESC LIMIT 5;",
           },
           { p: '`WHERE` 로 거르고, `ORDER BY … DESC` 로 큰 순서, `LIMIT` 로 앞 몇 줄만.' },
+          { anim: 'sql-select' },
         ],
         check: {
           question: '회원이 몇 명인지 세는 쿼리는?',
@@ -413,6 +428,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           },
           { p: '`WHERE` 는 묶기 **전** 행을 거르고, `HAVING` 은 묶은 **뒤** 그룹을 걸러요.' },
           { tip: '조회 결과를 표로 남기려면 `CREATE TABLE 새이름 AS SELECT …`' },
+          { anim: 'sql-group' },
         ],
         check: {
           question: '"중복 가입된 회원"(같은 member_id 가 2줄 이상)을 찾을 때 쓰는 조건은?',
@@ -439,6 +455,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           {
             p: '같은 데이터가 다시 안 생기게 하려면 제약 조건: `ALTER TABLE signup_log ADD CONSTRAINT … UNIQUE (member_id);`',
           },
+          { anim: 'sql-change' },
         ],
         check: {
           question: "`UPDATE members SET grade = 'VIP';` 를 실행하면?",
@@ -458,6 +475,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             code: 'BEGIN;\nDELETE FROM members WHERE id = 42;\nSELECT count(*) FROM members;   -- 확인\nROLLBACK;                       -- 취소 (괜찮으면 COMMIT)',
           },
           { p: '트랜잭션 안에서 한 변경은 `COMMIT` 전까지 확정되지 않아요. 무서운 작업은 `BEGIN` 부터.' },
+          { anim: 'sql-restore' },
         ],
         check: {
           question: '백업은 어젯밤 것인데 오늘 아침 가입자도 살려야 한다. 어디서 찾나요?',
@@ -477,6 +495,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           {
             warn: '한 행에 이어지는 줄이 여러 개면 **어느 줄 값이 들어갈지 몰라요**. 이번 사고 줄만 고르는 조건이 꼭 필요해요.',
           },
+          { anim: 'sql-update-from' },
         ],
         check: {
           question: '`grade_audit` 으로 되돌릴 때 `changed_by` 조건을 빼면 생길 수 있는 일은?',
@@ -495,6 +514,8 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           {
             p: '`EXPLAIN` 은 쿼리를 어떻게 실행할지 보여줘요. **Seq Scan** 은 표를 처음부터 끝까지 훑는다는 뜻. 자주 거르는 컬럼에 인덱스를 만들면 **Index Scan** 으로 바로 찾아가요.',
           },
+          { anim: 'sql-index-seq' },
+          { anim: 'sql-index-tree', caption: '같은 쿼리를 인덱스로. 위 그림과 막대를 비교해 보세요.' },
           { tip: '인덱스는 책 뒤의 "찾아보기"예요. 대신 쓰기(INSERT · UPDATE)는 조금 느려져요.' },
         ],
         check: {
@@ -517,6 +538,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           {
             tip: '`NOT EXISTS (SELECT 1 FROM members m WHERE m.id = r.member_id)` 도 같은 뜻이에요. `NOT IN` 은 안쪽에 NULL 이 하나라도 있으면 아무것도 안 나오니 조심.',
           },
+          { anim: 'sql-join' },
         ],
         check: {
           question: '탈퇴해서 members 에 없는 회원의 제보만 찾으려면?',
@@ -560,6 +582,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             p: '`|` (파이프)는 앞 명령의 결과를 뒤 명령에 넘겨요. `>` 는 화면 대신 파일로, `>>` 는 파일 끝에 덧붙여요.',
           },
           { tip: '설정 파일(`.properties`, `.yml`)은 서버가 **켜질 때** 읽어요. 고쳤으면 재시작해야 적용돼요.' },
+          { anim: 'linux-logs' },
         ],
         check: {
           question: 'app.log 에서 ERROR 줄이 몇 개인지 세는 명령은?',
@@ -587,6 +610,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             warn: '디스크가 꽉 차면 서버가 로그를 못 써서 **멈춰요**. 지금 쓰고 있는 로그(`app.log`)는 지우지 말고, 날짜별로 돌려 놓은 옛 로그(`app.log.1`, `.2` …)부터 정리해요.',
           },
           { p: '같은 일이 반복되지 않게 하려면 **logrotate** 로 오래된 로그를 자동으로 압축 · 삭제해요.' },
+          { anim: 'linux-disk' },
         ],
         check: {
           question: '`rm app.log.*` 를 실행하면 지워지는 것은?',
@@ -618,6 +642,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             ],
           },
           { tip: '긴급 상황엔 제한 시간이 있어요. 시간을 넘기면 다른 팀이 대신 복구하고 평가가 깎여요.' },
+          { anim: 'incident-order' },
         ],
         check: {
           question: '장애가 터졌을 때 가장 먼저 할 일은?',
@@ -646,6 +671,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             code: 'git switch -c docs/postmortem-1204\nmkdir -p docs\ncp ~/templates/postmortem.md docs/postmortem-1204.md\ncode docs/postmortem-1204.md\ngit add docs/postmortem-1204.md\ngit commit -m "docs: 출근길 지연 장애 회고"\ngit push origin docs/postmortem-1204',
           },
           { tip: '회고도 코드처럼 브랜치 · 커밋 · 리뷰를 거쳐요. 커밋 종류는 `docs:`.' },
+          { anim: 'incident-postmortem' },
         ],
         check: {
           question: '좋은 장애 회고의 "원인" 칸은?',
@@ -684,6 +710,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
             tip: '연락처는 사내 주소록에서 찾아요. "인프라팀에 문의" 보다 "인프라팀 오태식 책임" 이 새벽엔 훨씬 빨라요.',
           },
           { warn: '모르는 상태는 "살아 있다" 고 가정하지 마세요. 상태 파일이 없으면 down 으로 봐요.' },
+          { anim: 'incident-runbook' },
         ],
         check: {
           question: '헬스체크가 "하나라도 죽었으면 종료 코드 1" 을 내는 이유는?',
@@ -745,6 +772,7 @@ total += int(delay)`,
           {
             warn: '빈 값을 0으로 넣으면 에러는 사라지지만 평균이 틀어져요. "이 값이 없으면 무엇을 뜻하나?" 를 먼저 정하세요.',
           },
+          { anim: 'python-traceback' },
         ],
         check: {
           question: "Traceback 맨 아래가 `ValueError: invalid literal for int() with base 10: ''` 이다. 원인은?",
@@ -784,6 +812,7 @@ ms = int(m.group(3))`,
           },
           { tip: '`print` 한 결과도 셸의 `>` 로 파일에 저장돼요. 에러 메시지는 화면에 그대로 남아요.' },
           { warn: '테스트를 내 결과에 맞게 고쳐서 통과시키는 건 반칙이에요.' },
+          { anim: 'python-text' },
         ],
         check: {
           question: "`m = re.search(r'\\((\\d+)ms\\)', '... 200 (53ms)')` 일 때 `m.group(1)` 은?",
@@ -820,6 +849,7 @@ except ProviderError:
             tip: '폴백은 느리거나 품질이 조금 낮아도 괜찮아요. "멈추는 것" 보다 "조금 느린 것" 이 사용자에겐 훨씬 나아요.',
           },
           { warn: '테스트가 실패할 때 테스트를 고쳐서 통과시키지 마세요. 테스트는 약속이에요.' },
+          { anim: 'python-fallback' },
         ],
         check: {
           question: '외부 LLM API 가 503 을 낼 때 가장 좋은 처리는?',
@@ -853,6 +883,7 @@ except ProviderError:
           {
             tip: '`capacity` 는 "잠깐 몰려도 괜찮은 양", `refill_per_sec` 은 "평소 허용 속도" 예요. 새로고침 몇 번은 받아 주고, 배치 폭주는 막아요.',
           },
+          { anim: 'python-rate-limit' },
         ],
         check: {
           question:
@@ -886,6 +917,7 @@ except ProviderError:
           {
             p: '급한 불은 **차단**: 공격 IP 를 설정(`security.blocked-ips=…`)에 넣고 서버를 재시작해요. 정상 회원 IP 까지 막지 않게 기준(예: 실패 20번 이상)을 정해요.',
           },
+          { anim: 'security-brute' },
           {
             p: "**SQL 인젝션**: 사용자 입력을 SQL 글자에 이어 붙이면, 입력이 SQL 의 일부가 돼요. 아이디에 `admin'--` 를 넣으면 `'` 가 문자열을 닫고 `--` 뒤(비밀번호 조건)는 주석이 돼요.",
           },
@@ -899,6 +931,7 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
           {
             warn: 'IP 차단은 땜질이에요. 공격자는 IP 를 바꿔요. 근본 조치는 구멍 난 코드를 고치는 것, 그리고 로그인 실패 횟수 제한(rate limit).',
           },
+          { anim: 'security-injection' },
         ],
         check: {
           question: '사용자 입력을 SQL 에 안전하게 넣는 방법은?',
@@ -926,6 +959,7 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
             p: '**뷰(VIEW)** 는 데이터를 복사하지 않고 SELECT 를 이름 붙여 저장한 것이에요. 원본이 바뀌면 뷰도 따라 바뀌어요. 열 구성을 바꿀 땐 `DROP VIEW` 후 다시 만들어요.',
           },
           { warn: '엑셀로 통째로 내보내면 그 파일은 메일 · 메신저로 흘러 다녀요. 한 번 나간 개인정보는 못 돌려요.' },
+          { anim: 'security-pii' },
         ],
         check: {
           question: '분석팀이 회원 테이블을 달라고 한다. 가장 알맞은 방법은?',
@@ -973,6 +1007,7 @@ DEL station:name:2204      # 원본이 바뀌었으니 캐시를 지운다 (무�
           {
             warn: '`FLUSHALL` 은 캐시만이 아니라 같은 서버의 로그인 세션 · 락 · 랭킹까지 전부 지워요. 지울 키만 골라서 지워요.',
           },
+          { anim: 'redis-cache' },
         ],
         check: {
           question: '`TTL bus:arrival:101` 의 답이 `(integer) -1` 이면?',
@@ -1007,6 +1042,7 @@ db.messages.dropIndex('userId_1')   // 새 인덱스의 앞부분과 같아서 �
           {
             warn: '인덱스는 공짜가 아니에요. 문서를 넣고 바꿀 때마다 인덱스도 같이 고쳐요. 쓰지 않는 인덱스는 지워요.',
           },
+          { anim: 'mongo-index' },
         ],
         check: {
           question: '`find({ userId: 42 }).sort({ sentAt: -1 })` 에 가장 알맞은 인덱스는?',
@@ -1045,6 +1081,7 @@ ZUNIONSTORE walk:week:2026-W10 5 walk:day:2026-03-02 walk:day:2026-03-03 walk:da
           {
             tip: '랭킹 키는 기간이 끝나면 쓸모가 없어요. 만들 때 `EXPIRE` 로 수명을 정해 두면 메모리가 쌓이지 않아요.',
           },
+          { anim: 'redis-zset' },
         ],
         check: {
           question: '`ZUNIONSTORE week 2 day1 day2` 에서 user:7 이 day1 에 100점, day2 에 50점이면 week 에서 점수는?',
@@ -1079,6 +1116,7 @@ db.members.updateMany(
             warn: '이관 전에 모양이 몇 가지인지부터 세요. `phone` 대신 `tel` 처럼 옛날 오타가 섞여 있으면, 한 번의 updateMany 로는 일부가 빠져요.',
           },
           { tip: '`$out` 은 결과로 컬렉션을 통째로 덮어써요. 백업 이름은 날짜를 붙여 겹치지 않게 해요.' },
+          { anim: 'mongo-migration' },
         ],
         check: {
           question: '이관 전에 가장 먼저 할 일은?',
@@ -1117,6 +1155,7 @@ db.members.updateMany(
             ],
           },
           { warn: '락은 "동시에" 를 막을 뿐이에요. 이미 두 번 나간 쿠폰은 기록을 보고 찾아서 따로 처리해요.' },
+          { anim: 'redis-lock' },
         ],
         check: {
           question: '락을 풀 때 그냥 `DEL lock:coupon` 하면 생기는 문제는?',
@@ -1158,6 +1197,7 @@ SELECT 'missing_user', count(*) FROM 'orders_0307.csv' WHERE user_id IS NULL;`,
           {
             warn: '걸린 줄을 조용히 지우지 마세요. 몇 줄을 왜 뺐는지 남겨야 보낸 쪽이 고칠 수 있어요.',
           },
+          { anim: 'data-quality' },
         ],
         check: {
           question: '`count(*)` 가 125, `count(DISTINCT order_id)` 가 120 이면?',
@@ -1191,6 +1231,7 @@ GROUP BY dt, user_id;`,
           {
             tip: '태스크 시간표에서 하나만 유독 길면 먼저 쏠림을 의심해요. 태스크 수를 늘려도 같은 키는 한 태스크에 모여서 그 하나는 줄지 않아요.',
           },
+          { anim: 'batch-skew' },
         ],
         check: {
           question: '태스크 8개 중 하나만 41분이다. 태스크를 32개로 늘리면?',
@@ -1229,6 +1270,7 @@ TO 'daily_sales/dt=2026-03-04/part-0.csv';   -- 다시 돌리면 이 파일만 �
           {
             tip: '날짜를 인자로 받는 배치를 만들어요. "오늘" 을 코드 안에서 구하면 지난날을 다시 돌릴 수 없어요.',
           },
+          { anim: 'backfill' },
         ],
         check: {
           question: '실패한 날을 다시 돌렸더니 그날 매출이 두 배가 됐다. 원인은?',
@@ -1266,6 +1308,7 @@ TO 'daily_sales/dt=2026-03-04/part-0.csv';   -- 다시 돌리면 이 파일만 �
           {
             warn: '처리 기록(processed)을 청구와 다른 곳에 따로 쓰면, 둘 중 하나만 성공했을 때 또 어긋나요. 같은 트랜잭션에 쓰거나, payment_id 를 기본 키로 두세요.',
           },
+          { anim: 'exactly-once' },
         ],
         check: {
           question: '컨슈머가 처리한 뒤 커밋 전에 재시작됐다. 다시 켜면?',
@@ -1303,6 +1346,7 @@ CONFIG SET maxmemory-policy volatile-lru`,
           {
             warn: '만료 없는 큰 키가 제일 흔한 범인이에요. 일회성 작업도 키를 쓸 땐 TTL 을 붙여요.',
           },
+          { anim: 'redis-memory' },
         ],
         check: {
           question: "`OOM command not allowed when used memory > 'maxmemory'` 오류가 난다. 지금 정책은?",
@@ -1334,6 +1378,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic clicks.debug`
           {
             warn: '토픽을 지우기 전에 `kafka-consumer-groups.sh --describe --all-groups` 로 읽는 그룹이 없는지 봐요. 지운 토픽의 데이터는 돌아오지 않아요.',
           },
+          { anim: 'kafka-retention' },
         ],
         check: {
           question: '`retention.ms=-1` 인 토픽은?',
@@ -1367,6 +1412,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic bus.delay \\
           {
             tip: '결정은 ADR 로 남겨요: 상황 · 결정 · 숫자 근거 · 대가 · 재검토 조건. 반년 뒤 "왜 이렇게 했냐" 에 문서가 답해요.',
           },
+          { anim: 'streaming-design' },
         ],
         check: {
           question: '최대 초당 3,500건, 컨슈머 하나가 초당 1,000건. 파티션은 최소 몇 개?',
@@ -1407,6 +1453,7 @@ SELECT category, sum(amount) FROM 'orders.parquet' GROUP BY category;  -- 두 �
           {
             tip: '원천은 받은 그대로(CSV · JSON) 보관하고, 분석용 사본을 Parquet 로 만들어요. 변환 규칙이 바뀌면 원천에서 다시 만들면 돼요.',
           },
+          { anim: 'columnar-storage' },
         ],
         check: {
           question: '열 100개짜리 큰 테이블에서 금액 합계만 구할 때 Parquet 가 CSV 보다 빠른 가장 큰 이유는?',
@@ -1444,6 +1491,7 @@ SELECT category, sum(amount) FROM 'orders.parquet' GROUP BY category;  -- 두 �
             code: `SELECT dt, count(*) FROM read_csv('/srv/lake/events/*/*.csv', hive_partitioning = true)
 WHERE dt = '2026-03-04' GROUP BY dt;   -- dt=2026-03-04 폴더만 읽어요`,
           },
+          { anim: 'partitioning' },
         ],
         check: {
           question: '이벤트 테이블을 user_id 로 파티셔닝하면 생기기 쉬운 문제는?',
@@ -1478,6 +1526,7 @@ WHERE dt = '2026-03-04' GROUP BY dt;   -- dt=2026-03-04 폴더만 읽어요`,
 FROM '/srv/lake/orders.csv' o JOIN '/srv/lake/users.csv' u USING (user_id)
 GROUP BY u.region;`,
           },
+          { anim: 'shuffle' },
         ],
         check: {
           question: '다음 중 셔플이 꼭 필요한 연산은?',
@@ -1513,6 +1562,7 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
           {
             warn: '품질 검사 단계를 건너뛰는 "급한 수동 실행" 이 사고의 단골이에요. 다시 돌릴 땐 DAG 를 통째로 다시 돌려요.',
           },
+          { anim: 'orchestration' },
         ],
         check: {
           question: '3월 4일 치 작업을 3월 10일에 백필로 돌렸다. 멱등한 작업이라면 무엇을 처리해야 하나?',
@@ -1554,6 +1604,7 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
             code: `kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group point-settler --state
 # STATE 가 계속 PreparingRebalance 이면 의심`,
           },
+          { anim: 'consumer-rebalance' },
         ],
         check: {
           question: '한 건 처리에 2초, max.poll.records=300, max.poll.interval.ms=300000. 무슨 일이 생기나?',
@@ -1588,6 +1639,7 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
           {
             tip: '작은 팀은 "날짜 폴더 + Parquet + 파티션 덮어쓰기" 로 충분할 때가 많아요. 동시에 쓰는 작업이 많아지거나 줄 단위 수정이 필요해질 때 테이블 포맷을 들여요.',
           },
+          { anim: 'lakehouse' },
         ],
         check: {
           question: '테이블 포맷(Iceberg · Delta)이 "읽는 도중 반쯤 바뀐 데이터" 를 막는 방법은?',
@@ -1644,6 +1696,7 @@ publish(TOPIC, event)          # 여기서 Kafka 가 죽으면? 이벤트는 영
           {
             warn: '이미 빠진 데이터는 패턴을 바꿔도 돌아오지 않아요. DB 와 발행 기록을 맞춰 보고(대사), 빠진 것을 outbox 에 다시 넣어요(백필).',
           },
+          { anim: 'event-outbox' },
         ],
         check: {
           question: 'Outbox 패턴에서 이벤트가 사라지지 않는 이유는?',
@@ -1683,6 +1736,7 @@ engram-classifier          2              20             320     300   # 여기�
             tip: '배치를 처리하다 죽으면 커밋 전 메시지를 다시 받아요. 처리는 **멱등**하게: 이미 처리한 id 면 건너뛰어요.',
           },
           { warn: 'DLQ 는 버리는 곳이 아니에요. 쌓인 메시지는 원인을 고친 뒤 사람이 확인하고 다시 넣어요.' },
+          { anim: 'event-consumer-lag' },
         ],
         check: {
           question: '파티션 4개 토픽에서 컨슈머를 8개로 늘리면?',
@@ -1732,6 +1786,7 @@ app.invoke({'text': '환불해 주세요', 'amount': 12000})`,
           {
             tip: '되돌리기 어려운 결정(큰 환불, 계정 삭제)은 에이전트가 하지 말고 사람에게 넘겨요. 이걸 **human-in-the-loop** 라고 해요.',
           },
+          { anim: 'agent-graph' },
         ],
         check: {
           question: '상담 에이전트가 같은 주문을 여러 번 환불했다. 가장 먼저 의심할 것은?',
@@ -1775,6 +1830,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             tip: '"안 돼요" 대신 "이걸 넣으면 B-105 가 빠져요. 어느 쪽을 고를까요?" 처럼 숫자와 선택지를 줘요. 결정은 상대와 같이 해요.',
           },
           { warn: '야근으로 용량을 늘리는 건 한 번뿐이에요. 다음 스프린트의 용량을 미리 당겨 쓰는 거예요.' },
+          { anim: 'lead-planning' },
         ],
         check: {
           question: '마감 2주 전 기획팀이 P0 두 개를 추가해 달라고 한다. 리드의 첫 회신으로 가장 좋은 것은?',
@@ -1808,6 +1864,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             tip: '경보를 먼저 읽어요. "API 가 느리다" 는 증상이고, "DB 커넥션 풀 고갈 · 락" 이 원인에 가까워요. 재시작은 원인이 풀린 뒤에 한 번만.',
           },
           { warn: '지휘자가 직접 터미널을 잡으면, 그동안 팀은 누가 무엇을 하는지 몰라요.' },
+          { anim: 'incident-command' },
         ],
         check: {
           question: '장애 중 세 명이 각자 서버를 재시작하고 있다. 지휘자가 가장 먼저 할 일은?',
@@ -1843,6 +1900,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             ],
           },
           { warn: '신호가 없는 사람을 "위험" 으로 부르면 불안만 커져요. 대상은 신호가 있는 사람만.' },
+          { anim: 'lead-one-on-one' },
         ],
         check: {
           question: '한 팀원이 최근 2주 연속 주 15시간씩 야근했다. 리드가 먼저 할 일은?',
@@ -1877,6 +1935,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
           {
             warn: '지표는 팀의 흐름을 재는 것이지 사람을 재는 게 아니에요. 개인별 커밋 수로 평가하기 시작하면 모두가 숫자만 맞춰요.',
           },
+          { anim: 'lead-metrics' },
         ],
         check: {
           question: '배포는 주 3회로 잦은데, 네 번 중 한 번 장애가 난다. 다음 달 가장 먼저 할 일은?',
@@ -1906,6 +1965,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
           {
             tip: '스프린트마다 팀 시간의 일정 비율(예: 20%)을 부채 상환에 떼어 두면, 기능에 밀려 영영 못 갚는 일을 막아요.',
           },
+          { anim: 'lead-tech-debt' },
         ],
         check: {
           question: 'A: 2일 들여 매달 20시간 절약, B: 30일 들여 매달 40시간 절약. 예산이 5일이면?',
@@ -1939,6 +1999,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             tip: '"빌려 쓸까(buy), 직접 돌릴까(build)" 는 규모에 따라 답이 바뀌어요. 지금의 답과, 답이 바뀌는 지점(손익분기)을 같이 남겨요.',
           },
           { warn: '대가가 없는 결정은 없어요. 비어 있다면 아직 덜 생각한 거예요.' },
+          { anim: 'cto-adr' },
         ],
         check: {
           question: '좋은 ADR 의 "재검토 조건" 은?',
@@ -1968,6 +2029,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
             p: '예산이 남으면 새 기능을 과감히 내보내요. 예산을 다 쓰면 그 서비스만 기능 배포를 멈추고(**동결**) 안정화에 시간을 써요. 서비스마다 약속이 다르니, 장애 시간이 긴 곳이 아니라 **약속을 넘은 곳** 을 멈춰요.',
           },
           { tip: '동결을 정할 때는 언제 풀지(해제 조건)도 같이 정해요. 출구가 보이면 팀이 기다릴 수 있어요.' },
+          { anim: 'cto-error-budget' },
         ],
         check: {
           question: 'A 는 SLO 99.9% 에 60분, B 는 SLO 99.5% 에 75분 멈췄어요 (한 달 43,200분). 어디를 동결하나?',
@@ -1991,6 +2053,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
             warn: '재해 복구(DR) 대기 서버는 평소엔 노는 게 정상이에요. 숫자만 보고 끄면, 진짜 장애 때 넘어갈 곳이 없어요.',
           },
           { tip: '바로 지우지 말고 먼저 멈춰요(stop). "그거 쓰는데요" 하는 사람이 나오면 다시 켤 수 있게.' },
+          { anim: 'cto-finops' },
         ],
         check: {
           question: 'CPU 1% 인 서버 중 끄면 안 되는 것은?',
@@ -2018,6 +2081,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
           {
             p: '윗사람의 아이디어라도 같은 점수표로 봐요. 뺄 때는 숫자와 함께 **"언제, 어떻게라면 해 볼 수 있는지"** 를 같이 내밀면 거절이 대화가 돼요.',
           },
+          { anim: 'cto-roadmap' },
         ],
         check: {
           question: '도달 2,000명 · 영향 3 · 확신 0.5 · 8인월 인 아이디어의 RICE 점수는?',
@@ -2050,7 +2114,9 @@ export function chapterText(c: Chapter): string {
               ? b.warn
               : 'list' in b
                 ? b.list.join(' ')
-                : b.table.flat().join(' '),
+                : 'table' in b
+                  ? b.table.flat().join(' ')
+                  : (b.caption ?? ''),
     )
     .join(' ')
 }

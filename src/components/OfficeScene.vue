@@ -44,6 +44,12 @@ watch(floorOpen, (open) => {
   if (open) lookedUp()
 })
 
+const scene = ref<HTMLDivElement>()
+const monitor = ref<SVGGElement>()
+const zoomed = ref(false)
+const animate = ref(true)
+const origin = ref('50% 50%')
+
 /**
  * After a promotion the floor opens once by itself to show the new seat (OFFICE_LIFE.md 2-1):
  * when the player is back at the desk and the promotion scene (and anything else queued) is over.
@@ -64,12 +70,6 @@ watch(seatReady, (ready) => {
       if (seatReady.value) floorOpen.value = true
     }, 900)
 })
-
-const scene = ref<HTMLDivElement>()
-const monitor = ref<SVGGElement>()
-const zoomed = ref(false)
-const animate = ref(true)
-const origin = ref('50% 50%')
 
 const clockText = computed(() => {
   const h = Math.floor(store.clock / 60)

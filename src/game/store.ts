@@ -1,3 +1,4 @@
+import type { Parent } from '../data/heir'
 import type { FounderCheck, FounderDemo, FounderStage } from '../data/founder'
 import type { Note } from './notes'
 import type { CoworkerId } from '../data/bond'
@@ -260,6 +261,17 @@ export function initialProgress() {
      */
     titles: [] as string[],
     titleWorn: null as string | null,
+    /**
+     * 2세 (game/heir.ts, 8-10): which generation plays this slot, the players before (the
+     * parent is the family's 고문), the work week the family tip was last asked for, and the
+     * parent's latest word.
+     */
+    legacy: {
+      generation: 1,
+      parents: [] as Parent[],
+      tipWeek: -1,
+      word: null as string | null,
+    },
     coupons: [] as { at: number; pct: number; used: boolean }[],
     /**
      * 주식 (game/stocks.ts, 8-9): the market's day, yesterday's and today's closing prices, the
@@ -274,6 +286,15 @@ export function initialProgress() {
       held: {} as Record<string, { qty: number; avg: number }>,
       shock: {} as Record<string, number>,
       insider: false,
+    },
+    /**
+     * 회사 인수 (game/companies.ts, 8-11): percent held of each company, the day each was owned
+     * (51%), and the last morning a dividend was paid.
+     */
+    companies: {
+      stake: {} as Record<string, number>,
+      owned: {} as Record<string, number>,
+      paidDay: 0,
     },
     /** Secret achievements whose short scene was queued (game/titles.ts). */
     secretScenes: [] as string[],
@@ -421,7 +442,14 @@ export function initialProgress() {
      * 기술 소식 (game/news.ts): the day news was last told, that day's news and your replies, and the
      * ids already told (so nothing comes twice).
      */
-    news: { day: 0, today: [] as DeliveredNews[], seen: [] as string[] },
+    news: {
+      day: 0,
+      today: [] as DeliveredNews[],
+      seen: [] as string[],
+      /** 8-12: bank questions asked (id → day), and the day's mastery from right answers (missing in older saves). */
+      quizSeen: {} as Record<string, number>,
+      quizGain: { day: 0, n: 0 },
+    },
     /**
      * 동료 호감도 (game/bond.ts): each colleague's bond (missing = balance.bond.start); old saves are
      * seeded once from finished missions; today's question waiting in the messenger and those already
@@ -436,9 +464,10 @@ export function initialProgress() {
       hardHelped: [] as string[],
     },
     /**
-     * 개발 노트 (game/notes.ts): the notes, newest first; the last id number; boss comments already made.
+     * 개발 노트 (game/notes.ts): the notes, newest first (every game's: see game/notebook.ts); the last
+     * id number; boss comments already made; `run`: this game's id, so only its own notes count here.
      */
-    notes: { items: [] as Note[], seq: 0, said: [] as string[] },
+    notes: { items: [] as Note[], seq: 0, said: [] as string[], run: '' },
     /** Counted for 내 커리어 기록 (game/record.ts): commands run at work, commits, late days. */
     log: { commands: 0, commits: 0, lateDays: 0 },
     /** Missions being timed for the anonymous play statistics (game/playStats.ts), by mission id. */

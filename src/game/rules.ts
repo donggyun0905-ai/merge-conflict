@@ -6,6 +6,7 @@ import { missionById } from '../missions'
 import { on } from './events'
 import { note, post, say, stamp, store } from './store'
 import { assign, hasOpenWork } from './work'
+import { isTraining } from '../missions/onboarding'
 import { installVisitRules } from './visits'
 import { installWalletRules } from './wallet'
 import { installConditionRules } from './condition'
@@ -16,12 +17,14 @@ import { installNotesRules } from './notes'
 import { installBondRules } from './bond'
 import { installMeetingRules } from './meeting'
 import { installFloorRules } from './officeLife'
+import { installHeirRules } from './heir'
 import { installEventCutRules } from './eventCuts'
 import { installDeskRules } from './desk'
 import { installPcRules } from './pc'
 import { installHouseRules } from './house'
 import { installTitleRules } from './titles'
 import { installStockRules } from './stocks'
+import { installCompanyRules } from './companies'
 import { installBondSceneRules } from './bondScenes'
 import { installNewsRules } from './news'
 import { installHomeRules } from './home'
@@ -57,7 +60,9 @@ export function installRules() {
   // Rent is taken on payday, after the pay.
   installHouseRules()
   installStockRules()
+  installCompanyRules()
   installFloorRules()
+  installHeirRules()
   installConditionRules()
   installHomeRules()
   installShopRules()
@@ -168,12 +173,13 @@ function installCampaignRules() {
     }
     // At your own company nothing is handed out: the project board is the day's work.
     if (onFounder()) return
-    // Saves from before a mission existed still get it (it waits in the queue).
+    // Saves from before a mission existed still get it (it waits in the queue),
+    // except the 입사 교육: it is for a first morning, not for someone already at work.
     const taken = new Set([store.work.current, ...store.work.queue])
     const missed = campaign
       .filter((p) => p.day < day)
       .flatMap((p) => p.missions)
-      .filter((id) => !store.records[id] && !taken.has(id))
+      .filter((id) => !store.records[id] && !taken.has(id) && !isTraining(id))
     if (missed.length) {
       say('angel', `지난 업무 ${missed.length}건이 새로 등록됐어요. 포털에서 순서대로 진행해요!`)
       missed.forEach(assign)

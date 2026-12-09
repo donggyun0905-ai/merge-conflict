@@ -1,4 +1,6 @@
 import git from 'isomorphic-git'
+import { readGlobalConfig, writeGlobalConfig } from './gitGlobal'
+import { REPO_DIR } from './fs'
 import type LightningFS from '@isomorphic-git/lightning-fs'
 import { color, println, resolvePath } from './io'
 import type { TermIO } from './io'
@@ -7,6 +9,37 @@ import { author } from './account'
 import { lineDiff, unifiedDiff } from './textTools'
 
 const REMOTE_URL = 'https://git.dativus.example/dativus/commute-app.git'
+/** The company server's copy of commute-app is, on this PC, the repository IT cloned for you. */
+const REMOTE_SOURCE = REPO_DIR
+
+/** Copy a folder and everything in it, byte for byte (a repository's .git, for clone). */
+async function copyTree(fs: LightningFS, from: string, to: string): Promise<void> {
+  await fs.promises.mkdir(to).catch(() => {})
+  for (const name of (await fs.promises.readdir(from)) as string[]) {
+    const src = `${from}/${name}`
+    const dst = `${to}/${name}`
+    if ((await fs.promises.stat(src)).isDirectory()) await copyTree(fs, src, dst)
+    else await fs.promises.writeFile(dst, (await fs.promises.readFile(src)) as Uint8Array)
+  }
+}
+
+/** Commits, trees and files reachable from a ref: what `git clone` reports receiving. */
+async function reachableObjects(fs: LightningFS, dir: string, ref: string): Promise<number> {
+  const seen = new Set<string>()
+  const walkTree = async (oid: string) => {
+    if (seen.has(oid)) return
+    seen.add(oid)
+    for (const e of (await git.readTree({ fs, dir, oid })).tree) {
+      if (e.type === 'tree') await walkTree(e.oid)
+      else seen.add(e.oid)
+    }
+  }
+  for (const c of await git.log({ fs, dir, ref })) {
+    seen.add(c.oid)
+    await walkTree(c.commit.tree)
+  }
+  return seen.size
+}
 
 let lastCommitTime = 0
 /**
@@ -117,6 +150,10 @@ const HELP = `사용 가능한 git 명령:
   git push [origin <브랜치>] [--force-with-lease]  원격 저장소로 올리기
   git remote -v                원격 저장소 주소`
 
+export const GIT_VERSION = 'git version 2.43.0'
+/** Settings `git config --global` may change on this PC. */
+const GLOBAL_KEYS = ['user.name', 'user.email', 'core.editor', 'init.defaultbranch', 'pull.rebase', 'color.ui']
+
 /** A git command runner bound to one workspace (its disk, folder and remote). */
 export function createGit(ws: Workspace) {
   const { fs, readText } = ws.disk
@@ -131,13 +168,18 @@ export function createGit(ws: Workspace) {
   async function runGit(args: string[], io: TermIO): Promise<void> {
     const [sub, ...rest] = args
     if (!sub || sub === 'help' || sub === '--help') return println(io, HELP)
+    if (sub === '--version' || sub === 'version') return println(io, GIT_VERSION)
     if (sub === 'init') return await init(io, rest)
+    if (sub === 'config' && rest.includes('--global')) return await globalConfig(io, rest)
+    if (sub === 'clone') return await clone(io, rest)
 
     let dir: string
     try {
       dir = await git.findRoot({ fs, filepath: ws.cwd })
     } catch {
       println(io, 'fatal: not a git repository (or any of the parent directories): .git')
+      if (sub === 'config')
+        return println(io, color.dim('저장소 밖에서는 --global 을 붙여요. 예) git config --global user.name "김인턴"'))
       return println(io, color.dim('저장소 폴더 안에서 실행해야 해요. ls 로 폴더를 찾고 cd 로 들어가 보세요.'))
     }
 
@@ -757,9 +799,13 @@ export function createGit(ws: Workspace) {
   /** Who commits: the repository's `git config user.name / user.email`, else the player. */
   async function who(dir: string): Promise<{ name: string; email: string }> {
     const fallback = author()
+    const global = await readGlobalConfig(ws.disk)
     const name = (await git.getConfig({ fs, dir, path: 'user.name' })) as string | undefined
     const email = (await git.getConfig({ fs, dir, path: 'user.email' })) as string | undefined
-    return { name: name || fallback.name, email: email || fallback.email }
+    return {
+      name: name || global['user.name'] || fallback.name,
+      email: email || global['user.email'] || fallback.email,
+    }
   }
 
   /** A commit from a branch, tag (annotated ones too), hash or `HEAD~2`. */
@@ -1115,6 +1161,72 @@ export function createGit(ws: Workspace) {
     } else await git.tag({ fs, dir, ref: name, object })
   }
 
+  /**
+   * `git clone <url> [폴더]`: only the company repository exists on the server. The copy gets main as
+   * it is on the server (the work PC's commute-app main) and no other local branches.
+   */
+  async function clone(io: TermIO, args: string[]) {
+    const [url, folder] = args.filter((a) => !a.startsWith('-'))
+    if (!url) return println(io, 'usage: git clone <저장소 주소> [폴더]')
+    const known = url.replace(/\/$/, '').replace(/\.git$/, '') === REMOTE_URL.replace(/\.git$/, '')
+    if (!known || !(await ws.disk.exists(`${REMOTE_SOURCE}/.git`))) {
+      println(io, `fatal: repository '${url}' not found`)
+      return println(
+        io,
+        color.dim(`회사 저장소 주소는 ${REMOTE_URL} 예요 (git config remote.origin.url 로도 볼 수 있어요).`),
+      )
+    }
+    const name =
+      folder ??
+      url
+        .replace(/\/$/, '')
+        .replace(/\.git$/, '')
+        .split('/')
+        .pop()!
+    const dir = resolvePath(name, ws.cwd)
+    if (await ws.disk.exists(dir)) {
+      const empty = (await ws.disk.isDir(dir)) && !((await fs.promises.readdir(dir)) as string[]).length
+      if (!empty) return println(io, `fatal: destination path '${name}' already exists and is not an empty directory.`)
+    }
+    println(io, `Cloning into '${name}'...`)
+    await ws.disk.mkdirp(dir)
+    await copyTree(fs, `${REMOTE_SOURCE}/.git`, `${dir}/.git`)
+    // Only what the server has: main, no merge in progress, no stashes of the work PC.
+    for (const b of await git.listBranches({ fs, dir })) if (b !== 'main') await git.deleteBranch({ fs, dir, ref: b })
+    for (const f of ['MERGE_HEAD', 'MERGE_MSG', 'refs/stash', 'logs/refs/stash'])
+      await fs.promises.unlink(`${dir}/.git/${f}`).catch(() => {})
+    await fs.promises.writeFile(`${dir}/.git/HEAD`, 'ref: refs/heads/main\n')
+    await git.checkout({ fs, dir, ref: 'main', force: true })
+    const objects = await reachableObjects(fs, dir, 'main')
+    println(io, `remote: Enumerating objects: ${objects}, done.`)
+    println(io, `Receiving objects: 100% (${objects}/${objects}), done.`)
+  }
+
+  /** `git config --global …`: ~/.gitconfig, works anywhere (no repository needed). */
+  async function globalConfig(io: TermIO, args: string[]) {
+    const values = await readGlobalConfig(ws.disk)
+    if (args.includes('--list') || args.includes('-l')) {
+      for (const [k, v] of Object.entries(values)) println(io, `${k}=${v}`)
+      return
+    }
+    const words = args.filter((a) => !a.startsWith('-'))
+    const [key, ...value] = words
+    if (!key) return println(io, 'usage: git config --global [--list] <이름> [값]')
+    const path = key.toLowerCase()
+    if (!GLOBAL_KEYS.includes(path))
+      return println(io, `error: 이 PC에서는 ${GLOBAL_KEYS.join(' · ')} 만 바꿀 수 있어요.`)
+    if (args.includes('--unset')) {
+      delete values[path]
+      return await writeGlobalConfig(ws.disk, values)
+    }
+    if (!value.length) {
+      if (values[path] !== undefined) println(io, values[path])
+      return
+    }
+    values[path] = value.join(' ')
+    await writeGlobalConfig(ws.disk, values)
+  }
+
   async function config(io: TermIO, dir: string, args: string[]) {
     const words = args.filter((a) => !a.startsWith('-'))
     const KNOWN = ['user.name', 'user.email', 'core.editor', 'init.defaultbranch', 'pull.rebase', 'color.ui']
@@ -1200,7 +1312,11 @@ export function createGit(ws: Workspace) {
         return
       }
       await git.branch({ fs, dir, ref: name })
-      return
+      // Real git says nothing here; beginners then edit on the old branch thinking they moved.
+      return println(
+        io,
+        color.dim(`브랜치 '${name}' 를 만들었어요 (아직 옮겨 가지 않음). 옮겨 가려면 git switch ${name}`),
+      )
     }
     const current = await branchOf(dir)
     for (const b of await git.listBranches({ fs, dir })) {
@@ -1564,7 +1680,28 @@ export function createGit(ws: Workspace) {
     }
 
     const branches = await git.listBranches({ fs, dir })
-    if (!branches.includes(name)) return println(io, `error: src refspec ${name} does not match any`)
+    if (!branches.includes(name)) {
+      println(io, `error: src refspec ${name} does not match any`)
+      println(io, `error: failed to push some refs to '${REMOTE_URL}'`)
+      // The usual slip: pushing the name from a hint instead of the branch actually made.
+      const current = await branchOf(dir).catch(() => 'HEAD')
+      const others = branches.filter((b) => b !== 'main')
+      if (current !== 'main' && current !== 'HEAD')
+        return println(
+          io,
+          color.yellow(
+            `hint: '${name}' 라는 브랜치는 없어요. 지금 브랜치는 '${current}' 예요 → git push origin ${current}`,
+          ),
+        )
+      return println(
+        io,
+        color.yellow(
+          others.length
+            ? `hint: '${name}' 라는 브랜치는 없어요. 있는 브랜치: ${others.join(', ')} (git branch 로 확인)`
+            : `hint: '${name}' 라는 브랜치는 없어요. 먼저 git switch -c ${name} 으로 만들어요.`,
+        ),
+      )
+    }
 
     const mainOids = new Set((await git.log({ fs, dir, ref: 'main' })).map((c) => c.oid))
     const ahead = (await git.log({ fs, dir, ref: name })).filter((c) => !mainOids.has(c.oid))

@@ -1,3 +1,5 @@
 dist
 node_modules
 package-lock.json
+# Written by npm run diagrams
+src/data/diagrams/git.gen.json

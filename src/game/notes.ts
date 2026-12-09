@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { WEEKDAYS, dateOfDay } from '../data/calendar'
 import { dailyById } from '../data/daily'
 import { NOTES_MAX_CHARS, NOTES_MAX_COUNT, NOTES_REVIEW_CAP, templateById } from '../data/notes'
@@ -8,21 +8,30 @@ import { linksOf, tagsOf } from '../notes/markdown'
 import { zip } from '../notes/zip'
 import type { ZipFile } from '../notes/zip'
 import { on } from './events'
+import { mergeNotes, readNotebook, writeNotebook } from './notebook'
 import { say, store } from './store'
 
 /**
- * 개발 노트: the player's own notes, kept in the save (so each slot has its own and they travel
- * with the cloud save). Markdown with [[links]], #tags and templates; exported as an Obsidian vault.
+ * 개발 노트: the player's own notes. They belong to the player, not the slot (game/notebook.ts:
+ * a new game keeps them), and travel with the save and the cloud save too.
+ * Markdown with [[links]], #tags and templates; exported as an Obsidian vault.
  */
 export interface Note {
   id: string
   title: string
   body: string
   template: TemplateId
-  /** Working day it was written / last changed. */
+  /** Working day it was written / last changed (in the game it was written in). */
   created: number
   updated: number
+  /** The game it was written in (store.notes.run). Only this game's notes count for reviews. */
+  run?: string
+  /** Real time of the last change (ms), to tell which copy is newer between slots. */
+  editedAt?: number
 }
+
+/** Written in the game being played (older notes without a game count as this one's). */
+export const thisGame = (n: Note) => (n.run ?? store.notes.run) === store.notes.run
 
 const sizeOf = (n: Pick<Note, 'title' | 'body'>) => n.title.length + n.body.length
 
@@ -71,6 +80,8 @@ export function createNote(template: TemplateId = 'blank'): Note | string {
     template,
     created: day,
     updated: day,
+    run: store.notes.run,
+    editedAt: Date.now(),
   }
   if (notesUsed.value + sizeOf(note) > NOTES_MAX_CHARS) return '노트 저장 공간이 꽉 찼어요. 오래된 노트를 지워 주세요.'
   store.notes.items.unshift(note)
@@ -87,11 +98,45 @@ export function updateNote(id: string, change: { title?: string; body?: string }
   n.title = next.title
   n.body = next.body
   n.updated = store.career.day
+  n.editedAt = Date.now()
   return null
 }
 
 export function deleteNote(id: string) {
   store.notes.items = store.notes.items.filter((n) => n.id !== id)
+  notebookRemoved.add(id)
+}
+
+/** Ids deleted in this page, for the 보관함 (so no slot brings them back). */
+const notebookRemoved = new Set<string>()
+
+/**
+ * Load the 보관함 into the game being played (after its save is restored): every note of every
+ * game, then keep it written as the notes change.
+ */
+export function installNotebook() {
+  if (!store.notes.run) store.notes.run = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  const stored = readNotebook()
+  for (const id of stored.removed) notebookRemoved.add(id)
+  const book = mergeNotes(stored, store.notes.items, store.notes.run)
+  store.notes.items = book.items
+  store.notes.seq = Math.max(store.notes.seq, book.seq)
+  const save = () =>
+    writeNotebook({
+      items: store.notes.items,
+      seq: store.notes.seq,
+      removed: [...notebookRemoved].slice(-500),
+    })
+  save()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  watch(
+    () => JSON.stringify(store.notes.items),
+    () => {
+      clearTimeout(timer)
+      timer = setTimeout(save, 300)
+    },
+  )
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', save)
 }
 
 const norm = (s: string) => s.trim().toLowerCase()
@@ -176,7 +221,7 @@ export function notesReviewPoints(): number {
   const from = store.review.quarter.startDay
   const days = new Set(
     store.notes.items
-      .filter((n) => (n.template === 'devlog' || n.template === 'adr') && n.created >= from)
+      .filter((n) => thisGame(n) && (n.template === 'devlog' || n.template === 'adr') && n.created >= from)
       .map((n) => n.created),
   )
   return Math.min(NOTES_REVIEW_CAP, days.size)
@@ -188,8 +233,9 @@ export const DEVLOG_MILESTONES = [1, 5, 10, 20, 40]
 export function installNotesRules() {
   on('day.ended', ({ day }) => {
     const said = store.notes.said
-    const devlogDays = new Set(store.notes.items.filter((n) => n.template === 'devlog').map((n) => n.created))
-    const wroteToday = store.notes.items.find((n) => n.template === 'devlog' && n.created === day)
+    const mine = store.notes.items.filter(thisGame)
+    const devlogDays = new Set(mine.filter((n) => n.template === 'devlog').map((n) => n.created))
+    const wroteToday = mine.find((n) => n.template === 'devlog' && n.created === day)
     const milestone = DEVLOG_MILESTONES.find((m) => devlogDays.size === m && !said.includes(`devlog-${m}`))
     if (wroteToday && milestone) {
       said.push(`devlog-${milestone}`)
@@ -200,7 +246,7 @@ export function installNotesRules() {
           : `개발일지가 벌써 ${milestone}일 치예요. 꾸준함이 제일 어려운데, 대단해요.`,
       )
     }
-    const adr = store.notes.items.find((n) => n.template === 'adr' && n.created === day)
+    const adr = mine.find((n) => n.template === 'adr' && n.created === day)
     if (adr && !said.includes('adr-1')) {
       said.push('adr-1')
       say('devil', `「${adr.title}」 봤다. 선택지를 비교해서 남긴 건 좋아. 결정의 결과도 나중에 꼭 적어.`)

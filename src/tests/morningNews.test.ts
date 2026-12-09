@@ -7,7 +7,16 @@ import { summaryPrompt } from '../cloud/news'
 import { bondOf } from '../game/bond'
 import { questionsFor } from '../game/colleagues'
 import { emit } from '../game/events'
-import { deliverNews, newsFeed, newsNoteBody, openNewsLink, pendingNews, replyToNews } from '../game/news'
+import {
+  answerNewsQuiz,
+  deliverNews,
+  newsFeed,
+  newsNoteBody,
+  openNewsLink,
+  pendingNews,
+  pendingQuiz,
+  replyToNews,
+} from '../game/news'
 import { installRules } from '../game/rules'
 import { initialProgress, store } from '../game/store'
 import { setRandom } from '../game/visits'
@@ -89,12 +98,20 @@ describe('답장', () => {
     deliverNews(4)
   })
 
-  it('관심 있어요: 호감도가 오르고 개발 노트에 저장', async () => {
+  it('관심 있어요 → 문제 하나 (8-12) → 맞히면 호감도가 오르고 개발 노트에 저장', async () => {
     const before = bondOf('sungho')
     const p = replyToNews('sungho', 'like')
     await wait(800)
     expect(await p).toBe(true)
-    expect(bondOf('sungho')).toBe(before + balance.bond.newsLike)
+    // The question comes first: nothing yet.
+    expect(bondOf('sungho')).toBe(before)
+    const n = pendingQuiz('sungho')!
+    expect(n.quiz!.choices).toHaveLength(3)
+    expect(questionsFor('sungho')).toEqual([])
+    const a = answerNewsQuiz('sungho', n.quiz!.answer)
+    await wait(800)
+    expect(await a).toBe(true)
+    expect(bondOf('sungho')).toBe(before + balance.bond.newsRight)
     const saved = store.notes.items[0]!
     expect(saved.title).toBe('소식: Tech a')
     expect(saved.body).toContain('[Hacker News](https://example.com/a)')

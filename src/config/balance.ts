@@ -205,10 +205,14 @@ export const balance = {
     farewellMax: 4,
     /** 기술 소식: 관심 있어요 / opening its link (once). */
     newsLike: 3,
+    /** 기술 소식 문제 (8-12): right, wrong (a wrong answer still taught something). */
+    newsRight: 3,
+    newsWrong: 1,
     newsOpen: 1,
   },
   /** 기술 소식 in the morning messenger (game/news.ts): from this day, this many a day; ids remembered. */
-  news: { fromDay: 2, perDay: 2, keepSeen: 300 },
+  /** `quizPerDay` · `quizPoints`: mastery from news questions answered right (8-12). */
+  news: { fromDay: 2, perDay: 2, keepSeen: 300, quizPerDay: 2, quizPoints: 0.5 },
   /** Boss affinity rises half as fast from here (so 100 means something). */
   bossSlowFrom: 70,
   /**
@@ -231,6 +235,14 @@ export const balance = {
     hintsPerDay: 1,
   },
   /** 창업자 루트 (docs/FOUNDER.md). */
+  /** 2세 (STAGE8_PLAN.md 8-10, game/heir.ts): what the next generation costs and how much cash goes with them. */
+  heir: {
+    cost: 50_000_000,
+    /** The share of the cash left after the cost that the child gets. */
+    cashShare: 0.5,
+    /** The parent's family tip: once in this many days (a work week). */
+    tipEveryDays: 5,
+  },
   founder: {
     /** Who may resign to found a company: a rank, the startup fund, and 3 of the 4 portfolio items. */
     minRank: 'senior' as const,

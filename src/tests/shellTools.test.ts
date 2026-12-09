@@ -271,3 +271,17 @@ describe('grep 추가 옵션', () => {
     expect(await run('grep -rl "pm10 <= 80"')).toBe('src/DustGrade.java')
   })
 })
+
+describe('cd 붙여 쓰기', () => {
+  it('cd.. · cd~ · cd/ 도 cd 로 받고, 띄어 쓰는 법을 알려 준다', async () => {
+    await run('cd logs/old')
+    expect(await run('cd..')).toContain('cd ..')
+    expect(t.ws.cwd).toBe(`${HOME}/logs`)
+    await run('cd~')
+    expect(t.ws.cwd).toBe(HOME)
+    await run('cd/home')
+    expect(t.ws.cwd).toBe('/home')
+    await run('cd~/logs')
+    expect(t.ws.cwd).toBe(`${HOME}/logs`)
+  })
+})

@@ -1,4 +1,5 @@
 import { commuteDust } from './commuteDust'
+import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
 import { busCache } from './busCache'
@@ -54,6 +55,10 @@ import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
 export const missions: MissionDef[] = [
+  gitSetup,
+  firstRepo,
+  branchPractice,
+  cloneCompany,
   commuteDust,
   busCache,
   strayChanges,
