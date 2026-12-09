@@ -1,6 +1,6 @@
 ﻿import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { balance } from '../config/balance'
-import { campaign, rankTrack } from '../data/campaign'
+import { campaign, rankTrack, trainingBefore } from '../data/campaign'
 import { incidentById } from '../data/incidents'
 import { startDay } from '../game/career'
 import { tickMinute } from '../game/clock'
@@ -37,7 +37,11 @@ describe('미들 업무', () => {
     for (const p of campaign) for (const id of p.missions) store.records[id] = done()
     for (const [i, id] of (rankTrack.mid ?? []).entries()) {
       startDay(61 + i)
-      expect(store.work.current, `Day ${61 + i}`).toBe(id)
+      // A first job with a new tool comes after its 기초 교육, on the same morning.
+      const edu = trainingBefore[id] ?? []
+      expect([store.work.current, ...store.work.queue], `Day ${61 + i}`).toEqual([...edu, id])
+      for (const t of edu) store.records[t] = done()
+      store.work.queue = []
       store.records[id] = done()
       store.work.completed = true
     }

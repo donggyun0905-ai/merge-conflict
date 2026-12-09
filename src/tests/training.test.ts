@@ -3,6 +3,7 @@ import { campaign, rankTrack, trainingBefore } from '../data/campaign'
 import { startDay } from '../game/career'
 import { installRules } from '../game/rules'
 import type { MissionRecord } from '../game/store'
+import type { RankId } from '../data/ranks'
 import { setRandom } from '../game/visits'
 import { missionById } from '../missions'
 import { ranCommand } from '../terminal/workspace'
@@ -71,18 +72,21 @@ describe('기초 교육: SQL (Day 3)', { timeout: 60_000 }, () => {
 
 const done = (): MissionRecord => ({ doneAt: 'Day 1 10:00', runs: 0, stars: 0, bestSeconds: null, bestCommands: null })
 
-/** A junior whose campaign and rank-track work before `job` is finished. */
+/** The rank whose track hands out `job`. */
+const rankOf = (job: string) => (Object.keys(rankTrack) as RankId[]).find((r) => rankTrack[r]!.includes(job))!
+
+/** Someone at `job`'s rank whose campaign and rank-track work before `job` is finished. */
 function juniorBefore(job: string) {
   for (const p of campaign) for (const id of p.missions) store.records[id] = done()
-  store.career.rank = 'junior'
-  const track = rankTrack.junior!
+  store.career.rank = rankOf(job)
+  const track = rankTrack[rankOf(job)]!
   for (const id of track.slice(0, track.indexOf(job))) store.records[id] = done()
 }
 
-describe('기초 교육: 주니어 도구', { timeout: 60_000 }, () => {
-  it('교육은 모두 실제 업무이고, 앞에 오는 업무는 주니어 순번에 있다', () => {
+describe('기초 교육: 도구 첫 업무 앞', { timeout: 60_000 }, () => {
+  it('교육은 모두 실제 업무이고, 앞에 오는 업무는 직급 순번에 있다', () => {
     for (const [job, ids] of Object.entries(trainingBefore)) {
-      expect(rankTrack.junior, job).toContain(job)
+      expect(rankOf(job), job).toBeTruthy()
       for (const id of ids) {
         expect(missionById[id], id).toBeTruthy()
         expect(isTraining(id), id).toBe(true)
@@ -98,6 +102,7 @@ describe('기초 교육: 주니어 도구', { timeout: 60_000 }, () => {
       startDay(30)
       expect([store.work.current, ...store.work.queue], job).toEqual([...ids, job])
     }
+    expect(Object.keys(trainingBefore)).toEqual(expect.arrayContaining(['daily-stats-batch-crash', 'engram-outbox']))
   })
 
   it('교육을 이미 마쳤으면 업무만 온다', () => {
