@@ -92,7 +92,7 @@
 - 저장소 `donggyun0905-ai/merge-conflict`, `main` 이 Cloudflare Pages 에 배포돼요. CI 는 GitHub Actions + Cloudflare Pages. Actions 는 `lint` (lint · 형식 · 빌드), `test` 4 조각 (`vitest --shard`, 동시에), 결과를 모으는 `check` 예요. 문서 (`docs/`, `*.md`) 만 바뀐 PR 은 lint · test 를 건너뛰고 `check` 만 통과해요. 같은 PR 에 새로 push 하면 이전 실행은 취소돼요. 가장 긴 조각은 `reference.test.ts` (혼자 80초쯤) 가 든 조각이에요.
 - AI 문제 생성: `.github/workflows/ai-problems.yml` 매일 20:00 UTC. Groq 모델 `openai/gpt-oss-120b`. 비밀값 GROQ_API_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, D1_DATABASE_ID 는 들어가 있고 2026-12-07 실행이 성공했어요.
 - 기술 소식 (`/api/news`) 은 하루 최대 3번 모아요.
-- 관리자 답지 `/admin` (2026-12-08): Pages Secret `ADMIN_USER` · `ADMIN_PASSWORD` 가 있어야 켜져요 (없으면 404). **사용자가 직접 넣어요.** 답지 본문은 저장소에 없고 사용자가 `/admin/upload` 로 올린 HTML 이 D1 `admin_docs` 에 있어요. 틀린 로그인은 D1 `admin_fails` (주소의 SHA-256) 에 세요. README "관리자 답지" 참고.
+- 관리자 답지 `/admin` (2026-12-08): Pages Secret `amdin_id` · `amdin_pw` 가 있어야 켜져요 (없으면 404). **사용자가 직접 넣어요.** 답지 본문은 저장소에 없고 사용자가 `/admin/upload` 로 올린 HTML 이 D1 `admin_docs` 에 있어요. 틀린 로그인은 D1 `admin_fails` (주소의 SHA-256) 에 세요. README "관리자 답지" 참고.
 - `/api` 공통 검사: `functions/api/_middleware.ts` → `src/cloud/guard.ts` (GET · POST 만, 다른 사이트 POST 거절, 1.1MB 본문 제한, 오류 내용 숨김). 새 API 를 더하면 이 검사를 그대로 지나요.
 
 ## 최근 PR
