@@ -188,6 +188,11 @@ export function createShell(io: TermIO, ws: Workspace) {
         return
       }
       const names = (await pfs.readdir(target)).filter((n) => showAll || !n.startsWith('.')).sort()
+      // Into a pipe or a file the real ls writes one plain name a line (so `ls | wc -l` counts files).
+      if (!long && !toScreen.has(io)) {
+        for (const name of names) println(io, name)
+        return
+      }
       const shown: string[] = []
       for (const name of names) {
         const full = `${target}/${name}`.replace('//', '/')
