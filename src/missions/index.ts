@@ -1,4 +1,5 @@
 import { commuteDust } from './commuteDust'
+import { sqlRead, sqlWrite } from './training/sql'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
@@ -62,6 +63,8 @@ export const missions: MissionDef[] = [
   commuteDust,
   busCache,
   strayChanges,
+  sqlRead,
+  sqlWrite,
   releaseMerge,
   revertTestServer,
   dbDeleteAccident,

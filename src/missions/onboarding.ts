@@ -395,4 +395,4 @@ export const cloneCompany: MissionDef = {
 export const onboardingMissions = [gitSetup, firstRepo, branchPractice, cloneCompany]
 
 /** 입사 교육 missions: Day 1's Git lessons before the first real work. */
-export const isTraining = (missionId: string) => missionId.startsWith('onboard-')
+export const isTraining = (missionId: string) => /^(onboard|edu)-/.test(missionId)
