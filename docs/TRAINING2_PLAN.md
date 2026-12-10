@@ -85,6 +85,15 @@
 - 단계: `cat … | grep … | wc -l` (파이프) → `sort | uniq -c | sort -rn | head` (많이 나온 것 세기) → `ls -l` 로 권한 읽기 · `chmod +x` 로 스크립트 실행 → `ps aux | grep` · `kill` (연습 프로세스만).
 - 엔진에 없는 명령이 있으면 이 PR 에서 채워요 (2026-12-09 기준 `chmod` 와 실행 권한이 없어요. `sort` · `uniq` · `ps` · `kill` 은 있어요) (`terminal/linuxTools.ts`, 없는 것은 `commands[name] ??=`). `ps` 의 연습 프로세스는 `terminal/system.ts` 에 교육용 유닛 하나를 더해요 (끝내도 되는 것).
 
+실제로 만든 것 (2026-12-10):
+
+- `missions/training/linuxPipes.ts` (`edu-linux-pipes`, 오태식): 파이프 (`cat | grep POST | wc -l`) → `cut -d' ' -f4 | sort | uniq -c | sort -rn | head -3 > top.txt` → `ls -l` · `./count.sh` (허가 거부) · `chmod +x` → `ps aux | grep edu-pipes` · `kill 4242`. 판정은 첫 단계만 명령 기록, 나머지는 결과 (top.txt 내용, count.sh 의 x 와 report.txt, 연습 프로세스가 사라졌는지).
+- 엔진에 없던 것: `chmod` (+x · u+x · go-r · a=r · 숫자), `ls -l` 앞 권한 칸 (`-rw-r--r-- 1 intern intern 크기 이름`), `stat` 의 진짜 권한, **스크립트 실행** (`./파일` 은 x 가 있어야, `bash 파일` · `sh 파일` · `bash -c` 는 없어도. 줄마다 셸로, 안의 `cd` 는 밖에 남지 않음, 5단계까지). 권한 계산은 `terminal/perms.ts`. 게임이 쓰는 파일 기본값 (0o666 · 0o777) 은 644 · 755 로 보여요.
+- `Disk.writeText` 가 이제 mode 를 넘기지 않아요: 새 파일은 0o666, 다시 쓴 파일은 원래 권한 그대로 (chmod +x 가 편집 뒤에도 남음).
+- 연습 프로세스: `terminal/system.ts` 의 `edu-worker` (PID 4242, CPU 97%, `python3 /home/intern/edu-pipes/busy_loop.py`). `/tmp/edu-worker.pid` 가 있는 동안만 보이고, kill (서버 관리 앱 버튼 포함) 하면 그 파일이 지워져요.
+- `stuck`: `./count.sh` 를 했는데 x 가 없으면 chmod 안내, kill 에 이름을 넣으면 PID 안내, kill 로 commute-api 를 꺼 버렸으면 `systemctl restart` 안내.
+- 레퍼런스 Linux 책에 `chmod` 항목 (19개). 테스트는 `src/tests/trainingPipes.test.ts`.
+
 ### T2-4 SQL 3: JOIN · GROUP BY
 
 - 새 `edu-sql-join`, `orphan-reports-join` (미들) 앞에.
@@ -139,7 +148,7 @@
 | 1    | T2-1 담당 동료가 가르치기  | -                 | 끝   |
 | 2    | T2-7 화면 확인 · 아침 길이 | -                 | 대기 |
 | 3    | T2-2 터미널 기초           | -                 | 대기 |
-| 4    | T2-3 Linux 2부             | T2-1              | 대기 |
+| 4    | T2-3 Linux 2부             | T2-1              | 끝   |
 | 5    | T2-4 SQL 3                 | T2-1              | 대기 |
 | 6    | T2-5 Python 2              | T2-1              | 대기 |
 | 7    | T2-6 데이터 도구 2부 (4개) | T2-1              | 대기 |

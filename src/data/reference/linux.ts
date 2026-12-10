@@ -550,6 +550,38 @@ export const linuxEntries: RefEntry[] = [
     seeAlso: ['journalctl', 'shell-chain'],
   },
   {
+    id: 'chmod',
+    name: 'chmod · 스크립트 실행',
+    summary: '실행 권한 주기 · ./스크립트 실행',
+    syntax: ['ls -l [파일]', 'chmod +x <파일>', 'chmod 755 <파일>', './<스크립트> · bash <스크립트>'],
+    body: '`ls -l` 맨 앞 `-rw-r--r--` 은 나 · 그룹 · 다른 사람이 읽기(r) · 쓰기(w) · 실행(x) 을 할 수 있는지예요. 스크립트를 `./파일` 로 실행하려면 x 가 있어야 해요. `chmod +x` 로 주고, 숫자로는 r=4 · w=2 · x=1 을 더해 나 · 그룹 · 다른 사람 순서로 써요 (755 = rwxr-xr-x).',
+    options: [
+      ['+x', '모두에게 실행 권한 (u+x: 나만)'],
+      ['-x', '실행 권한 빼기'],
+      ['755', 'rwxr-xr-x: 나는 다, 남은 읽기 · 실행'],
+      ['600', 'rw-------: 나만 읽고 쓰기 (비밀 파일)'],
+    ],
+    examples: [
+      {
+        title: '스크립트 만들어 실행하기',
+        steps: [
+          { cmd: "echo 'echo 안녕' > hi.sh", out: '' },
+          { cmd: './hi.sh', out: 'bash: ./hi.sh: 허가 거부' },
+          { cmd: 'chmod +x hi.sh', out: '' },
+          { cmd: './hi.sh', out: '안녕' },
+          { cmd: 'stat hi.sh | grep Access', out: 'Access: (0755/-rwxr-xr-x)  Uid: ( 1000/  intern)' },
+        ],
+      },
+    ],
+    cautions: [
+      '이름만 치면 (`hi.sh`) 셸은 PATH 에서만 찾아요. 지금 폴더의 스크립트는 `./hi.sh` 처럼 ./ 를 붙여요.',
+      '`bash hi.sh` 는 파일을 읽어서 실행하므로 x 가 없어도 돼요.',
+      '`chmod 777` 은 아무나 고칠 수 있게 열어요. 필요한 만큼만 (보통 755 · 644) 줘요.',
+    ],
+    chapters: ['linux-logs'],
+    seeAlso: ['ps', 'shell-chain'],
+  },
+  {
     id: 'journalctl',
     name: 'journalctl',
     summary: '서비스 로그 보기',

@@ -74,7 +74,9 @@ export function createDisk(name: string, wipe = false): Disk {
     isDir,
     mkdirp,
     readText: async (path) => (await pfs.readFile(path, { encoding: 'utf8' })) as string,
-    writeText: (path, text) => pfs.writeFile(path, text, { encoding: 'utf8', mode: 0o666 }),
+    // No mode: a new file gets 0o666, a rewritten one keeps its own (chmod +x survives an edit).
+    // (lightning-fs keeps the old mode when none is given; its types just insist on the field.)
+    writeText: (path, text) => pfs.writeFile(path, text, { encoding: 'utf8' } as { encoding: 'utf8'; mode: number }),
     wipe: () => fs.init(name, { wipe: true }),
   }
 }
