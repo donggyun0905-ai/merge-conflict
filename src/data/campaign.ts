@@ -158,4 +158,5 @@ export const trainingBefore: Record<string, string[]> = {
   'daily-stats-batch-crash': ['edu-python-basics'],
   'engram-outbox': ['edu-kafka-basics'],
   'slow-endpoint-report': ['edu-linux-pipes'],
+  'orphan-reports-join': ['edu-sql-join'],
 }
