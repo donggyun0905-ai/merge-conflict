@@ -1,4 +1,5 @@
 import { POINT_APP, pointAppInstalled, pointAppStatus } from '../kafka/apps'
+import { EDU_COUNTER, eduCounterInstalled, runningCounters } from '../kafka/eduCounter'
 import { humanSize } from './io'
 import { SCALE, SERVICE, readState, usage } from './server'
 import type { Workspace } from './workspace'
@@ -25,6 +26,16 @@ export async function services(ws: Workspace): Promise<ServiceView[]> {
       status: s.running ? 'active' : 'inactive',
       reason: s.storming ? `리밸런스가 계속 일어나요 (최근 10분 ${s.rebalances}번)` : '',
     })
+  }
+  if (await eduCounterInstalled(ws.disk)) {
+    const on = await runningCounters(ws.disk)
+    for (const n of [1, 2])
+      out.push({
+        unit: `${EDU_COUNTER}@${n}`,
+        description: `교육용 컨슈머 ${n}번`,
+        status: on.includes(n) ? 'active' : 'inactive',
+        reason: '',
+      })
   }
   return out
 }

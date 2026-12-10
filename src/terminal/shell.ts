@@ -15,6 +15,7 @@ import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
+import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
 import {
   ToolError,
   cutLines,
@@ -711,6 +712,13 @@ export function createShell(io: TermIO, ws: Workspace) {
       const name = unit?.replace(/\.service$/, '')
       if (!action || !name) return println(io, 'usage: systemctl status|restart|start|stop <서비스>')
       if (name === POINT_APP && (await pointAppInstalled(ws.disk))) return pointApp(action, io)
+      const counters = args.slice(1).map(counterUnit)
+      if (counters.every((r) => r !== null) && (await eduCounterInstalled(ws.disk))) {
+        for (const line of await eduCounterCtl(ws.disk, action, counters as (number | '*')[])) println(io, line)
+        return ws.afterChange()
+      }
+      if (name === EDU_COUNTER && (await eduCounterInstalled(ws.disk)))
+        return println(io, `Unit ${name}.service could not be found. 교육용 컨슈머는 번호를 붙여요: ${EDU_COUNTER}@1`)
       if (name !== SERVICE) return println(io, `Unit ${name}.service could not be found.`)
       if (action === 'restart' || action === 'start') {
         const s = await restartService(ws.disk)
@@ -1017,16 +1025,47 @@ else:
         out.push(w.text)
         continue
       }
-      const slash = w.text.lastIndexOf('/')
-      const dirPart = slash >= 0 ? w.text.slice(0, slash + 1) : ''
-      const dir = resolvePath(dirPart || '.', ws.cwd)
-      const re = globRegex(w.text.slice(slash + 1))
-      const names = (await isDir(dir))
-        ? (await pfs.readdir(dir)).filter((n) => re.test(n) && !n.startsWith('.')).sort()
-        : []
-      out.push(...(names.length ? names.map((n) => dirPart + n) : [w.text]))
+      const names = await globPath(w.text)
+      out.push(...(names.length ? names : [w.text]))
     }
     return out
+  }
+
+  /**
+   * The paths a pattern matches, a pattern in any part (`*\/*.md`, `src/*\/test_*.py`, `*\/`), as
+   * written (relative stays relative). A part without * or ? is kept as typed; the paths must exist.
+   */
+  async function globPath(pattern: string): Promise<string[]> {
+    const parts = pattern.split('/')
+    let paths = [parts[0] === '' ? '/' : '']
+    if (parts[0] === '') parts.shift()
+    const join = (a: string, b: string) => (a === '' ? b : a.endsWith('/') ? a + b : `${a}/${b}`)
+    const at = (p: string) => resolvePath(p || '.', ws.cwd)
+    for (const [i, part] of parts.entries()) {
+      if (part === '') {
+        // A slash at the end: folders only.
+        if (i === parts.length - 1) {
+          const dirs: string[] = []
+          for (const p of paths) if (await isDir(at(p))) dirs.push(p.endsWith('/') ? p : `${p}/`)
+          paths = dirs
+        }
+        continue
+      }
+      if (!/[*?]/.test(part)) {
+        paths = paths.map((p) => join(p, part))
+        continue
+      }
+      const re = globRegex(part)
+      const next: string[] = []
+      for (const p of paths) {
+        if (!(await isDir(at(p)))) continue
+        for (const n of (await pfs.readdir(at(p))).sort()) if (re.test(n) && !n.startsWith('.')) next.push(join(p, n))
+      }
+      paths = next
+    }
+    const found: string[] = []
+    for (const p of paths) if (await exists(at(p))) found.push(p)
+    return found
   }
 
   /** Exit status of the last command line part ($?). */
@@ -1251,7 +1290,11 @@ else:
       const path = resolvePath(redirect.file, ws.cwd)
       if (!redirect.file) println(io, 'bash: 구문 오류: 파일 이름이 없습니다')
       else if (await isDir(path)) println(io, `bash: ${redirect.file}: 디렉터리입니다`)
-      else {
+      else if (!(await isDir(path.slice(0, path.lastIndexOf('/')) || '/'))) {
+        // The folder is not there (answers/ before mkdir): bash says so and writes nothing.
+        println(io, `bash: ${redirect.file}: 그런 파일이나 디렉터리가 없습니다`)
+        failed = true
+      } else {
         const before = redirect.append && (await exists(path)) ? await readText(path) : ''
         const sep = before && !before.endsWith('\n') ? '\n' : ''
         await ws.disk.writeText(path, before + sep + (stdin ?? ''))

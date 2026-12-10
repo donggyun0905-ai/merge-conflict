@@ -39,6 +39,14 @@ const confirmQuit = ref(false)
 const cleared = computed(() => board.value.filter((r) => r.state === 'cleared').length)
 const where = (m: HardMission) =>
   m.company ? (companyById[m.company as CompanyId]?.name ?? '인수 회사') : rankById[m.rank].name
+/** Where a job without files is done: its folder would be empty, so name the tool. */
+const places: Partial<Record<string, string>> = {
+  sql: 'DB 클라이언트 · hard_ 표',
+  mongo: 'mongosh hard · MongoDB',
+  redis: 'redis-cli · hard: 키',
+  kafka: 'kafka-topics.sh · hard- 토픽',
+}
+const placeOf = (m: HardMission) => places[m.stack] ?? `${stackById[m.stack].name} · 폴더 없음`
 const doneSteps = computed(() => store.hard.done.filter(Boolean).length)
 
 function stateText(m: HardMission, s: HardState): string {
@@ -88,7 +96,8 @@ function quit() {
         <div v-if="open === m.id" class="body">
           <p>{{ m.brief }}</p>
           <p class="where">
-            <code>cd {{ hardFolder(m) }}</code> · {{ staffLabel(m.from) }} · 단계 {{ m.steps.length }}개 · 칭호 「{{
+            <code v-if="m.files">cd {{ hardFolder(m) }}</code
+            ><span v-else>{{ placeOf(m) }}</span> · {{ staffLabel(m.from) }} · 단계 {{ m.steps.length }}개 · 칭호 「{{
               m.badge
             }}」
           </p>

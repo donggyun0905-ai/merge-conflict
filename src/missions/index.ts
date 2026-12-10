@@ -12,6 +12,7 @@ import { kafkaTraining } from './training/kafka'
 import { redisTypesTraining } from './training/redisTypes'
 import { mongoAggregateTraining } from './training/mongoAggregate'
 import { duckWindowTraining } from './training/duckWindow'
+import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
 import { dbDeleteAccident } from './dbDeleteAccident'
@@ -127,6 +128,7 @@ export const missions: MissionDef[] = [
   maskedView,
   couponLock,
   paymentOnce,
+  kafkaOffsetsTraining,
   rebalanceStorm,
   leadReview,
   sprintPlan,

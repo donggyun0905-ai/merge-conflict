@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import GameIcon from '../GameIcon.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { store } from '../../game/store'
+import { hardReady } from '../../game/hard'
 import { mainWorkspace } from '../../game/workspaces'
 import { runSql } from '../../sql/console'
 import type { SqlResult } from '../../sql/db'
@@ -80,6 +81,15 @@ function onKey(e: KeyboardEvent) {
     sql.value = h[next] ?? sql.value
   }
 }
+
+// A hard or company job lays its tables out (hard_*): show them without a click on ↻.
+watch(
+  () => store.hard.active,
+  async () => {
+    await hardReady()
+    if (unlocked.value) await loadTables()
+  },
+)
 
 onMounted(async () => {
   if (unlocked.value) await loadTables()
