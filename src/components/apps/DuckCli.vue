@@ -77,10 +77,9 @@ async function submit(text = input.value) {
     busy.value = false
   }
   props.ws.onCommand?.(all, 'duck')
-  if (/^\s*(COPY|CREATE|INSERT|UPDATE|DELETE|DROP|ALTER)\b/im.test(all)) {
-    await props.ws.afterChange()
-    emit('changed')
-  }
+  // Reads count too (a 기초 교육 step can be a SELECT), as after any terminal command.
+  await props.ws.afterChange()
+  if (/^\s*(COPY|CREATE|INSERT|UPDATE|DELETE|DROP|ALTER)\b/im.test(all)) emit('changed')
   await nextTick()
   log.value?.scrollTo({ top: log.value.scrollHeight })
   box.value?.focus()

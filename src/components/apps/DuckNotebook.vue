@@ -68,7 +68,8 @@ async function run(cell: Cell) {
     if (changed.length) cell.note = changed.map((r) => describeChange(r.sql)).join(' · ')
     if (changed.length) emit('changed')
     props.ws.onCommand?.(cell.sql, 'duck')
-    if (changed.length) await props.ws.afterChange()
+    // Reads count too (a 기초 교육 step can be a SELECT), as after any terminal command.
+    await props.ws.afterChange()
   } catch (e) {
     cell.error = e instanceof Error ? e.message : String(e)
     cell.result = null

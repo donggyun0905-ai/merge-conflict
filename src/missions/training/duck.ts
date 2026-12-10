@@ -82,8 +82,9 @@ export const duckTraining: MissionDef = {
     {
       id: 'version',
       label: '설치 확인 (duckdb --version)',
-      hint: '`duckdb --version` 이 버전을 답하면 설치된 거예요. 터미널의 duckdb 는 `duckdb -c "SQL"` 로 한 번씩 실행해요. 바탕화면 분석 SQL 앱도 같은 엔진이에요.',
-      check: async (ws) => ranCommand(ws, ['shell'], /\bduckdb\s+-{1,2}version\b/),
+      hint: '`duckdb --version` 이 버전을 답하면 설치된 거예요. 터미널의 duckdb 는 `duckdb -c "SQL"` 로 한 번씩 실행해요. 바탕화면 분석 SQL 앱도 같은 엔진이에요: 거기서는 `SELECT version();` 을 실행하고, 파일은 `\'~/edu-duck/sales.csv\'` 처럼 전체 경로로 써요.',
+      check: async (ws) =>
+        ranCommand(ws, ['shell'], /\bduckdb\s+-{1,2}version\b/) || ranDuck(ws, /\bversion\s*\(\s*\)/i),
     },
     {
       id: 'peek',

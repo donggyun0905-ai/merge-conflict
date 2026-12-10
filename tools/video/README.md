@@ -17,5 +17,8 @@ PR마다 바뀐 화면을 영상으로 남겨요. Playwright 로 게임을 새�
 
 알아 둘 것
 
+- `training.mjs` 는 기초 교육을 앱 화면으로 풀고 교육마다 단계 결과를 내요 (`node tools/video/training.mjs edu-redis-basics` 처럼 몇 개만도 돼요). 교육을 고치면 이걸로 GUI 길을 다시 봐요.
+- jsDelivr 가 막힌 곳에서는 DuckDB-Wasm · Pyodide 를 `node_modules` 에서 대신 줘요 (`useLocalCdn`).
+
 - 3일째 환영회 장면이 PC를 가리면 `store.calendar.events.welcome` 을 미리 넣어 두세요.
 - 가짜 diskId 로 저장된 슬롯을 이어 하면 1일차가 새로 시작돼요. 상태는 들어간 뒤에 바꾸세요.
