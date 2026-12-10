@@ -73,6 +73,9 @@ export function prepare(def: Def): Promise<void> {
   return running
 }
 
+/** Resolves once the work PC is set up for the missions handed out so far (and pending checks are done). */
+export const workPrepared = (): Promise<void> => running
+
 /** Mark step `i` of the current mission done (and tell everyone). */
 export function markStep(i: number) {
   const def = currentMission.value

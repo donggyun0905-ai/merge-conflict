@@ -3,6 +3,11 @@ import { checkAchievements } from './achievements'
 import { prepareMainDisk } from '../terminal/seed'
 import { wipeDiskOnNextLoad } from '../terminal/fs'
 import { mainDb } from '../sql/db'
+import { mainDisk } from '../terminal/fs'
+import { on } from './events'
+import { workPrepared } from './work'
+import { dailyPrepared } from './daily'
+import { forgetMorning, loadMorningInfo, morningInfo, restoreMorning, takeMorning } from './morning'
 import { initialProgress, store } from './store'
 import type { Progress } from './store'
 import { installRules } from './rules'
@@ -65,11 +70,64 @@ function apply(data: SaveData) {
 }
 
 let currentDiskId = ''
+let entered = false
+/** This load started a new game: its first morning is copied once the player enters. */
+let freshDay = false
+
 /** Write the pending autosave right away (before leaving the page). */
 let flushSave = () => {}
 let autosaveOn = true
 
 let collectedMessages = 0
+
+// ── 오늘 처음부터 (game/morning.ts) ──
+
+const morningPlace = { name: active.morning, disk: mainDisk, db: mainDb }
+/** The morning copy being taken (a restart waits for it). */
+let taking: Promise<void> = Promise.resolve()
+let restarting = false
+
+/** Copy the slot as the morning of `day`, once the day's work is handed out and the PC is set up. */
+function keepMorning(day: number) {
+  taking = taking.then(async () => {
+    // Every other morning rule runs first (they all answer `day.started` before this resolves).
+    await Promise.resolve()
+    await Promise.all([workPrepared(), dailyPrepared()])
+    if (store.career.day !== day || restarting) return
+    try {
+      await takeMorning(morningPlace, day, snapshot(currentDiskId))
+    } catch (e) {
+      console.error('아침 저장 실패', e)
+    }
+  })
+}
+
+/** Whether today can be started over (there is a copy of this morning). */
+export const canRestartDay = () => morningInfo.day === store.career.day
+
+/**
+ * 오늘 처음부터: put the save, the PC disk and the company database back as they were this
+ * morning and reload into the game. Returns an error message instead if that cannot be done.
+ */
+export async function restartDay(): Promise<string | null> {
+  if (restarting) return null
+  await taking
+  const day = store.career.day
+  if (morningInfo.day !== day) return '오늘 아침 저장본이 없어요. 다음 출근부터 쓸 수 있어요.'
+  restarting = true
+  autosaveOn = false
+  try {
+    const save = (await restoreMorning(morningPlace, day)) as SaveData | null
+    if (!save) throw new Error(`Day ${day} 아침 저장본이 없어요`)
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, savedAt: Date.now() }))
+    reloadWithoutSaving()
+    return null
+  } catch (e) {
+    console.error('오늘 처음부터 실패', e)
+    restarting = false
+    return '되돌리지 못했어요. 다시 눌러 보세요.'
+  }
+}
 
 function startAutosave(diskId: string) {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -116,6 +174,10 @@ function reloadWithoutSaving(enter = true) {
 export const gameReady: Promise<void> = (async () => {
   installRules()
   installCloudRules()
+  // A morning copy is only taken once the game is played (not behind the title screen, not in tests).
+  on('day.started', ({ day }) => {
+    if (entered) keepMorning(day)
+  })
   const { diskId } = await prepareMainDisk()
   currentDiskId = diskId
   const data = load(diskId)
@@ -124,7 +186,11 @@ export const gameReady: Promise<void> = (async () => {
     saveInfo.resumed = true
     // Achievements already deserved in an older save, without a toast for each.
     checkAchievements(true)
+    await loadMorningInfo(active.morning)
   } else {
+    freshDay = true
+    // Whatever copy is left belongs to the game this slot had before.
+    await forgetMorning(active.morning)
     // A new game in 블랙기업 mode (chosen on the title screen before the reload): on the path before
     // the first morning, so the first work is already handed out the subsidiary's way.
     if (takePendingMode() === 'black') startBlack()
@@ -141,8 +207,6 @@ export const gameReady: Promise<void> = (async () => {
   if (name && !store.profile.name) store.profile.name = name
 })()
 
-let entered = false
-
 /** Leave the title screen: the clock starts and the game is saved from now on. */
 export async function enterGame() {
   await gameReady
@@ -150,6 +214,7 @@ export async function enterGame() {
   if (entered) return
   entered = true
   startAutosave(currentDiskId)
+  if (freshDay) keepMorning(store.career.day)
 }
 
 /** The save slot in play. */
@@ -162,7 +227,7 @@ export function backToTitle() {
 }
 
 /**
- * Erase the slot in play: its save, cloud code, disk and database (the latter two on the reload).
+ * Erase the slot in play: its save, cloud code, morning copy, disk and database (the latter two on the reload).
  * The first day starts fresh after the reload, or the title screen shows with the slot empty.
  */
 export function wipeThisSlot({ enter }: { enter: boolean }) {
@@ -170,7 +235,7 @@ export function wipeThisSlot({ enter }: { enter: boolean }) {
   localStorage.removeItem(SAVE_KEY)
   localStorage.removeItem(active.cloud)
   wipeDiskOnNextLoad()
-  void mainDb.wipe().finally(() => reloadWithoutSaving(enter))
+  void Promise.all([mainDb.wipe(), forgetMorning(active.morning)]).finally(() => reloadWithoutSaving(enter))
 }
 
 /** Throw away this slot's save, disk and database, then start a fresh first day in it. */

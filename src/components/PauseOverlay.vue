@@ -7,6 +7,7 @@ import { pathLabel } from '../game/path'
 import SoundSettings from './SoundSettings.vue'
 import SceneSettings from './SceneSettings.vue'
 import PlayStatsSetting from './PlayStatsSetting.vue'
+import RestartDayButton from './RestartDayButton.vue'
 
 /**
  * Esc pauses and resumes. Listening in the capture phase means the terminal or an editor under the cover
@@ -55,6 +56,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <SoundSettings class="settings" />
         <SceneSettings class="settings" />
         <PlayStatsSetting class="settings" />
+        <RestartDayButton class="settings" />
         <button class="to-title" @click="backToTitle">타이틀 화면으로</button>
         <a class="about" href="/about.html" target="_blank" rel="noopener">이 게임에 대해</a>
       </div>

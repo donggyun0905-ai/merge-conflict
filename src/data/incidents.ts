@@ -16,6 +16,8 @@ export interface IncidentDef {
   minDay: number
   /** Only from this rank up (the work it needs comes with the rank). */
   minRank?: RankId
+  /** Only once this job is done: the tool's 기초 교육 comes before that job, so the emergency never outruns it. */
+  after?: string
   /** In-game minute of the day it breaks out (if the player is at work). */
   startAt: number
   /** In-game minutes to fix it. */
@@ -140,6 +142,8 @@ export const incidents: IncidentDef[] = [
     missionId: 'engram-consumer-lag',
     minDay: 13,
     minRank: 'senior',
+    // Kafka 교육 (edu-kafka-basics) comes before engram-outbox.
+    after: 'engram-outbox',
     startAt: 13 * 60 + 30,
     limitMinutes: 120,
     reward: 700_000,
@@ -178,6 +182,7 @@ export const incidents: IncidentDef[] = [
     missionId: 'kafka-disk-retention',
     minDay: 20,
     minRank: 'senior',
+    after: 'engram-outbox',
     startAt: 15 * 60 + 10,
     limitMinutes: 90,
     reward: 750_000,
