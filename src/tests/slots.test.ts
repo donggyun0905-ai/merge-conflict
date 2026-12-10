@@ -22,6 +22,7 @@ describe('세이브 슬롯 저장 위치', () => {
       wipeFlag: 'merge-conflict:wipe-disk',
       disk: 'merge-conflict-disk',
       db: 'merge-conflict-db',
+      morning: 'merge-conflict-morning',
     })
   })
 
@@ -109,6 +110,7 @@ describe('슬롯 지우기', () => {
     localStorage.setItem(one.save, JSON.stringify(v4('intern', 3)))
     await makeIdb(two.disk)
     await makeIdb(`/pglite/${two.db}`)
+    await makeIdb(two.morning)
     await makeIdb('slots-test-other')
 
     expect(await deleteSlot(2)).toBe(true)
@@ -118,6 +120,7 @@ describe('슬롯 지우기', () => {
     const left = await idbNames()
     expect(left).not.toContain(two.disk)
     expect(left).not.toContain(`/pglite/${two.db}`)
+    expect(left).not.toContain(two.morning)
     expect(left).toContain('slots-test-other')
     expect(slotSummary(2).empty).toBe(true)
     expect(slotSummary(1)).toMatchObject({ empty: false, rank: 'intern', day: 3 })

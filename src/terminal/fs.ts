@@ -19,8 +19,8 @@ export interface Disk {
   mkdirp(path: string): Promise<void>
   readText(path: string): Promise<string>
   writeText(path: string, text: string): Promise<void>
-  /** Erase everything on this disk right now. */
-  wipe(): void
+  /** Erase everything on this disk right now (done once the promise resolves). */
+  wipe(): Promise<void>
 }
 
 export function createDisk(name: string, wipe = false): Disk {
@@ -74,8 +74,11 @@ export function createDisk(name: string, wipe = false): Disk {
     isDir,
     mkdirp,
     readText: async (path) => (await pfs.readFile(path, { encoding: 'utf8' })) as string,
-    writeText: (path, text) => pfs.writeFile(path, text, { encoding: 'utf8', mode: 0o666 }),
-    wipe: () => fs.init(name, { wipe: true }),
+    // No mode: a new file gets 0o666, a rewritten one keeps its own (chmod +x survives an edit).
+    // (lightning-fs keeps the old mode when none is given; its types just insist on the field.)
+    writeText: (path, text) => pfs.writeFile(path, text, { encoding: 'utf8' } as { encoding: 'utf8'; mode: number }),
+    // lightning-fs returns its init promise, although its types say void.
+    wipe: () => fs.init(name, { wipe: true }) as unknown as Promise<void>,
   }
 }
 
@@ -98,5 +101,5 @@ export function wipeDiskOnNextLoad() {
 
 /** Erase the main disk right now (used when a previous seed was interrupted). */
 export function wipeDiskNow() {
-  mainDisk.wipe()
+  void mainDisk.wipe()
 }

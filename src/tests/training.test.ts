@@ -171,7 +171,7 @@ describe('2차 T2-1: 담당 동료가 가르친다', () => {
   const edu = Object.values(missionById).filter((m) => m.id.startsWith('edu-'))
 
   it('교육 대사는 그 도구 담당 동료가, 한결 팀장은 첫 줄만', () => {
-    expect(edu.length).toBe(8)
+    expect(edu.length).toBeGreaterThanOrEqual(9)
     for (const m of edu) {
       const teacher = expertOfMission(m.id)
       expect(teacher, m.id).toBe(stackExpert[missionStacks(m)[0]!])

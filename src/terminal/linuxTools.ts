@@ -15,6 +15,7 @@ import {
   processes,
 } from './system'
 import type { Priority } from './system'
+import { applyChmod, modeString, effectiveMode } from './perms'
 import { ToolError, options } from './textTools'
 import type { Workspace } from './workspace'
 
@@ -321,8 +322,31 @@ export function linuxCommands(ctx: LinuxContext): Record<string, Command> {
         io,
         `  Size: ${dir ? 4096 : s.size}\tBlocks: ${dir ? 8 : Math.ceil(s.size / 512)}\t${dir ? 'directory' : 'regular file'}`,
       )
-      println(io, `Access: (${dir ? '0755/drwxr-xr-x' : '0644/-rw-r--r--'})  Uid: ( 1000/  ${USER})`)
+      const bits = effectiveMode(s.mode, dir).toString(8).padStart(4, '0')
+      println(io, `Access: (${bits}/${modeString(s.mode, dir)})  Uid: ( 1000/  ${USER})`)
       println(io, `Modify: ${strftime(new Date(s.mtimeMs), '%F %T')} +0900`)
+    }
+  }
+
+  async function chmod(args: string[], io: TermIO) {
+    const flags = args.filter((a) => /^-[Rv]+$/.test(a))
+    const [spec, ...files] = args.filter((a) => !flags.includes(a))
+    if (!spec || !files.length) return println(io, 'chmod: 사용법: chmod +x <파일>  (또는 chmod 755 <파일>)')
+    for (const f of files) {
+      const path = resolvePath(f, ws.cwd)
+      if (!(await disk.exists(path))) {
+        println(io, `chmod: '${f}'에 접근할 수 없습니다: 그런 파일이나 디렉터리가 없습니다`)
+        continue
+      }
+      const s = await disk.pfs.stat(path)
+      if (s.isDirectory()) {
+        println(io, `chmod: ${f}: 이 PC 에서는 파일 권한만 바꿀 수 있어요`)
+        continue
+      }
+      const next = applyChmod(spec, s.mode, false)
+      if (next === null) return println(io, `chmod: 잘못된 모드: '${spec}'`)
+      await disk.pfs.writeFile(path, await disk.readText(path), { encoding: 'utf8', mode: next })
+      if (flags.some((x) => x.includes('v'))) println(io, `'${f}' 의 모드를 ${modeString(next, false)} 로 바꿨어요`)
     }
   }
 
@@ -373,6 +397,7 @@ export function linuxCommands(ctx: LinuxContext): Record<string, Command> {
     tee,
     truncate: (a, io) => truncate(a, io),
     stat: (a, io) => stat(a, io),
+    chmod: (a, io) => chmod(a, io),
     nl,
     rev,
     seq,

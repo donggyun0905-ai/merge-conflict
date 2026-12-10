@@ -31,6 +31,8 @@ export interface SlotStorage {
   disk: string
   /** IndexedDB: the company database (PGlite stores it as `/pglite/<name>`). */
   db: string
+  /** IndexedDB: this morning's copy of the save, disk and database (오늘 처음부터, game/morning.ts). */
+  morning: string
 }
 
 export function slotStorage(slot: SlotId): SlotStorage {
@@ -42,6 +44,7 @@ export function slotStorage(slot: SlotId): SlotStorage {
     wipeFlag: key('merge-conflict:wipe-disk'),
     disk: name('merge-conflict-disk'),
     db: name('merge-conflict-db'),
+    morning: name('merge-conflict-morning'),
   }
 }
 
@@ -128,7 +131,7 @@ function deleteIdb(name: string): Promise<boolean> {
 }
 
 /**
- * Erase a slot that is not being played: its save, cloud code, disk and database.
+ * Erase a slot that is not being played: its save, cloud code, disk, database and morning copy.
  * The slot in play is restarted with `startNewGame` instead, since its disk and database are open.
  * (A save already uploaded stays on the server; the code to fetch it is what goes.)
  * Resolves false when another tab still has the slot open: its disk or database is erased once
@@ -138,7 +141,7 @@ export async function deleteSlot(slot: SlotId): Promise<boolean> {
   if (slot === activeSlot) throw new Error('The slot in play cannot be deleted while it is open.')
   const s = slotStorage(slot)
   for (const key of [s.save, s.cloud, s.wipeFlag]) localStorage.removeItem(key)
-  const done = await Promise.all([s.disk, `${s.disk}_lock`, `/pglite/${s.db}`].map(deleteIdb))
+  const done = await Promise.all([s.disk, `${s.disk}_lock`, `/pglite/${s.db}`, s.morning].map(deleteIdb))
   return done.every(Boolean)
 }
 

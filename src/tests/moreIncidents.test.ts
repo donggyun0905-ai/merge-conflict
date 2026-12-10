@@ -27,6 +27,8 @@ beforeEach(async () => {
   useIncidentWorkspace(t.ws)
 })
 
+const done = () => ({ doneAt: 'Day 1 10:00', runs: 0, stars: 0, bestSeconds: null, bestCommands: null })
+
 /** Morning of `day` with nothing else going on, a minute before `minute`. */
 function quietMorning(day: number, minute: number) {
   for (const i of incidents) if (i.minDay < day) store.incidentLog[i.id] = 'resolved'
@@ -45,9 +47,31 @@ describe('긴급 이벤트 추가', { timeout: 60_000 }, () => {
       await seedCommuteApp(t.ws.disk)
       useIncidentWorkspace(t.ws)
       if (def.minRank) store.career.rank = def.minRank
+      if (def.after) store.records[def.after] = done()
       quietMorning(def.minDay, def.startAt)
       tickMinute()
       await vi.waitFor(() => expect(store.incident?.id).toBe(def.id), { timeout: 20_000 })
+      await failIncident()
+    }
+  })
+
+  it('Kafka 장애는 첫 Kafka 업무 (그 앞의 Kafka 교육) 를 끝내야 터진다', async () => {
+    for (const id of ['consumer-lag', 'kafka-disk']) {
+      const def = incidentById[id]!
+      expect(def.after).toBe('engram-outbox')
+      Object.assign(store, initialProgress(), { visit: null, banner: null })
+      store.career.rank = 'senior'
+      quietMorning(def.minDay, def.startAt)
+      for (const i of incidents) if (i.id !== id) store.incidentLog[i.id] = 'resolved'
+      // Setting up the damage is the first thing an emergency does, before it shows.
+      const mission = missionById[def.missionId]!
+      const setup = vi.spyOn(mission, mission.prepareWork ? 'prepareWork' : 'setup')
+      tickMinute()
+      expect(setup).not.toHaveBeenCalled()
+      setup.mockRestore()
+      store.records['engram-outbox'] = done()
+      tickMinute()
+      await vi.waitFor(() => expect(store.incident?.id).toBe(id), { timeout: 20_000 })
       await failIncident()
     }
   })
