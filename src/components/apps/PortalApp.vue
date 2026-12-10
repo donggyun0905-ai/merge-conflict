@@ -35,6 +35,7 @@ import { ranks } from '../../data/ranks'
 import FounderBoard from './FounderBoard.vue'
 import { askToResign, canAskToResign, onFounder, portfolio, resignBlockers } from '../../game/founder'
 import { onPath } from '../../game/path'
+import RestartDayButton from '../RestartDayButton.vue'
 
 const bossIds: BossId[] = ['angel', 'devil']
 const rankIndex = (id: string) => ranks.findIndex((r) => r.id === id)
@@ -223,6 +224,7 @@ const services = computed(() => [
           </button>
           <span class="work-note" role="status">{{ workNote }}</span>
         </div>
+        <RestartDayButton class="restart" />
         <p v-if="store.work.queue.length" class="queued">대기 중인 업무 {{ store.work.queue.length }}건</p>
       </section>
       <section v-else class="card ticket empty">
@@ -740,6 +742,11 @@ h3 {
   align-items: center;
   gap: 8px;
   margin-top: 12px;
+}
+.restart {
+  align-items: flex-start;
+  margin-top: 10px;
+  text-align: left;
 }
 .work-note {
   font-size: 12px;
