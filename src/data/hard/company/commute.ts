@@ -83,7 +83,10 @@ export const commuteCache: HardMission = {
   from: 'jaehyun',
   brief:
     '음… 맑은 출근길이 공공 API 답을 Redis 에 담아 두는데, 만료가 없어서 어제 버스가 아직 "3분 뒤 도착"이에요. 버스 캐시(hard:bus:*)는 3분, 미세먼지(hard:dust:*)는 1시간이면 충분해요. 설정 키 hard:config:city 는 지우면 안 돼요. 정류장 조회 수(hits.csv)로 인기 정류장 순위도 부탁해요.',
-  files: { 'hits.csv': 'stop,hits\n' + hits.map((h) => `${h.stop},${h.n}`).join('\n') + '\n' },
+  files: {
+    'hits.csv': 'stop,hits\n' + hits.map((h) => `${h.stop},${h.n}`).join('\n') + '\n',
+    'answers/README.md': '여기에 답 파일을 둬요.\n',
+  },
   setup: [
     {
       redis: [
@@ -115,7 +118,6 @@ export const commuteCache: HardMission = {
       ],
       solve: [
         { sh: "awk -F, 'NR>1 {print $2, $1}' hits.csv | xargs redis-cli ZADD hard:stop:hits" },
-        { sh: 'mkdir answers' },
         { sh: 'redis-cli ZREVRANGE hard:stop:hits 0 0 > answers/top.txt' },
       ],
     },
