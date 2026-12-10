@@ -23,6 +23,10 @@ export interface Db {
   exec(sql: string): Promise<SqlResult[]>
   /** Throw everything away (the next query starts from an empty database). */
   wipe(): Promise<void>
+  /** The whole database as a tarball of its data folder (오늘 처음부터 keeps one each morning). */
+  dump(): Promise<Uint8Array>
+  /** Replace everything with a tarball from `dump` (kept in IndexedDB at once when persisted). */
+  restore(data: Uint8Array): Promise<void>
 }
 
 /**
@@ -33,12 +37,25 @@ export interface Db {
 export function createDb(name: string, persist: boolean): Db {
   let instance: Promise<PGlite> | null = null
 
-  const open = () =>
-    (instance ??= import('@electric-sql/pglite').then(async ({ PGlite }) => {
-      const pg = persist ? new PGlite(`idb://${name}`) : new PGlite()
+  const start = (loadDataDir?: Blob) =>
+    import('@electric-sql/pglite').then(async ({ PGlite }) => {
+      const pg = persist ? new PGlite(`idb://${name}`, { loadDataDir }) : new PGlite({ loadDataDir })
       await prepareCompanyDb(pg)
       return pg
-    }))
+    })
+  const open = () => (instance ??= start())
+
+  async function wipe() {
+    const pg = instance && (await instance)
+    instance = null
+    if (pg) await pg.close()
+    if (persist && typeof indexedDB !== 'undefined') {
+      await new Promise<void>((resolve) => {
+        const req = indexedDB.deleteDatabase(`/pglite/${name}`)
+        req.onsuccess = req.onerror = req.onblocked = () => resolve()
+      })
+    }
+  }
 
   return {
     name,
@@ -58,16 +75,16 @@ export function createDb(name: string, persist: boolean): Db {
         return { columns: r.fields.map((f) => f.name), rows: r.rows as Record<string, unknown>[], affected }
       })
     },
-    async wipe() {
-      const pg = instance && (await instance)
-      instance = null
-      if (pg) await pg.close()
-      if (persist && typeof indexedDB !== 'undefined') {
-        await new Promise<void>((resolve) => {
-          const req = indexedDB.deleteDatabase(`/pglite/${name}`)
-          req.onsuccess = req.onerror = req.onblocked = () => resolve()
-        })
-      }
+    wipe,
+    async dump() {
+      const pg = await open()
+      const tar = await pg.dumpDataDir('none')
+      return new Uint8Array(await tar.arrayBuffer())
+    },
+    async restore(data) {
+      await wipe()
+      const pg = await (instance = start(new Blob([data as Uint8Array<ArrayBuffer>])))
+      if (persist) await pg.syncToFs()
     },
   }
 }
