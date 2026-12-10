@@ -150,4 +150,5 @@ export const trainingBefore: Record<string, string[]> = {
   'orders-quality-check': ['edu-duckdb-basics'],
   'daily-stats-batch-crash': ['edu-python-basics'],
   'engram-outbox': ['edu-kafka-basics'],
+  'slow-endpoint-report': ['edu-linux-pipes'],
 }

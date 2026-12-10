@@ -9,6 +9,7 @@ import type { Workspace } from './workspace'
 import { PLAYER } from './account'
 import { HOME } from './fs'
 import { linuxCommands } from './linuxTools'
+import { executable, modeString } from './perms'
 import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
@@ -26,7 +27,7 @@ import {
 } from './textTools'
 
 const HELP = `사내 PC 명령어
-  ls [-a] [-l] [경로]   파일 목록 (-l: 크기까지)
+  ls [-a] [-l] [경로]   파일 목록 (-l: 권한 · 크기까지)
   cd <경로>             디렉터리 이동 (cd .. 은 상위로)
   pwd                   현재 위치
   cat <파일>            파일 내용 보기
@@ -57,6 +58,7 @@ const HELP = `사내 PC 명령어
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
   tr a-z A-Z · tr -d 글자 · tee [-a] 파일 · nl · rev · seq 1 10   글 바꾸기 · 저장하며 넘기기
+  chmod +x <파일> · chmod 755 <파일>   실행 권한 주기 (./파일 · bash 파일 로 스크립트 실행)
   stat · basename · dirname · which · date [+%F] · truncate -s 0 <파일>   파일 정보 · 비우기
   df -h · du -sh <경로> · free -h · uptime   디스크 · 메모리 · 부하
   ps aux · top -b · pgrep -f <이름> · kill [-9] <PID>   프로세스 보기 · 끝내기
@@ -118,6 +120,12 @@ export function createShell(io: TermIO, ws: Workspace) {
   const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
 
   const sizeOf = async (path: string) => ((await isDir(path)) ? usage(ws.disk, path) : (await pfs.stat(path)).size)
+  /** One `ls -l` line: permissions, owner, size, name. */
+  const longLine = async (path: string, label: string) => {
+    const st = await pfs.stat(path)
+    const size = humanSize((await sizeOf(path)) * SCALE).padStart(6)
+    return `${modeString(st.mode, st.isDirectory())} 1 intern intern ${size}  ${label}`
+  }
 
   /** One python run: output to the pipe, errors to the screen, the run remembered for missions. */
   async function pyRun(io: TermIO, argv: string[], stdin: string | null | undefined, script: string, cwd = ws.cwd) {
@@ -170,6 +178,13 @@ export function createShell(io: TermIO, ws: Workspace) {
     whoami: (_, io) => println(io, 'intern'),
     clear: (_, io) => io.clear(),
     echo: (args, io) => println(io, args.join(' ')),
+    async bash(args, io) {
+      if (args[0] === '-c')
+        return void (args[1] ? await runChain(args[1], io) : println(io, 'bash: -c: 명령이 필요합니다'))
+      if (!args[0]) return println(io, 'bash: 이 터미널이 이미 bash 예요. 스크립트는 bash <파일> 로 실행해요')
+      await runScript(args[0], io, false)
+    },
+    sh: (args, io, stdin) => commands.bash!(args, io, stdin),
 
     async ls(args, io) {
       const flags = args.filter((a) => a.startsWith('-')).join('')
@@ -183,7 +198,7 @@ export function createShell(io: TermIO, ws: Workspace) {
         // ls on files (also what a pattern expanded to)
         for (const t of targets) {
           const p = resolvePath(t, ws.cwd)
-          println(io, long ? `${humanSize((await sizeOf(p)) * SCALE).padStart(6)}  ${t}` : t)
+          println(io, long ? await longLine(p, t) : t)
         }
         return
       }
@@ -198,7 +213,7 @@ export function createShell(io: TermIO, ws: Workspace) {
         const full = `${target}/${name}`.replace('//', '/')
         const dir = await isDir(full)
         const label = dir ? color.blue(`${name}/`) : name
-        shown.push(long ? `${humanSize((await sizeOf(full)) * SCALE).padStart(6)}  ${label}` : label)
+        shown.push(long ? await longLine(full, label) : label)
       }
       if (shown.length) println(io, shown.join(long ? '\n' : '  '))
     },
@@ -1101,9 +1116,10 @@ else:
 
   /** Output that says the command failed (the shell has no exit codes of its own, so it reads them). */
   const FAILED =
-    /그런 파일|명령을 찾을 수 없습니다|디렉터리입니다|^(fatal|error|usage):|사용법|허용하지 않음|올바른 식별자|could not be found|Unknown command|^Job for .* failed|^ERROR|^Traceback|^\S+: 알 수 없는 옵션/m
+    /그런 파일|명령을 찾을 수 없습니다|디렉터리입니다|^(fatal|error|usage):|사용법|허용하지 않음|올바른 식별자|could not be found|Unknown command|^Job for .* failed|^ERROR|^Traceback|^\S+: 알 수 없는 옵션|허가 거부/m
 
-  async function run(line: string) {
+  /** A line with && · || · ; , each part a pipeline (the prompt and every line of a script). */
+  async function runChain(line: string, out: TermIO) {
     for (const part of chain(line.trim())) {
       if (part.op === '&&' && status !== 0) continue
       if (part.op === '||' && status === 0) continue
@@ -1115,8 +1131,52 @@ else:
         status = 0
         continue
       }
-      status = await pipeline(text, io)
+      status = await pipeline(text, out)
     }
+  }
+
+  /** How deep scripts call scripts (a script that runs itself stops here). */
+  let scriptDepth = 0
+
+  /**
+   * Run a shell script: every line as if typed, in a subshell (a `cd` inside does not move the prompt).
+   * `./x.sh` needs the execute bit; `bash x.sh` only reads the file, as in real bash.
+   */
+  async function runScript(file: string, out: TermIO, direct: boolean): Promise<boolean> {
+    const path = resolvePath(file, ws.cwd)
+    if (!(await exists(path))) {
+      println(out, `bash: ${file}: 그런 파일이나 디렉터리가 없습니다`)
+      return false
+    }
+    if (await isDir(path)) {
+      println(out, `bash: ${file}: 디렉터리입니다`)
+      return false
+    }
+    if (direct && !executable((await pfs.stat(path)).mode)) {
+      println(out, `bash: ${file}: 허가 거부`)
+      return false
+    }
+    if (scriptDepth >= 5) {
+      println(out, `bash: ${file}: 스크립트가 너무 깊이 불렸어요 (자기 자신을 부르나요?)`)
+      return false
+    }
+    const cwd = ws.cwd
+    scriptDepth++
+    try {
+      for (const raw of (await readText(path)).split('\n')) {
+        const line = raw.trim()
+        if (!line || line.startsWith('#')) continue
+        await runChain(line, out)
+      }
+    } finally {
+      scriptDepth--
+      ws.cwd = cwd
+    }
+    return status === 0
+  }
+
+  async function run(line: string) {
+    await runChain(line, io)
     ws.onCommand?.(line, 'shell')
     await ws.afterChange()
   }
@@ -1164,8 +1224,14 @@ else:
       lastName = name
       failed = false
       grepHit = null
-      if (!cmd) {
+      if (!cmd && name.includes('/')) {
+        // ./count.sh · ~/bin/x.sh · /path/x.sh: a script on the disk.
+        failed = !(await runScript(name, out, true))
+      } else if (!cmd) {
         println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
+        // A script in this folder: the shell only looks in PATH, so it wants ./ in front.
+        if (/\.(sh|bash)$/.test(name) && (await exists(resolvePath(name, ws.cwd))))
+          println(io, color.dim(`(지금 폴더의 스크립트는 앞에 ./ 를 붙여 실행해요: ./${name})`))
         failed = true
       } else {
         try {
