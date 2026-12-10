@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { commuteCache } from '../data/hard/company/commute'
 import { notesSort } from '../data/hard/company/notes'
-import { warehouseTransfer } from '../data/hard/company/warehouse'
+import { jejariSeat } from '../data/hard/company/jejari'
+import { warehouseFefo, warehouseTransfer } from '../data/hard/company/warehouse'
+import { companyMissions, hardMissions } from '../data/hard'
 import { hardCtx, layOutHard, stepHolds } from '../data/hard/run'
+import { runSql } from '../sql/console'
+import { cell } from '../sql/format'
 import { plainText } from '../terminal/io'
 import { freshDisk, testWorkspace } from './helpers'
 
@@ -92,4 +96,66 @@ describe('인수한 회사 업무: 사람이 먼저 쳐 볼 길', () => {
     await run('git commit -m "fix: 트랜잭션"')
     expect(await stepHolds(t.ws, warehouseTransfer, 0)).toBe(false)
   })
+})
+
+describe('좌석 · 우유: 막히면 보기 대로 풀린다 (정답 기준은 그대로)', () => {
+  it('팁은 회사 업무에만 있고, 좌석 · 우유는 단계마다 있다', () => {
+    for (const m of hardMissions) for (const st of m.steps) expect(st.tip, m.id).toBeUndefined()
+    for (const m of [jejariSeat, warehouseFefo]) for (const st of m.steps) expect(st.tip, st.label).toBeTruthy()
+    expect(companyMissions).toContain(jejariSeat)
+  })
+
+  it('좌석: 그냥 UNIQUE 는 만들어지지 않고, 팁의 부분 인덱스는 된다', async () => {
+    const { t } = await laid(jejariSeat)
+    const sql = async (q: string) => (await runSql(t.ws, q)).error
+    expect(
+      await sql(
+        "UPDATE hard_bookings b SET status = 'cancelled' WHERE EXISTS (SELECT 1 FROM hard_bookings o WHERE o.run_id = b.run_id AND o.seat_no = b.seat_no AND o.id < b.id)",
+      ),
+    ).toBeNull()
+    expect(await stepHolds(t.ws, jejariSeat, 0)).toBe(true)
+    expect(await sql('CREATE UNIQUE INDEX plain_seat ON hard_bookings (run_id, seat_no)')).toBeTruthy()
+    expect(await stepHolds(t.ws, jejariSeat, 1)).toBe(false)
+    expect(
+      await sql("CREATE UNIQUE INDEX seat_once ON hard_bookings (run_id, seat_no) WHERE status = 'confirmed'"),
+    ).toBeNull()
+    expect(await stepHolds(t.ws, jejariSeat, 1)).toBe(true)
+    // 팁대로 status 조건을 WHERE 에 두면 빈 좌석이 빠져서 틀려요.
+    await sql(
+      "CREATE VIEW hard_seats_left AS SELECT s.run_id, count(*) - count(b.id) AS seats_left FROM hard_seats s LEFT JOIN hard_bookings b ON b.run_id = s.run_id AND b.seat_no = s.seat_no WHERE b.status = 'confirmed' GROUP BY s.run_id",
+    )
+    expect(await stepHolds(t.ws, jejariSeat, 2)).toBe(false)
+    await sql('DROP VIEW hard_seats_left')
+    await sql(
+      "CREATE VIEW hard_seats_left AS SELECT s.run_id, count(*) - count(b.id) AS seats_left FROM hard_seats s LEFT JOIN hard_bookings b ON b.run_id = s.run_id AND b.seat_no = s.seat_no AND b.status = 'confirmed' GROUP BY s.run_id",
+    )
+    expect(await stepHolds(t.ws, jejariSeat, 2)).toBe(true)
+  }, 60_000)
+
+  it('우유: 날짜가 날짜로 보이고, 팁의 창 함수로 출고 순서가 맞는다', async () => {
+    const { t } = await laid(warehouseFefo)
+    const shown = await runSql(t.ws, 'SELECT expires_at FROM hard_lots ORDER BY lot_id LIMIT 1')
+    const v = cell(shown.results.at(-1)!.rows[0]!.expires_at)
+    expect(v).toMatch(/^2026-0[45]-\d\d$/)
+    for (const q of [
+      "ALTER TABLE hard_lots ADD COLUMN status TEXT NOT NULL DEFAULT 'ok'",
+      "UPDATE hard_lots SET status = 'expired' WHERE expires_at < '2026-05-01'",
+      'UPDATE hard_lots SET qty = 0 WHERE qty < 0',
+      'ALTER TABLE hard_lots ADD CHECK (qty >= 0)',
+    ])
+      expect((await runSql(t.ws, q)).error, q).toBeNull()
+    expect(await stepHolds(t.ws, warehouseFefo, 1)).toBe(true)
+    // 번호를 품목마다 다시 세지 않으면 (PARTITION BY 없이) 틀려요.
+    await runSql(
+      t.ws,
+      "CREATE VIEW hard_pick_order AS SELECT item_code, row_number() OVER (ORDER BY expires_at, received_at, lot_id) AS pick_no, lot_id, qty FROM hard_lots WHERE status = 'ok' AND qty > 0",
+    )
+    expect(await stepHolds(t.ws, warehouseFefo, 2)).toBe(false)
+    await runSql(t.ws, 'DROP VIEW hard_pick_order')
+    await runSql(
+      t.ws,
+      "CREATE VIEW hard_pick_order AS SELECT item_code, row_number() OVER (PARTITION BY item_code ORDER BY expires_at, received_at, lot_id) AS pick_no, lot_id, qty FROM hard_lots WHERE status = 'ok' AND qty > 0",
+    )
+    expect(await stepHolds(t.ws, warehouseFefo, 2)).toBe(true)
+  }, 60_000)
 })

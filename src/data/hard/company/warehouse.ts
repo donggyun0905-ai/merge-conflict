@@ -58,6 +58,7 @@ export const warehouseFefo: HardMission = {
   steps: [
     {
       label: `hard_lots 에 status 열 (기본 'ok'), 유통기한이 오늘(${TODAY})보다 앞인 로트는 'expired'`,
+      tip: `열은 \`ALTER TABLE hard_lots ADD COLUMN …\` 로 더해요. \`NOT NULL DEFAULT 'ok'\` 를 붙이면 있던 줄도 모두 'ok' 로 채워져요. 그다음 \`UPDATE\` 로 \`expires_at < '${TODAY}'\` 인 로트만 'expired' 로 바꿔요.`,
       check: [
         {
           sql: "SELECT string_agg(lot_id::text, ',' ORDER BY lot_id) FROM hard_lots WHERE status = 'expired'",
@@ -72,6 +73,7 @@ export const warehouseFefo: HardMission = {
     },
     {
       label: '음수 재고는 0 으로 고치고, 다시는 음수가 못 들어가게 CHECK (qty >= 0)',
+      tip: '순서가 중요해요. 음수 줄이 남아 있으면 제약을 거는 순간 거절돼요. 먼저 `UPDATE … SET qty = 0 WHERE qty < 0`, 그다음 `ALTER TABLE hard_lots ADD CHECK (qty >= 0)`.',
       check: [
         { sql: 'SELECT count(*) FROM hard_lots WHERE qty < 0', rows: [['0']] },
         {
@@ -87,6 +89,7 @@ export const warehouseFefo: HardMission = {
     {
       label:
         "출고 순서 뷰 hard_pick_order(item_code, pick_no, lot_id, qty): status 'ok' 이고 재고가 있는 로트만, 품목마다 유통기한 → 입고일 → lot_id 순으로 1, 2, 3…",
+      tip: "품목이 바뀔 때마다 번호를 1 부터 다시 세는 건 창 함수예요: `row_number() OVER (PARTITION BY item_code ORDER BY expires_at, received_at, lot_id) AS pick_no`. PARTITION BY 가 품목별로 나누고, ORDER BY 가 그 안의 순서예요. 'ok' · 재고 조건은 WHERE 에 두면 번호를 매기기 전에 걸러져요. 뷰는 `CREATE VIEW hard_pick_order AS SELECT item_code, …, lot_id, qty FROM hard_lots WHERE …`.",
       check: [
         {
           sqlSame: {

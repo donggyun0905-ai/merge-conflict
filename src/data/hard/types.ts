@@ -15,6 +15,11 @@ export interface HardStep {
   check: BankCheck[]
   /** One way to get there, run from the mission folder (the tests run it). */
   solve: BankStep[]
+  /**
+   * A company job only (하드 업무 stay hint-free): the idea to look up when a newcomer is stuck,
+   * shown folded under the step. Names the feature and its shape, not the whole answer.
+   */
+  tip?: string
 }
 
 export interface HardMission {
