@@ -159,4 +159,5 @@ export const trainingBefore: Record<string, string[]> = {
   'engram-outbox': ['edu-kafka-basics'],
   'slow-endpoint-report': ['edu-linux-pipes'],
   'orphan-reports-join': ['edu-sql-join'],
+  'walk-weekly-ranking': ['edu-redis-types'],
 }
