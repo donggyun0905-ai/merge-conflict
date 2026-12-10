@@ -12,6 +12,11 @@ import { applyChmod, effectiveMode, executable, modeString } from '../terminal/p
 import { readState } from '../terminal/server'
 import { EDU_WORKER_PID, eduWorkerRunning } from '../terminal/system'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
+import { installEduCleanupRules } from '../game/eduCleanup'
+import { emit } from '../game/events'
+import { initialProgress, store } from '../game/store'
+import { mainWorkspace } from '../game/workspaces'
+import { startEduWorker } from '../terminal/system'
 
 /** A bare disk with only the home folder. */
 async function home() {
@@ -169,5 +174,30 @@ describe('2차 T2-3: Linux 2부 교육', { timeout: 60_000 }, () => {
     expect(await eduWorkerRunning(t.ws.disk)).toBe(true)
     const st = await t.ws.disk.pfs.stat(PIPES_SCRIPT)
     expect(executable(st.mode)).toBe(false)
+  })
+})
+
+describe('연습 프로세스 정리', () => {
+  installEduCleanupRules()
+  const settle = () => new Promise((r) => setTimeout(r, 50))
+
+  it('교육이 남아 있으면 그대로, 없으면 다음 아침에 꺼진다', async () => {
+    Object.assign(store, initialProgress())
+    const disk = mainWorkspace.disk
+    await startEduWorker(disk)
+    store.work.queue = [def.id]
+    emit('day.started', { day: 30 })
+    await settle()
+    expect(await eduWorkerRunning(disk)).toBe(true)
+    store.work.queue = []
+    store.work.current = def.id
+    emit('day.started', { day: 31 })
+    await settle()
+    expect(await eduWorkerRunning(disk)).toBe(true)
+    // Finished, or the queue was cleared (e.g. a route change): the next morning it is gone.
+    store.work.current = null
+    emit('day.started', { day: 32 })
+    await settle()
+    expect(await eduWorkerRunning(disk)).toBe(false)
   })
 })

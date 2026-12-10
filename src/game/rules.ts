@@ -45,6 +45,7 @@ import { mainWorkspace } from './workspaces'
 import { installEndingRules } from './ending'
 import { installLookRules } from './look'
 import { namingLine } from './naming'
+import { installEduCleanupRules } from './eduCleanup'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -64,6 +65,7 @@ export function installRules() {
   installFloorRules()
   installHeirRules()
   installConditionRules()
+  installEduCleanupRules()
   installHomeRules()
   installShopRules()
   installRecordRules()
