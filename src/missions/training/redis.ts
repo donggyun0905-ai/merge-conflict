@@ -13,9 +13,12 @@ import type { MissionDef } from '../types'
 export const EDU_KEY = 'edu:hello'
 export const EDU_VALUE = '안녕 Redis'
 
-/** A Redis command typed in the console app, or after `redis-cli` in the terminal. */
+/**
+ * A Redis command typed in the console app, sent by the key browser (it logs a click's commands
+ * as one `A; B` line), or after `redis-cli` in the terminal.
+ */
 const ranRedis = (ws: Workspace, cmd: string) =>
-  ranCommand(ws, ['redis'], new RegExp(`^\\s*${cmd}\\b`, 'i')) ||
+  ranCommand(ws, ['redis'], new RegExp(`(?:^|;)\\s*${cmd}\\b`, 'i')) ||
   ranCommand(ws, ['shell'], new RegExp(`\\bredis-cli\\s+(?:-\\S+\\s+\\S+\\s+)*${cmd}\\b`, 'i'))
 
 async function prepare(disk: Disk) {

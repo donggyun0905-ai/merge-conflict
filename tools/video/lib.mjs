@@ -36,6 +36,34 @@ function ffmpeg() {
   return 'ffmpeg'
 }
 
+/**
+ * DuckDB-Wasm and Pyodide load from jsDelivr. Where that host is blocked (some cloud sessions),
+ * serve the same files from node_modules, which has the versions the game asks for.
+ */
+async function useLocalCdn(ctx) {
+  const root = path.join(here, '../../node_modules')
+  const local = [
+    [/cdn\.jsdelivr\.net\/npm\/@duckdb\/duckdb-wasm@[^/]+\/dist\/([^?]+)/, '@duckdb/duckdb-wasm/dist'],
+    [/cdn\.jsdelivr\.net\/pyodide\/v[^/]+\/full\/([^?]+)/, 'pyodide'],
+  ]
+  const types = { js: 'text/javascript', mjs: 'text/javascript', wasm: 'application/wasm', json: 'application/json' }
+  await ctx.route(/cdn\.jsdelivr\.net/, (route) => {
+    const url = route.request().url()
+    for (const [re, dir] of local) {
+      const file = re.exec(url)?.[1]
+      const at = file && path.join(root, dir, file)
+      if (at && fs.existsSync(at)) {
+        const ext = at.slice(at.lastIndexOf('.') + 1)
+        return route.fulfill({
+          path: at,
+          headers: { 'content-type': types[ext] ?? 'application/octet-stream', 'access-control-allow-origin': '*' },
+        })
+      }
+    }
+    return route.continue()
+  })
+}
+
 /** Windows can keep the browser's video file locked for a moment after it closes. */
 function removeRaw(raw) {
   try {
@@ -60,6 +88,7 @@ export async function record(name, scenario) {
     viewport: { width: 1280, height: 720 },
     recordVideo: { dir: raw, size: { width: 1280, height: 720 } },
   })
+  await useLocalCdn(ctx)
   await ctx.addInitScript(() => {
     window.__mod = (p) => {
       const hit = performance

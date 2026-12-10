@@ -7,6 +7,7 @@ import type { FieldStats } from '../../mongo/schema'
 import { withMongo } from '../../mongo/shell'
 import { ObjectId, inspect, inspectLine, isPlainObject } from '../../mongo/values'
 import type { Doc } from '../../mongo/values'
+import { logCommand } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
 
 /**
@@ -57,6 +58,16 @@ async function write(line: string, fn: (m: Mongo) => unknown): Promise<boolean> 
   emit('changed')
   await refreshTree()
   return true
+}
+
+/**
+ * Reads the client makes on its own (ping on connect, find · countDocuments for the query bar,
+ * explain): kept in the command log as the same mongosh lines, so a check that looks for them
+ * passes from here as from the shell. Not counted as commands the player typed.
+ */
+async function sent(...lines: string[]) {
+  for (const line of lines) logCommand(props.ws, line, 'mongo')
+  await props.ws.afterChange()
 }
 
 async function refreshTree() {
@@ -168,6 +179,8 @@ async function find() {
   total.value = out.total
   page.value = 0
   shellLine.value = findLine(out.q)
+  // Compass counts what the filter matches next to the results.
+  await sent(shellLine.value, `${collExpr.value}.countDocuments(${inspectLine(out.q.filter ?? {})})`)
 }
 
 async function runExplain() {
@@ -180,6 +193,7 @@ async function runExplain() {
   if (!out) return
   explain.value = out.plan
   shellLine.value = findLine(out.q, true)
+  await sent(shellLine.value)
 }
 
 function reset() {
@@ -633,6 +647,7 @@ watch(
   },
 )
 onMounted(async () => {
+  await sent('db.runCommand({ ping: 1 })') // connecting, as Compass does
   await refreshTree()
   const first = tree.value.find((d) => d.colls.length)
   if (first) await choose(first.db, first.colls[0]!.name)
