@@ -61,6 +61,26 @@ const BASE: Proc[] = [
 ]
 
 export const SHELL_PID = 3301
+
+/**
+ * A practice process for the Linux training (edu-linux-pipes): a script stuck in a busy loop. It runs
+ * while its pid file exists; killing it removes the file. Nothing else depends on it.
+ */
+export const EDU_WORKER = 'edu-worker'
+export const EDU_WORKER_PID = 4242
+export const EDU_WORKER_PIDFILE = '/tmp/edu-worker.pid'
+export const EDU_WORKER_CMD = 'python3 /home/intern/edu-pipes/busy_loop.py'
+
+export async function startEduWorker(disk: Disk) {
+  await disk.mkdirp('/tmp')
+  await disk.writeText(EDU_WORKER_PIDFILE, `${EDU_WORKER_PID}\n`)
+}
+
+export const eduWorkerRunning = (disk: Disk) => disk.exists(EDU_WORKER_PIDFILE)
+
+export async function stopEduWorker(disk: Disk) {
+  if (await eduWorkerRunning(disk)) await disk.pfs.unlink(EDU_WORKER_PIDFILE)
+}
 const API_PID = 2231
 const POINT_PID = 2410
 
@@ -96,6 +116,17 @@ export async function processes(disk: Disk): Promise<Proc[]> {
         unit: POINT_APP,
       })
   }
+  if (await eduWorkerRunning(disk))
+    out.push({
+      pid: EDU_WORKER_PID,
+      user: USER,
+      cpu: 97.4,
+      mem: 0.3,
+      rss: 24_600,
+      start: '09:05',
+      command: EDU_WORKER_CMD,
+      unit: EDU_WORKER,
+    })
   out.push({ pid: SHELL_PID, user: USER, cpu: 0, mem: 0.1, rss: 5_220, start: '09:00', command: '-bash' })
   return out.sort((a, b) => a.pid - b.pid)
 }
@@ -109,7 +140,8 @@ export async function killProcess(disk: Disk, pid: number, signal: string): Prom
   if (p.pid === SHELL_PID) return { ok: false, error: `kill: (${pid}) - 지금 쓰고 있는 셸이에요` }
   if (p.user !== USER || !p.unit)
     return { ok: false, error: `kill: (${pid}) - 명령을 허용하지 않음 (${p.user} 의 프로세스)` }
-  if (p.unit === SERVICE) {
+  if (p.unit === EDU_WORKER) await disk.pfs.unlink(EDU_WORKER_PIDFILE)
+  else if (p.unit === SERVICE) {
     const state = await readState(disk)
     await writeState(disk, {
       ...state,
