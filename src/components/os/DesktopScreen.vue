@@ -67,6 +67,7 @@ const nameOf = (app: { id: AppId; name: string }) =>
 const MongoApp = defineAsyncComponent(() => import('../apps/MongoApp.vue'))
 const DuckApp = defineAsyncComponent(() => import('../apps/DuckApp.vue'))
 const PythonApp = defineAsyncComponent(() => import('../apps/PythonApp.vue'))
+const SwTestApp = defineAsyncComponent(() => import('../apps/SwTestApp.vue'))
 const GitApp = defineAsyncComponent(() => import('../apps/GitApp.vue'))
 const ServerApp = defineAsyncComponent(() => import('../apps/ServerApp.vue'))
 
@@ -306,6 +307,7 @@ const appDesc: Record<string, string> = {
         <MongoApp v-else-if="win.app === 'mongo'" :active="active && focusedApp === 'mongo'" />
         <DuckApp v-else-if="win.app === 'duck'" :active="active && focusedApp === 'duck'" />
         <PythonApp v-else-if="win.app === 'python'" :active="active && focusedApp === 'python'" />
+        <SwTestApp v-else-if="win.app === 'swtest'" :active="active && focusedApp === 'swtest'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
         <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
         <CloudApp v-else-if="win.app === 'cloud'" />

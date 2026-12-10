@@ -18,6 +18,7 @@ export type AppId =
   | 'mongo'
   | 'duck'
   | 'python'
+  | 'swtest'
   | 'git'
   | 'server'
   | 'cloud'
@@ -113,6 +114,15 @@ export const apps: AppMeta[] = [
     w: 1000,
     h: 620,
     minRank: 'mid',
+  },
+  {
+    id: 'swtest',
+    name: '코딩테스트 연습',
+    glyph: 'SW',
+    tile: '#121417',
+    ink: '#e4f2fb',
+    w: 1180,
+    h: 640,
   },
   {
     id: 'git',
