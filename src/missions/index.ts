@@ -2,6 +2,7 @@ import { commuteDust } from './commuteDust'
 import { sqlRead, sqlWrite } from './training/sql'
 import { linuxTraining } from './training/linux'
 import { linuxPipesTraining } from './training/linuxPipes'
+import { sqlJoinTraining } from './training/sqlJoin'
 import { redisTraining } from './training/redis'
 import { mongoTraining } from './training/mongo'
 import { duckTraining } from './training/duck'
@@ -97,6 +98,7 @@ export const missions: MissionDef[] = [
   cherryPickHotfix,
   linuxPipesTraining,
   slowReport,
+  sqlJoinTraining,
   orphanReports,
   loginAttack,
   chatbotFallback,
