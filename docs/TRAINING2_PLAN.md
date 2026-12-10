@@ -138,6 +138,7 @@
 실제로 만든 것 (T2-6, 2026-12-10):
 
 - **Redis (`missions/training/redisTypes.ts`, 문재현):** 해시 `edu:profile:1` (HSET · HGETALL) → 리스트 `edu:recent` (LPUSH · LRANGE) → 정렬 집합 `edu:score` (ZADD · ZINCRBY 로 u3 를 390 으로 · ZREVRANGE WITHSCORES) → 셋 다 DEL. 만든 단계는 "지금 그 모양으로 있음" 또는 "만든 뒤 DEL 로 지움" 으로 판정해요 (마지막 단계가 지워도 앞 단계가 남게). 읽기는 명령 기록: 터미널 · 콘솔 앱, 그리고 키 브라우저에서 키를 열면 남는 `TYPE 키` 도 읽은 것으로 쳐요. 브라우저 줄은 `A; B` 로 묶여 와서 `;` 뒤도 봐요. `stuck`: WRONGTYPE (해시 키에 SET · GET), ZADD 를 다시 해서 점수가 390 이 아님, ZRANGE 로 낮은 순만 봄. 테스트 `src/tests/trainingRedisTypes.test.ts`.
+- **Mongo (`missions/training/mongoAggregate.ts`, 문재현):** 연습 컬렉션 `edu.people` (6명, 둘은 옛 칸 `tel`, 셋은 남은 칸 `tmp`) 을 교육이 만들어 둬요. `updateMany({ team: "data" }, { $set: { floor: 7 } })` → `$unset: { tmp: "" }` · `$rename: { tel: "phone" }` → `aggregate([$match, $group, $sort])`. 고치는 단계는 문서로, 집계는 명령 기록 (터미널 · 셸 앱 · 탐색기 Aggregations 탭이 한 줄로 남김) 으로 판정해요. `stuck`: updateOne 이라 한 명만 바뀜, `$group` 뒤에 `$match`, `_id: "team"` ($ 빠짐). 테스트 `src/tests/trainingMongoAggregate.test.ts`.
 
 ### T2-7 화면 확인과 아침 길이
 
@@ -170,14 +171,14 @@
 
 ## 7. 순서와 상태
 
-| 순서 | 항목                       | 먼저 있어야 할 것 | 상태            |
-| ---- | -------------------------- | ----------------- | --------------- |
-| 1    | T2-1 담당 동료가 가르치기  | -                 | 끝              |
-| 2    | T2-7 화면 확인 · 아침 길이 | -                 | 끝              |
-| 3    | T2-2 터미널 기초           | -                 | 끝              |
-| 4    | T2-3 Linux 2부             | T2-1              | 끝              |
-| 5    | T2-4 SQL 3                 | T2-1              | 끝              |
-| 6    | T2-5 Python 2              | T2-1              | 대기            |
-| 7    | T2-6 데이터 도구 2부 (4개) | T2-1              | 진행 (Redis 끝) |
+| 순서 | 항목                       | 먼저 있어야 할 것 | 상태                    |
+| ---- | -------------------------- | ----------------- | ----------------------- |
+| 1    | T2-1 담당 동료가 가르치기  | -                 | 끝                      |
+| 2    | T2-7 화면 확인 · 아침 길이 | -                 | 끝                      |
+| 3    | T2-2 터미널 기초           | -                 | 끝                      |
+| 4    | T2-3 Linux 2부             | T2-1              | 끝                      |
+| 5    | T2-4 SQL 3                 | T2-1              | 끝                      |
+| 6    | T2-5 Python 2              | T2-1              | 대기                    |
+| 7    | T2-6 데이터 도구 2부 (4개) | T2-1              | 진행 (Redis · Mongo 끝) |
 
 T2-1 · T2-7 · T2-2 는 서로 파일이 겹치지 않아 동시에 해도 돼요. T2-3 부터는 T2-1 의 "담당 동료 대사" 모양을 따라 만들어요.
