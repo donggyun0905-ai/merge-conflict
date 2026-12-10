@@ -23,6 +23,7 @@ import { masteryOf } from '../../game/mastery'
 import { store } from '../../game/store'
 import { won } from '../../game/wallet'
 import { mainWorkspace } from '../../game/workspaces'
+import RichText from '../RichText.vue'
 
 /**
  * 하드 업무 board; with `company`, the jobs of the companies the player owns (8-11), which run the
@@ -35,6 +36,9 @@ const open = ref<string | null>(store.hard.active)
 const busy = ref(false)
 const tried = ref(false)
 const confirmQuit = ref(false)
+/** Steps whose 막히면 tip is unfolded (company jobs only; they fold again on a new start). */
+const tipsOpen = ref(new Set<number>())
+const showTip = (i: number) => (tipsOpen.value = new Set(tipsOpen.value).add(i))
 
 const cleared = computed(() => board.value.filter((r) => r.state === 'cleared').length)
 const where = (m: HardMission) =>
@@ -63,6 +67,7 @@ function start(id: string) {
   if (startHard(mainWorkspace, id)) {
     open.value = id
     tried.value = false
+    tipsOpen.value = new Set()
   }
 }
 async function check() {
@@ -106,7 +111,14 @@ function quit() {
           </p>
           <ol v-if="state === 'active'" class="steps">
             <li v-for="(s, i) in m.steps" :key="i" :class="{ done: store.hard.done[i] }">
-              <span class="check">{{ store.hard.done[i] ? '✓' : '' }}</span>{{ s.label }}
+              <span class="check">{{ store.hard.done[i] ? '✓' : '' }}</span>
+              <div class="step">
+                {{ s.label }}
+                <template v-if="s.tip && !store.hard.done[i]">
+                  <p v-if="tipsOpen.has(i)" class="tip"><RichText :text="s.tip" /></p>
+                  <button v-else class="tip-btn" @click="showTip(i)">막히면 보기</button>
+                </template>
+              </div>
             </li>
           </ol>
           <div class="actions">
@@ -256,6 +268,30 @@ code {
   align-items: flex-start;
   gap: 8px;
   padding: 3px 0;
+}
+.step {
+  flex: 1;
+  min-width: 0;
+}
+.tip {
+  margin: 4px 0 2px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--sky-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.tip-btn {
+  display: block;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sky-strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }
 .steps li.done {
   color: var(--muted);

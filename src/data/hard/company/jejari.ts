@@ -116,6 +116,7 @@ export const jejariSeat: HardMission = {
   steps: [
     {
       label: "겹친 예약 중 늦게 들어온 것(id 가 큰 것)만 status 를 'cancelled' 로",
+      tip: '겹친 곳부터 봐요: `SELECT run_id, seat_no, count(*) FROM hard_bookings GROUP BY run_id, seat_no HAVING count(*) > 1`. 늦은 쪽만 고르려면 같은 표를 한 번 더 읽어요. `UPDATE hard_bookings b SET status = … WHERE EXISTS (SELECT 1 FROM hard_bookings o WHERE …)` 에서, 운행 · 좌석이 같고 id 가 b 보다 작은 o 가 있으면 b 가 늦게 들어온 예약이에요.',
       check: [
         {
           sql: "SELECT string_agg(id::text, ',' ORDER BY id) FROM hard_bookings WHERE status = 'cancelled'",
@@ -129,7 +130,9 @@ export const jejariSeat: HardMission = {
       ],
     },
     {
-      label: '확정(confirmed) 예약끼리는 운행 · 좌석이 겹치지 않게 UNIQUE 인덱스 (취소된 건 남겨 둬요)',
+      label:
+        '확정(confirmed) 예약끼리만 운행 · 좌석이 겹치지 않게 막는 UNIQUE 인덱스 (취소된 줄은 지우지 않고 남겨 둬요)',
+      tip: '그냥 `(run_id, seat_no)` 에 UNIQUE 를 걸면 취소된 줄과 확정된 줄이 같은 좌석이라 만들어지지 않아요. 인덱스 끝에 `WHERE` 를 붙이면 그 조건에 맞는 줄끼리만 따지는 **부분 인덱스**가 돼요: `CREATE UNIQUE INDEX 이름 ON hard_bookings (run_id, seat_no) WHERE …`. 조건에는 status 를 써요.',
       check: [
         {
           sql: "SELECT count(*) FROM pg_indexes WHERE tablename = 'hard_bookings' AND indexdef LIKE 'CREATE UNIQUE INDEX%' AND indexdef LIKE '%run_id%' AND indexdef LIKE '%seat_no%' AND indexdef LIKE '%confirmed%'",
@@ -144,6 +147,7 @@ export const jejariSeat: HardMission = {
     },
     {
       label: '운행별 남은 좌석 뷰 hard_seats_left(run_id, seats_left)',
+      tip: '좌석 표 hard_seats 를 기준으로 hard_bookings 를 `LEFT JOIN` 해요. 확정된 예약만 붙게 status 조건은 WHERE 가 아니라 `ON` 에 둬요 (WHERE 에 두면 빈 좌석 줄이 사라져요). 운행별로 `GROUP BY` 하고 `count(*) - count(b.id)` 가 남은 좌석이에요. 뷰는 `CREATE VIEW hard_seats_left AS SELECT …`.',
       check: [
         { sql: 'SELECT run_id, seats_left::text FROM hard_seats_left ORDER BY run_id', rows: left },
         { sqlSame: { sql: 'SELECT * FROM hard_seats_left ORDER BY run_id', expected: `${LEFT} ORDER BY run_id` } },

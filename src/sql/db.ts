@@ -65,7 +65,8 @@ export function createDb(name: string, persist: boolean): Db {
     },
     async exec(sql: string) {
       const pg = await open()
-      const results = await pg.exec(sql)
+      // DATE (1082) stays as typed: a JS Date would show as `2026-04-11 00:00:00` in the console.
+      const results = await pg.exec(sql, { parsers: { 1082: (v: string) => v } })
       // PGlite reports affected rows as a running total over the script.
       let before = 0
       return results.map((r) => {
