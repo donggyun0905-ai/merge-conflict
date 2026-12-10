@@ -10,6 +10,7 @@ import {
   withKafka,
 } from '../../kafka/engine'
 import type { ConsumedRecord, GroupView, Kafka, Strategy, TopicView } from '../../kafka/engine'
+import { runKafkaTool, splitArgs } from '../../kafka/cli'
 import { humanBytes } from '../../redis/engine'
 import { logCommand } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
@@ -226,6 +227,33 @@ async function sendMessage() {
     seek.from = 'newest'
     await loadMessages()
   }
+}
+
+// ── read as a consumer group ──
+
+/**
+ * The console consumer, run from here: read the topic as a member of a group, so the group's
+ * offsets are committed (what Kafka UI itself never does: it only peeks). It runs the same
+ * kafka-console-consumer.sh line the 명령어 tab would, and shows it.
+ */
+const consume = reactive({ open: false, group: '', fromBeginning: true, out: '' })
+async function consumeAsGroup() {
+  const t = topic.value
+  const group = consume.group.trim()
+  if (!t || !group) return
+  const cmd =
+    `kafka-console-consumer.sh ${B} --topic ${t.name} --group ${group}` +
+    (consume.fromBeginning ? ' --from-beginning' : '') +
+    ' --property print.key=true --property print.partition=true'
+  const [, ...args] = splitArgs(cmd)
+  const { lines } = await runKafkaTool(props.ws.disk, 'kafka-console-consumer', args, null)
+  consume.out = lines.join('\n')
+  const bad = lines.some((l) => /^(Error|WARN)\b/.test(l))
+  const total = lines.at(-1) ?? ''
+  lastCmd.value = { cmd, out: bad ? lines[0]! : total, bad }
+  await refresh()
+  props.ws.onCommand?.(cmd, 'kafka')
+  await props.ws.afterChange()
 }
 
 // ── settings ──
@@ -658,7 +686,22 @@ const retentionText = (ms: string) => {
             />
             <input v-model="seek.filter" placeholder="키 · 값에서 찾기" aria-label="메시지 찾기" />
             <button @click="loadMessages">새로 고침</button>
+            <button :aria-pressed="consume.open" @click="consume.open = !consume.open">컨슈머 그룹으로 읽기</button>
           </div>
+          <form v-if="consume.open" class="panel" @submit.prevent="consumeAsGroup">
+            <p class="wide muted">
+              위 표는 들여다보기만 해요 (오프셋이 그대로). 그룹으로 읽으면 콘솔 컨슈머가 그룹에 들어가 읽고, 어디까지
+              읽었는지 (오프셋) 를 그룹에 저장해요.
+            </p>
+            <label
+              >Consumer group <input v-model="consume.group" class="mono" required placeholder="edu-reader"
+            /></label>
+            <label class="check"
+              ><input v-model="consume.fromBeginning" type="checkbox" /> 처음부터 (--from-beginning)</label
+            >
+            <button class="primary" type="submit">그룹으로 읽기</button>
+            <pre v-if="consume.out" class="wide consumed">{{ consume.out }}</pre>
+          </form>
           <table class="grid msgs">
             <thead>
               <tr>
@@ -1171,6 +1214,18 @@ textarea {
 }
 .spacer {
   flex: 1;
+}
+.consumed {
+  max-height: 160px;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: 6px;
+  background: #111418;
+  color: #c9d6e1;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
 }
 .parts {
   display: flex;

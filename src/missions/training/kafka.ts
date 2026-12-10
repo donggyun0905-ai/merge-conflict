@@ -89,7 +89,7 @@ export const kafkaTraining: MissionDef = {
       id: 'consume',
       label: `그룹 ${EDU_GROUP} 으로 처음부터 읽기 (consumer)`,
       hint: `\`${CONSUME}\`. u1 의 두 메시지는 같은 파티션에서 넣은 순서대로 나와요. 그룹으로 읽으면 어디까지 읽었는지 (offset) 가 저장돼요.`,
-      gui: `Kafka UI 는 메시지를 보여 줄 뿐 그룹으로 읽지는 않아요 (진짜 Kafka UI 도 그래요). Kafka 앱 위 \`명령어\` 탭에서 위 명령을 쳐요.`,
+      gui: `Kafka UI → edu-hello → \`Messages\` 탭 → \`컨슈머 그룹으로 읽기\` → Consumer group \`edu-reader\`, 처음부터 켬 → \`그룹으로 읽기\`. 표는 들여다보기만 하고, 이 버튼은 콘솔 컨슈머로 읽어 오프셋을 저장해요.`,
       check: groupCaughtUp,
     },
     {

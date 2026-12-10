@@ -21,13 +21,15 @@ const props = defineProps<{
   /** Command lines typed in by themselves once the terminal is ready (reference examples). */
   script?: string[]
 }>()
-const emit = defineEmits<{ scriptDone: [] }>()
+const emit = defineEmits<{ scriptDone: []; ran: [cmd: string] }>()
 const ws = props.workspace ?? mainWorkspace
 const host = ref<HTMLDivElement>()
 
 let term: Terminal | null = null
 /** Set once the terminal is ready: a click on the input line moves the cursor there. */
 let clickToPlace: ((e: MouseEvent) => void) | null = null
+/** Set once the terminal is ready: types a whole line at the prompt and runs it (the folder panel's buttons). */
+let typeIn: ((cmd: string) => Promise<void>) | null = null
 function onMouseUp(e: MouseEvent) {
   clickToPlace?.(e)
   term?.focus()
@@ -247,6 +249,7 @@ onMounted(async () => {
         flashConflict()
         if (!ws.practice) emitGame('git.conflict', {})
       }
+      emit('ran', cmd)
     }
     historyIndex = history.length
     await showPrompt()
@@ -383,6 +386,16 @@ onMounted(async () => {
   await showPrompt()
   if (props.active) t.focus()
 
+  typeIn = async (cmd) => {
+    // Whatever was half typed is cleared first (Ctrl+U · Ctrl+K), then the line goes in like keys.
+    queue = queue.then(async () => {
+      if (line) replaceLine('')
+      await handleInput(cmd)
+      await handleInput('\r')
+    })
+    await queue
+  }
+
   // Type the script as a person would, one key at a time, through the same input path.
   if (props.script?.length) {
     const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -411,7 +424,14 @@ watch(
   },
 )
 
+/** Type a command at the prompt and run it, as if keyed in (resolves once it has finished). */
+async function type(cmd: string) {
+  await typeIn?.(cmd)
+}
+defineExpose({ type })
+
 onBeforeUnmount(() => {
+  typeIn = null
   observer?.disconnect()
   term?.dispose()
 })

@@ -6,7 +6,7 @@ import type { IconName } from '../../data/icons'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import AppWindow from './AppWindow.vue'
-import TerminalPane from '../TerminalPane.vue'
+import TerminalApp from '../apps/TerminalApp.vue'
 import EditorPane from '../EditorPane.vue'
 import WikiPane from '../WikiPane.vue'
 import MessengerApp from '../apps/MessengerApp.vue'
@@ -295,7 +295,7 @@ const appDesc: Record<string, string> = {
       <AppWindow v-for="win in desktop.windows" v-show="!win.minimized" :key="win.app" :win="win">
         <PortalApp v-if="win.app === 'portal'" />
         <MessengerApp v-else-if="win.app === 'messenger'" :active="active && !win.minimized" />
-        <TerminalPane v-else-if="win.app === 'terminal'" :active="active && focusedApp === 'terminal'" />
+        <TerminalApp v-else-if="win.app === 'terminal'" :active="active && focusedApp === 'terminal'" />
         <EditorPane v-else-if="win.app === 'editor'" />
         <WikiPane v-else-if="win.app === 'wiki'" />
         <ArchiveApp v-else-if="win.app === 'archive'" :active="active && focusedApp === 'archive'" />
