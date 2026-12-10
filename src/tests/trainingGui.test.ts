@@ -8,7 +8,7 @@ describe('기초 교육의 앱 힌트', () => {
   const trainings = missions.filter((m) => isTraining(m.id))
 
   it('교육의 모든 단계에 앱으로 하는 길 (gui) 이 있어요', () => {
-    expect(trainings.length).toBeGreaterThanOrEqual(17)
+    expect(trainings.length).toBeGreaterThanOrEqual(20)
     const missing = trainings.flatMap((m) => m.steps.filter((s) => !s.gui?.trim()).map((s) => `${m.id}/${s.id}`))
     expect(missing).toEqual([])
   })

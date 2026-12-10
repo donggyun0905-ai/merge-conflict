@@ -22,8 +22,11 @@ const plays = [
   ['edu-mongo-basics', mongo],
   ['edu-mongo-aggregate', mongoAggregate],
   ['edu-duckdb-basics', duck],
+  ['edu-duckdb-window', duckWindow],
   ['edu-python-basics', python],
+  ['edu-python-notebook', pythonNotebook],
   ['edu-kafka-basics', kafka],
+  ['edu-kafka-offsets', kafkaOffsets],
 ].filter(([id]) => !only.length || only.includes(id))
 
 await record('training', async ({ page, sleep, shot }) => {
@@ -483,6 +486,23 @@ async function duck(t) {
   await duckCell(t, `COPY (SELECT city, sum(amount) AS total FROM ${f} GROUP BY city) TO '~/edu-duck/by_city.csv';`)
 }
 
+async function duckWindow(t) {
+  await t.open('duck')
+  await t.win('분석 SQL').locator('textarea').first().waitFor()
+  await t.sleep(3000)
+  const f = "'~/edu-window/events.csv'"
+  const count = `SELECT user_id, count(*) AS n FROM ${f} GROUP BY user_id ORDER BY n DESC`
+  await duckCell(t, `COPY (${count}) TO '~/edu-window/counts.csv';`)
+  await duckCell(
+    t,
+    `SELECT user_id, count(*) AS n, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct FROM ${f} GROUP BY user_id ORDER BY n DESC;`,
+  )
+  await duckCell(
+    t,
+    `COPY (SELECT user_id, event_id, ts FROM (SELECT *, row_number() OVER (PARTITION BY user_id ORDER BY ts DESC) AS rn FROM ${f}) WHERE rn = 1 ORDER BY user_id) TO '~/edu-window/latest.csv';`,
+  )
+}
+
 // ── Python: the notebook and the python3 tab ───────────────────────────────────────
 
 async function python(t) {
@@ -517,6 +537,44 @@ async function python(t) {
   await w.getByRole('button', { name: '.py 로 저장' }).click()
   await t.sleep(600)
   await runFile('test_average.py')
+}
+
+async function pythonNotebook(t) {
+  await t.open('python')
+  const w = t.win('Python')
+  await w.getByRole('tab', { name: '노트북' }).click()
+  await t.sleep(500)
+  const cells = w.locator('[data-py-cell] textarea')
+  // Start from an empty notebook: one cell per idea, run with Shift+Enter (a new cell opens below).
+  await w.locator('#py-file').fill('~/edu-python/new.py')
+  const cell = async (code) => {
+    const c = cells.last()
+    await c.fill(code)
+    await c.press('Shift+Enter')
+    await t.sleep(2500)
+  }
+  await cell('visits = [120, 95, 143]\nsum(visits)')
+  await cell('totals = {"home": 0, "map": 0}\ntotals["home"] += 120\ntotals')
+  await cell(
+    'import csv\nrows = list(csv.DictReader(open("/home/intern/edu-python/visits.csv", encoding="utf-8")))\nrows[0]',
+  )
+  await t.shot('edu-python-notebook-vars')
+  // The function and the last line in cells of their own, saved as the .py file.
+  for (const x of await cells.all()) await x.fill('')
+  await cells
+    .first()
+    .fill(
+      'import csv\n\ndef page_totals(path):\n    totals = {}\n    for row in csv.DictReader(open(path, encoding="utf-8")):\n        totals[row["page"]] = totals.get(row["page"], 0) + int(row["visits"])\n    return totals',
+    )
+  await cells.nth(1).fill('print(page_totals("visits.csv"))')
+  await w.locator('#py-file').fill('~/edu-python/visits_report.py')
+  await w.getByRole('button', { name: '.py 로 저장' }).click()
+  await t.sleep(800)
+  // Run the saved file: open it unchanged and 모두 실행 (= python3 visits_report.py in its folder).
+  await w.getByRole('button', { name: '열기' }).click()
+  await t.sleep(500)
+  await w.getByRole('button', { name: '모두 실행' }).click()
+  await t.sleep(3000)
 }
 
 // ── Kafka: Kafka UI, and the 명령어 tab for reading as a group ──────────────────────
@@ -561,4 +619,35 @@ async function kafka(t) {
   await t.sleep(700)
   await w.locator('tr', { hasText: 'edu-reader' }).first().click() // describe: LAG 0
   await t.sleep(1000)
+}
+
+async function kafkaOffsets(t) {
+  await t.open('kafka')
+  const w = t.win('Kafka')
+  const openGroup = async () => {
+    await w.getByRole('button', { name: 'Consumers' }).first().click()
+    await t.sleep(700)
+    await w.locator('tr', { hasText: 'edu-counter' }).first().click() // describe: members · partitions
+    await t.sleep(1000)
+  }
+  await openGroup()
+  // Scale out and stop: the server admin app's service buttons (systemctl start · stop).
+  const service = async (unit, name) => {
+    await t.open('server')
+    const s = t.win('서버 관리')
+    await s.locator('li', { hasText: unit }).getByRole('button', { name, exact: true }).click()
+    await t.sleep(1200)
+  }
+  await service('edu-counter@2', '시작')
+  await t.open('kafka')
+  await openGroup()
+  await t.shot('edu-kafka-offsets-split')
+  await service('edu-counter@1', '중지')
+  await service('edu-counter@2', '중지')
+  await t.open('kafka')
+  await openGroup()
+  await w.getByRole('button', { name: '오프셋 리셋' }).click()
+  await w.locator('form.panel select').nth(1).selectOption('earliest')
+  await w.locator('form.panel').getByRole('button', { name: '리셋' }).click()
+  await t.sleep(1200)
 }
