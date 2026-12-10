@@ -79,6 +79,15 @@
 - `campaign` Day 1 의 맨 앞에 넣어요. Day 1 이 길어지니 Git 교육의 `parSeconds` 합을 다시 보고, 첫날 아침 한결 팀장 대사를 고쳐요 ("교육 5개").
 - 예전 세이브 (Day 2 이후) 에는 안 들어가요 (Git 교육과 같은 처리).
 
+실제로 만든 것 (2026-12-10):
+
+- `src/missions/training/terminal.ts` 의 `terminalBasics` (`edu-terminal-basics`, 5단계, `parSeconds` 180). 연습 폴더 `~/edu-terminal` 에 `readme.txt` 와 숨은 `.memo.txt` 를 만들어 둬요 (다시 받아도 내 것은 그대로).
+- 판정: `pwd` · `ls -a` · `cat` 은 명령 기록, 나머지는 결과 (`cd` 는 지금 위치, `mkdir` 은 폴더가 있고 홈으로 돌아왔는지, 파일은 내용). 엔진은 고치지 않았어요 (명령이 다 있었음).
+- `stuck`: practice 를 홈에 만들었을 때, 폴더를 만들고 홈으로 안 돌아왔을 때, hello.txt 를 다른 폴더에 만들었을 때 · 비어 있을 때.
+- 가르치는 사람: Day 1 이라 한결 팀장 (T2-1 의 입사 교육 예외와 같음). `skill` 이 Linux 라 호감도 +2 는 오태식에게 가요.
+- "바탕화면에서 터미널을 열고" 안내를 Git 교육 1 에서 터미널 교육으로 옮겼어요. Day 1 아침 대사는 "입사 교육 5개로 터미널과 Git".
+- 테스트 `src/tests/terminalTraining.test.ts`.
+
 ### T2-3 Linux 2부: 파이프 · 권한 · 프로세스
 
 - 새 `edu-linux-pipes`, `slow-endpoint-report` (미들, Python · Linux) 앞에 (`trainingBefore`).
@@ -161,7 +170,7 @@
 | ---- | -------------------------- | ----------------- | ---- |
 | 1    | T2-1 담당 동료가 가르치기  | -                 | 끝   |
 | 2    | T2-7 화면 확인 · 아침 길이 | -                 | 끝   |
-| 3    | T2-2 터미널 기초           | -                 | 대기 |
+| 3    | T2-2 터미널 기초           | -                 | 끝   |
 | 4    | T2-3 Linux 2부             | T2-1              | 끝   |
 | 5    | T2-4 SQL 3                 | T2-1              | 끝   |
 | 6    | T2-5 Python 2              | T2-1              | 대기 |

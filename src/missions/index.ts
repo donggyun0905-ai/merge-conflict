@@ -9,6 +9,7 @@ import { duckTraining } from './training/duck'
 import { pythonTraining } from './training/python'
 import { kafkaTraining } from './training/kafka'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
+import { terminalBasics } from './training/terminal'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
 import { busCache } from './busCache'
@@ -64,6 +65,7 @@ import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
 export const missions: MissionDef[] = [
+  terminalBasics,
   gitSetup,
   firstRepo,
   branchPractice,

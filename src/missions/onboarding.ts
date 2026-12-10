@@ -109,8 +109,7 @@ export const gitSetup: MissionDef = {
     assign: [
       {
         from: 'angel',
-        at: '09:03',
-        text: '오늘은 업무 전에 입사 교육부터 해요! 첫 번째: 바탕화면에서 터미널을 열고 `git --version` 으로 Git 이 있는지 보고, `git config --global user.name "이름"` · `git config --global user.email "주소"` 로 내 이름을 등록해요.',
+        text: '이제 Git 교육이에요! 첫 번째: 터미널에서 `git --version` 으로 Git 이 있는지 보고, `git config --global user.name "이름"` · `git config --global user.email "주소"` 로 내 이름을 등록해요.',
       },
     ],
     steps: {
@@ -394,5 +393,5 @@ export const cloneCompany: MissionDef = {
 
 export const onboardingMissions = [gitSetup, firstRepo, branchPractice, cloneCompany]
 
-/** 입사 교육 missions: Day 1's Git lessons before the first real work. */
+/** 입사 교육 · 기초 교육 missions (Day 1's terminal and Git lessons, 교육 before a tool's first job). */
 export const isTraining = (missionId: string) => /^(onboard|edu)-/.test(missionId)
