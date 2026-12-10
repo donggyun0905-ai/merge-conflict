@@ -56,14 +56,14 @@ export const terminalBasics: MissionDef = {
       id: 'pwd',
       label: '지금 있는 폴더 보기 (pwd)',
       hint: '터미널에 `pwd` 를 치고 Enter. 지금 있는 폴더의 전체 경로가 나와요. 처음에는 내 홈 폴더 (`~`) 예요.',
-      gui: `이 교육은 바탕화면 **터미널** 앱 자체를 배우는 거예요. 터미널을 열고 그 안을 한 번 누른 다음 쳐요.`,
+      gui: `바탕화면 **터미널** 앱 오른쪽 **폴더 패널** 의 \`위치 (pwd)\`. 버튼이 왼쪽 터미널에 \`pwd\` 를 대신 쳐 줘요 (패널이 닫혀 있으면 오른쪽 위 \`◂ 폴더\`).`,
       check: async (ws) => shell(ws, /^\s*pwd\b/),
     },
     {
       id: 'enter',
       label: '목록을 보고 edu-terminal 폴더로 들어가기 (ls · cd)',
       hint: '`ls` 로 홈에 무엇이 있는지 보고, `cd edu-terminal` 로 들어가요. 프롬프트의 경로가 `~/edu-terminal` 로 바뀌어요.',
-      gui: `**터미널** 앱에서 쳐요. 폴더 안이 궁금하면 **코드** 앱 위 칸에 \`~/edu-terminal/readme.txt\` 를 써서 열어 볼 수도 있어요.`,
+      gui: `터미널 폴더 패널의 \`목록 (ls)\` → 목록에서 \`edu-terminal/\` 을 누르면 \`cd edu-terminal\` 로 들어가요. 패널 위 \`지금 폴더\` 가 ~/edu-terminal 로 바뀌어요.`,
       // Once practice/ exists the player has been inside (steps must not undo themselves later).
       check: async (ws) => inside(ws, EDU_TERMINAL_DIR) || (await ws.disk.exists(PRACTICE_SUBDIR)),
     },
@@ -71,14 +71,14 @@ export const terminalBasics: MissionDef = {
       id: 'hidden',
       label: '숨은 파일까지 보기 (ls -a)',
       hint: '`ls` 에는 readme.txt 만 보여요. `ls -a` 를 치면 . 으로 시작하는 숨은 파일 `.memo.txt` 도 보여요. `cat .memo.txt` 로 읽어 봐요.',
-      gui: `**터미널** 앱에서 \`ls -a\` 를 쳐요. 숨은 파일은 코드 앱 위 칸에 \`~/edu-terminal/.memo.txt\` 로도 열려요.`,
+      gui: `폴더 패널의 \`숨은 파일 보기 (ls -a)\` 를 켜면 \`.memo.txt\` 가 목록에 나와요. 누르면 \`cat\` 으로 읽어요.`,
       check: async (ws) => shell(ws, /\bls\s+(-\w*a\w*\s*)/),
     },
     {
       id: 'mkdir',
       label: 'practice 폴더를 만들고 홈으로 돌아오기 (mkdir · cd .. · cd ~)',
       hint: '`~/edu-terminal` 안에서 `mkdir practice` → `cd practice` → `cd ..` (한 칸 위로) → `cd ~` (홈으로). 홈에 돌아오면 통과예요.',
-      gui: `**터미널** 앱에서 쳐요. 프롬프트 앞의 경로가 바뀌는 걸 보면서 해요.`,
+      gui: `폴더 패널 아래 새 폴더 칸에 \`practice\` → \`만들기 (mkdir)\` → 목록의 \`practice/\` (cd) → \`위로 (cd ..)\` → \`홈 (cd ~)\`. 지금 폴더가 ~ 로 돌아오면 통과예요.`,
       check: async (ws) =>
         (await ws.disk.exists(PRACTICE_SUBDIR)) && (ws.cwd === HOME || (await ws.disk.exists(TERMINAL_HELLO))),
       async stuck(ws) {
@@ -95,7 +95,7 @@ export const terminalBasics: MissionDef = {
       id: 'file',
       label: 'practice 안에 hello.txt 를 만들고 읽기 (echo > · cat)',
       hint: '`echo "안녕 터미널" > ~/edu-terminal/practice/hello.txt` 로 파일을 만들고, `cat ~/edu-terminal/practice/hello.txt` 로 내용을 봐요. `>` 는 화면 대신 파일로 보내요.',
-      gui: `파일은 **코드** 앱 위 칸에 \`~/edu-terminal/practice/hello.txt\` 를 쓰고 Enter (새 파일) → 한 줄 쓰고 Ctrl+S 로도 만들어요. 읽기는 터미널에서 \`cat\`.`,
+      gui: `폴더 패널에서 edu-terminal/ → practice/ 로 들어가 \`+ 새 파일 (echo >)\` → 이름 \`hello.txt\`, 한 줄 \`안녕 터미널\` → \`만들기\`. 목록의 hello.txt 를 누르면 \`cat\` 으로 읽어요.`,
       check: async (ws) => {
         const text = await ws.disk.readText(TERMINAL_HELLO).catch(() => null)
         return !!text?.trim() && shell(ws, /\bcat\s+\S*hello\.txt\b/)

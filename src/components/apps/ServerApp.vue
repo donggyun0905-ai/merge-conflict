@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { mainWorkspace } from '../../game/workspaces'
-import { humanSize, plainText } from '../../terminal/io'
+import { displayPath, humanSize, plainText } from '../../terminal/io'
+import { HOME } from '../../terminal/fs'
 import { UNAME_A, overview } from '../../terminal/linuxTools'
 import { createShell } from '../../terminal/shell'
 import { listFolder, preview, services } from '../../terminal/serverView'
@@ -13,6 +14,7 @@ import { logCommand } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
 import { shellWord } from '../../terminal/gitView'
 import DbModeTabs from './DbModeTabs.vue'
+import TextTools from './TextTools.vue'
 
 /**
  * Server admin, the way a web console such as Cockpit shows a Linux box: overview and services,
@@ -197,6 +199,10 @@ async function removeFile(f: FileRow) {
   if (picked.value?.path === f.path) picked.value = null
 }
 const parentOf = (p: string) => p.slice(0, p.lastIndexOf('/')) || '/'
+const canRun = (f: FileRow) => !f.dir && f.mode[3] === 'x'
+const looksLikeScript = (f: FileRow) => !f.dir && /\.(sh|bash)$/.test(f.name)
+/** The file by the path a person would type (`~/edu-pipes/count.sh`). */
+const typed = (f: FileRow) => shellWord(displayPath(f.path))
 
 // ---- terminal ----
 
@@ -241,7 +247,7 @@ function command(line: string) {
   input.value = line
   return submit()
 }
-defineExpose({ command, mode, refresh })
+defineExpose({ command, mode, refresh, openFolder, pick, files })
 </script>
 
 <template>
@@ -392,6 +398,7 @@ defineExpose({ command, mode, refresh })
         <section class="list">
           <header class="tools">
             <nav class="crumbs" aria-label="경로">
+              <button class="crumb home" title="내 홈 폴더" @click="openFolder(HOME)">~ 홈</button>
               <button v-for="c in crumbs" :key="c.path" class="crumb" @click="openFolder(c.path)">{{ c.name }}</button>
             </nav>
             <span class="dim">합계 {{ humanSize(folderTotal) }} · 큰 것부터</span>
@@ -417,15 +424,24 @@ defineExpose({ command, mode, refresh })
           <template v-if="picked">
             <header class="tools">
               <b class="path">{{ picked.path }}</b>
+              <code class="mode" title="권한 (ls -l)">{{ picked.mode }}</code>
               <span class="dim">{{ picked.label }}</span>
             </header>
             <div class="acts pad">
               <button :disabled="busy" @click="ws.openFile(picked.path)">편집기로 열기</button>
+              <button :disabled="busy" @click="run(`ls -l ${typed(picked)}`)">권한 보기 (ls -l)</button>
+              <button v-if="!canRun(picked)" :disabled="busy" @click="run(`chmod +x ${typed(picked)}`)">
+                실행 권한 주기 (chmod +x)
+              </button>
+              <button v-if="canRun(picked) || looksLikeScript(picked)" :disabled="busy" @click="run(typed(picked))">
+                실행 ({{ displayPath(picked.path) }})
+              </button>
               <button :disabled="busy" @click="cmd('truncate', '-s', '0', picked.path)">내용 비우기 (truncate)</button>
               <button :class="{ warn: confirmRm === picked.path }" :disabled="busy" @click="removeFile(picked)">
                 {{ confirmRm === picked.path ? '되살릴 수 없어요. 정말 지우기' : '지우기 (rm)' }}
               </button>
             </div>
+            <TextTools :path="picked.path" :busy="busy" :run="run" />
             <p class="dim pad">마지막 40줄</p>
             <pre class="peek">{{ pickedText || '(빈 파일)' }}</pre>
           </template>
@@ -816,7 +832,16 @@ td.acts {
   background: none;
   color: #2f8fd0;
 }
-.crumb:nth-child(n + 3)::before {
+.crumb.home {
+  margin-right: 6px;
+  border-color: #c9d6e1;
+  color: #111418;
+}
+.mode {
+  color: #3d4650;
+  font-size: 12px;
+}
+.crumb:nth-child(n + 4)::before {
   content: '/';
   margin-right: 4px;
   color: #a3adb7;

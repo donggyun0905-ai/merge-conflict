@@ -1,6 +1,7 @@
 import { POINT_APP, pointAppInstalled, pointAppStatus } from '../kafka/apps'
 import { EDU_COUNTER, eduCounterInstalled, runningCounters } from '../kafka/eduCounter'
 import { humanSize } from './io'
+import { modeString } from './perms'
 import { SCALE, SERVICE, readState, usage } from './server'
 import type { Workspace } from './workspace'
 
@@ -48,6 +49,8 @@ export interface FileRow {
   size: number
   label: string
   modified: number
+  /** As `ls -l` shows it (`-rw-r--r--`). */
+  mode: string
 }
 
 /** A folder's entries with du-style sizes, biggest first. */
@@ -61,7 +64,15 @@ export async function listFolder(ws: Workspace, dir: string): Promise<FileRow[]>
     if (!st) continue
     const dir2 = st.isDirectory()
     const size = (dir2 ? await usage(ws.disk, path) : st.size) * SCALE
-    rows.push({ name, path, dir: dir2, size, label: humanSize(size), modified: st.mtimeMs })
+    rows.push({
+      name,
+      path,
+      dir: dir2,
+      size,
+      label: humanSize(size),
+      modified: st.mtimeMs,
+      mode: modeString(st.mode, dir2),
+    })
   }
   return rows.sort((a, b) => b.size - a.size || a.name.localeCompare(b.name))
 }

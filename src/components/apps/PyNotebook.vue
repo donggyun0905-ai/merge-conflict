@@ -158,6 +158,19 @@ async function onKey(e: KeyboardEvent, cell: Cell) {
   }
 }
 
+/**
+ * 커널 정보: which Python the notebook runs on, asked the way you would at the prompt
+ * (`import sys; sys.version`). Jupyter shows the same under Help → About / the kernel name.
+ */
+const VERSION_CODE = 'import sys; sys.version'
+async function kernelInfo() {
+  const r = await runInKernel(props.ws.disk, cellCwd(), VERSION_CODE)
+  const v = (r.cell?.result ?? r.stdout).replace(/^'|'$/g, '').trim()
+  message.value = r.exitCode === 0 ? `커널: Python ${v}  (python3 탭에서 ${VERSION_CODE} 와 같아요)` : r.stderr
+  logCommand(props.ws, VERSION_CODE, 'python')
+  await props.ws.afterChange()
+}
+
 const rows = (code: string) => Math.max(2, Math.min(18, code.split('\n').length))
 
 /** The file box as a full path (`~/…` and paths from the terminal's folder work as in the shell). */
@@ -198,6 +211,7 @@ watch(
         <button class="primary" :disabled="kernel.busy" @click="runAll">모두 실행</button>
         <button @click="restart">커널 다시 시작</button>
         <button @click="clearOutputs">출력 지우기</button>
+        <button :disabled="kernel.busy" title="import sys; sys.version" @click="kernelInfo">커널 정보 (버전)</button>
         <span class="grow" />
         <label for="py-file" class="muted">파일</label>
         <input id="py-file" v-model="fileName" spellcheck="false" />

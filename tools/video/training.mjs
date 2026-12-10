@@ -1,5 +1,5 @@
 // T2-7: every 기초 교육 played in the desktop apps (GUI first), the way a player would, and
-// whether each step was ticked off. The terminal is used only where the app has no way to do it.
+// whether each step was ticked off. No step types a command: every one is done with an app's buttons.
 // Usage: node tools/video/training.mjs [교육 id …]   (no ids: all of them, in order)
 import { record } from './lib.mjs'
 
@@ -95,34 +95,40 @@ await record('training', async ({ page, sleep, shot }) => {
   return results
 })
 
-// ── 터미널 기초: the terminal app itself is the lesson (the code app can make the file) ──
+// ── 터미널 기초: the folder panel beside the terminal ──
 
 async function terminalBasics(t) {
+  // Only the folder panel beside the terminal: each button types its command into the terminal.
   await t.open('terminal')
-  const term = t.page.locator('.xterm-helper-textarea').last()
-  await term.focus()
-  const line = async (text) => {
-    await t.page.keyboard.type(text, { delay: 15 })
-    await t.page.keyboard.press('Enter')
-    await t.sleep(600)
+  const w = t.win('터미널')
+  const panel = w.getByRole('complementary', { name: '폴더 패널' })
+  const click = async (name) => {
+    await panel.getByRole('button', { name, exact: true }).click()
+    await t.sleep(700)
   }
-  for (const l of [
-    'pwd',
-    'ls',
-    'cd edu-terminal',
-    'ls -a',
-    'cat .memo.txt',
-    'mkdir practice',
-    'cd practice',
-    'cd ..',
-    'cd ~',
-  ])
-    await line(l)
-  // The file: made in the code app (a new name makes an empty file), read back with cat.
-  await editFile(t, '~/edu-terminal/practice/hello.txt', '안녕 터미널\n')
-  await t.open('terminal')
-  await t.page.locator('.xterm-helper-textarea').last().focus()
-  await line('cat ~/edu-terminal/practice/hello.txt')
+  const entry = async (name) => {
+    await panel.locator('.entry', { hasText: name }).first().click()
+    await t.sleep(700)
+  }
+  await click('위치 (pwd)')
+  await click('목록 (ls)')
+  await entry('edu-terminal/')
+  await panel.getByLabel('숨은 파일 보기 (ls -a)').check()
+  await t.sleep(700)
+  await entry('.memo.txt')
+  await panel.getByLabel('새 폴더 이름').fill('practice')
+  await click('만들기 (mkdir)')
+  await entry('practice/')
+  await click('위로 (cd ..)')
+  await click('홈 (cd ~)')
+  await t.shot('edu-terminal-basics-panel')
+  await entry('edu-terminal/')
+  await entry('practice/')
+  await click('+ 새 파일 (echo >)')
+  await panel.getByLabel('새 파일 이름').fill('hello.txt')
+  await panel.getByLabel('파일 내용').fill('안녕 터미널')
+  await click('만들기')
+  await entry('hello.txt')
 }
 
 // ── Git 입사 교육: the source control app and the code editor (an intern's PC) ────────
@@ -267,16 +273,26 @@ async function sqlJoin(t) {
 
 // ── Linux: the server admin app (its terminal tab) ─────────────────────────────────
 
-async function serverLines(t, lines) {
+/** The server admin app's 파일 tab: home → folders → the file, then its 명령 잇기 (text tools). */
+async function serverFile(t, dir, file) {
   const w = t.win('서버 관리')
-  await w.getByRole('tab', { name: '터미널' }).click()
-  await t.sleep(500)
-  const field = w.locator('.prompt input')
-  for (const line of lines) {
-    await field.fill(line)
-    await field.press('Enter')
-    await t.sleep(700)
-  }
+  await w.getByRole('tab', { name: '파일' }).click()
+  await t.sleep(600)
+  await w.getByRole('button', { name: '~ 홈' }).click()
+  await t.sleep(600)
+  await w.locator('.list .row', { hasText: `${dir}/` }).first().click()
+  await t.sleep(600)
+  await w.locator('.list .row', { hasText: file }).first().click()
+  await t.sleep(600)
+  return w.getByRole('region', { name: '명령 잇기' })
+}
+async function runTools(t, tools) {
+  await tools.getByRole('button', { name: '실행', exact: true }).click()
+  await t.sleep(900)
+}
+/** + 단계 더하기 → one kind of stage (its value in the select). */
+async function addStage(tools, kind) {
+  await tools.getByLabel('단계 더하기').selectOption(kind)
 }
 
 async function linux(t) {
@@ -285,26 +301,48 @@ async function linux(t) {
   const w = t.win('서버 관리')
   await w.locator('li', { hasText: 'commute-api' }).getByRole('button', { name: '상태' }).click()
   await t.sleep(900)
-  await serverLines(t, [
-    'wc -l ~/edu-linux/sample.log',
-    'tail -n 5 ~/edu-linux/sample.log',
-    'grep -c ERROR ~/edu-linux/sample.log',
-    'grep ERROR ~/edu-linux/sample.log > ~/edu-linux/errors.txt',
-  ])
+  const tools = await serverFile(t, 'edu-linux', 'sample.log')
+  await tools.getByRole('button', { name: '줄 수 (wc -l)' }).click()
+  await runTools(t, tools)
+  await tools.getByRole('button', { name: '끝 5줄 (tail)' }).click()
+  await runTools(t, tools)
+  await tools.getByRole('button', { name: '글자가 든 줄 세기 (grep -c)' }).click()
+  await runTools(t, tools)
+  await t.shot('edu-linux-logs-tools')
+  // The same grep, the lines this time, saved with >.
+  await tools.getByLabel('개수만 (-c)').uncheck()
+  await tools.getByLabel('화면 대신 파일로 저장 (>)').check()
+  await tools.getByLabel('저장할 파일').fill('~/edu-linux/errors.txt')
+  await runTools(t, tools)
 }
 
 async function linuxPipes(t) {
   await t.open('server')
-  await serverLines(t, [
-    'cat ~/edu-pipes/access.log | grep POST | wc -l',
-    "cut -d' ' -f4 ~/edu-pipes/access.log | sort | uniq -c | sort -rn | head -3 > ~/edu-pipes/top.txt",
-    'cd ~/edu-pipes',
-    'ls -l',
-    './count.sh',
-    'chmod +x count.sh',
-    './count.sh',
-  ])
+  let tools = await serverFile(t, 'edu-pipes', 'access.log')
+  await addStage(tools, 'grep')
+  await tools.getByLabel('찾을 글자').fill('POST')
+  await addStage(tools, 'wc')
+  await runTools(t, tools)
+  await tools.getByRole('button', { name: '비우기' }).click()
+  await addStage(tools, 'cut')
+  await tools.getByLabel('몇 번째 칸').fill('4')
+  await tools.getByRole('button', { name: /많이 나온 순/ }).click()
+  await addStage(tools, 'head')
+  await tools.getByLabel('줄 수').fill('3')
+  await tools.getByLabel('화면 대신 파일로 저장 (>)').check()
+  await tools.getByLabel('저장할 파일').fill('~/edu-pipes/top.txt')
+  await runTools(t, tools)
+  await t.shot('edu-linux-pipes-tools')
+  // count.sh: run (permission denied), chmod +x, run again.
   const w = t.win('서버 관리')
+  await w.locator('.list .row', { hasText: 'count.sh' }).first().click()
+  await t.sleep(600)
+  await w.getByRole('button', { name: /^실행 \(/ }).click()
+  await t.sleep(800)
+  await w.getByRole('button', { name: '실행 권한 주기 (chmod +x)' }).click()
+  await t.sleep(800)
+  await w.getByRole('button', { name: /^실행 \(/ }).click()
+  await t.sleep(900)
   await w.getByRole('tab', { name: '프로세스' }).click()
   await w.getByLabel('프로세스 거르기').fill('edu-pipes')
   await t.sleep(600)
@@ -508,12 +546,9 @@ async function duckWindow(t) {
 async function python(t) {
   await t.open('python')
   const w = t.win('Python')
-  await w.getByRole('tab', { name: 'python3' }).click()
-  const prompt = w.locator('input').last()
-  await prompt.fill('import sys; sys.version')
-  await prompt.press('Enter')
-  await t.sleep(8000) // the kernel starts
   await w.getByRole('tab', { name: '노트북' }).click()
+  await w.getByRole('button', { name: '커널 정보 (버전)' }).click()
+  await t.sleep(8000) // the kernel starts
   const runFile = async (file) => {
     await w.locator('#py-file').fill(`~/edu-python/${file}`)
     await w.getByRole('button', { name: '열기' }).click()
@@ -577,7 +612,7 @@ async function pythonNotebook(t) {
   await t.sleep(3000)
 }
 
-// ── Kafka: Kafka UI, and the 명령어 tab for reading as a group ──────────────────────
+// ── Kafka: Kafka UI only (reading as a group from the Messages tab) ──────────────────────
 
 async function kafka(t) {
   await t.open('kafka')
@@ -606,15 +641,12 @@ async function kafka(t) {
     await t.sleep(700)
   }
   await t.shot('edu-kafka-basics-messages')
-  // Kafka UI shows messages but does not read as a consumer group: that is the CLI's job.
-  await w.getByRole('tab', { name: '명령어' }).click()
-  const field = w.locator('input').last()
-  await field.fill(
-    'kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic edu-hello --group edu-reader --from-beginning --property print.key=true --property print.partition=true',
-  )
-  await field.press('Enter')
+  // Read as the consumer group: the console consumer, from the Messages tab.
+  await w.getByRole('button', { name: '컨슈머 그룹으로 읽기' }).click()
+  await w.getByLabel('Consumer group').fill('edu-reader')
+  await w.getByRole('button', { name: '그룹으로 읽기', exact: true }).click()
   await t.sleep(1200)
-  await w.getByRole('tab', { name: 'Kafka UI' }).click()
+  await t.shot('edu-kafka-basics-group')
   await w.getByRole('button', { name: 'Consumers' }).first().click()
   await t.sleep(700)
   await w.locator('tr', { hasText: 'edu-reader' }).first().click() // describe: LAG 0

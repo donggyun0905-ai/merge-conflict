@@ -88,7 +88,7 @@ export const pythonTraining: MissionDef = {
       id: 'version',
       label: '설치 확인 (python3 --version)',
       hint: '`python3 --version` 이 Python 3.x 를 답하면 설치된 거예요. 회사 배치와 도구는 모두 python3 로 돌아요.',
-      gui: `바탕화면 **Python** 앱 → \`python3\` 탭에 \`import sys; sys.version\` 을 치고 Enter.`,
+      gui: `바탕화면 **Python** 앱 → \`노트북\` 탭 위 \`커널 정보 (버전)\`. 노트북이 쓰는 Python 버전이 나와요 (\`python3\` 탭에 \`import sys; sys.version\` 과 같아요).`,
       check: async (ws) =>
         ranCommand(ws, ['shell'], /\bpython3?\s+(--version|-V)\b/) ||
         ranCommand(ws, ['python'], /\bsys\.version\b|\bpython_version\s*\(/),
