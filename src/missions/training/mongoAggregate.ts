@@ -87,6 +87,7 @@ export const mongoAggregateTraining: MissionDef = {
       id: 'set',
       label: 'data 팀 모두에게 floor: 7 넣기 (updateMany · $set)',
       hint: `\`${sh(SET)}\`. 답의 matchedCount 3 · modifiedCount 3 을 봐요. 바탕화면 Mongo 셸에서는 따옴표 안만 쳐요.`,
+      gui: `**Mongo 셸** 앱 → 왼쪽 edu 의 \`people\` → 필터 \`{ team: "data" }\` → \`찾기\` → \`맞는 문서 모두 고치기\` → 바꿀 내용 \`{ $set: { floor: 7 } }\` → \`3개 고치기\`.`,
       check: floorsSet,
       async stuck(ws) {
         const all = await people(ws)
@@ -102,12 +103,14 @@ export const mongoAggregateTraining: MissionDef = {
       id: 'clean',
       label: '남은 칸 tmp 지우고 tel 을 phone 으로 (updateMany · $unset · $rename)',
       hint: `\`${sh(UNSET)}\` 다음 \`${sh(RENAME)}\`. 빈 거르개 {} 는 "모든 문서" 예요. $unset 의 값 ("") 은 아무거나 괜찮아요.`,
+      gui: `같은 방법으로: 필터 \`{}\` 에 \`{ $unset: { tmp: "" } }\`, 그다음 필터 \`{ tel: { $exists: true } }\` 에 \`{ $rename: { tel: "phone" } }\` → 고치기.`,
       check: cleaned,
     },
     {
       id: 'aggregate',
       label: '일하는 사람만 팀별로 세서 많은 순으로 ($match → $group → $sort)',
-      hint: `\`${sh(AGG)}\`. 단계는 위에서 아래로 흘러요. Compass 처럼 탐색기의 Aggregations 탭에서 단계를 하나씩 더해도 돼요.`,
+      hint: `\`${sh(AGG)}\`. 단계는 위에서 아래로 흘러요.`,
+      gui: `\`집계\` 탭 → 1단계 \`$match\` 에 \`{ active: true }\`, \`+ 단계 추가\` 로 \`$group\` 에 \`{ _id: "$team", n: { $sum: 1 } }\`, \`$sort\` 에 \`{ n: -1 }\` → \`실행\`. 단계마다 남은 문서 수가 보여요.`,
       check: async (ws) => aggregated(ws) && (await cleaned(ws)),
       async stuck(ws) {
         if (ranMongo(ws, /\.aggregate\s*\(.*\$group\b.*\$match\b/))

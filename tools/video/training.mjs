@@ -7,6 +7,7 @@ const only = process.argv.slice(2)
 
 /** Training ids in the order a player meets them, with how to play each in the apps. */
 const plays = [
+  ['edu-terminal-basics', terminalBasics],
   ['onboard-git-setup', gitSetup],
   ['onboard-first-repo', gitFirstRepo],
   ['onboard-branch', gitBranch],
@@ -17,7 +18,9 @@ const plays = [
   ['edu-linux-logs', linux],
   ['edu-linux-pipes', linuxPipes],
   ['edu-redis-basics', redis],
+  ['edu-redis-types', redisTypes],
   ['edu-mongo-basics', mongo],
+  ['edu-mongo-aggregate', mongoAggregate],
   ['edu-duckdb-basics', duck],
   ['edu-python-basics', python],
   ['edu-kafka-basics', kafka],
@@ -59,7 +62,7 @@ await record('training', async ({ page, sleep, shot }) => {
     await page.evaluate(async (mission) => {
       const { store } = await window.__mod('/src/game/store.ts')
       // Day 1 trainings are played with what an intern has; the rest with every app.
-      store.career.rank = mission.startsWith('onboard-') ? 'intern' : 'senior'
+      store.career.rank = /^onboard-|^edu-terminal/.test(mission) ? 'intern' : 'senior'
       // Sixteen trainings take most of a game day: keep it morning, with no visit or emergency on top.
       store.clock = 9 * 60 + 10
       store.visit = null
@@ -86,6 +89,36 @@ await record('training', async ({ page, sleep, shot }) => {
   }
   return results
 })
+
+// ── 터미널 기초: the terminal app itself is the lesson (the code app can make the file) ──
+
+async function terminalBasics(t) {
+  await t.open('terminal')
+  const term = t.page.locator('.xterm-helper-textarea').last()
+  await term.focus()
+  const line = async (text) => {
+    await t.page.keyboard.type(text, { delay: 15 })
+    await t.page.keyboard.press('Enter')
+    await t.sleep(600)
+  }
+  for (const l of [
+    'pwd',
+    'ls',
+    'cd edu-terminal',
+    'ls -a',
+    'cat .memo.txt',
+    'mkdir practice',
+    'cd practice',
+    'cd ..',
+    'cd ~',
+  ])
+    await line(l)
+  // The file: made in the code app (a new name makes an empty file), read back with cat.
+  await editFile(t, '~/edu-terminal/practice/hello.txt', '안녕 터미널\n')
+  await t.open('terminal')
+  await t.page.locator('.xterm-helper-textarea').last().focus()
+  await line('cat ~/edu-terminal/practice/hello.txt')
+}
 
 // ── Git 입사 교육: the source control app and the code editor (an intern's PC) ────────
 
@@ -298,6 +331,68 @@ async function redis(t) {
   await t.sleep(900)
 }
 
+async function redisTypes(t) {
+  await t.open('redis')
+  const w = t.win('Redis 콘솔')
+  const make = async (type, key, a, b) => {
+    await w.getByRole('button', { name: '+ 키 추가' }).click()
+    await w.getByLabel('새 키 자료형').selectOption(type)
+    await w.getByLabel('키 이름', { exact: true }).fill(key)
+    await w.locator('form.new input').nth(2).fill(a)
+    if (b !== undefined) await w.locator('form.new input').nth(3).fill(b)
+    await w.locator('form.new button[type=submit]').click()
+    await t.sleep(900)
+    await w.locator('.key', { hasText: key }).first().click() // open: TYPE and the read for its type
+    await t.sleep(700)
+  }
+  const addRow = async (fill) => {
+    await fill(w.locator('form.add-row'))
+    await w.locator('form.add-row').getByRole('button', { name: '추가' }).click()
+    await t.sleep(700)
+  }
+  // Hash: three fields in one key.
+  await make('hash', 'edu:profile:1', 'name', '인턴')
+  for (const [f, v] of [
+    ['team', 'data'],
+    ['floor', '7'],
+  ])
+    await addRow(async (form) => {
+      await form.getByLabel('필드').fill(f)
+      await form.getByLabel('값').fill(v)
+    })
+  // List: three items.
+  await make('list', 'edu:recent', '로그인')
+  for (const v of ['검색', '결제'])
+    await addRow(async (form) => {
+      await form.getByLabel('넣을 위치').selectOption('head')
+      await form.getByLabel('원소').fill(v)
+    })
+  // Sorted set: three members, then u3's score raised to 390 in the table.
+  await make('zset', 'edu:score', 'u1', '120')
+  for (const [m, sc] of [
+    ['u2', '340'],
+    ['u3', '90'],
+  ])
+    await addRow(async (form) => {
+      await form.getByLabel('멤버').fill(m)
+      await form.getByLabel('점수').fill(sc)
+    })
+  const row = w.locator('tr', { hasText: 'u3' })
+  await row.getByRole('button', { name: '수정' }).click()
+  await row.getByLabel('새 점수').fill('390')
+  await row.getByRole('button', { name: '저장' }).click()
+  await t.sleep(900)
+  await t.shot('edu-redis-types-zset')
+  // Take all three away.
+  for (const key of ['edu:profile:1', 'edu:recent', 'edu:score']) {
+    await w.locator('.key', { hasText: key }).first().click()
+    await t.sleep(600)
+    await w.getByRole('button', { name: '삭제' }).first().click()
+    await w.locator('.confirm').getByRole('button', { name: '삭제' }).click()
+    await t.sleep(800)
+  }
+}
+
 // ── MongoDB: the explorer (Compass style) ──────────────────────────────────────────
 
 async function mongo(t) {
@@ -325,6 +420,43 @@ async function mongo(t) {
   await w.getByRole('tab', { name: '문서' }).click()
   await w.locator('#mongo-filter').fill('{ title: "Mongo 교육" }')
   await w.getByRole('button', { name: 'Explain' }).click()
+  await t.sleep(1200)
+}
+
+async function mongoAggregate(t) {
+  await t.open('mongo')
+  const w = t.win('Mongo 셸')
+  await w
+    .getByRole('button', { name: /people/ })
+    .first()
+    .click()
+  await t.sleep(900)
+  const bulkUpdate = async (filter, update) => {
+    await w.locator('#mongo-filter').fill(filter)
+    await w.getByRole('button', { name: '찾기' }).click()
+    await t.sleep(700)
+    await w.getByRole('button', { name: '맞는 문서 모두 고치기' }).click()
+    await w.getByLabel('바꿀 내용 (업데이트 연산자)').fill(update)
+    await w.locator('form.bulk button[type=submit]').click()
+    await t.sleep(900)
+  }
+  await bulkUpdate('{ team: "data" }', '{ $set: { floor: 7 } }')
+  await bulkUpdate('{}', '{ $unset: { tmp: "" } }')
+  await bulkUpdate('{ tel: { $exists: true } }', '{ $rename: { tel: "phone" } }')
+  await w.getByRole('tab', { name: '집계' }).click()
+  await t.sleep(600)
+  const stage = async (i, op, body) => {
+    if ((await w.locator('li.stage').count()) <= i) await w.getByRole('button', { name: '+ 단계 추가' }).click()
+    const li = w.locator('li.stage').nth(i)
+    await li.getByLabel('단계 연산자').selectOption(op)
+    await li.locator('textarea').fill(body)
+    await li.locator('textarea').blur()
+    await t.sleep(500)
+  }
+  await stage(0, '$match', '{ active: true }')
+  await stage(1, '$group', '{ _id: "$team", n: { $sum: 1 } }')
+  await stage(2, '$sort', '{ n: -1 }')
+  await w.getByRole('button', { name: '실행', exact: true }).click()
   await t.sleep(1200)
 }
 

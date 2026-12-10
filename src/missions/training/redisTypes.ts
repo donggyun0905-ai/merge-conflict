@@ -116,6 +116,7 @@ export const redisTypesTraining: MissionDef = {
       id: 'hash',
       label: `해시 ${EDU_HASH} 만들고 읽기 (HSET · HGETALL)`,
       hint: `\`${HSET}\` 다음 \`redis-cli HGETALL ${EDU_HASH}\`. 해시는 키 하나 안에 칸(field) 과 값이 여러 쌍 있어요. 한 칸만 읽을 때는 \`HGET ${EDU_HASH} team\`.`,
+      gui: `**Redis 콘솔** → \`+ 키 추가\` → 자료형 Hash, 키 이름 \`edu:profile:1\`, 필드 \`name\` · 값 \`인턴\` → \`만들기\`. 키를 열고 아래 칸에 \`team\` · \`data\`, \`floor\` · \`7\` 을 \`추가\`. 키를 열면 HGETALL 로 읽어요.`,
       check: async (ws) => (await hashMade(ws)) && looked(ws, EDU_HASH, ['HGETALL', 'HGET', 'HMGET']),
       stuck: (ws) => wrongType(ws, EDU_HASH, 'hash'),
     },
@@ -123,6 +124,7 @@ export const redisTypesTraining: MissionDef = {
       id: 'list',
       label: `리스트 ${EDU_LIST} 에 3개 넣고 읽기 (LPUSH · LRANGE)`,
       hint: `\`${LPUSH}\` 다음 \`redis-cli LRANGE ${EDU_LIST} 0 -1\`. LPUSH 는 왼쪽(앞)에 넣어서 마지막에 넣은 "결제" 가 맨 앞이에요. 0 -1 은 처음부터 끝까지.`,
+      gui: `\`+ 키 추가\` → 자료형 List, 키 이름 \`edu:recent\`, 원소 \`로그인\` → \`만들기\`. 키를 열고 아래에서 넣을 위치 "앞에 (LPUSH)" 로 \`검색\`, \`결제\` 를 \`추가\`.`,
       check: async (ws) => (await listMade(ws)) && looked(ws, EDU_LIST, ['LRANGE', 'LINDEX']),
       stuck: (ws) => wrongType(ws, EDU_LIST, 'list'),
     },
@@ -130,6 +132,7 @@ export const redisTypesTraining: MissionDef = {
       id: 'zset',
       label: `정렬 집합 ${EDU_ZSET} 점수 올리고 높은 순으로 보기 (ZADD · ZINCRBY · ZREVRANGE)`,
       hint: `\`${ZADD}\` → \`${ZINCRBY}\` → \`${ZREVRANGE}\`. ZINCRBY 는 점수를 더해요 (90 + 300 = ${BOOSTED_SCORE}). ZREVRANGE 가 높은 순, ZRANGE 는 낮은 순이에요.`,
+      gui: `\`+ 키 추가\` → 자료형 Sorted Set, 키 이름 \`edu:score\`, 멤버 \`u1\` · 점수 \`120\` → \`만들기\`. 키를 열고 u2 (340) · u3 (90) 를 \`추가\`, u3 줄 \`수정\` → 390 → \`저장\`. 표는 낮은 점수부터 (ZRANGE 순서) 라서 랭킹은 아래에서 위로 읽어요.`,
       check: async (ws) =>
         (await zsetMade(ws)) &&
         (looked(ws, EDU_ZSET, ['ZREVRANGE']) || ranRedis(ws, `ZRANGE\\s+${esc(EDU_ZSET)}\\b[^;]*\\bREV\\b`)),
@@ -148,6 +151,7 @@ export const redisTypesTraining: MissionDef = {
       id: 'del',
       label: '내 키 3개 지우기 (DEL), 다른 키는 그대로',
       hint: `\`redis-cli DEL ${EDU_KEYS.join(' ')}\` 는 3 (지운 개수) 을 답해요. 자료형이 달라도 DEL 하나로 지워요.`,
+      gui: `왼쪽 키 목록에서 세 키를 하나씩 열고 \`삭제\` → 확인 \`삭제\`. 다른 키는 누르지 않아요.`,
       check: allGone,
     },
   ],

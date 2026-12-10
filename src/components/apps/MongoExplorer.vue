@@ -465,6 +465,8 @@ async function runAggregate() {
     shellLine.value = aggLine.value
     if ((await server((m) => (go(m), true))) !== true) return
     props.ws.onCommand?.(aggLine.value, 'mongo')
+    // A read, but a training step may be waiting on it (#160): judge now, as the console does.
+    await props.ws.afterChange()
   }
   aggResult.value = result
 }
