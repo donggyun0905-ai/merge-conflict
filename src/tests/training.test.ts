@@ -6,7 +6,9 @@ import type { MissionRecord } from '../game/store'
 import type { RankId } from '../data/ranks'
 import { setRandom } from '../game/visits'
 import { missionById } from '../missions'
-import { ranCommand } from '../terminal/workspace'
+import { logCommand, ranCommand } from '../terminal/workspace'
+import type { CommandKind } from '../terminal/workspace'
+import { HELLO_PY } from '../missions/training/python'
 import { initialProgress, store } from '../game/store'
 import { assign } from '../game/work'
 import { isTraining } from '../missions/onboarding'
@@ -130,6 +132,20 @@ describe('기초 교육: 도구 첫 업무 앞', { timeout: 60_000 }, () => {
     expect(store.work.queue).not.toContain('edu-duckdb-basics')
   })
 
+  it('어제 업무가 남아 있으면 교육과 그 업무는 다음 아침으로 미뤄진다 (2차 T2-7)', () => {
+    juniorBefore('cache-ttl-stale')
+    const yesterday = rankTrack.junior![rankTrack.junior!.indexOf('cache-ttl-stale') - 1]!
+    delete store.records[yesterday]
+    assign(yesterday) // handed out yesterday, not finished
+    startDay(30)
+    expect([store.work.current, ...store.work.queue]).toEqual([yesterday])
+    // Finished today: the next morning brings the training, then the job.
+    store.records[yesterday] = done()
+    store.work.completed = true
+    startDay(31)
+    expect([store.work.current, ...store.work.queue]).toEqual(['edu-redis-basics', 'cache-ttl-stale'])
+  })
+
   it('명령 기록: 터미널과 콘솔 앱에서 친 것이 남는다', async () => {
     const { ws, shell } = testWorkspace(freshDisk())
     await shell.run('redis-cli PING')
@@ -202,5 +218,54 @@ describe('2차 T2-1: 담당 동료가 가르친다', () => {
     const before = bondOf('jaehyun')
     emit('mission.completed', { missionId: 'cache-ttl-stale' })
     expect(bondOf('jaehyun') - before).toBe(balance.bond.mission)
+  })
+})
+
+describe('2차 T2-7: 데스크톱 앱 (GUI) 으로도 통과한다', () => {
+  /** What the apps leave in the command log (see tools/video/training.mjs for the real clicks). */
+  const logged = (lines: [string, CommandKind][]) => {
+    const { ws } = testWorkspace(freshDisk())
+    for (const [input, kind] of lines) logCommand(ws, input, kind)
+    return ws
+  }
+
+  it('Redis 키 브라우저: 접속 PING, 키 열기 (TYPE · TTL · GET), 한 번에 여러 명령인 줄', async () => {
+    const def = missionById['edu-redis-basics']!
+    const ws = logged([
+      ['PING', 'redis'],
+      ['SET edu:hello 안녕', 'redis'],
+      ['TYPE edu:hello', 'redis'],
+      ['TTL edu:hello', 'redis'],
+      ['GET edu:hello', 'redis'],
+      ['SET other:key 1; EXPIRE edu:hello 600', 'redis'],
+      ['DEL edu:hello', 'redis'],
+    ])
+    expect(await passedSteps(def, ws)).toBe(def.steps.length)
+  })
+
+  it('분석 SQL 앱: SELECT version() 이 설치 확인', async () => {
+    const def = missionById['edu-duckdb-basics']!
+    expect(await passedSteps(def, logged([['SELECT version();', 'duck']]))).toBe(1)
+    expect(await passedSteps(def, logged([['SELECT 1;', 'duck']]))).toBe(0)
+  })
+
+  it('Python 앱 python3 탭: sys.version 이 설치 확인, 고치지 않은 파일을 모두 실행하면 그 파일 실행', async () => {
+    const def = missionById['edu-python-basics']!
+    const ws = logged([['import sys; sys.version', 'python']])
+    await def.setup(ws.disk)
+    expect(await passedSteps(def, ws)).toBe(1)
+    ws.pythonRuns.push({ script: HELLO_PY, exitCode: 0 })
+    expect(await passedSteps(def, ws)).toBe(2)
+  })
+
+  it('Mongo 탐색기 · Kafka UI 가 남기는 줄도 CLI 와 같은 판정을 지난다', async () => {
+    const mongo = missionById['edu-mongo-basics']!
+    const kafka = missionById['edu-kafka-basics']!
+    expect(await passedSteps(mongo, logged([['db.runCommand({ ping: 1 })', 'mongo']]))).toBe(1)
+    const k = logged([
+      ['kafka-topics.sh --version', 'kafka'],
+      ['kafka-topics.sh --bootstrap-server localhost:9092 --list', 'kafka'],
+    ])
+    expect(await passedSteps(kafka, k)).toBe(1)
   })
 })

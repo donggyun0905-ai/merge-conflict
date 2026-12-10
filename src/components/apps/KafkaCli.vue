@@ -99,6 +99,8 @@ async function submit(text = input.value) {
       if (text.trim()) history.push(text)
       await runLine(text)
     }
+    // As after a terminal command: the work is checked again (topics, messages, offsets).
+    await props.ws.afterChange()
   } finally {
     busy.value = false
   }

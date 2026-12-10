@@ -77,9 +77,9 @@ const KAFKA_WRITE = /--(create|delete|delete-offsets|alter)\b|--reset-offsets\b.
 /** Commands that try to change something (reading and looking around do not count as a wrong try). */
 export function isAttempt(
   input: string,
-  kind: 'shell' | 'sql' | 'redis' | 'mongo' | 'duck' | 'kafka' | 'save',
+  kind: 'shell' | 'sql' | 'redis' | 'mongo' | 'duck' | 'kafka' | 'python' | 'save',
 ): boolean {
-  if (kind === 'save') return true
+  if (kind === 'save' || kind === 'python') return true // running code, as `python3` in the terminal
   const text = input.trim()
   if (kind === 'sql') return !/^(select|explain|show|with)\b/i.test(text)
   if (kind === 'redis') return redisWrites(text)

@@ -8,7 +8,8 @@ export interface PythonRun {
 }
 
 /** Where a command was typed: the terminal or one of the database consoles. */
-export type CommandKind = 'shell' | 'sql' | 'redis' | 'mongo' | 'duck' | 'kafka'
+/** `python`: code run in the Python app (notebook cell or python3 prompt). */
+export type CommandKind = 'shell' | 'sql' | 'redis' | 'mongo' | 'duck' | 'kafka' | 'python'
 
 /** One command line (or console line) as typed. */
 export interface CommandRecord {
@@ -66,3 +67,9 @@ export function logCommand(ws: Workspace, input: string, kind: CommandKind) {
 /** A command of one of these kinds matching `pattern` was run here. */
 export const ranCommand = (ws: Workspace, kinds: CommandKind[], pattern: RegExp) =>
   (ws.commandLog ?? []).some((c) => kinds.includes(c.kind) && pattern.test(c.input))
+
+/** A Python file was run here (the terminal's `python3 file.py`, or the notebook running a file as it is). */
+export function notePythonRun(ws: Workspace, script: string, exitCode: number) {
+  ws.pythonRuns.push({ script, exitCode })
+  if (ws.pythonRuns.length > 50) ws.pythonRuns.splice(0, ws.pythonRuns.length - 50)
+}

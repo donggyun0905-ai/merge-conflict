@@ -2,6 +2,8 @@
 import { nextTick, ref, watch } from 'vue'
 import { fromPercentScript, kernel, restartKernel, runInKernel, toPercentScript } from '../../python/kernel'
 import { HOME } from '../../terminal/fs'
+import { resolvePath } from '../../terminal/io'
+import { logCommand, notePythonRun } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
 
 /**
@@ -49,6 +51,9 @@ books.set(props.ws.disk.name, cells.value)
 const selected = ref<number | null>(cells.value[0]?.id ?? null)
 const fileName = ref(`${HOME}/notebook.py`)
 const message = ref('')
+/** The .py file the cells were opened from (열기 · 저장): like Jupyter, cells run in its folder. */
+const openedFrom = ref<string | null>(null)
+const cellCwd = () => (openedFrom.value ? openedFrom.value.slice(0, openedFrom.value.lastIndexOf('/')) : props.ws.cwd)
 
 async function run(cell: Cell) {
   if (cell.running) return
@@ -56,12 +61,13 @@ async function run(cell: Cell) {
   cell.running = true
   const started = performance.now()
   try {
-    const r = await runInKernel(props.ws.disk, props.ws.cwd, cell.code)
+    const r = await runInKernel(props.ws.disk, cellCwd(), cell.code)
     cell.stdout = r.stdout
     cell.stderr = r.stderr
     cell.result = r.cell?.result ?? null
     cell.n = r.cell?.n ?? null
-    if (r.changed.length) await props.ws.afterChange()
+    logCommand(props.ws, cell.code, 'python')
+    await props.ws.afterChange()
     return r.exitCode === 0
   } finally {
     cell.ms = performance.now() - started
@@ -69,8 +75,28 @@ async function run(cell: Cell) {
   }
 }
 
+/** The cells still read exactly as the file they came from (nothing edited since 열기 · 저장). */
+async function asFile(): Promise<string | null> {
+  const path = openedFrom.value
+  if (!path) return null
+  const text: unknown = await props.ws.disk.readText(path).catch(() => null)
+  if (typeof text !== 'string') return null
+  const want = fromPercentScript(text).map((c) => c.trim())
+  const have = cells.value.map((c) => c.code.trim())
+  return want.length === have.length && want.every((c, i) => c === have[i]) ? path : null
+}
+
+/**
+ * 모두 실행: top to bottom, stopping at the first error. When the cells are a .py file as it is
+ * on disk, that is running the file (`python3 file.py`), and it counts as such.
+ */
 async function runAll() {
-  for (const c of cells.value) if (!(await run(c))) break
+  const file = await asFile()
+  let ok = true
+  for (const c of cells.value) if (!(ok = !!(await run(c)))) break
+  if (!file) return
+  notePythonRun(props.ws, file, ok ? 0 : 1)
+  await props.ws.afterChange()
 }
 
 function addCell(code = '', after?: number) {
@@ -129,21 +155,26 @@ async function onKey(e: KeyboardEvent, cell: Cell) {
 
 const rows = (code: string) => Math.max(2, Math.min(18, code.split('\n').length))
 
+/** The file box as a full path (`~/…` and paths from the terminal's folder work as in the shell). */
+const filePath = () => resolvePath(fileName.value.trim(), props.ws.cwd)
+
 async function save() {
-  const path = fileName.value.trim()
+  const path = filePath()
   if (!path.endsWith('.py')) return (message.value = '파일 이름은 .py 로 끝나야 해요.')
   await props.ws.disk.mkdirp(path.slice(0, path.lastIndexOf('/')))
   await props.ws.disk.writeText(path, toPercentScript(cells.value.map((c) => c.code)))
+  openedFrom.value = path
   message.value = `${path} 로 저장했어요. 터미널에서 python3 ${path.slice(path.lastIndexOf('/') + 1)} 로 한 번에 실행할 수 있어요.`
   await props.ws.afterChange()
 }
 
 async function open() {
-  const path = fileName.value.trim()
+  const path = filePath()
   const text: unknown = await props.ws.disk.readText(path).catch(() => null)
   if (typeof text !== 'string') return (message.value = `${path} 파일이 없어요.`)
   cells.value.splice(0, cells.value.length, ...fromPercentScript(text).map(blank))
   if (!cells.value.length) cells.value.push(blank(''))
+  openedFrom.value = path
   message.value = `${path} 를 열었어요 (셀 ${cells.value.length}개).`
 }
 

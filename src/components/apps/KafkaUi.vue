@@ -11,6 +11,7 @@ import {
 } from '../../kafka/engine'
 import type { ConsumedRecord, GroupView, Kafka, Strategy, TopicView } from '../../kafka/engine'
 import { humanBytes } from '../../redis/engine'
+import { logCommand } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
 
 /**
@@ -57,6 +58,9 @@ async function change(cmd: string, fn: (k: Kafka) => string | void): Promise<boo
     const out = await withKafka(props.ws.disk, fn)
     lastCmd.value = { cmd, out: out ?? '완료', bad: false }
     await refresh()
+    // The same command typed in the 명령어 tab: counted, and the work is checked again.
+    props.ws.onCommand?.(cmd, 'kafka')
+    await props.ws.afterChange()
     return true
   } catch (e) {
     if (!(e instanceof KafkaError)) throw e
@@ -71,7 +75,7 @@ watch(
   (on) => {
     clearInterval(timer)
     if (!on) return
-    void refresh()
+    void refresh().then(() => viewed(page.value))
     timer = setInterval(() => void refresh(), 2500)
   },
   { immediate: true },
@@ -104,10 +108,27 @@ const brokerBytes = (b: number) =>
     0,
   )
 
+/**
+ * What the UI reads to draw a page, as the CLI line that reads the same: kept in the command log
+ * (not counted as typed), so a check that looks for `--list` or `--describe` passes from here too.
+ */
+function readsFor(p: Page): string {
+  if (p.at === 'dashboard' || p.at === 'brokers') return 'kafka-topics.sh --version' // the version it shows
+  if (p.at === 'topics') return `kafka-topics.sh ${B} --list`
+  if (p.at === 'topic') return `kafka-topics.sh ${B} --describe --topic ${p.name}`
+  if (p.at === 'groups') return `kafka-consumer-groups.sh ${B} --list`
+  return `kafka-consumer-groups.sh ${B} --describe --group ${p.id}`
+}
+async function viewed(p: Page) {
+  logCommand(props.ws, readsFor(p), 'kafka')
+  await props.ws.afterChange()
+}
+
 function go(p: Page) {
   page.value = p
   search.value = ''
   if (p.at === 'topic' && p.tab === 'messages') void loadMessages()
+  void viewed(p)
 }
 const openTopic = (name: string, tab: 'overview' | 'messages' | 'consumers' | 'settings' = 'overview') =>
   go({ at: 'topic', name, tab })
