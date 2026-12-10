@@ -22,7 +22,10 @@ watch(step, () => (shown.value = false))
       <button v-if="!shown" class="link" @click="shown = true">
         <GameIcon name="bulb" /> "{{ step.label }}" 힌트 보기
       </button>
-      <p v-else><GameIcon name="bulb" /> <RichText :text="step.hint" /></p>
+      <template v-else>
+        <p><GameIcon name="bulb" /> <span v-if="step.gui" class="way">터미널</span> <RichText :text="step.hint" /></p>
+        <p v-if="step.gui" class="gui"><span class="way">앱</span> <RichText :text="step.gui" /></p>
+      </template>
     </template>
     <p v-else>
       <GameIcon name="book" /> 위키 「{{ chapter.book.title }} › {{ chapter.title }}」 장을 익히면 단계별 힌트가 열려요.
@@ -46,6 +49,19 @@ watch(step, () => (shown.value = false))
 }
 .hint-box p {
   margin: 0;
+}
+.hint-box .gui {
+  margin-top: 4px;
+}
+.way {
+  display: inline-block;
+  margin-right: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sky-strong);
+  font-size: 11px;
+  font-weight: 700;
 }
 .hint-box .pic {
   margin-top: 4px;

@@ -9,6 +9,11 @@ export interface MissionStep {
   label: string
   /** Shown when the player asks for a hint in practice. */
   hint: string
+  /**
+   * The same step done in the desktop apps (GUI), shown under `hint`: which app, which tab, which
+   * button. Trainings have one on every step (`training.test.ts`), so a player can find the way either way.
+   */
+  gui?: string
   /** Judged from the real state of the workspace, so any valid approach passes. */
   check(ws: Workspace): Promise<boolean>
   /**

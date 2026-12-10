@@ -418,15 +418,7 @@ export function linuxCommands(ctx: LinuxContext): Record<string, Command> {
       println(io, strftime(new Date(), fmt ? fmt.slice(1) : '%a %b %d %T %Z %Y'))
     },
     hostname: (_, io) => println(io, HOST),
-    uname: (a, io) =>
-      println(
-        io,
-        a.includes('-a')
-          ? `Linux ${HOST} 6.8.0-45-generic #45-Ubuntu SMP x86_64 GNU/Linux`
-          : a.includes('-r')
-            ? '6.8.0-45-generic'
-            : 'Linux',
-      ),
+    uname: (a, io) => println(io, a.includes('-a') ? UNAME_A : a.includes('-r') ? '6.8.0-45-generic' : 'Linux'),
     which: (a, io) => {
       const known = new Set(ctx.names())
       for (const name of a) if (known.has(name) && !BUILTINS.has(name)) println(io, `/usr/bin/${name}`)
@@ -461,6 +453,9 @@ export function linuxCommands(ctx: LinuxContext): Record<string, Command> {
 }
 
 /** For the admin app: the numbers on its overview. */
+/** What `uname -a` says (the server admin app's overview shows it too). */
+export const UNAME_A = `Linux ${HOST} 6.8.0-45-generic #45-Ubuntu SMP x86_64 GNU/Linux`
+
 export async function overview(ws: Workspace) {
   const [mem, l, fss, procs] = await Promise.all([
     memory(ws.disk),

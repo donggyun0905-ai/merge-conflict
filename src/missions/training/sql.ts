@@ -44,24 +44,28 @@ export const sqlRead: MissionDef = {
       id: 'connect',
       label: '접속 확인: DB 버전 보기',
       hint: '바탕화면의 DB 클라이언트를 열고 입력칸에 `SELECT version();` 을 쓰고 실행(Ctrl+Enter)해요. 버전이 나오면 접속된 거예요.',
+      gui: `바탕화면 **DB 클라이언트** 위 입력칸에 쓰고 \`실행\` (Ctrl+Enter). 이 교육은 처음부터 앱에서 해요.`,
       check: async (ws) => ranSqlMatching(ws, /\bversion\s*\(\s*\)/i),
     },
     {
       id: 'look',
       label: 'members 표를 5줄만 보기',
       hint: '`SELECT * FROM members LIMIT 5;` `*` 는 모든 열, `LIMIT` 은 몇 줄만. 큰 표는 늘 LIMIT 부터 붙여요.',
+      gui: `DB 클라이언트 왼쪽 표 목록에서 \`members\` 를 누르면 처음 몇 줄을 보여 줘요. 그다음 입력칸에 위 SQL 을 쓰고 \`실행\`.`,
       check: async (ws) => ranSqlMatching(ws, /\bselect\b[\s\S]*\bfrom\s+members\b[\s\S]*\blimit\s+\d+/i),
     },
     {
       id: 'filter',
       label: 'VIP 회원 수 세기 (WHERE · count)',
       hint: "`SELECT count(*) FROM members WHERE grade = 'VIP';` 글자 값은 작은따옴표로 감싸요.",
+      gui: `DB 클라이언트 입력칸에 위 SQL 을 쓰고 \`실행\`. 결과 표에 숫자 하나가 나와요.`,
       check: async (ws) => ranSqlMatching(ws, /\bcount\s*\([\s\S]*\bwhere\s+grade\s*=\s*'VIP'/i),
     },
     {
       id: 'sort',
       label: '가장 최근 가입한 3명 (ORDER BY … DESC)',
       hint: '`SELECT name, joined_at FROM members ORDER BY joined_at DESC LIMIT 3;` DESC 는 큰 값(최근)부터.',
+      gui: `DB 클라이언트 입력칸에 위 SQL 을 쓰고 \`실행\`. 결과 표 맨 위가 가장 최근이에요.`,
       check: async (ws) => ranSqlMatching(ws, /\border\s+by\s+joined_at\s+desc\b/i),
     },
   ],
@@ -149,18 +153,21 @@ export const sqlWrite: MissionDef = {
       id: 'create',
       label: `연습 표 ${MEMO} 만들기 (id 숫자, body 글, done 참거짓)`,
       hint: `\`CREATE TABLE ${MEMO} (id integer PRIMARY KEY, body text NOT NULL, done boolean NOT NULL DEFAULT false);\``,
+      gui: `DB 클라이언트 입력칸에 위 SQL 을 쓰고 \`실행\`. 왼쪽 표 목록에 practice_memo 가 생겨요.`,
       check: async (ws) => (await memoRows(ws)) !== null,
     },
     {
       id: 'insert',
       label: '메모 세 줄 넣기 (id 1, 2, 3)',
       hint: `\`INSERT INTO ${MEMO} (id, body) VALUES (1, 'Git 교육'), (2, 'DB 교육'), (3, '첫 업무');\` 넣은 뒤 \`SELECT * FROM ${MEMO};\``,
+      gui: `DB 클라이언트 입력칸에서 INSERT 를 \`실행\`, 그다음 왼쪽 표 목록의 \`practice_memo\` 를 눌러 3줄을 봐요.`,
       check: async (ws) => (await memoRows(ws, 'id IN (1, 2, 3)')) === 3,
     },
     {
       id: 'update',
       label: 'id 2 만 done 을 true 로 (WHERE 꼭)',
       hint: `\`UPDATE ${MEMO} SET done = true WHERE id = 2;\` WHERE 를 빼면 모든 줄이 바뀌어요. 그게 내일 볼 사고의 시작이에요.`,
+      gui: `DB 클라이언트 입력칸에 위 SQL 을 쓰고 \`실행\`. 왼쪽 표 목록의 \`practice_memo\` 를 눌러 2번 줄이 true 인지 봐요.`,
       check: async (ws) =>
         (await memoRows(ws, 'done AND id = 2')) === 1 && (await memoRows(ws, 'done AND id <> 2')) === 0,
     },
@@ -168,6 +175,7 @@ export const sqlWrite: MissionDef = {
       id: 'rollback',
       label: 'BEGIN 으로 묶어 전부 지운 뒤 ROLLBACK 으로 되돌리기 (세 줄 그대로)',
       hint: `한 번에 실행해요: \`BEGIN; DELETE FROM ${MEMO}; SELECT count(*) FROM ${MEMO}; ROLLBACK;\` 그다음 \`SELECT count(*) FROM ${MEMO};\` 가 3 이면 돌아온 거예요.`,
+      gui: `DB 클라이언트 입력칸에 네 문장을 한 번에 쓰고 \`실행\`, 그다음 count 만 다시 \`실행\`.`,
       check: async (ws) =>
         ranSqlMatching(ws, new RegExp(`\\bdelete\\s+from\\s+${MEMO}\\b`, 'i')) &&
         ranSqlMatching(ws, /\brollback\b/i) &&

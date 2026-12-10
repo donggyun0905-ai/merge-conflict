@@ -82,7 +82,8 @@ export const duckTraining: MissionDef = {
     {
       id: 'version',
       label: '설치 확인 (duckdb --version)',
-      hint: '`duckdb --version` 이 버전을 답하면 설치된 거예요. 터미널의 duckdb 는 `duckdb -c "SQL"` 로 한 번씩 실행해요. 바탕화면 분석 SQL 앱도 같은 엔진이에요: 거기서는 `SELECT version();` 을 실행하고, 파일은 `\'~/edu-duck/sales.csv\'` 처럼 전체 경로로 써요.',
+      hint: '`duckdb --version` 이 버전을 답하면 설치된 거예요. 터미널의 duckdb 는 `duckdb -c "SQL"` 로 한 번씩 실행해요.',
+      gui: `바탕화면 **분석 SQL** 앱 노트북 셀에 \`SELECT version();\` → \`실행\`. 앱에서는 파일을 \`'~/edu-duck/sales.csv'\` 처럼 전체 경로로 써요.`,
       check: async (ws) =>
         ranCommand(ws, ['shell'], /\bduckdb\s+-{1,2}version\b/) || ranDuck(ws, /\bversion\s*\(\s*\)/i),
     },
@@ -90,24 +91,28 @@ export const duckTraining: MissionDef = {
       id: 'peek',
       label: "CSV 파일을 표처럼 보기 (FROM 'sales.csv')",
       hint: `\`cd ~/edu-duck\` 다음 \`${Q("SELECT * FROM 'sales.csv' LIMIT 5")}\`. 파일 이름을 작은따옴표로 쓰면 DuckDB 가 그 파일을 표처럼 읽어요 (불러오기 없이).`,
+      gui: `분석 SQL 노트북 셀에 \`SELECT * FROM '~/edu-duck/sales.csv' LIMIT 5;\` → \`실행\`.`,
       check: async (ws) => ranDuck(ws, /\bfrom\s+'(?:[^']*\/)?sales\.csv'/i),
     },
     {
       id: 'summarize',
       label: '열마다 요약 보기 (SUMMARIZE)',
       hint: `\`${Q("SUMMARIZE SELECT * FROM 'sales.csv'")}\` 는 열마다 최솟값 · 최댓값 · 빈 값 비율을 보여 줘요. 처음 받은 파일은 이것부터.`,
+      gui: `분석 SQL 노트북 셀에 \`SUMMARIZE SELECT * FROM '~/edu-duck/sales.csv';\` → \`실행\`.`,
       check: async (ws) => ranDuck(ws, /\bsummarize\b/i),
     },
     {
       id: 'group',
       label: '도시별 합계 (GROUP BY)',
       hint: `\`${Q(GROUP)}\`. SQL 과 똑같아요. 표 이름 자리에 파일이 올 뿐이에요.`,
+      gui: `분석 SQL 노트북 셀에 위 SQL 을 쓰되 파일은 \`'~/edu-duck/sales.csv'\` 로 → \`실행\`.`,
       check: async (ws) => ranDuck(ws, /\bgroup\s+by\s+city\b/i),
     },
     {
       id: 'copy',
       label: '결과를 ~/edu-duck/by_city.csv 로 저장 (COPY … TO)',
       hint: `\`${Q("COPY (SELECT city, sum(amount) AS total FROM 'sales.csv' GROUP BY city) TO 'by_city.csv'")}\` 그다음 \`cat by_city.csv\`.`,
+      gui: `분석 SQL 노트북 셀에서 COPY 를 쓰되 두 파일 모두 전체 경로 (\`'~/edu-duck/sales.csv'\`, \`'~/edu-duck/by_city.csv'\`) 로 → \`실행\`.`,
       check: byCityOk,
     },
   ],

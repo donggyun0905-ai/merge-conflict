@@ -7,9 +7,15 @@ const only = process.argv.slice(2)
 
 /** Training ids in the order a player meets them, with how to play each in the apps. */
 const plays = [
+  ['onboard-git-setup', gitSetup],
+  ['onboard-first-repo', gitFirstRepo],
+  ['onboard-branch', gitBranch],
+  ['onboard-clone', gitClone],
   ['edu-sql-read', sqlRead],
   ['edu-sql-write', sqlWrite],
+  ['edu-sql-join', sqlJoin],
   ['edu-linux-logs', linux],
+  ['edu-linux-pipes', linuxPipes],
   ['edu-redis-basics', redis],
   ['edu-mongo-basics', mongo],
   ['edu-duckdb-basics', duck],
@@ -52,6 +58,13 @@ await record('training', async ({ page, sleep, shot }) => {
   for (const [id, play] of plays) {
     await page.evaluate(async (mission) => {
       const { store } = await window.__mod('/src/game/store.ts')
+      // Day 1 trainings are played with what an intern has; the rest with every app.
+      store.career.rank = mission.startsWith('onboard-') ? 'intern' : 'senior'
+      // Sixteen trainings take most of a game day: keep it morning, with no visit or emergency on top.
+      store.clock = 9 * 60 + 10
+      store.visit = null
+      store.incident = null
+      store.lastIncidentDay = store.career.day
       const work = await window.__mod('/src/game/work.ts')
       store.work.current = null
       store.work.queue = []
@@ -73,6 +86,94 @@ await record('training', async ({ page, sleep, shot }) => {
   }
   return results
 })
+
+// ── Git 입사 교육: the source control app and the code editor (an intern's PC) ────────
+
+async function gitTab(t, name) {
+  await t.win('소스 제어').getByRole('tab', { name }).click()
+  await t.sleep(600)
+}
+
+/** Make or change a file in the code app: type its path, write, Ctrl+S. */
+async function editFile(t, path, text) {
+  await t.open('editor')
+  const w = t.win('코드')
+  const field = w.getByLabel('열 파일')
+  await field.fill(path)
+  await field.press('Enter')
+  await t.sleep(600)
+  await w.locator('textarea').fill(text)
+  await w.locator('textarea').press('Control+s')
+  await t.sleep(800)
+}
+
+async function gitCommit(t, message) {
+  await t.open('git')
+  await gitTab(t, '변경 사항')
+  const w = t.win('소스 제어')
+  await w.getByRole('button', { name: '올리기' }).first().click() // git add
+  await t.sleep(800)
+  await w.locator('.commit textarea').fill(message)
+  await w.locator('.commit button.primary').click()
+  await t.sleep(1000)
+}
+
+async function gitSetup(t) {
+  // Git being there: the app opens at all (the step only asks for the name and the email).
+  await t.open('git')
+  await gitTab(t, '저장소')
+  const w = t.win('소스 제어')
+  await w.getByLabel('커밋 이름').fill('김인턴')
+  await w.getByLabel('커밋 이메일').fill('intern@dativus.example')
+  await w.getByRole('button', { name: '저장' }).click()
+  await t.sleep(1000)
+}
+
+async function gitFirstRepo(t) {
+  await t.open('git')
+  await gitTab(t, '저장소')
+  const w = t.win('소스 제어')
+  await w.getByLabel('새 저장소 폴더').fill('git-practice')
+  await w.getByRole('button', { name: '만들기' }).click()
+  await t.sleep(1200)
+  await editFile(t, '~/git-practice/hello.txt', '안녕 Git\n')
+  await gitCommit(t, '첫 커밋')
+  await gitTab(t, '기록')
+}
+
+async function gitBranch(t) {
+  await t.open('git')
+  await gitTab(t, '저장소')
+  let w = t.win('소스 제어')
+  await w.getByRole('button', { name: '~/git-practice' }).click()
+  await t.sleep(1000)
+  await gitTab(t, '브랜치')
+  await w.getByPlaceholder(/새 브랜치 이름/).fill('practice/hello')
+  await w.getByRole('button', { name: '만들고 이동' }).click()
+  await t.sleep(1000)
+  await editFile(t, '~/git-practice/branch.txt', '브랜치에서 만든 파일\n')
+  await gitCommit(t, '브랜치 연습')
+  w = t.win('소스 제어')
+  await gitTab(t, '브랜치')
+  await w.locator('li', { hasText: 'main' }).getByRole('button', { name: '이동' }).click()
+  await t.sleep(1000)
+  await w
+    .locator('li', { hasText: 'practice/hello' })
+    .getByRole('button', { name: /에 합치기/ })
+    .click()
+  await t.sleep(1200)
+}
+
+async function gitClone(t) {
+  await t.open('git')
+  await gitTab(t, '저장소')
+  const w = t.win('소스 제어')
+  // The company address is on the tab (it is `git remote -v` of ~/commute-app).
+  await w.locator('.linkish').click()
+  await w.getByLabel('받을 폴더').fill('commute-copy')
+  await w.getByRole('button', { name: '받기' }).click()
+  await t.sleep(2000) // clone, then the app opens it (the terminal goes there too)
+}
 
 // ── SQL: the DB client ─────────────────────────────────────────────────────────────
 
@@ -106,30 +207,73 @@ async function sqlWrite(t) {
   await sqlRun(t, `SELECT count(*) FROM ${m};`)
 }
 
+async function sqlJoin(t) {
+  await t.open('sql')
+  const w = t.win('DB 클라이언트')
+  await w.getByRole('button', { name: 'edu_people' }).click() // a peek at both tables first
+  await t.sleep(600)
+  await w.getByRole('button', { name: 'edu_teams' }).click()
+  await t.sleep(600)
+  const join = 'FROM edu_people p JOIN edu_teams t ON t.id = p.team_id'
+  await sqlRun(t, `SELECT p.name, t.name AS team ${join};`)
+  await sqlRun(
+    t,
+    'SELECT p.name, p.team_id FROM edu_people p LEFT JOIN edu_teams t ON t.id = p.team_id WHERE t.id IS NULL;',
+  )
+  await sqlRun(t, `SELECT t.name, count(*) AS people ${join} GROUP BY t.name ORDER BY people DESC;`)
+  await sqlRun(
+    t,
+    `SELECT t.name, count(*) AS people ${join} GROUP BY t.name HAVING count(*) >= 2 ORDER BY people DESC;`,
+  )
+}
+
 // ── Linux: the server admin app (its terminal tab) ─────────────────────────────────
 
-async function linux(t) {
-  await t.open('server')
+async function serverLines(t, lines) {
   const w = t.win('서버 관리')
   await w.getByRole('tab', { name: '터미널' }).click()
   await t.sleep(500)
   const field = w.locator('.prompt input')
-  for (const line of [
-    'uname -a',
-    'wc -l ~/edu-linux/sample.log',
-    'tail -n 5 ~/edu-linux/sample.log',
-    'grep -c ERROR ~/edu-linux/sample.log',
-    'grep ERROR ~/edu-linux/sample.log > ~/edu-linux/errors.txt',
-    'cat ~/edu-linux/errors.txt',
-  ]) {
+  for (const line of lines) {
     await field.fill(line)
     await field.press('Enter')
     await t.sleep(700)
   }
-  // The status is the 개요 tab's job in this app; the step asks for systemctl, so the terminal it is.
-  await field.fill('systemctl status commute-api')
-  await field.press('Enter')
+}
+
+async function linux(t) {
+  await t.open('server') // the 개요 tab shows uname -a
+  await t.sleep(1000)
+  const w = t.win('서버 관리')
+  await w.locator('li', { hasText: 'commute-api' }).getByRole('button', { name: '상태' }).click()
   await t.sleep(900)
+  await serverLines(t, [
+    'wc -l ~/edu-linux/sample.log',
+    'tail -n 5 ~/edu-linux/sample.log',
+    'grep -c ERROR ~/edu-linux/sample.log',
+    'grep ERROR ~/edu-linux/sample.log > ~/edu-linux/errors.txt',
+  ])
+}
+
+async function linuxPipes(t) {
+  await t.open('server')
+  await serverLines(t, [
+    'cat ~/edu-pipes/access.log | grep POST | wc -l',
+    "cut -d' ' -f4 ~/edu-pipes/access.log | sort | uniq -c | sort -rn | head -3 > ~/edu-pipes/top.txt",
+    'cd ~/edu-pipes',
+    'ls -l',
+    './count.sh',
+    'chmod +x count.sh',
+    './count.sh',
+  ])
+  const w = t.win('서버 관리')
+  await w.getByRole('tab', { name: '프로세스' }).click()
+  await w.getByLabel('프로세스 거르기').fill('edu-pipes')
+  await t.sleep(600)
+  const row = w.locator('tr', { hasText: 'busy_loop' })
+  await row.getByRole('button', { name: '끝내기' }).click()
+  await row.getByRole('button', { name: '정말 끝내기' }).click()
+  await t.sleep(1000)
 }
 
 // ── Redis: the key browser (Redis Insight style) ───────────────────────────────────

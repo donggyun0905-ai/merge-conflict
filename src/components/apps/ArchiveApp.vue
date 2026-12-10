@@ -149,6 +149,13 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
                       <template v-else>{{ seg.part }}</template>
                     </template>
                   </span>
+                  <span v-if="practice.hints.includes(s.id) && !s.done && def.steps[i].gui" class="hint">
+                    앱:
+                    <template v-for="(seg, j) in segments(def.steps[i].gui!)" :key="j">
+                      <code v-if="seg.code">{{ seg.part }}</code>
+                      <template v-else>{{ seg.part }}</template>
+                    </template>
+                  </span>
                 </span>
               </li>
             </ol>

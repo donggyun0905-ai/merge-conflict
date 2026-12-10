@@ -122,7 +122,6 @@ export const apps: AppMeta[] = [
     ink: '#2f8fd0',
     w: 1040,
     h: 620,
-    minRank: 'junior',
   },
   {
     id: 'server',

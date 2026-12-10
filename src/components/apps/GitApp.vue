@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { mainWorkspace } from '../../game/workspaces'
-import { plainText } from '../../terminal/io'
+import { HOME } from '../../terminal/fs'
+import { displayPath, plainText, resolvePath } from '../../terminal/io'
 import { createShell } from '../../terminal/shell'
 import {
   commitFiles,
@@ -26,6 +27,7 @@ const props = defineProps<{ active: boolean; workspace?: Workspace }>()
 const ws = props.workspace ?? mainWorkspace
 
 const MODES = [
+  { id: 'repo', label: '저장소', hint: '열기 · 만들기 · clone · 내 정보' },
   { id: 'changes', label: '변경 사항', hint: '스테이징 · 커밋' },
   { id: 'history', label: '기록', hint: '커밋 그래프' },
   { id: 'branches', label: '브랜치', hint: '브랜치 · 태그 · stash' },
@@ -54,16 +56,22 @@ let nextId = 0
 
 /** Run one shell line in the repository folder, keep its output, then read everything again. */
 async function run(line: string): Promise<string> {
-  if (!dir.value || busy.value) return ''
+  if (!dir.value) return ''
+  return runIn(dir.value, line)
+}
+
+/** Run one shell line in a folder (the repository's, or home for clone · init), as `run` does. */
+async function runIn(where: string, line: string): Promise<string> {
+  if (busy.value) return ''
   busy.value = true
   const back = ws.cwd
-  ws.cwd = dir.value
+  ws.cwd = where
   buffer = ''
   try {
     await shell.run(line)
   } finally {
     // The terminal keeps the folder it was in (unless the command itself moved it).
-    if (ws.cwd === dir.value) ws.cwd = back
+    if (ws.cwd === where) ws.cwd = back
     busy.value = false
   }
   const out = plainText(buffer).replace(/\r/g, '').trimEnd()
@@ -91,11 +99,133 @@ async function refresh() {
   }
 }
 
-onMounted(refresh)
+onMounted(async () => {
+  await refresh()
+  if (!dir.value) mode.value = 'repo'
+})
 watch(
   () => props.active,
   (on) => on && void refresh(),
 )
+
+// ---- repository: open · create · clone · who I am ----
+
+/** The company repository the PC starts with (opened when nothing else is). */
+const REPO_HOME = `${HOME}/commute-app`
+/** Folders right under home that are git repositories. */
+const repos = ref<string[]>([])
+const openPath = ref('')
+const newRepo = ref('')
+const cloneUrl = ref('')
+const cloneDir = ref('')
+const userName = ref('')
+const userEmail = ref('')
+const globalConfig = ref<Record<string, string>>({})
+const companyUrl = ref('')
+
+async function readRepoTab() {
+  const found: string[] = []
+  try {
+    for (const name of (await ws.disk.pfs.readdir(HOME)) as string[]) {
+      if (await ws.disk.exists(`${HOME}/${name}/.git`)) found.push(`${HOME}/${name}`)
+    }
+  } catch {
+    /* no home yet */
+  }
+  repos.value = found.sort()
+  const out = await quiet(HOME, 'git config --global --list')
+  globalConfig.value = Object.fromEntries(
+    out
+      .split('\n')
+      .map((l) => l.split('='))
+      .filter((kv) => kv.length >= 2)
+      .map(([k, ...v]) => [k!.trim(), v.join('=').trim()]),
+  )
+  userName.value ||= globalConfig.value['user.name'] ?? ''
+  userEmail.value ||= globalConfig.value['user.email'] ?? ''
+  // `git remote -v` of the company repository: its origin is the address to clone.
+  companyUrl.value = /^origin\s+(\S+)/m.exec(await quiet(REPO_HOME, 'git remote -v'))?.[1] ?? ''
+}
+
+/** Read-only git line for the tab itself (not shown in the console, not counted). */
+async function quiet(where: string, line: string): Promise<string> {
+  if (!(await ws.disk.exists(where))) return ''
+  const back = ws.cwd
+  const onCommand = ws.onCommand
+  ws.cwd = where
+  ws.onCommand = undefined
+  buffer = ''
+  try {
+    await shell.run(line)
+  } finally {
+    ws.cwd = back
+    ws.onCommand = onCommand
+  }
+  return plainText(buffer).replace(/\r/g, '')
+}
+
+/**
+ * Open a folder as the repository. Like opening a folder in an editor, the terminal moves there
+ * too (`cd`), so the app and the terminal look at the same place.
+ */
+async function openRepo(path: string) {
+  const to = resolvePath(path.trim(), ws.cwd)
+  if (!(await ws.disk.isDir(to))) {
+    lastCommand.value = `cd ${displayPath(to)}`
+    lastOutput.value = '그런 폴더가 없어요.'
+    return
+  }
+  ws.cwd = to
+  ws.onCommand?.(`cd ${shellWord(displayPath(to))}`, 'shell')
+  lastCommand.value = `cd ${displayPath(to)}`
+  lastOutput.value = ''
+  openPath.value = ''
+  await refresh()
+  await ws.afterChange()
+  if (dir.value) mode.value = 'changes'
+}
+
+/** `mkdir` + `git init` under home, then open it. */
+async function createRepo() {
+  const name = newRepo.value.trim().replace(/^~\//, '')
+  if (!name) return
+  const path = resolvePath(`~/${name}`, HOME)
+  await runIn(HOME, `mkdir -p ${shellWord(name)}`)
+  await runIn(path, 'git init')
+  newRepo.value = ''
+  await readRepoTab()
+  await openRepo(path)
+}
+
+/** `git clone <주소> <폴더>` in home, then open what came. */
+async function cloneRepo() {
+  const url = cloneUrl.value.trim()
+  if (!url) return
+  const folder = cloneDir.value.trim()
+  const out = await runIn(HOME, gitLine('clone', url, ...(folder ? [folder] : [])))
+  await readRepoTab()
+  if (isError(out) || /not found|already exists/i.test(out)) return
+  const name =
+    folder ||
+    url
+      .replace(/\.git$/, '')
+      .split('/')
+      .pop() ||
+    ''
+  cloneUrl.value = ''
+  cloneDir.value = ''
+  await openRepo(`~/${name}`)
+}
+
+/** `git config --global user.name · user.email`. */
+async function saveIdentity() {
+  if (userName.value.trim() && userName.value.trim() !== globalConfig.value['user.name'])
+    await runIn(HOME, gitLine('config', '--global', 'user.name', userName.value.trim()))
+  if (userEmail.value.trim() && userEmail.value.trim() !== globalConfig.value['user.email'])
+    await runIn(HOME, gitLine('config', '--global', 'user.email', userEmail.value.trim()))
+  await readRepoTab()
+}
+watch(mode, (m) => m === 'repo' && void readRepoTab())
 
 // ---- changes ----
 
@@ -316,8 +446,61 @@ defineExpose({ command, mode, refresh })
     note="버튼은 모두 실제 git 명령으로 실행돼요. 아래 줄과 git 콘솔 탭에서 어떤 명령이었는지 볼 수 있어요."
   >
     <div class="git">
-      <p v-if="!dir" class="empty">
-        이 폴더에는 git 저장소가 없어요. 터미널에서 git init 이나 cd 로 저장소에 들어가 보세요.
+      <!-- repository: open · create · clone · who I am -->
+      <div v-if="mode === 'repo'" class="repo">
+        <section>
+          <h3>지금 연 저장소</h3>
+          <p class="hint">
+            {{ dir ? displayPath(dir) : '없음' }}. 저장소를 열면 터미널도 그 폴더로 가요 (<code>cd</code>).
+          </p>
+          <ul class="rows repos">
+            <li v-for="r in repos" :key="r" :class="{ on: r === dir }">
+              <button :disabled="busy" @click="openRepo(r)">{{ displayPath(r) }}</button>
+            </li>
+          </ul>
+          <form class="inline" @submit.prevent="openRepo(openPath)">
+            <input v-model="openPath" aria-label="열 폴더" placeholder="다른 폴더 열기 (예: ~/git-practice)" />
+            <button class="primary" :disabled="busy || !openPath.trim()">열기</button>
+          </form>
+        </section>
+        <section>
+          <h3>새 저장소 만들기 (git init)</h3>
+          <form class="inline" @submit.prevent="createRepo">
+            <span class="dim">~/</span>
+            <input v-model="newRepo" aria-label="새 저장소 폴더" placeholder="폴더 이름 (예: git-practice)" />
+            <button class="primary" :disabled="busy || !newRepo.trim()">만들기</button>
+          </form>
+        </section>
+        <section>
+          <h3>서버에서 받기 (git clone)</h3>
+          <form class="stack" @submit.prevent="cloneRepo">
+            <input v-model="cloneUrl" aria-label="저장소 주소" placeholder="저장소 주소 (https://…)" />
+            <p v-if="companyUrl" class="hint">
+              회사 저장소 주소:
+              <button type="button" class="linkish" @click="cloneUrl = companyUrl">{{ companyUrl }}</button>
+            </p>
+            <div class="inline">
+              <span class="dim">~/</span>
+              <input v-model="cloneDir" aria-label="받을 폴더" placeholder="받을 폴더 이름 (비우면 주소 끝 이름)" />
+              <button class="primary" :disabled="busy || !cloneUrl.trim()">받기</button>
+            </div>
+          </form>
+        </section>
+        <section>
+          <h3>내 정보 (git config --global)</h3>
+          <form class="stack" @submit.prevent="saveIdentity">
+            <label>이름 <input v-model="userName" aria-label="커밋 이름" placeholder="김인턴" /></label>
+            <label
+              >이메일 <input v-model="userEmail" aria-label="커밋 이메일" placeholder="intern@dativus.example"
+            /></label>
+            <button class="primary" :disabled="busy || (!userName.trim() && !userEmail.trim())">저장</button>
+          </form>
+          <p class="hint">커밋에 이 이름과 이메일이 찍혀요.</p>
+        </section>
+      </div>
+
+      <p v-else-if="!dir" class="empty">
+        이 폴더에는 git 저장소가 없어요. 저장소 탭에서 만들거나 열어 보세요 (터미널에서는 git init · cd).
       </p>
 
       <!-- changes -->
@@ -693,7 +876,7 @@ defineExpose({ command, mode, refresh })
         </form>
       </div>
 
-      <footer v-if="dir && mode !== 'cli'" class="foot" :class="{ err: isError(lastOutput) }">
+      <footer v-if="(dir || lastCommand) && mode !== 'cli'" class="foot" :class="{ err: isError(lastOutput) }">
         <template v-if="lastCommand">
           <code>$ {{ lastCommand }}</code>
           <span class="out">{{ lastOutput.split('\n').slice(-1)[0] }}</span>
@@ -705,6 +888,40 @@ defineExpose({ command, mode, refresh })
 </template>
 
 <style scoped>
+.repo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-content: start;
+  gap: 18px 24px;
+  padding: 16px 20px;
+  overflow: auto;
+}
+.repo h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.repo .stack {
+  display: grid;
+  gap: 6px;
+}
+.repo .stack label {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.repo .repos {
+  margin: 4px 0 8px;
+}
+.repo .linkish {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2f8fd0;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-decoration: underline;
+}
 .git {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;

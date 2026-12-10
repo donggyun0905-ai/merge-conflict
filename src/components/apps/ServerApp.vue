@@ -2,13 +2,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { mainWorkspace } from '../../game/workspaces'
 import { humanSize, plainText } from '../../terminal/io'
-import { overview } from '../../terminal/linuxTools'
+import { UNAME_A, overview } from '../../terminal/linuxTools'
 import { createShell } from '../../terminal/shell'
 import { listFolder, preview, services } from '../../terminal/serverView'
 import type { FileRow, ServiceView } from '../../terminal/serverView'
 import { USER, atLeast, journal, processes } from '../../terminal/system'
 import type { JournalLine, Priority, Proc } from '../../terminal/system'
 import { LOG_MOUNT } from '../../terminal/server'
+import { logCommand } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
 import { shellWord } from '../../terminal/gitView'
 import DbModeTabs from './DbModeTabs.vue'
@@ -68,8 +69,15 @@ const units = ref<ServiceView[]>([])
 const procs = ref<Proc[]>([])
 const lines = ref<JournalLine[]>([])
 
+/** The overview shows what `uname -a` says: opening it is that read (logged once, not counted as typed). */
+let unameLogged = false
 async function refresh() {
   ;[info.value, units.value, procs.value] = await Promise.all([overview(ws), services(ws), processes(ws.disk)])
+  if (mode.value === 'overview' && props.active && !unameLogged) {
+    unameLogged = true
+    logCommand(ws, 'uname -a', 'shell')
+    await ws.afterChange()
+  }
   if (mode.value === 'logs') await readLogs()
   if (mode.value === 'files') await openFolder(folder.value, false)
 }
@@ -248,6 +256,9 @@ defineExpose({ command, mode, refresh })
         <section class="host">
           <h3>{{ info.host }}</h3>
           <p class="dim">Ubuntu 24.04 · 4 vCPU · {{ info.uptime }} · load {{ info.load.join(' ') }}</p>
+          <p class="dim">
+            <code>{{ UNAME_A }}</code>
+          </p>
         </section>
         <section class="meters">
           <div class="meter">

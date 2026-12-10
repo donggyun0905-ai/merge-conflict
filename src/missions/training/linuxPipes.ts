@@ -134,18 +134,21 @@ export const linuxPipesTraining: MissionDef = {
       id: 'pipe',
       label: 'POST 요청 수 세기 (cat | grep | wc -l)',
       hint: '`cat ~/edu-pipes/access.log | grep POST | wc -l`. `|` (파이프) 는 앞 명령의 출력을 뒤 명령의 입력으로 넘겨요. 파일로 저장하지 않고 여러 명령을 이어 붙여요.',
+      gui: `서버 관리 → \`터미널\` 탭에서 똑같이 쳐요. 파이프 (|) 는 명령으로만 이어 붙일 수 있어요.`,
       check: async (ws) => shell(ws, /\|\s*grep\b[^|]*\|\s*wc\s+-l\b/),
     },
     {
       id: 'top',
       label: '가장 많이 불린 주소 3개를 ~/edu-pipes/top.txt 로 (sort | uniq -c | sort -rn | head)',
       hint: "`cut -d' ' -f4 ~/edu-pipes/access.log | sort | uniq -c | sort -rn | head -3 > ~/edu-pipes/top.txt` 그다음 `cat ~/edu-pipes/top.txt`. 4번째 칸이 주소예요. uniq 는 이웃한 같은 줄만 합치니까 먼저 sort 해요.",
+      gui: `서버 관리 → \`터미널\` 탭에서 똑같이 쳐요. 만든 top.txt 는 **코드** 앱 위 칸에 \`~/edu-pipes/top.txt\` 를 써서 열어 봐요.`,
       check: topSaved,
     },
     {
       id: 'chmod',
       label: 'count.sh 에 실행 권한 주고 실행 (ls -l · chmod +x · ./count.sh)',
       hint: '`cd ~/edu-pipes` → `ls -l` 로 count.sh 의 권한 (`-rw-r--r--`) 을 봐요. `./count.sh` 는 x 가 없어서 "허가 거부". `chmod +x count.sh` → `ls -l` (`-rwxr-xr-x`) → `./count.sh` → `cat report.txt`.',
+      gui: `서버 관리 → \`터미널\` 탭에서 ls -l · chmod · ./count.sh 를 쳐요. report.txt 는 **코드** 앱으로 열어 봐요.`,
       check: async (ws) => (await scriptExecutable(ws)) && (await reportMade(ws)),
       async stuck(ws) {
         if (await scriptExecutable(ws)) return null
@@ -157,6 +160,7 @@ export const linuxPipesTraining: MissionDef = {
       id: 'kill',
       label: 'CPU 를 잡아먹는 연습 프로세스 끝내기 (ps aux | grep · kill)',
       hint: '`ps aux | grep edu-pipes` 로 busy_loop.py 의 PID (두 번째 칸) 를 찾아 `kill <PID>`. `ps aux | grep edu-pipes` 를 다시 하면 grep 자신만 남아요. 다른 프로세스 (commute-api 등) 는 건드리지 않아요.',
+      gui: `서버 관리 → \`프로세스\` 탭 → 거르기 칸에 \`edu-pipes\` → busy_loop.py 줄의 \`끝내기\` → \`정말 끝내기\`. 다른 줄은 누르지 않아요.`,
       check: async (ws) => !(await eduWorkerRunning(ws.disk)),
       async stuck(ws) {
         if ((await readState(ws.disk)).status === 'failed' && shell(ws, /\bkill\b/))
