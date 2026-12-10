@@ -5,6 +5,7 @@ import type { TermIO, Word } from './io'
 import { PYTEST_VERSION } from '../python/pytestShim'
 import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
+import { notePythonRun } from './workspace'
 import type { Workspace } from './workspace'
 import { PLAYER } from './account'
 import { HOME } from './fs'
@@ -139,8 +140,7 @@ export function createShell(io: TermIO, ws: Workspace) {
     if (result.stdout) io.write(result.stdout.replace(/\r?\n/g, '\r\n'))
     // Errors go to the screen even when the output is piped or saved to a file.
     if (result.stderr) println(screen, color.red(result.stderr.replace(/\n$/, '')))
-    ws.pythonRuns.push({ script, exitCode: result.exitCode })
-    if (ws.pythonRuns.length > 50) ws.pythonRuns.splice(0, ws.pythonRuns.length - 50)
+    notePythonRun(ws, script, result.exitCode, result.stdout + result.stderr)
     return result
   }
 

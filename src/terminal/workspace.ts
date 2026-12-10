@@ -5,7 +5,12 @@ import type { Db } from '../sql/db'
 export interface PythonRun {
   script: string
   exitCode: number
+  /** The end of what it printed (stdout then stderr), for judging a run by its result. */
+  output?: string
 }
+
+/** How much of a run's output is kept. */
+export const RUN_OUTPUT_MAX = 2000
 
 /** Where a command was typed: the terminal or one of the database consoles. */
 /** `python`: code run in the Python app (notebook cell or python3 prompt). */
@@ -69,7 +74,7 @@ export const ranCommand = (ws: Workspace, kinds: CommandKind[], pattern: RegExp)
   (ws.commandLog ?? []).some((c) => kinds.includes(c.kind) && pattern.test(c.input))
 
 /** A Python file was run here (the terminal's `python3 file.py`, or the notebook running a file as it is). */
-export function notePythonRun(ws: Workspace, script: string, exitCode: number) {
-  ws.pythonRuns.push({ script, exitCode })
+export function notePythonRun(ws: Workspace, script: string, exitCode: number, output = '') {
+  ws.pythonRuns.push({ script, exitCode, output: output.slice(-RUN_OUTPUT_MAX) })
   if (ws.pythonRuns.length > 50) ws.pythonRuns.splice(0, ws.pythonRuns.length - 50)
 }

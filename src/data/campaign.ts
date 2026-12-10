@@ -160,6 +160,7 @@ export const trainingBefore: Record<string, string[]> = {
   'slow-endpoint-report': ['edu-linux-pipes'],
   'rebalance-storm': ['edu-kafka-offsets'],
   'orphan-reports-join': ['edu-sql-join'],
+  'chatbot-llm-fallback': ['edu-python-notebook'],
   'walk-weekly-ranking': ['edu-redis-types'],
   'member-schema-migration': ['edu-mongo-aggregate'],
   'batch-skew-salting': ['edu-duckdb-window'],
