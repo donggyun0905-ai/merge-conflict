@@ -62,7 +62,8 @@ export const terminalBasics: MissionDef = {
       id: 'enter',
       label: '목록을 보고 edu-terminal 폴더로 들어가기 (ls · cd)',
       hint: '`ls` 로 홈에 무엇이 있는지 보고, `cd edu-terminal` 로 들어가요. 프롬프트의 경로가 `~/edu-terminal` 로 바뀌어요.',
-      check: async (ws) => inside(ws, EDU_TERMINAL_DIR),
+      // Once practice/ exists the player has been inside (steps must not undo themselves later).
+      check: async (ws) => inside(ws, EDU_TERMINAL_DIR) || (await ws.disk.exists(PRACTICE_SUBDIR)),
     },
     {
       id: 'hidden',
@@ -74,7 +75,8 @@ export const terminalBasics: MissionDef = {
       id: 'mkdir',
       label: 'practice 폴더를 만들고 홈으로 돌아오기 (mkdir · cd .. · cd ~)',
       hint: '`~/edu-terminal` 안에서 `mkdir practice` → `cd practice` → `cd ..` (한 칸 위로) → `cd ~` (홈으로). 홈에 돌아오면 통과예요.',
-      check: async (ws) => (await ws.disk.exists(PRACTICE_SUBDIR)) && ws.cwd === HOME,
+      check: async (ws) =>
+        (await ws.disk.exists(PRACTICE_SUBDIR)) && (ws.cwd === HOME || (await ws.disk.exists(TERMINAL_HELLO))),
       async stuck(ws) {
         if (!(await ws.disk.exists(PRACTICE_SUBDIR))) {
           if (await ws.disk.exists(`${HOME}/practice`))
