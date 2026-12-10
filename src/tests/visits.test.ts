@@ -18,7 +18,7 @@ beforeEach(() => {
 /** A morning with real work open (Day 1 starts with the 입사 교육, which nobody chases). */
 function workDay() {
   startDay(1)
-  while (store.work.current?.startsWith('onboard-')) completeWork()
+  while (store.work.current?.match(/^(onboard|edu)-/)) completeWork()
 }
 
 /** Let in-game minutes pass, closing any visit that pops up with its first choice. */
@@ -53,7 +53,7 @@ describe('퇴근길 방문', () => {
     startDay(1)
     requestClockOut()
     expect(store.visit?.id).not.toBe('devil-leave-unfinished')
-    expect(store.work.current).toBe('onboard-git-setup')
+    expect(store.work.current).toBe('edu-terminal-basics')
   })
 
   it('업무를 끝냈으면 아무도 막지 않고 바로 퇴근한다', () => {

@@ -27,8 +27,9 @@ async function setup(def = gitSetup) {
 }
 
 describe('입사 교육 (Day 1)', { timeout: 60_000 }, () => {
-  it('Day 1 은 교육 4개 다음에 첫 업무', () => {
+  it('Day 1 은 터미널 기초 · Git 교육 4개 다음에 첫 업무', () => {
     expect(campaign.find((p) => p.day === 1)?.missions).toEqual([
+      'edu-terminal-basics',
       ...onboardingMissions.map((m) => m.id),
       'commute-dust-grade',
     ])

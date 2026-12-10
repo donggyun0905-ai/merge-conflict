@@ -7,26 +7,26 @@ import { initialProgress, store, totalUnread } from '../game/store'
 import { migrate, SAVE_VERSION } from '../game/saveMigrations'
 
 const DAY1 = 'commute-dust-grade'
-const TRAINING = ['onboard-git-setup', 'onboard-first-repo', 'onboard-branch', 'onboard-clone']
+const TRAINING = ['edu-terminal-basics', 'onboard-git-setup', 'onboard-first-repo', 'onboard-branch', 'onboard-clone']
 const texts = () => store.messages.filter((m) => !m.system).map((m) => m.text)
 
 /** Day 1 morning, with the 입사 교육 already done: the first real work is open. */
 async function day1AtWork() {
   const { completeWork } = await import('../game/debug')
   startDay(1)
-  while (store.work.current?.startsWith('onboard-')) completeWork()
+  while (store.work.current?.match(/^(onboard|edu)-/)) completeWork()
 }
 
 beforeAll(() => installRules())
 beforeEach(() => Object.assign(store, initialProgress()))
 
 describe('출근 · 퇴근', () => {
-  it('Day 1 출근: 입사 교육 3개가 먼저, 끝나면 첫 업무와 답장 선택지가 온다', async () => {
+  it('Day 1 출근: 입사 교육 5개가 먼저, 끝나면 첫 업무와 답장 선택지가 온다', async () => {
     startDay(1)
     expect(store.work.current).toBe(TRAINING[0])
     expect(store.work.queue).toEqual([...TRAINING.slice(1), DAY1])
     expect(store.pending).toEqual({ devil: null, angel: null })
-    expect(totalUnread()).toBe(2) // 아침 인사 + 첫 교육 (Day 구분선은 세지 않는다)
+    expect(totalUnread()).toBe(3) // 아침 인사 + 첫 교육 + 정해진 이름 (Day 구분선은 세지 않는다)
 
     await day1AtWork()
     expect(store.work.current).toBe(DAY1)

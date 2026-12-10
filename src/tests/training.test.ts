@@ -10,6 +10,7 @@ import { ranCommand } from '../terminal/workspace'
 import { initialProgress, store } from '../game/store'
 import { assign } from '../game/work'
 import { isTraining } from '../missions/onboarding'
+import { terminalBasics } from '../missions/training/terminal'
 import { MEMO, sqlRead, sqlWrite } from '../missions/training/sql'
 import { runSql } from '../sql/console'
 import { MEMBER_COUNT, countRows } from '../sql/seed'
@@ -152,7 +153,8 @@ describe('기초 교육: 도구 첫 업무 앞', { timeout: 60_000 }, () => {
 })
 
 describe('2차 T2-1: 담당 동료가 가르친다', () => {
-  const edu = Object.values(missionById).filter((m) => m.id.startsWith('edu-'))
+  // 터미널 기초 is part of Day 1's 입사 교육: the team lead teaches it, like the Git lessons.
+  const edu = Object.values(missionById).filter((m) => m.id.startsWith('edu-') && m.id !== terminalBasics.id)
 
   it('교육 대사는 그 도구 담당 동료가, 한결 팀장은 첫 줄만', () => {
     expect(edu.length).toBe(8)
@@ -183,9 +185,10 @@ describe('2차 T2-1: 담당 동료가 가르친다', () => {
     }
   })
 
-  it('입사 교육 (Git) 은 첫날이라 한결 팀장 그대로', () => {
-    for (const m of Object.values(missionById).filter((x) => x.id.startsWith('onboard-')))
-      for (const l of m.story!.assign) expect(l.from).toBe('angel')
+  it('입사 교육 (터미널 · Git) 은 첫날이라 한결 팀장 그대로', () => {
+    const day1 = Object.values(missionById).filter((x) => x.id.startsWith('onboard-') || x.id === terminalBasics.id)
+    expect(day1.length).toBe(5)
+    for (const m of day1) for (const l of m.story!.assign) expect(l.from).toBe('angel')
   })
 
   it(`교육을 끝내면 담당 동료 호감도 +${balance.bond.training} (업무 +${balance.bond.mission} 보다 작게)`, () => {
