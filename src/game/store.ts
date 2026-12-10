@@ -375,6 +375,8 @@ export function initialProgress() {
     /** In-house coding contests taken part in. */
     contest: {
       history: [] as { day: number; score: number; rank: number; field: number; prize: number }[],
+      /** The language last chosen for the contest (missing in older saves: Python). */
+      lang: undefined as 'js' | 'py' | undefined,
     },
     /** Capstone project contests. `forcedStart`: a round opened from the dev panel. */
     capstone: {

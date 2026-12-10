@@ -11,8 +11,10 @@ import {
   problemScore,
   runSamples,
   secondsLeft,
+  setLang,
   submitProblem,
 } from '../game/contest'
+import { pyShow } from '../contest/judge'
 import { won } from '../game/wallet'
 
 const current = ref('')
@@ -49,8 +51,9 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault()
     const el = e.target as HTMLTextAreaElement
     const at = el.selectionStart
-    s.code = s.code.slice(0, at) + '  ' + s.code.slice(el.selectionEnd)
-    requestAnimationFrame(() => el.setSelectionRange(at + 2, at + 2))
+    const indent = contest.lang === 'py' ? '    ' : '  '
+    s.code = s.code.slice(0, at) + indent + s.code.slice(el.selectionEnd)
+    requestAnimationFrame(() => el.setSelectionRange(at + indent.length, at + indent.length))
   } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     e.preventDefault()
     void runSamples(current.value)
@@ -71,7 +74,8 @@ const blocks = computed(() =>
 )
 const codeParts = (text: string) =>
   text.split(/(`[^`]+`)/).map((t) => ({ code: t.startsWith('`'), t: t.replace(/`/g, '') }))
-const show = (v: unknown) => JSON.stringify(v)
+/** A value as the chosen language writes it. */
+const show = (v: unknown) => (contest.lang === 'py' ? pyShow(v) : JSON.stringify(v))
 </script>
 
 <template>
@@ -84,6 +88,10 @@ const show = (v: unknown) => JSON.stringify(v)
             <h2>Day {{ contest.day }} 알고리즘 대회</h2>
           </div>
           <div v-if="contest.phase === 'coding'" class="meta">
+            <span class="langs" role="group" aria-label="언어">
+              <button :class="{ on: contest.lang === 'py' }" @click="setLang('py')">Python</button>
+              <button :class="{ on: contest.lang === 'js' }" @click="setLang('js')">JavaScript</button>
+            </span>
             <span class="pill">{{ myScore }} / {{ maxScore }}점</span>
             <span class="pill timer" :class="{ low: left <= 60 }"><GameIcon name="timer" /> {{ leftText }}</span>
             <button class="primary" @click="handIn">대회 끝내기</button>
@@ -110,8 +118,12 @@ const show = (v: unknown) => JSON.stringify(v)
               </span>
             </button>
             <p class="rules">
-              자바스크립트로 <code>solution</code> 함수를 완성하세요. 예제는 몇 번이든 실행해 볼 수 있고, 제출하면 숨은
+              {{ contest.lang === 'py' ? 'Python' : '자바스크립트' }}로 <code>solution</code> 함수를 완성하세요. 언어는
+              위에서 바꿀 수 있고, 언어마다 코드가 따로 남아요. 예제는 몇 번이든 실행해 볼 수 있고, 제출하면 숨은
               테스트까지 채점해서 통과한 비율만큼 점수를 받아요. 가장 좋은 제출이 남아요.
+              <template v-if="contest.lang === 'py'"
+                >삼성 SW역량테스트도 Python 으로 볼 수 있어요 (C · C++ · Java · Python).</template
+              >
             </p>
           </nav>
 
@@ -262,6 +274,27 @@ h2 {
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.langs {
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--sky-soft);
+}
+.langs button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.langs button.on {
+  background: var(--accent);
+  color: #fff;
 }
 .timer.low {
   background: var(--devil);

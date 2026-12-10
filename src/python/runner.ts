@@ -127,6 +127,14 @@ export function runCell(
   )
 }
 
+/** Run a program that needs no disk (the contest judge): stdin in, stdout out. */
+export function runProgram(req: { code: string; stdin: string; timeoutMs?: number; onLoading?: () => void }) {
+  const r = { argv: ['-c', req.code], cwd: '/tmp', files: [], stdin: req.stdin }
+  return typeof Worker === 'undefined'
+    ? inPlace(r)
+    : inWorker(r, { argv: r.argv, cwd: r.cwd, timeoutMs: req.timeoutMs, onLoading: req.onLoading })
+}
+
 async function run(disk: Disk, opts: RunOptions, cell?: { code: string; reset: boolean }): Promise<PyResult> {
   const files: PyFile[] = []
   for (const m of MOUNTS) await collect(disk, m, files)

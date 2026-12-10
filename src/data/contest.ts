@@ -1,5 +1,5 @@
 /**
- * The in-house coding contest: algorithm problems in JavaScript, judged by test cases,
+ * The in-house coding contest: algorithm problems in JavaScript or Python (data/contestPy.ts), judged by test cases,
  * and the coworkers the player competes against.
  */
 
@@ -482,7 +482,7 @@ export const contestProblems: ContestProblem[] = [
     level: 'hard',
     title: '최소 정거장 경로',
     statement: `지하철 노선 \`links\` 는 서로 바로 이어진 역 쌍 \`[a, b]\` 의 배열이에요 (양방향).
-\`from\` 역에서 \`to\` 역까지 가려면 최소 몇 정거장을 이동해야 하는지 반환하세요.
+\`from\` 역에서 \`to\` 역까지 (Python 은 \`start\` · \`end\`) 가려면 최소 몇 정거장을 이동해야 하는지 반환하세요.
 같은 역이면 0, 갈 수 없으면 -1.`,
     template: `function solution(links, from, to) {
   return -1
