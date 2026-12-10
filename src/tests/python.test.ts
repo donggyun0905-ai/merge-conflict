@@ -45,7 +45,7 @@ describe('python3 명령', { timeout: 60_000 }, () => {
     await disk.writeText(`${HOME}/py/hello.py`, 'import sys\nprint("안녕", sys.argv[1:])\n')
     await shell.run('python3 hello.py a b')
     expect(screen()).toContain("안녕 ['a', 'b']")
-    expect(ws.pythonRuns.at(-1)).toEqual({ script: `${HOME}/py/hello.py`, exitCode: 0 })
+    expect(ws.pythonRuns.at(-1)).toEqual({ script: `${HOME}/py/hello.py`, exitCode: 0, output: "안녕 ['a', 'b']\n" })
   })
 
   it('프로그램이 쓴 파일이 디스크에 남고, 다른 폴더의 파일도 읽는다', async () => {

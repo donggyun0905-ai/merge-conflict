@@ -93,9 +93,14 @@ async function asFile(): Promise<string | null> {
 async function runAll() {
   const file = await asFile()
   let ok = true
-  for (const c of cells.value) if (!(ok = !!(await run(c)))) break
+  let output = ''
+  for (const c of cells.value) {
+    ok = !!(await run(c))
+    output += c.stdout + c.stderr
+    if (!ok) break
+  }
   if (!file) return
-  notePythonRun(props.ws, file, ok ? 0 : 1)
+  notePythonRun(props.ws, file, ok ? 0 : 1, output)
   await props.ws.afterChange()
 }
 

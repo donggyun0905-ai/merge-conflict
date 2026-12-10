@@ -7,6 +7,7 @@ import { redisTraining } from './training/redis'
 import { mongoTraining } from './training/mongo'
 import { duckTraining } from './training/duck'
 import { pythonTraining } from './training/python'
+import { pythonNotebookTraining } from './training/pythonNotebook'
 import { kafkaTraining } from './training/kafka'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
@@ -99,6 +100,7 @@ export const missions: MissionDef[] = [
   batchCrash,
   cherryPickHotfix,
   linuxPipesTraining,
+  pythonNotebookTraining,
   slowReport,
   sqlJoinTraining,
   orphanReports,

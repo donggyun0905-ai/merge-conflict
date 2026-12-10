@@ -122,6 +122,14 @@
 - Python 앱 (`PythonApp`, 노트북 + REPL 같은 커널) 을 쓰는 법: 셀 실행 → 변수 패널 → 리스트 · 딕셔너리 → 파일 읽기 (`~/edu-python/visits.csv`) → 함수로 묶어 `.py` 로 저장 → 터미널 `python3` 로 실행.
 - 판정은 저장된 파일과 그 실행 결과로 해요 (셀 실행 기록이 남는지 먼저 확인: `src/python/kernel.ts`).
 
+실제로 만든 것 (2026-12-10):
+
+- `missions/training/pythonNotebook.ts` (`edu-python-notebook`, 김하늘, 5단계): 셀 실행 · 변수 패널 (리스트 `visits = [...]`) → 딕셔너리 (`totals["home"] += 120`) → `csv.DictReader` 로 `~/edu-python/visits.csv` 읽기 → `def page_totals(path)` 를 `~/edu-python/visits_report.py` 로 저장 → 터미널 `python3 visits_report.py` 의 출력에 페이지별 합계 (home 358 · map 157 · ranking 96).
+- 판정: 1~3단계는 명령 기록. Python 앱 노트북 셀 · python3 탭 (`python`, #155) 과 터미널 `python3 -c "…"` (`shell`) 둘 다 봐요. 4단계는 파일 (`def` 와 `visits.csv` 가 있음), 5단계는 실행 결과예요.
+- 실행 결과를 보려고 `PythonRun` 에 `output` (stdout + stderr 끝 2000자) 을 더했어요. 터미널 `python3 파일` 과 노트북에서 고치지 않은 파일을 "모두 실행" (`notePythonRun`) 둘 다 남겨요.
+- `stuck`: `FileNotFoundError` 면 `cd ~/edu-python`, `TypeError … str` 이나 `12095143` 처럼 이어 붙은 합계면 `int()` 안내.
+- 1차 Python 교육 파일 (hello.py · average.py) 은 건드리지 않고, 받을 때마다 예전 visits_report.py 를 지워요. 테스트는 `src/tests/trainingNotebook.test.ts`.
+
 ### T2-6 데이터 도구 2부 (Redis · Mongo · DuckDB · Kafka)
 
 각각 PR 을 나눠도 돼요. 모두 `trainingBefore` 로 그 개념이 처음 나오는 업무 앞에 넣어요.
@@ -173,7 +181,7 @@
 | 3    | T2-2 터미널 기초           | -                 | 끝   |
 | 4    | T2-3 Linux 2부             | T2-1              | 끝   |
 | 5    | T2-4 SQL 3                 | T2-1              | 끝   |
-| 6    | T2-5 Python 2              | T2-1              | 대기 |
+| 6    | T2-5 Python 2              | T2-1              | 끝   |
 | 7    | T2-6 데이터 도구 2부 (4개) | T2-1              | 대기 |
 
 T2-1 · T2-7 · T2-2 는 서로 파일이 겹치지 않아 동시에 해도 돼요. T2-3 부터는 T2-1 의 "담당 동료 대사" 모양을 따라 만들어요.
