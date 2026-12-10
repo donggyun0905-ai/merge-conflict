@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { formatReply, withRedis } from '../../redis/cli'
 import { humanBytes, newSession } from '../../redis/engine'
 import type { RedisType, Reply } from '../../redis/engine'
+import { logCommand } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
 
 /**
@@ -93,6 +94,21 @@ async function run(...cmds: string[][]): Promise<boolean> {
   return ok
 }
 
+/**
+ * The read commands a GUI client sends on its own (PING on connect; TYPE · TTL · GET when a key
+ * is opened): shown in the log and kept in the command log like the same commands typed at
+ * redis-cli, so checks pass from either. Not counted as commands the player typed.
+ */
+async function sent(...cmds: string[][]) {
+  const replies = await withRedis(props.ws.disk, (r) => cmds.map((argv) => [argv, r.run(argv, session)] as const))
+  for (const [argv, reply] of replies) {
+    log.value.push({ id: ++logId, cmd: argv.map(word).join(' '), out: formatReply(reply).join(' '), error: false })
+    logCommand(props.ws, argv.join(' '), 'redis')
+  }
+  if (log.value.length > 30) log.value.splice(0, log.value.length - 30)
+  await props.ws.afterChange()
+}
+
 /** SCAN from the start (filters changed) or one page further. */
 async function scan(more = false) {
   const from = more ? cursor.value : '0'
@@ -127,7 +143,7 @@ async function scan(more = false) {
   })
 }
 
-async function open(key: string) {
+async function open(key: string, quiet = false) {
   if (selected.value !== key) valueQuery.value = ''
   analysing.value = false
   selected.value = key
@@ -144,6 +160,7 @@ async function open(key: string) {
     meta.value = null
     return
   }
+  if (!quiet) await sent(['TYPE', key], ['TTL', key], ...(got.type === 'string' ? [['GET', key]] : []))
   meta.value = { ttl: got.ttl, bytes: got.bytes }
   const raw = got.raw
   switch (got.type) {
@@ -182,7 +199,7 @@ async function after() {
   const key = selected.value
   await scan()
   if (!key) return
-  if (await exists(key)) await open(key)
+  if (await exists(key)) await open(key, true)
   else {
     selected.value = null
     detail.value = null
@@ -531,7 +548,10 @@ watch(
     if (on) void after()
   },
 )
-onMounted(() => void scan())
+onMounted(async () => {
+  await sent(['PING']) // connecting, as Redis Insight does
+  await scan()
+})
 defineExpose({ scan, open })
 </script>
 

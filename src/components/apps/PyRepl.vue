@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import { kernel, restartKernel, runInKernel } from '../../python/kernel'
+import { logCommand } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
 
 /**
@@ -79,7 +80,8 @@ async function submit(text = input.value) {
   if (r.stderr) lines.value.push({ kind: 'err', text: r.stderr.replace(/\n$/, '') })
   if (r.cell?.result != null) lines.value.push({ kind: 'out', text: r.cell.result })
   if (kernel.note) lines.value.push({ kind: 'note', text: kernel.note })
-  if (r.changed.length) await props.ws.afterChange()
+  logCommand(props.ws, code, 'python')
+  await props.ws.afterChange()
   scroll()
 }
 
