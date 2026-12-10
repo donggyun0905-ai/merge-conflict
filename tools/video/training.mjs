@@ -280,7 +280,10 @@ async function serverFile(t, dir, file) {
   await t.sleep(600)
   await w.getByRole('button', { name: '~ 홈' }).click()
   await t.sleep(600)
-  await w.locator('.list .row', { hasText: `${dir}/` }).first().click()
+  await w
+    .locator('.list .row', { hasText: `${dir}/` })
+    .first()
+    .click()
   await t.sleep(600)
   await w.locator('.list .row', { hasText: file }).first().click()
   await t.sleep(600)
