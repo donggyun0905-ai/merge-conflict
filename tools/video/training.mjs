@@ -38,6 +38,8 @@ await record('training', async ({ page, sleep, shot }) => {
     await page.evaluate(async (a) => {
       const w = await window.__mod('/src/os/windows.ts')
       for (const x of [...w.desktop.windows]) w.closeApp(x.app)
+      // Let the closed app unmount first, so the same app opens fresh (reads its tables · collections again).
+      await new Promise((r) => setTimeout(r, 300))
       w.openApp(a)
       const it = w.desktop.windows.find((x) => x.app === a)
       if (it) it.maximized = true
