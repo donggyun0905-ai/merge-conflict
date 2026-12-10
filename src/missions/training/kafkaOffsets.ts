@@ -61,7 +61,7 @@ export const kafkaOffsetsTraining: MissionDef = {
   service: '기초 교육',
   from: 'angel',
   chapter: 'event-consumer-lag',
-  names: [EDU_ORDERS, EDU_COUNTER, `${EDU_COUNTER}@1`, `${EDU_COUNTER}@2`],
+  names: [EDU_ORDERS, EDU_COUNTER, `${EDU_COUNTER}@2`],
   parSeconds: 300,
   parCommands: 7,
 
