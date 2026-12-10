@@ -160,4 +160,5 @@ export const trainingBefore: Record<string, string[]> = {
   'slow-endpoint-report': ['edu-linux-pipes'],
   'orphan-reports-join': ['edu-sql-join'],
   'chatbot-llm-fallback': ['edu-python-notebook'],
+  'walk-weekly-ranking': ['edu-redis-types'],
 }

@@ -9,6 +9,7 @@ import { duckTraining } from './training/duck'
 import { pythonTraining } from './training/python'
 import { pythonNotebookTraining } from './training/pythonNotebook'
 import { kafkaTraining } from './training/kafka'
+import { redisTypesTraining } from './training/redisTypes'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
 import { dbDeleteAccident } from './dbDeleteAccident'
@@ -107,6 +108,7 @@ export const missions: MissionDef[] = [
   loginAttack,
   chatbotFallback,
   chatbotRunbook,
+  redisTypesTraining,
   walkRanking,
   memberMigration,
   batchSkew,
