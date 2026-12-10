@@ -100,6 +100,13 @@
 - 연습 표 `edu_teams` · `edu_people` 를 교육이 만들어 둬요 (`prepareWork`). 단계: INNER JOIN → LEFT JOIN 으로 짝 없는 줄 찾기 (`IS NULL`) → GROUP BY · HAVING.
 - `stuck`: JOIN 조건을 빼서 줄 수가 곱해진 경우 (카티션 곱) 를 알아채서 알려 줘요.
 
+실제로 만든 것 (2026-12-10):
+
+- `missions/training/sqlJoin.ts` (`edu-sql-join`, 윤성호, 4단계 · 300초): INNER JOIN (사람 + 팀 이름) → LEFT JOIN … `IS NULL` (없어진 팀 9번을 가리키는 2명) → `GROUP BY` · `count(*)` (백엔드 3 · 데이터 2 · 인프라 1) → `HAVING count(*) >= 2`. 모두 조회라 판정은 SQL 기록 (두 표를 다 쓰고 ON / USING 이 있는지).
+- 연습 표는 계획과 달리 `prepareWork` 가 아니라 `setupDb` 로 만들어요 (DB 준비는 그쪽, 1차 SQL 쓰기 교육과 같음). 받을 때마다 지우고 새로 만들어요.
+- `stuck`: 두 표를 ON · USING · `WHERE … =` 없이 쓰면 카티션 곱 (8 × 4 = 32줄) 안내, 그냥 JOIN 에 `IS NULL` 이면 LEFT JOIN 안내, `WHERE count(*)` 면 HAVING 안내.
+- 테스트는 `src/tests/trainingJoin.test.ts` (풀이 결과 줄까지 비교).
+
 ### T2-5 Python 2: 노트북 · 자료 다루기
 
 - 새 `edu-python-notebook`, `chatbot-llm-fallback` (미들) 앞에.
@@ -156,7 +163,7 @@
 | 2    | T2-7 화면 확인 · 아침 길이 | -                 | 끝   |
 | 3    | T2-2 터미널 기초           | -                 | 대기 |
 | 4    | T2-3 Linux 2부             | T2-1              | 끝   |
-| 5    | T2-4 SQL 3                 | T2-1              | 대기 |
+| 5    | T2-4 SQL 3                 | T2-1              | 끝   |
 | 6    | T2-5 Python 2              | T2-1              | 대기 |
 | 7    | T2-6 데이터 도구 2부 (4개) | T2-1              | 대기 |
 
