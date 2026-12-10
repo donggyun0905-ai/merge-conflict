@@ -161,4 +161,6 @@ export const trainingBefore: Record<string, string[]> = {
   'orphan-reports-join': ['edu-sql-join'],
   'chatbot-llm-fallback': ['edu-python-notebook'],
   'walk-weekly-ranking': ['edu-redis-types'],
+  'member-schema-migration': ['edu-mongo-aggregate'],
+  'batch-skew-salting': ['edu-duckdb-window'],
 }
