@@ -14,6 +14,7 @@ import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
+import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
 import {
   ToolError,
   cutLines,
@@ -711,6 +712,13 @@ export function createShell(io: TermIO, ws: Workspace) {
       const name = unit?.replace(/\.service$/, '')
       if (!action || !name) return println(io, 'usage: systemctl status|restart|start|stop <서비스>')
       if (name === POINT_APP && (await pointAppInstalled(ws.disk))) return pointApp(action, io)
+      const counters = args.slice(1).map(counterUnit)
+      if (counters.every((r) => r !== null) && (await eduCounterInstalled(ws.disk))) {
+        for (const line of await eduCounterCtl(ws.disk, action, counters as (number | '*')[])) println(io, line)
+        return ws.afterChange()
+      }
+      if (name === EDU_COUNTER && (await eduCounterInstalled(ws.disk)))
+        return println(io, `Unit ${name}.service could not be found. 교육용 컨슈머는 번호를 붙여요: ${EDU_COUNTER}@1`)
       if (name !== SERVICE) return println(io, `Unit ${name}.service could not be found.`)
       if (action === 'restart' || action === 'start') {
         const s = await restartService(ws.disk)

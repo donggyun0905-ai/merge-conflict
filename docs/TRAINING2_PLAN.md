@@ -140,6 +140,7 @@
 - **Redis (`missions/training/redisTypes.ts`, 문재현):** 해시 `edu:profile:1` (HSET · HGETALL) → 리스트 `edu:recent` (LPUSH · LRANGE) → 정렬 집합 `edu:score` (ZADD · ZINCRBY 로 u3 를 390 으로 · ZREVRANGE WITHSCORES) → 셋 다 DEL. 만든 단계는 "지금 그 모양으로 있음" 또는 "만든 뒤 DEL 로 지움" 으로 판정해요 (마지막 단계가 지워도 앞 단계가 남게). 읽기는 명령 기록: 터미널 · 콘솔 앱, 그리고 키 브라우저에서 키를 열면 남는 `TYPE 키` 도 읽은 것으로 쳐요. 브라우저 줄은 `A; B` 로 묶여 와서 `;` 뒤도 봐요. `stuck`: WRONGTYPE (해시 키에 SET · GET), ZADD 를 다시 해서 점수가 390 이 아님, ZRANGE 로 낮은 순만 봄. 테스트 `src/tests/trainingRedisTypes.test.ts`.
 - **Mongo (`missions/training/mongoAggregate.ts`, 문재현):** 연습 컬렉션 `edu.people` (6명, 둘은 옛 칸 `tel`, 셋은 남은 칸 `tmp`) 을 교육이 만들어 둬요. `updateMany({ team: "data" }, { $set: { floor: 7 } })` → `$unset: { tmp: "" }` · `$rename: { tel: "phone" }` → `aggregate([$match, $group, $sort])`. 고치는 단계는 문서로, 집계는 명령 기록 (터미널 · 셸 앱 · 탐색기 Aggregations 탭이 한 줄로 남김) 으로 판정해요. `stuck`: updateOne 이라 한 명만 바뀜, `$group` 뒤에 `$match`, `_id: "team"` ($ 빠짐). 테스트 `src/tests/trainingMongoAggregate.test.ts`.
 - **DuckDB (`missions/training/duckWindow.ts`, 서지윤):** 연습 파일 `~/edu-window/events.csv` (64건, 사용자 7 이 40건). 사용자별 수를 많은 순으로 `counts.csv` 에 → `sum(count(*)) OVER ()` 로 비율 (명령 기록: 터미널 · 노트북 · duckdb 탭) → `row_number() OVER (PARTITION BY user_id ORDER BY ts DESC)` 의 rn = 1 을 `latest.csv` 에 (`QUALIFY` 도 됨). 파일은 내용으로 판정해요. event_id 가 섞여 있어서 큰 id 로 고르면 틀려요. `stuck`: rn = 1 을 안 걸러 사용자가 여러 줄, ORDER BY 방향. 테스트 `src/tests/trainingDuckWindow.test.ts`.
+- **Kafka (`missions/training/kafkaOffsets.ts`, 서지윤):** 연습 토픽 `edu-orders` (파티션 4개, 메시지 12개) 와 연습 컨슈머 서비스 `edu-counter@N` (systemd 템플릿 유닛처럼 번호마다 한 대, 그룹 `edu-counter`, `kafka/eduCounter.ts`). 처음엔 1대가 4개를 다 가져요. `--describe --members --verbose` → `systemctl start edu-counter@2` 로 2개씩 (리밸런스) → `systemctl stop 'edu-counter@*'` 뒤 `--reset-offsets --to-earliest --dry-run` · `--execute` 로 LAG 12. 서버 관리 앱에 `edu-counter@1` · `@2` 가 보여서 버튼으로 켜고 꺼도 되고, Kafka UI 의 그룹 페이지 · 오프셋 되감기 폼으로도 통과해요. 2대로 나눈 것은 그룹의 리밸런스 기록 (`edu-counter-2 참가`) 으로 봐서 끈 뒤에도 남아요. 그룹 이름은 1차 Kafka 교육의 `edu-reader` 와 겹치지 않게 했어요. `stuck`: 돌고 있는데 되감기 (inactive 아님), dry-run 만 함, 컨슈머 3대 이상. 테스트 `src/tests/trainingKafkaOffsets.test.ts`.
 
 ### T2-7 화면 확인과 아침 길이
 
@@ -172,14 +173,14 @@
 
 ## 7. 순서와 상태
 
-| 순서 | 항목                       | 먼저 있어야 할 것 | 상태                             |
-| ---- | -------------------------- | ----------------- | -------------------------------- |
-| 1    | T2-1 담당 동료가 가르치기  | -                 | 끝                               |
-| 2    | T2-7 화면 확인 · 아침 길이 | -                 | 끝                               |
-| 3    | T2-2 터미널 기초           | -                 | 끝                               |
-| 4    | T2-3 Linux 2부             | T2-1              | 끝                               |
-| 5    | T2-4 SQL 3                 | T2-1              | 끝                               |
-| 6    | T2-5 Python 2              | T2-1              | 대기                             |
-| 7    | T2-6 데이터 도구 2부 (4개) | T2-1              | 진행 (Redis · Mongo · DuckDB 끝) |
+| 순서 | 항목                       | 먼저 있어야 할 것 | 상태 |
+| ---- | -------------------------- | ----------------- | ---- |
+| 1    | T2-1 담당 동료가 가르치기  | -                 | 끝   |
+| 2    | T2-7 화면 확인 · 아침 길이 | -                 | 끝   |
+| 3    | T2-2 터미널 기초           | -                 | 끝   |
+| 4    | T2-3 Linux 2부             | T2-1              | 끝   |
+| 5    | T2-4 SQL 3                 | T2-1              | 끝   |
+| 6    | T2-5 Python 2              | T2-1              | 대기 |
+| 7    | T2-6 데이터 도구 2부 (4개) | T2-1              | 끝   |
 
 T2-1 · T2-7 · T2-2 는 서로 파일이 겹치지 않아 동시에 해도 돼요. T2-3 부터는 T2-1 의 "담당 동료 대사" 모양을 따라 만들어요.
