@@ -155,6 +155,9 @@ export async function clearDaily(ws: Workspace, stacks: StackId[]) {
 let preparing: Promise<void> = Promise.resolve()
 export const dailyReady = () => preparing
 
+/** Resolves once today's problems are laid out on the work PC. */
+export const dailyPrepared = (): Promise<void> => preparing
+
 /** Morning: pick today's problems, tell the player, and lay them out on the work PC. */
 export function startDaily(day: number, ws: Workspace): Promise<void> {
   const d = store.daily

@@ -158,6 +158,7 @@ export function installIncidentRules() {
         canHappen(i.id) &&
         store.career.day >= i.minDay &&
         minute >= i.startAt &&
+        (!i.after || !!store.records[i.after]) &&
         (!i.minRank || rankIndex(store.career.rank) >= rankIndex(i.minRank)),
     )
     if (due) void startIncident(due.id)
