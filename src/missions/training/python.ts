@@ -87,7 +87,8 @@ export const pythonTraining: MissionDef = {
     {
       id: 'version',
       label: '설치 확인 (python3 --version)',
-      hint: '`python3 --version` 이 Python 3.x 를 답하면 설치된 거예요. 회사 배치와 도구는 모두 python3 로 돌아요. 바탕화면 Python 앱의 python3 탭에서는 `import sys; sys.version` 으로 봐요.',
+      hint: '`python3 --version` 이 Python 3.x 를 답하면 설치된 거예요. 회사 배치와 도구는 모두 python3 로 돌아요.',
+      gui: `바탕화면 **Python** 앱 → \`python3\` 탭에 \`import sys; sys.version\` 을 치고 Enter.`,
       check: async (ws) =>
         ranCommand(ws, ['shell'], /\bpython3?\s+(--version|-V)\b/) ||
         ranCommand(ws, ['python'], /\bsys\.version\b|\bpython_version\s*\(/),
@@ -95,19 +96,22 @@ export const pythonTraining: MissionDef = {
     {
       id: 'hello',
       label: 'hello.py 실행하기',
-      hint: '`cd ~/edu-python` → `cat hello.py` 로 읽고 `python3 hello.py` 로 실행해요. 위에서 아래로 한 줄씩 실행돼요. Python 앱 노트북에서는 파일 칸에 `~/edu-python/hello.py` 를 쓰고 열기 → 모두 실행 (고치지 않은 파일을 모두 실행하면 그 파일을 실행한 것과 같아요).',
+      hint: '`cd ~/edu-python` → `cat hello.py` 로 읽고 `python3 hello.py` 로 실행해요. 위에서 아래로 한 줄씩 실행돼요.',
+      gui: `Python 앱 → \`노트북\` 탭 → 파일 칸에 \`~/edu-python/hello.py\` → \`열기\` → \`모두 실행\`. 고치지 않고 모두 실행하면 그 파일을 실행한 것과 같아요.`,
       check: async (ws) => ran(ws, HELLO_PY, true),
     },
     {
       id: 'crash',
       label: 'average.py 를 실행해 에러 보기',
       hint: '`python3 average.py`. 빨간 Traceback 은 **맨 아래부터** 읽어요: 마지막 줄이 에러 종류와 이유, 그 위의 `File "…", line N` 이 터진 줄이에요.',
+      gui: `노트북 파일 칸에 \`~/edu-python/average.py\` → \`열기\` → \`모두 실행\`. Traceback 이 셀 아래에 나와요.`,
       check: async (ws) => ran(ws, AVERAGE_PY, false),
     },
     {
       id: 'fix',
       label: '터진 줄을 고쳐 test_average.py 통과',
       hint: '`ZeroDivisionError: division by zero` 는 값이 없는 날 len(values) 가 0 이라서예요. `code average.py` 에서 return 앞에 `if not values:` → `return 0` 을 넣고 저장, `python3 test_average.py`.',
+      gui: `average.py 를 연 셀에서 return 앞에 \`if not values:\` · \`return 0\` 을 넣고 \`.py 로 저장\` → 파일 칸에 \`~/edu-python/test_average.py\` → \`열기\` → \`모두 실행\`.`,
       check: testPassed,
     },
   ],

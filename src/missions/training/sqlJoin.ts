@@ -77,6 +77,7 @@ export const sqlJoinTraining: MissionDef = {
       id: 'inner',
       label: '사람 이름 옆에 팀 이름 붙이기 (JOIN … ON)',
       hint: `\`SELECT p.name, t.name AS team FROM ${EDU_PEOPLE} p JOIN ${EDU_TEAMS} t ON t.id = p.team_id;\` p · t 는 표의 짧은 별명이에요. ON 은 "어느 칸끼리 같으면 짝인지" 예요.`,
+      gui: `바탕화면 **DB 클라이언트** 왼쪽 표 목록에서 \`edu_people\` · \`edu_teams\` 를 눌러 먼저 살펴보고, 입력칸에 위 SQL 을 쓰고 \`실행\`.`,
       check: async (ws) => ran(ws, joined),
       async stuck(ws) {
         if (!ran(ws, cartesian)) return null
@@ -87,6 +88,7 @@ export const sqlJoinTraining: MissionDef = {
       id: 'left',
       label: '팀이 없는 사람 찾기 (LEFT JOIN … IS NULL)',
       hint: `\`SELECT p.name, p.team_id FROM ${EDU_PEOPLE} p LEFT JOIN ${EDU_TEAMS} t ON t.id = p.team_id WHERE t.id IS NULL;\` LEFT JOIN 은 짝이 없어도 왼쪽 줄을 남기고, 오른쪽 칸을 NULL 로 채워요.`,
+      gui: `DB 클라이언트 입력칸에 위 SQL 을 쓰고 \`실행\`. 결과에 팀 칸이 비어 있던 사람만 남아요.`,
       check: async (ws) => ran(ws, (q) => joined(q) && leftJoin(q) && /\bis\s+null\b/i.test(q)),
       async stuck(ws) {
         if (!ran(ws, (q) => joined(q) && !leftJoin(q) && /\bis\s+null\b/i.test(q))) return null
@@ -97,12 +99,14 @@ export const sqlJoinTraining: MissionDef = {
       id: 'group',
       label: '팀마다 몇 명인지 세기 (GROUP BY)',
       hint: `\`SELECT t.name, count(*) AS people FROM ${EDU_PEOPLE} p JOIN ${EDU_TEAMS} t ON t.id = p.team_id GROUP BY t.name ORDER BY people DESC;\` GROUP BY 는 같은 값끼리 한 줄로 모으고, count(*) 는 모인 줄 수예요.`,
+      gui: `DB 클라이언트 입력칸에 위 SQL 을 쓰고 \`실행\`. 팀마다 한 줄씩 나와요.`,
       check: async (ws) => ran(ws, (q) => joined(q) && /\bgroup\s+by\b/i.test(q) && /\bcount\s*\(/i.test(q)),
     },
     {
       id: 'having',
       label: '2명 이상인 팀만 남기기 (HAVING)',
       hint: `3단계 SQL 의 GROUP BY 뒤에 \`HAVING count(*) >= 2\` 를 붙여요. WHERE 는 모으기 전의 줄을, HAVING 은 모은 뒤의 묶음을 걸러요.`,
+      gui: `DB 클라이언트에서 3단계 SQL 끝에 HAVING 을 붙여 다시 \`실행\`.`,
       check: async (ws) => ran(ws, (q) => joined(q) && /\bgroup\s+by\b[\s\S]*\bhaving\b[\s\S]*\bcount\s*\(/i.test(q)),
       async stuck(ws) {
         if (!ranSqlMatching(ws, /\bwhere\b[^;]*\bcount\s*\(/i)) return null

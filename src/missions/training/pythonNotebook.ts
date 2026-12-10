@@ -106,31 +106,36 @@ export const pythonNotebookTraining: MissionDef = {
     {
       id: 'list',
       label: '셀 실행하고 변수 패널 보기 (리스트)',
-      hint: '바탕화면 Python 앱 → 노트북 셀에 `visits = [120, 95, 143]` 과 `sum(visits)` 를 쓰고 Shift+Enter. Out 에 합계가, 오른쪽 변수 패널에 `visits` (list, 3) 가 보여요. 터미널에서는 `python3 -c "visits = [120, 95, 143]; print(sum(visits))"`.',
+      hint: 'Python 앱 노트북 셀에 `visits = [120, 95, 143]` 과 `sum(visits)` 를 쓰고 Shift+Enter. Out 에 합계가, 오른쪽 변수 패널에 `visits` (list, 3) 가 보여요. 터미널에서는 `python3 -c "visits = [120, 95, 143]; print(sum(visits))"`.',
+      gui: `바탕화면 **Python** 앱 → \`노트북\` 탭 → 셀에 \`visits = [120, 95, 143]\` 과 \`sum(visits)\` → Shift+Enter (또는 셀의 \`실행\`). 오른쪽 변수 패널에 visits (list) 가 생겨요.`,
       check: async (ws) => ranPython(ws, MADE_LIST),
     },
     {
       id: 'dict',
       label: '딕셔너리로 페이지마다 세기',
       hint: '새 셀에 `totals = {"home": 0, "map": 0}` → `totals["home"] += 120` → `totals`. 딕셔너리는 이름 (키) 으로 값을 찾아요. 변수 패널에 dict 로 보여요. 없는 키는 `totals.get("ranking", 0)` 처럼 기본값으로 읽어요.',
+      gui: `노트북 새 셀에 \`totals = {"home": 0, "map": 0}\` · \`totals["home"] += 120\` · \`totals\` → Shift+Enter. 변수 패널에 dict 로 보여요.`,
       check: async (ws) => ranPython(ws, MADE_DICT),
     },
     {
       id: 'read',
       label: '~/edu-python/visits.csv 읽기',
       hint: '`import csv` → `rows = list(csv.DictReader(open("/home/intern/edu-python/visits.csv", encoding="utf-8")))` → `rows[0]`. 한 줄이 딕셔너리 하나예요. `rows[0]["visits"]` 는 숫자가 아니라 글자 `\'120\'` 라서 더하려면 `int(…)` 로 바꿔요.',
+      gui: `노트북 새 셀에 위 \`import csv\` 줄들을 쓰고 Shift+Enter. 변수 패널에서 rows 를 볼 수 있어요.`,
       check: async (ws) => ranPython(ws, NAMED_CSV) && ranPython(ws, OPENED),
     },
     {
       id: 'save',
       label: '함수로 묶어 ~/edu-python/visits_report.py 로 저장',
       hint: '한 셀에 `def page_totals(path):` 를 만들어요 (줄마다 `totals[row["page"]] = totals.get(row["page"], 0) + int(row["visits"])`, 끝에 `return totals`). 마지막 셀은 `print(page_totals("visits.csv"))`. 위 파일 칸에 `~/edu-python/visits_report.py` 를 쓰고 저장. 편집기로 `code ~/edu-python/visits_report.py` 해서 써도 돼요.',
+      gui: `노트북 셀에 함수와 마지막 print 줄만 남기고, 위 파일 칸에 \`~/edu-python/visits_report.py\` → \`.py 로 저장\`.`,
       check: saved,
     },
     {
       id: 'run',
       label: '터미널에서 python3 visits_report.py 로 실행',
       hint: '`cd ~/edu-python` → `python3 visits_report.py`. 페이지마다 합계가 나오면 끝이에요 (home 358). 노트북은 실험하는 곳, 매일 돌릴 일은 .py 파일로 터미널 (나중엔 배치) 에서 돌려요.',
+      gui: `저장한 파일을 고치지 않은 채 파일 칸 \`~/edu-python/visits_report.py\` → \`열기\` → \`모두 실행\` 하면 그 폴더에서 \`python3 visits_report.py\` 한 것과 같아요.`,
       check: async (ws) => reportRuns(ws).some((r) => r.exitCode === 0 && totalsIn(r.output ?? '')),
       async stuck(ws) {
         const last = reportRuns(ws).at(-1)

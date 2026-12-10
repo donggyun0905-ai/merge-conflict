@@ -72,13 +72,15 @@ export const kafkaOffsetsTraining: MissionDef = {
     {
       id: 'members',
       label: `그룹 ${EDU_COUNTER} 의 멤버 보기 (컨슈머 1대가 파티션 4개)`,
-      hint: `\`${DESCRIBE}\`. ASSIGNMENT 칸에 컨슈머 하나가 ${EDU_ORDERS} 의 0 · 1 · 2 · 3 을 다 가진 게 보여요. Kafka UI 의 Consumers 에서 그룹을 열어도 돼요.`,
+      hint: `\`${DESCRIBE}\`. ASSIGNMENT 칸에 컨슈머 하나가 ${EDU_ORDERS} 의 0 · 1 · 2 · 3 을 다 가진 게 보여요.`,
+      gui: `바탕화면 **Kafka** 앱 → \`Consumers\` → edu-counter 줄을 눌러요. 파티션 표의 Consumer ID 가 모두 같은 컨슈머예요.`,
       check: async (ws) => described(ws),
     },
     {
       id: 'scale',
       label: `컨슈머 2번을 켜서 파티션을 2개씩 나눠 받기 (systemctl start ${EDU_COUNTER}@2)`,
-      hint: `\`systemctl start ${EDU_COUNTER}@2\` 다음 \`${DESCRIBE}\` 를 다시 봐요. 새 멤버가 들어오면 리밸런스가 일어나서 파티션이 다시 나뉘어요. 서버 관리 앱에서 ${EDU_COUNTER}@2 의 "시작" 을 눌러도 돼요.`,
+      hint: `\`systemctl start ${EDU_COUNTER}@2\` 다음 \`${DESCRIBE}\` 를 다시 봐요. 새 멤버가 들어오면 리밸런스가 일어나서 파티션이 다시 나뉘어요.`,
+      gui: `**서버 관리** 앱 \`개요\` → 서비스 edu-counter@2 줄의 \`시작\` → Kafka 앱 Consumers 에서 edu-counter 를 다시 열면 파티션이 둘로 나뉘어 있어요.`,
       check: async (ws) => ((await splitNow(ws)) || (await scaledOut(ws))) && described(ws),
       async stuck(ws) {
         const n = await withKafka(ws.disk, (k) => k.d.groups[EDU_COUNTER]?.members.length ?? 0)
@@ -91,6 +93,7 @@ export const kafkaOffsetsTraining: MissionDef = {
       id: 'reset',
       label: '그룹을 멈추고 오프셋을 처음으로 되감기 (--reset-offsets --to-earliest)',
       hint: `\`systemctl stop '${EDU_COUNTER}@*'\` 로 둘 다 끄고, \`${RESET('--dry-run')}\` 로 어디로 갈지 본 다음 \`${RESET('--execute')}\`. \`${LAG}\` 의 LAG 이 ${EDU_MESSAGES} 가 돼요.`,
+      gui: `서버 관리 \`개요\` 에서 edu-counter@1 · @2 를 \`중지\` → Kafka 앱 Consumers → edu-counter → \`오프셋 리셋\` → Reset type EARLIEST → \`리셋\`. Total lag 이 12 가 돼요.`,
       check: rewound,
       async stuck(ws) {
         const members = await withKafka(ws.disk, (k) => k.d.groups[EDU_COUNTER]?.members.length ?? 0)

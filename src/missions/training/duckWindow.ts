@@ -134,18 +134,21 @@ export const duckWindowTraining: MissionDef = {
       id: 'counts',
       label: '사용자별 이벤트 수를 많은 순으로 ~/edu-window/counts.csv 에 (몰린 키 찾기)',
       hint: `\`cd ~/edu-window\` 다음 \`${Q(COPY_COUNT)}\`, \`cat counts.csv\`. 맨 위 사용자가 나머지를 다 합친 것보다 많으면 몰린(skew) 키예요.`,
+      gui: `바탕화면 **분석 SQL** 앱 노트북 셀에 위 COPY 를 쓰되 파일은 \`'~/edu-window/events.csv'\`, \`'~/edu-window/counts.csv'\` 처럼 전체 경로로 → \`실행\`.`,
       check: countsOk,
     },
     {
       id: 'share',
       label: '줄마다 전체 중 비율 붙이기 (sum(…) OVER ())',
-      hint: `\`${Q(SHARE)}\`. OVER () 는 "모든 줄을 한 창으로" 라서 GROUP BY 를 한 뒤에도 전체 합을 볼 수 있어요. 분석 SQL 앱 노트북에서는 따옴표 안만 쳐요.`,
+      hint: `\`${Q(SHARE)}\`. OVER () 는 "모든 줄을 한 창으로" 라서 GROUP BY 를 한 뒤에도 전체 합을 볼 수 있어요.`,
+      gui: `분석 SQL 노트북 셀에 따옴표 안의 SQL 을 쓰고 파일만 \`'~/edu-window/events.csv'\` 로 → \`실행\`. pct 칸이 생겨요.`,
       check: async (ws) => (await countsOk(ws)) && sharedOver(ws),
     },
     {
       id: 'latest',
       label: '사용자마다 가장 최근 이벤트 하나를 ~/edu-window/latest.csv 에 (row_number() OVER)',
       hint: `먼저 번호를 봐요: \`${Q(RANKED)}\`. 그다음 rn = 1 만: \`${Q(COPY_LATEST)}\`. DuckDB 에서는 \`QUALIFY rn = 1\` 로 써도 돼요.`,
+      gui: `분석 SQL 노트북 셀에서 먼저 번호 붙인 SELECT 로 rn 을 보고, COPY … TO \`'~/edu-window/latest.csv'\` 를 전체 경로로 → \`실행\`.`,
       check: latestOk,
       async stuck(ws) {
         const rows = await rowsOf(ws, LATEST)

@@ -210,11 +210,10 @@ describe('소스 제어 앱이 읽는 것 (gitView)', () => {
     expect(new Set(g.commits.map((c) => c.col))).toEqual(new Set([0, 1]))
   })
 
-  it('branch 이름 커밋 · 소스 제어 앱은 주니어부터', async () => {
+  it('branch 이름 커밋 · 소스 제어 앱은 인턴부터 (입사 교육을 앱으로도)', async () => {
     const { appsFor } = await import('../os/windows')
     await run('git branch old-point HEAD~1')
     expect(await run('git log --oneline -n 1 old-point')).toMatch(/에어코리아/)
-    expect(appsFor('intern').map((a) => a.id)).not.toContain('git')
-    expect(appsFor('junior').map((a) => a.id)).toContain('git')
+    expect(appsFor('intern').map((a) => a.id)).toContain('git')
   })
 })

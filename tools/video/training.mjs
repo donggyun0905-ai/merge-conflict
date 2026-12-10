@@ -7,14 +7,26 @@ const only = process.argv.slice(2)
 
 /** Training ids in the order a player meets them, with how to play each in the apps. */
 const plays = [
+  ['edu-terminal-basics', terminalBasics],
+  ['onboard-git-setup', gitSetup],
+  ['onboard-first-repo', gitFirstRepo],
+  ['onboard-branch', gitBranch],
+  ['onboard-clone', gitClone],
   ['edu-sql-read', sqlRead],
   ['edu-sql-write', sqlWrite],
+  ['edu-sql-join', sqlJoin],
   ['edu-linux-logs', linux],
+  ['edu-linux-pipes', linuxPipes],
   ['edu-redis-basics', redis],
+  ['edu-redis-types', redisTypes],
   ['edu-mongo-basics', mongo],
+  ['edu-mongo-aggregate', mongoAggregate],
   ['edu-duckdb-basics', duck],
+  ['edu-duckdb-window', duckWindow],
   ['edu-python-basics', python],
+  ['edu-python-notebook', pythonNotebook],
   ['edu-kafka-basics', kafka],
+  ['edu-kafka-offsets', kafkaOffsets],
 ].filter(([id]) => !only.length || only.includes(id))
 
 await record('training', async ({ page, sleep, shot }) => {
@@ -29,6 +41,8 @@ await record('training', async ({ page, sleep, shot }) => {
     await page.evaluate(async (a) => {
       const w = await window.__mod('/src/os/windows.ts')
       for (const x of [...w.desktop.windows]) w.closeApp(x.app)
+      // Let the closed app unmount first, so the same app opens fresh (reads its tables · collections again).
+      await new Promise((r) => setTimeout(r, 300))
       w.openApp(a)
       const it = w.desktop.windows.find((x) => x.app === a)
       if (it) it.maximized = true
@@ -52,6 +66,13 @@ await record('training', async ({ page, sleep, shot }) => {
   for (const [id, play] of plays) {
     await page.evaluate(async (mission) => {
       const { store } = await window.__mod('/src/game/store.ts')
+      // Day 1 trainings are played with what an intern has; the rest with every app.
+      store.career.rank = /^onboard-|^edu-terminal/.test(mission) ? 'intern' : 'senior'
+      // Sixteen trainings take most of a game day: keep it morning, with no visit or emergency on top.
+      store.clock = 9 * 60 + 10
+      store.visit = null
+      store.incident = null
+      store.lastIncidentDay = store.career.day
       const work = await window.__mod('/src/game/work.ts')
       store.work.current = null
       store.work.queue = []
@@ -73,6 +94,124 @@ await record('training', async ({ page, sleep, shot }) => {
   }
   return results
 })
+
+// ── 터미널 기초: the terminal app itself is the lesson (the code app can make the file) ──
+
+async function terminalBasics(t) {
+  await t.open('terminal')
+  const term = t.page.locator('.xterm-helper-textarea').last()
+  await term.focus()
+  const line = async (text) => {
+    await t.page.keyboard.type(text, { delay: 15 })
+    await t.page.keyboard.press('Enter')
+    await t.sleep(600)
+  }
+  for (const l of [
+    'pwd',
+    'ls',
+    'cd edu-terminal',
+    'ls -a',
+    'cat .memo.txt',
+    'mkdir practice',
+    'cd practice',
+    'cd ..',
+    'cd ~',
+  ])
+    await line(l)
+  // The file: made in the code app (a new name makes an empty file), read back with cat.
+  await editFile(t, '~/edu-terminal/practice/hello.txt', '안녕 터미널\n')
+  await t.open('terminal')
+  await t.page.locator('.xterm-helper-textarea').last().focus()
+  await line('cat ~/edu-terminal/practice/hello.txt')
+}
+
+// ── Git 입사 교육: the source control app and the code editor (an intern's PC) ────────
+
+async function gitTab(t, name) {
+  await t.win('소스 제어').getByRole('tab', { name }).click()
+  await t.sleep(600)
+}
+
+/** Make or change a file in the code app: type its path, write, Ctrl+S. */
+async function editFile(t, path, text) {
+  await t.open('editor')
+  const w = t.win('코드')
+  const field = w.getByLabel('열 파일')
+  await field.fill(path)
+  await field.press('Enter')
+  await t.sleep(600)
+  await w.locator('textarea').fill(text)
+  await w.locator('textarea').press('Control+s')
+  await t.sleep(800)
+}
+
+async function gitCommit(t, message) {
+  await t.open('git')
+  await gitTab(t, '변경 사항')
+  const w = t.win('소스 제어')
+  await w.getByRole('button', { name: '올리기' }).first().click() // git add
+  await t.sleep(800)
+  await w.locator('.commit textarea').fill(message)
+  await w.locator('.commit button.primary').click()
+  await t.sleep(1000)
+}
+
+async function gitSetup(t) {
+  // Git being there: the app opens at all (the step only asks for the name and the email).
+  await t.open('git')
+  await gitTab(t, '저장소')
+  const w = t.win('소스 제어')
+  await w.getByLabel('커밋 이름').fill('김인턴')
+  await w.getByLabel('커밋 이메일').fill('intern@dativus.example')
+  await w.getByRole('button', { name: '저장' }).click()
+  await t.sleep(1000)
+}
+
+async function gitFirstRepo(t) {
+  await t.open('git')
+  await gitTab(t, '저장소')
+  const w = t.win('소스 제어')
+  await w.getByLabel('새 저장소 폴더').fill('git-practice')
+  await w.getByRole('button', { name: '만들기' }).click()
+  await t.sleep(1200)
+  await editFile(t, '~/git-practice/hello.txt', '안녕 Git\n')
+  await gitCommit(t, '첫 커밋')
+  await gitTab(t, '기록')
+}
+
+async function gitBranch(t) {
+  await t.open('git')
+  await gitTab(t, '저장소')
+  let w = t.win('소스 제어')
+  await w.getByRole('button', { name: '~/git-practice' }).click()
+  await t.sleep(1000)
+  await gitTab(t, '브랜치')
+  await w.getByPlaceholder(/새 브랜치 이름/).fill('practice/hello')
+  await w.getByRole('button', { name: '만들고 이동' }).click()
+  await t.sleep(1000)
+  await editFile(t, '~/git-practice/branch.txt', '브랜치에서 만든 파일\n')
+  await gitCommit(t, '브랜치 연습')
+  w = t.win('소스 제어')
+  await gitTab(t, '브랜치')
+  await w.locator('li', { hasText: 'main' }).getByRole('button', { name: '이동' }).click()
+  await t.sleep(1000)
+  await w
+    .locator('li', { hasText: 'practice/hello' })
+    .getByRole('button', { name: /에 합치기/ })
+    .click()
+  await t.sleep(1200)
+}
+
+async function gitClone(t) {
+  await t.open('git')
+  await gitTab(t, '저장소')
+  const w = t.win('소스 제어')
+  // The company address is on the tab (it is `git remote -v` of ~/commute-app).
+  await w.locator('.linkish').click()
+  await w.getByLabel('받을 폴더').fill('commute-copy')
+  await w.getByRole('button', { name: '받기' }).click()
+  await t.sleep(2000) // clone, then the app opens it (the terminal goes there too)
+}
 
 // ── SQL: the DB client ─────────────────────────────────────────────────────────────
 
@@ -106,30 +245,73 @@ async function sqlWrite(t) {
   await sqlRun(t, `SELECT count(*) FROM ${m};`)
 }
 
+async function sqlJoin(t) {
+  await t.open('sql')
+  const w = t.win('DB 클라이언트')
+  await w.getByRole('button', { name: 'edu_people' }).click() // a peek at both tables first
+  await t.sleep(600)
+  await w.getByRole('button', { name: 'edu_teams' }).click()
+  await t.sleep(600)
+  const join = 'FROM edu_people p JOIN edu_teams t ON t.id = p.team_id'
+  await sqlRun(t, `SELECT p.name, t.name AS team ${join};`)
+  await sqlRun(
+    t,
+    'SELECT p.name, p.team_id FROM edu_people p LEFT JOIN edu_teams t ON t.id = p.team_id WHERE t.id IS NULL;',
+  )
+  await sqlRun(t, `SELECT t.name, count(*) AS people ${join} GROUP BY t.name ORDER BY people DESC;`)
+  await sqlRun(
+    t,
+    `SELECT t.name, count(*) AS people ${join} GROUP BY t.name HAVING count(*) >= 2 ORDER BY people DESC;`,
+  )
+}
+
 // ── Linux: the server admin app (its terminal tab) ─────────────────────────────────
 
-async function linux(t) {
-  await t.open('server')
+async function serverLines(t, lines) {
   const w = t.win('서버 관리')
   await w.getByRole('tab', { name: '터미널' }).click()
   await t.sleep(500)
   const field = w.locator('.prompt input')
-  for (const line of [
-    'uname -a',
-    'wc -l ~/edu-linux/sample.log',
-    'tail -n 5 ~/edu-linux/sample.log',
-    'grep -c ERROR ~/edu-linux/sample.log',
-    'grep ERROR ~/edu-linux/sample.log > ~/edu-linux/errors.txt',
-    'cat ~/edu-linux/errors.txt',
-  ]) {
+  for (const line of lines) {
     await field.fill(line)
     await field.press('Enter')
     await t.sleep(700)
   }
-  // The status is the 개요 tab's job in this app; the step asks for systemctl, so the terminal it is.
-  await field.fill('systemctl status commute-api')
-  await field.press('Enter')
+}
+
+async function linux(t) {
+  await t.open('server') // the 개요 tab shows uname -a
+  await t.sleep(1000)
+  const w = t.win('서버 관리')
+  await w.locator('li', { hasText: 'commute-api' }).getByRole('button', { name: '상태' }).click()
   await t.sleep(900)
+  await serverLines(t, [
+    'wc -l ~/edu-linux/sample.log',
+    'tail -n 5 ~/edu-linux/sample.log',
+    'grep -c ERROR ~/edu-linux/sample.log',
+    'grep ERROR ~/edu-linux/sample.log > ~/edu-linux/errors.txt',
+  ])
+}
+
+async function linuxPipes(t) {
+  await t.open('server')
+  await serverLines(t, [
+    'cat ~/edu-pipes/access.log | grep POST | wc -l',
+    "cut -d' ' -f4 ~/edu-pipes/access.log | sort | uniq -c | sort -rn | head -3 > ~/edu-pipes/top.txt",
+    'cd ~/edu-pipes',
+    'ls -l',
+    './count.sh',
+    'chmod +x count.sh',
+    './count.sh',
+  ])
+  const w = t.win('서버 관리')
+  await w.getByRole('tab', { name: '프로세스' }).click()
+  await w.getByLabel('프로세스 거르기').fill('edu-pipes')
+  await t.sleep(600)
+  const row = w.locator('tr', { hasText: 'busy_loop' })
+  await row.getByRole('button', { name: '끝내기' }).click()
+  await row.getByRole('button', { name: '정말 끝내기' }).click()
+  await t.sleep(1000)
 }
 
 // ── Redis: the key browser (Redis Insight style) ───────────────────────────────────
@@ -152,6 +334,68 @@ async function redis(t) {
   await w.getByRole('button', { name: '삭제' }).first().click()
   await w.locator('.confirm').getByRole('button', { name: '삭제' }).click()
   await t.sleep(900)
+}
+
+async function redisTypes(t) {
+  await t.open('redis')
+  const w = t.win('Redis 콘솔')
+  const make = async (type, key, a, b) => {
+    await w.getByRole('button', { name: '+ 키 추가' }).click()
+    await w.getByLabel('새 키 자료형').selectOption(type)
+    await w.getByLabel('키 이름', { exact: true }).fill(key)
+    await w.locator('form.new input').nth(2).fill(a)
+    if (b !== undefined) await w.locator('form.new input').nth(3).fill(b)
+    await w.locator('form.new button[type=submit]').click()
+    await t.sleep(900)
+    await w.locator('.key', { hasText: key }).first().click() // open: TYPE and the read for its type
+    await t.sleep(700)
+  }
+  const addRow = async (fill) => {
+    await fill(w.locator('form.add-row'))
+    await w.locator('form.add-row').getByRole('button', { name: '추가' }).click()
+    await t.sleep(700)
+  }
+  // Hash: three fields in one key.
+  await make('hash', 'edu:profile:1', 'name', '인턴')
+  for (const [f, v] of [
+    ['team', 'data'],
+    ['floor', '7'],
+  ])
+    await addRow(async (form) => {
+      await form.getByLabel('필드').fill(f)
+      await form.getByLabel('값').fill(v)
+    })
+  // List: three items.
+  await make('list', 'edu:recent', '로그인')
+  for (const v of ['검색', '결제'])
+    await addRow(async (form) => {
+      await form.getByLabel('넣을 위치').selectOption('head')
+      await form.getByLabel('원소').fill(v)
+    })
+  // Sorted set: three members, then u3's score raised to 390 in the table.
+  await make('zset', 'edu:score', 'u1', '120')
+  for (const [m, sc] of [
+    ['u2', '340'],
+    ['u3', '90'],
+  ])
+    await addRow(async (form) => {
+      await form.getByLabel('멤버').fill(m)
+      await form.getByLabel('점수').fill(sc)
+    })
+  const row = w.locator('tr', { hasText: 'u3' })
+  await row.getByRole('button', { name: '수정' }).click()
+  await row.getByLabel('새 점수').fill('390')
+  await row.getByRole('button', { name: '저장' }).click()
+  await t.sleep(900)
+  await t.shot('edu-redis-types-zset')
+  // Take all three away.
+  for (const key of ['edu:profile:1', 'edu:recent', 'edu:score']) {
+    await w.locator('.key', { hasText: key }).first().click()
+    await t.sleep(600)
+    await w.getByRole('button', { name: '삭제' }).first().click()
+    await w.locator('.confirm').getByRole('button', { name: '삭제' }).click()
+    await t.sleep(800)
+  }
 }
 
 // ── MongoDB: the explorer (Compass style) ──────────────────────────────────────────
@@ -184,6 +428,43 @@ async function mongo(t) {
   await t.sleep(1200)
 }
 
+async function mongoAggregate(t) {
+  await t.open('mongo')
+  const w = t.win('Mongo 셸')
+  await w
+    .getByRole('button', { name: /people/ })
+    .first()
+    .click()
+  await t.sleep(900)
+  const bulkUpdate = async (filter, update) => {
+    await w.locator('#mongo-filter').fill(filter)
+    await w.getByRole('button', { name: '찾기' }).click()
+    await t.sleep(700)
+    await w.getByRole('button', { name: '맞는 문서 모두 고치기' }).click()
+    await w.getByLabel('바꿀 내용 (업데이트 연산자)').fill(update)
+    await w.locator('form.bulk button[type=submit]').click()
+    await t.sleep(900)
+  }
+  await bulkUpdate('{ team: "data" }', '{ $set: { floor: 7 } }')
+  await bulkUpdate('{}', '{ $unset: { tmp: "" } }')
+  await bulkUpdate('{ tel: { $exists: true } }', '{ $rename: { tel: "phone" } }')
+  await w.getByRole('tab', { name: '집계' }).click()
+  await t.sleep(600)
+  const stage = async (i, op, body) => {
+    if ((await w.locator('li.stage').count()) <= i) await w.getByRole('button', { name: '+ 단계 추가' }).click()
+    const li = w.locator('li.stage').nth(i)
+    await li.getByLabel('단계 연산자').selectOption(op)
+    await li.locator('textarea').fill(body)
+    await li.locator('textarea').blur()
+    await t.sleep(500)
+  }
+  await stage(0, '$match', '{ active: true }')
+  await stage(1, '$group', '{ _id: "$team", n: { $sum: 1 } }')
+  await stage(2, '$sort', '{ n: -1 }')
+  await w.getByRole('button', { name: '실행', exact: true }).click()
+  await t.sleep(1200)
+}
+
 // ── DuckDB: the notebook ───────────────────────────────────────────────────────────
 
 async function duckCell({ win, sleep }, sql) {
@@ -203,6 +484,23 @@ async function duck(t) {
   await duckCell(t, `SUMMARIZE SELECT * FROM ${f};`)
   await duckCell(t, `SELECT city, sum(amount) AS total FROM ${f} GROUP BY city ORDER BY total DESC;`)
   await duckCell(t, `COPY (SELECT city, sum(amount) AS total FROM ${f} GROUP BY city) TO '~/edu-duck/by_city.csv';`)
+}
+
+async function duckWindow(t) {
+  await t.open('duck')
+  await t.win('분석 SQL').locator('textarea').first().waitFor()
+  await t.sleep(3000)
+  const f = "'~/edu-window/events.csv'"
+  const count = `SELECT user_id, count(*) AS n FROM ${f} GROUP BY user_id ORDER BY n DESC`
+  await duckCell(t, `COPY (${count}) TO '~/edu-window/counts.csv';`)
+  await duckCell(
+    t,
+    `SELECT user_id, count(*) AS n, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct FROM ${f} GROUP BY user_id ORDER BY n DESC;`,
+  )
+  await duckCell(
+    t,
+    `COPY (SELECT user_id, event_id, ts FROM (SELECT *, row_number() OVER (PARTITION BY user_id ORDER BY ts DESC) AS rn FROM ${f}) WHERE rn = 1 ORDER BY user_id) TO '~/edu-window/latest.csv';`,
+  )
 }
 
 // ── Python: the notebook and the python3 tab ───────────────────────────────────────
@@ -239,6 +537,44 @@ async function python(t) {
   await w.getByRole('button', { name: '.py 로 저장' }).click()
   await t.sleep(600)
   await runFile('test_average.py')
+}
+
+async function pythonNotebook(t) {
+  await t.open('python')
+  const w = t.win('Python')
+  await w.getByRole('tab', { name: '노트북' }).click()
+  await t.sleep(500)
+  const cells = w.locator('[data-py-cell] textarea')
+  // Start from an empty notebook: one cell per idea, run with Shift+Enter (a new cell opens below).
+  await w.locator('#py-file').fill('~/edu-python/new.py')
+  const cell = async (code) => {
+    const c = cells.last()
+    await c.fill(code)
+    await c.press('Shift+Enter')
+    await t.sleep(2500)
+  }
+  await cell('visits = [120, 95, 143]\nsum(visits)')
+  await cell('totals = {"home": 0, "map": 0}\ntotals["home"] += 120\ntotals')
+  await cell(
+    'import csv\nrows = list(csv.DictReader(open("/home/intern/edu-python/visits.csv", encoding="utf-8")))\nrows[0]',
+  )
+  await t.shot('edu-python-notebook-vars')
+  // The function and the last line in cells of their own, saved as the .py file.
+  for (const x of await cells.all()) await x.fill('')
+  await cells
+    .first()
+    .fill(
+      'import csv\n\ndef page_totals(path):\n    totals = {}\n    for row in csv.DictReader(open(path, encoding="utf-8")):\n        totals[row["page"]] = totals.get(row["page"], 0) + int(row["visits"])\n    return totals',
+    )
+  await cells.nth(1).fill('print(page_totals("visits.csv"))')
+  await w.locator('#py-file').fill('~/edu-python/visits_report.py')
+  await w.getByRole('button', { name: '.py 로 저장' }).click()
+  await t.sleep(800)
+  // Run the saved file: open it unchanged and 모두 실행 (= python3 visits_report.py in its folder).
+  await w.getByRole('button', { name: '열기' }).click()
+  await t.sleep(500)
+  await w.getByRole('button', { name: '모두 실행' }).click()
+  await t.sleep(3000)
 }
 
 // ── Kafka: Kafka UI, and the 명령어 tab for reading as a group ──────────────────────
@@ -283,4 +619,35 @@ async function kafka(t) {
   await t.sleep(700)
   await w.locator('tr', { hasText: 'edu-reader' }).first().click() // describe: LAG 0
   await t.sleep(1000)
+}
+
+async function kafkaOffsets(t) {
+  await t.open('kafka')
+  const w = t.win('Kafka')
+  const openGroup = async () => {
+    await w.getByRole('button', { name: 'Consumers' }).first().click()
+    await t.sleep(700)
+    await w.locator('tr', { hasText: 'edu-counter' }).first().click() // describe: members · partitions
+    await t.sleep(1000)
+  }
+  await openGroup()
+  // Scale out and stop: the server admin app's service buttons (systemctl start · stop).
+  const service = async (unit, name) => {
+    await t.open('server')
+    const s = t.win('서버 관리')
+    await s.locator('li', { hasText: unit }).getByRole('button', { name, exact: true }).click()
+    await t.sleep(1200)
+  }
+  await service('edu-counter@2', '시작')
+  await t.open('kafka')
+  await openGroup()
+  await t.shot('edu-kafka-offsets-split')
+  await service('edu-counter@1', '중지')
+  await service('edu-counter@2', '중지')
+  await t.open('kafka')
+  await openGroup()
+  await w.getByRole('button', { name: '오프셋 리셋' }).click()
+  await w.locator('form.panel select').nth(1).selectOption('earliest')
+  await w.locator('form.panel').getByRole('button', { name: '리셋' }).click()
+  await t.sleep(1200)
 }

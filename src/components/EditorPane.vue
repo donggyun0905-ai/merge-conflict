@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { mainWorkspace } from '../game/workspaces'
-import { displayPath } from '../terminal/io'
+import { displayPath, resolvePath } from '../terminal/io'
 import type { Workspace } from '../terminal/workspace'
 
 const props = defineProps<{ workspace?: Workspace }>()
@@ -29,6 +29,31 @@ watch(
   },
   { immediate: true },
 )
+
+/** Open a file by path, from the terminal's folder; a new name makes an empty file (like `code 새파일`). */
+const openName = ref('')
+const openError = ref('')
+async function openByName() {
+  const name = openName.value.trim()
+  if (!name) return
+  const path = resolvePath(name, ws.cwd)
+  openError.value = ''
+  if (await ws.disk.isDir(path)) {
+    openError.value = '폴더예요. 파일 이름까지 써요.'
+    return
+  }
+  if (!(await ws.disk.exists(path))) {
+    const parent = path.slice(0, path.lastIndexOf('/')) || '/'
+    if (!(await ws.disk.isDir(parent))) {
+      openError.value = `${displayPath(parent)} 폴더가 없어요.`
+      return
+    }
+    await ws.disk.writeText(path, '')
+    await ws.afterChange()
+  }
+  openName.value = ''
+  ws.openFile(path)
+}
 
 async function save() {
   if (!ws.openFilePath) return
@@ -59,13 +84,25 @@ function onKeydown(e: KeyboardEvent) {
     <div class="bar">
       <span class="file">{{ displayPath(ws.openFilePath) }}<span v-if="dirty" class="dot"> ●</span></span>
       <span class="notice">{{ notice }}</span>
+      <form class="open" @submit.prevent="openByName">
+        <input v-model="openName" aria-label="열 파일" placeholder="다른 파일 열기 · 새 파일" spellcheck="false" />
+      </form>
       <button :disabled="!dirty" @click="save">저장 (Ctrl+S)</button>
     </div>
+    <p v-if="openError" class="err">{{ openError }}</p>
     <textarea v-model="text" spellcheck="false" @keydown="onKeydown" />
   </div>
   <div v-else class="empty">
     <p>열린 파일이 없어요.</p>
-    <p>터미널에서 <code>code &lt;파일&gt;</code> 로 파일을 열어보세요.</p>
+    <form class="open" @submit.prevent="openByName">
+      <input v-model="openName" aria-label="열 파일" placeholder="~/git-practice/hello.txt" spellcheck="false" />
+      <button :disabled="!openName.trim()">열기 · 새 파일</button>
+    </form>
+    <p v-if="openError" class="err">{{ openError }}</p>
+    <p>
+      파일 경로를 쓰면 열고, 없는 이름이면 빈 파일을 만들어요 (터미널 폴더 기준). 터미널에서는
+      <code>code &lt;파일&gt;</code>.
+    </p>
   </div>
 </template>
 
@@ -90,6 +127,24 @@ function onKeydown(e: KeyboardEvent) {
 }
 .dot {
   color: var(--warn);
+}
+.open {
+  display: flex;
+  gap: 6px;
+}
+.open input {
+  min-width: 0;
+  width: 220px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.err {
+  margin: 4px 16px;
+  color: var(--warn);
+  font-size: 12px;
 }
 .notice {
   margin-left: auto;

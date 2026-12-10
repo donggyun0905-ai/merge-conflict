@@ -66,7 +66,8 @@ export const kafkaTraining: MissionDef = {
     {
       id: 'list',
       label: '설치 확인과 토픽 목록 (--version · --list)',
-      hint: `\`kafka-topics.sh --version\` 이 버전을 답하면 설치된 거예요. \`kafka-topics.sh ${BS} --list\` 로 회사 토픽 목록을 봐요. 바탕화면 Kafka 앱의 명령어 탭에서도 똑같이 쳐요.`,
+      hint: `\`kafka-topics.sh --version\` 이 버전을 답하면 설치된 거예요. \`kafka-topics.sh ${BS} --list\` 로 회사 토픽 목록을 봐요.`,
+      gui: `바탕화면 **Kafka** 앱 → 왼쪽 \`대시보드\` (버전) 와 \`Topics\` (토픽 목록) 를 눌러 봐요.`,
       check: async (ws) =>
         ranKafka(ws, /\bkafka-topics(\.sh)?\b.*--version\b/) && ranKafka(ws, /\bkafka-topics(\.sh)?\b.*--list\b/),
     },
@@ -74,24 +75,28 @@ export const kafkaTraining: MissionDef = {
       id: 'create',
       label: `내 토픽 ${EDU_TOPIC} 만들기 (파티션 3개)`,
       hint: `\`${CREATE}\` 다음 \`kafka-topics.sh ${BS} --describe --topic ${EDU_TOPIC}\` 로 파티션 0 · 1 · 2 를 봐요.`,
+      gui: `Kafka UI → \`Topics\` → \`+ 토픽 추가\` → 이름 \`edu-hello\`, 파티션 수 3, Replication factor 1 → \`만들기\`.`,
       check: async (ws) => (await partitionCount(ws)) === 3,
     },
     {
       id: 'produce',
       label: '키가 있는 메시지 3개 넣기 (producer)',
       hint: `한 줄에 하나씩: \`${PRODUCE('u1', '첫 주문')}\`, 같은 방법으로 \`u2:두 번째 주문\`, \`u1:세 번째 주문\`. \`키:내용\` 에서 키가 같으면 같은 파티션으로 가요.`,
+      gui: `edu-hello 토픽 → \`Messages\` 탭 → \`메시지 보내기\` → Key \`u1\` · Value \`첫 주문\` → \`보내기\`. 같은 방법으로 u2 · u1.`,
       check: async (ws) => (await messageCount(ws)) >= 3,
     },
     {
       id: 'consume',
       label: `그룹 ${EDU_GROUP} 으로 처음부터 읽기 (consumer)`,
       hint: `\`${CONSUME}\`. u1 의 두 메시지는 같은 파티션에서 넣은 순서대로 나와요. 그룹으로 읽으면 어디까지 읽었는지 (offset) 가 저장돼요.`,
+      gui: `Kafka UI 는 메시지를 보여 줄 뿐 그룹으로 읽지는 않아요 (진짜 Kafka UI 도 그래요). Kafka 앱 위 \`명령어\` 탭에서 위 명령을 쳐요.`,
       check: groupCaughtUp,
     },
     {
       id: 'lag',
       label: '그룹의 LAG 보기 (consumer-groups --describe)',
       hint: `\`${DESCRIBE}\`. LAG = 마지막 offset - 그룹이 읽은 offset. 0 이면 다 읽은 거예요. 메시지를 하나 더 넣고 다시 보면 1 이 돼요.`,
+      gui: `Kafka UI → \`Consumers\` → edu-reader 줄을 누르면 파티션마다 LAG 가 보여요.`,
       check: async (ws) => ranKafka(ws, /\bkafka-consumer-groups(\.sh)?\b.*--describe\b/) && (await groupCaughtUp(ws)),
     },
   ],

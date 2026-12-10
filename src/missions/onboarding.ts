@@ -77,12 +77,14 @@ export const gitSetup: MissionDef = {
       id: 'name',
       label: '내 이름 등록하기',
       hint: '먼저 `git --version` 으로 Git 이 있는지 봐요. 그다음 `git config --global user.name "김인턴"` (이름은 자유).',
+      gui: `바탕화면 **소스 제어** 앱 → \`저장소\` 탭 → "내 정보" 의 이름 칸에 쓰고 \`저장\`. 앱이 git 명령으로 바꿔 실행해요 (아래 줄에 보여요).`,
       check: async (ws) => !!(await readGlobalConfig(ws.disk))['user.name']?.trim(),
     },
     {
       id: 'email',
       label: '내 이메일 등록하기',
       hint: '`git config --global user.email "intern@dativus.example"` 처럼 @ 가 들어간 주소를 넣어요. 확인은 `git config --global --list`.',
+      gui: `소스 제어 → \`저장소\` 탭 → "내 정보" 의 이메일 칸에 @ 가 든 주소 → \`저장\`.`,
       check: async (ws) => /\S+@\S+/.test((await readGlobalConfig(ws.disk))['user.email'] ?? ''),
     },
   ],
@@ -146,18 +148,21 @@ export const firstRepo: MissionDef = {
       id: 'init',
       label: '~/git-practice 를 저장소로 만들기',
       hint: '`mkdir git-practice` → `cd git-practice` → `git init`. 폴더 안에 숨은 `.git` 이 생기면 저장소예요.',
+      gui: `소스 제어 → \`저장소\` 탭 → "새 저장소 만들기" 에 \`git-practice\` → \`만들기\`. 폴더를 만들고 git init 까지 해요.`,
       check: async (ws) => ws.disk.exists(`${PRACTICE_DIR}/.git`),
     },
     {
       id: 'file',
       label: 'hello.txt 만들기',
       hint: '`echo "안녕 Git" > hello.txt` 또는 `code hello.txt` 로 쓰고 Ctrl+S. 만든 뒤 `git status` 를 보면 "Untracked" 로 나와요.',
+      gui: `**코드** 앱 위 칸에 \`~/git-practice/hello.txt\` 를 쓰고 Enter (없는 이름이면 새 파일) → \`안녕 Git\` 을 쓰고 Ctrl+S. 소스 제어 \`변경 사항\` 탭에 새 파일로 보여요.`,
       check: async (ws) => ws.disk.exists(`${PRACTICE_DIR}/${HELLO}`),
     },
     {
       id: 'add',
       label: 'git add 로 커밋할 파일에 담기',
       hint: '`git add hello.txt`. 다시 `git status` 를 보면 "Changes to be committed" 로 바뀌어요.',
+      gui: `소스 제어 → \`변경 사항\` 탭 → hello.txt 줄의 \`올리기\`. "스테이징됨" 으로 옮겨 가요.`,
       check: async (ws) => {
         try {
           return (await git.listFiles({ fs: ws.disk.fs, dir: PRACTICE_DIR })).includes(HELLO)
@@ -170,6 +175,7 @@ export const firstRepo: MissionDef = {
       id: 'commit',
       label: '첫 커밋 만들기',
       hint: '`git commit -m "첫 커밋"`. 만든 커밋은 `git log` 로 봐요.',
+      gui: `\`변경 사항\` 탭 아래 메시지 칸에 \`첫 커밋\` → \`main 에 커밋\`. \`기록\` 탭에 커밋이 생겨요.`,
       check: async (ws) => (await fileAt(ws, 'main', HELLO)) !== null,
     },
   ],
@@ -240,12 +246,14 @@ export const branchPractice: MissionDef = {
       id: 'branch',
       label: `${PRACTICE_BRANCH} 브랜치 만들기`,
       hint: `\`cd ~/git-practice\` 다음 \`git switch -c ${PRACTICE_BRANCH}\`. \`-c\` 는 만들고 바로 옮겨 가요. \`git branch\` 로 목록을 봐요.`,
+      gui: `소스 제어 → \`저장소\` 탭에서 \`~/git-practice\` 를 눌러 열고 → \`브랜치\` 탭 → 새 브랜치 이름 \`practice/hello\` → \`만들고 이동\`.`,
       check: async (ws) => (await branches(ws)).includes(PRACTICE_BRANCH),
     },
     {
       id: 'commit',
       label: `브랜치에서 ${BRANCH_FILE} 커밋하기`,
       hint: `브랜치에 있는지 \`git status\` 로 확인하고, \`echo "브랜치에서 만든 파일" > ${BRANCH_FILE}\` → \`git add ${BRANCH_FILE}\` → \`git commit -m "브랜치 연습"\`.`,
+      gui: `**코드** 앱 위 칸에 \`~/git-practice/branch.txt\` → 한 줄 쓰고 Ctrl+S → 소스 제어 \`변경 사항\` 탭에서 \`올리기\` → 메시지 \`브랜치 연습\` → 커밋.`,
       check: async (ws) => (await fileAt(ws, PRACTICE_BRANCH, BRANCH_FILE)) !== null,
       async stuck(ws) {
         if (!(await onBranch(ws, 'main'))) return null
@@ -257,12 +265,14 @@ export const branchPractice: MissionDef = {
       id: 'back',
       label: 'main 으로 돌아오기',
       hint: '`git switch main`. 돌아오면 브랜치에서 만든 파일이 안 보여요 (`ls`). 아직 main 에 합치지 않았으니까요.',
+      gui: `소스 제어 → \`브랜치\` 탭 → main 줄의 \`이동\`.`,
       check: async (ws) => onBranch(ws, 'main'),
     },
     {
       id: 'merge',
       label: '브랜치를 main 에 합치기',
       hint: `\`git merge ${PRACTICE_BRANCH}\`. 합친 뒤 \`ls\` 와 \`git log --oneline\` 으로 확인해요.`,
+      gui: `main 에 있는 채로 \`브랜치\` 탭 → practice/hello 줄의 \`main 에 합치기\`. \`기록\` 탭에서 확인해요.`,
       check: async (ws) => (await fileAt(ws, 'main', BRANCH_FILE)) !== null,
     },
   ],
@@ -339,6 +349,7 @@ export const cloneCompany: MissionDef = {
       id: 'clone',
       label: `회사 저장소를 ~/${COPY} 로 받기`,
       hint: `홈 폴더 (\`cd ~\`) 에서 \`git clone ${COMPANY_URL} ${COPY}\`. 주소 뒤에 폴더 이름을 쓰면 그 이름으로 받아요.`,
+      gui: `소스 제어 → \`저장소\` 탭 → "서버에서 받기" 아래 회사 저장소 주소를 눌러 채우고, 받을 폴더 \`commute-copy\` → \`받기\`.`,
       check: async (ws) => (await readAtRef(ws.disk.fs, COPY_DIR, 'main', 'README.md')) !== null,
       async stuck(ws) {
         if (await ws.disk.exists(`${COPY_DIR}/commute-app/.git`))
@@ -350,6 +361,7 @@ export const cloneCompany: MissionDef = {
       id: 'enter',
       label: `받은 저장소 ~/${COPY} 로 들어가기`,
       hint: `\`cd ~/${COPY}\`. 들어가서 \`ls\` · \`git log --oneline\` · \`git remote -v\` 로 무엇을 받았는지 봐요.`,
+      gui: `받기가 끝나면 앱이 그 저장소를 열고 터미널도 그 폴더로 가요. 다시 열려면 \`저장소\` 탭에서 \`~/commute-copy\` 를 눌러요.`,
       check: async (ws) => ws.cwd === COPY_DIR || ws.cwd.startsWith(COPY_DIR + '/'),
     },
   ],
