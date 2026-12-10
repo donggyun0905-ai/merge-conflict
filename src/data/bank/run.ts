@@ -73,14 +73,30 @@ async function fileAt(c: DailyCtx, ref: string, filepath: string): Promise<strin
   }
 }
 
+/**
+ * Same lines, apart from spaces at the ends and blank lines. Indentation counts only where it
+ * means something (YAML, Python); elsewhere a hand fix in the editor may indent its own way.
+ */
+function sameCode(file: string, a: string, b: string) {
+  const keepIndent = /\.(ya?ml|py)$/.test(file)
+  const lines = (t: string) =>
+    t
+      .split('\n')
+      .map((l) => (keepIndent ? l.trimEnd() : l.trim()))
+      .filter((l) => l.trim())
+      .join('\n')
+  return lines(a) === lines(b)
+}
+
 async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
   if ('answer' in k) return answerIs(c, k.answer, k.file)
   if ('lines' in k) {
     const got = await readOr(c, k.lines.file)
     if (got === null) return false
+    // `grep -rl x .` writes ./dir/file: the same file as dir/file.
     const have = got
       .split('\n')
-      .map((l) => l.trim())
+      .map((l) => l.trim().replace(/^\.\//, ''))
       .filter(Boolean)
       .sort()
     return JSON.stringify(have) === JSON.stringify([...k.lines.equals].sort())
@@ -112,7 +128,12 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
       return false
     }
   }
-  if ('git' in k) return (await fileAt(c, k.git.ref, k.git.file)) === k.git.equals
+  if ('git' in k) {
+    // A file fixed by hand in the editor: indentation and blank lines are the player's own.
+    const got = await fileAt(c, k.git.ref, k.git.file)
+    if (got === null || k.git.equals === null) return got === k.git.equals
+    return sameCode(k.git.file, got, k.git.equals)
+  }
   if ('gitRef' in k) {
     const fs = c.ws.disk.fs
     const q = k.gitRef
