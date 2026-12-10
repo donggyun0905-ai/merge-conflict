@@ -77,6 +77,10 @@ export async function startEduWorker(disk: Disk) {
 }
 
 export const eduWorkerRunning = (disk: Disk) => disk.exists(EDU_WORKER_PIDFILE)
+
+export async function stopEduWorker(disk: Disk) {
+  if (await eduWorkerRunning(disk)) await disk.pfs.unlink(EDU_WORKER_PIDFILE)
+}
 const API_PID = 2231
 const POINT_PID = 2410
 
