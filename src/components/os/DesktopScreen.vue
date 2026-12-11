@@ -73,6 +73,7 @@ const AirflowApp = defineAsyncComponent(() => import('../apps/AirflowApp.vue'))
 const DockerApp = defineAsyncComponent(() => import('../apps/DockerApp.vue'))
 const KubeApp = defineAsyncComponent(() => import('../apps/KubeApp.vue'))
 const SpcApp = defineAsyncComponent(() => import('../apps/SpcApp.vue'))
+const HdfsApp = defineAsyncComponent(() => import('../apps/HdfsApp.vue'))
 const ErdApp = defineAsyncComponent(() => import('../apps/ErdApp.vue'))
 const DocsApp = defineAsyncComponent(() => import('../apps/DocsApp.vue'))
 const GitApp = defineAsyncComponent(() => import('../apps/GitApp.vue'))
@@ -321,6 +322,7 @@ const appDesc: Record<string, string> = {
         <DockerApp v-else-if="win.app === 'docker'" :active="active && focusedApp === 'docker'" />
         <KubeApp v-else-if="win.app === 'kube'" :active="active && focusedApp === 'kube'" />
         <SpcApp v-else-if="win.app === 'spc'" :active="active && focusedApp === 'spc'" />
+        <HdfsApp v-else-if="win.app === 'hdfs'" :active="active && focusedApp === 'hdfs'" />
         <ErdApp v-else-if="win.app === 'erd'" :active="active && focusedApp === 'erd'" />
         <DocsApp v-else-if="win.app === 'docs'" :active="active && focusedApp === 'docs'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />

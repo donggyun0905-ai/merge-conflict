@@ -1886,6 +1886,58 @@ bad["defects"].cov(bad["temp"]) / bad["temp"].var()  # 회귀 기울기`,
         },
       },
       {
+        id: 'hdfs-blocks',
+        title: 'HDFS: 블록 · 복제 · NameNode',
+        blocks: [
+          {
+            p: 'HDFS (하둡 분산 파일 시스템) 는 서버 여러 대의 디스크를 하나의 큰 파일 시스템처럼 써요. **NameNode** 한 대가 "어떤 파일이 어떤 블록이고 블록이 어느 서버에 있는지" 를 메모리에 들고 있고, **DataNode** 들이 블록을 디스크에 저장해요. 지금은 S3 같은 오브젝트 스토리지로 많이 옮겼지만, 공장 · 통신 · 금융처럼 데이터가 사내에 있어야 하는 곳은 여전히 하둡을 써요.',
+          },
+          {
+            code: `hdfs dfs -ls -h /data/raw            # 두 번째 칸 = 복제 수
+hdfs dfs -put orders.csv /data/raw/  # 올리기 (-f 덮어쓰기, - 는 표준 입력)
+hdfs dfs -cat /data/logs/web/2026-03-01/* | hdfs dfs -put - /data/logs/web/2026-03-01.log
+hdfs dfs -du -h /data                # 크기 · 복제까지 합친 실제 사용량
+hdfs dfs -rm -r -skipTrash /tmp/old  # 휴지통 없이 지우기
+hdfs dfs -setrep -w 3 /data/raw      # 복제 수 바꾸기
+hdfs fsck /data -files -blocks -locations
+hdfs dfsadmin -report                # 살아 있는 · 죽은 데이터노드`,
+          },
+          {
+            table: [
+              ['블록 (128MB)', '파일을 자르는 단위. 큰 파일은 여러 블록, 작은 파일도 블록 하나를 차지해요'],
+              ['복제 (기본 3)', '블록마다 3벌. 한 벌은 한 랙, 두 벌은 다른 랙에 (랙 전체가 꺼져도 남게)'],
+              ['NameNode', '파일 · 폴더 · 블록 하나하나를 메모리 객체 (약 150바이트) 로 들고 있어요'],
+              ['DataNode 고장', '10분 30초 연락이 없으면 죽은 것으로 보고, 남은 복제본에서 다시 복제해요'],
+              ['fsck', 'HEALTHY / CORRUPT, 잃은 블록 (MISSING), 복제가 모자란 블록을 보여 줘요'],
+              ['휴지통', '-rm 은 /user/나/.Trash 로 옮길 뿐. 휴지통도 디스크와 NameNode 메모리를 써요'],
+            ],
+          },
+          {
+            p: '**작은 파일 문제**: 데이터 양은 같아도 파일 수가 많으면 NameNode 메모리가 차서 클러스터 전체가 멈춰요. 수집기는 파일을 모아서 크게 쓰고 (하루 한 파일, Parquet), Spark 는 coalesce 로 파일 수를 줄여요.',
+          },
+          {
+            tip: '복제 수를 1 로 낮추는 건 "이 파일은 잃어도 된다" 는 뜻이에요. 다시 만들 수 있는 임시 파일에만 써요. 장애 때는 dfsadmin -report (죽은 노드) → fsck (깨진 파일) → 원천에서 다시 올리기 순서로 봐요.',
+          },
+          {
+            warn: '이 게임의 HDFS 는 NameNode 1대 · DataNode 6대짜리 흉내예요. 글자 1개를 1MB 로 쳐서 블록이 생기고, 다시 복제는 노드가 죽은 것으로 판정되는 순간 바로 끝나요. 권한 · 쿼터 · 스냅숏 · HA (NameNode 2대) 는 없어요.',
+          },
+          { anim: 'hdfs-blocks' },
+        ],
+        check: {
+          question:
+            '데이터노드 하나가 고장 났다. fsck 는 복제 3 인 파일은 모두 HEALTHY 인데, 어젯밤 복제 1 로 올린 파일 하나가 CORRUPT 라고 한다. 할 일은?',
+          choices: [
+            '고장 난 노드의 디스크가 교체될 때까지 기다린다',
+            '그 파일을 원천에서 다시 올리고, 복제 1 인 파일들을 3 으로 올린다',
+            'hdfs fsck -delete 로 깨진 파일을 지우고 끝낸다',
+            '복제 3 인 파일들의 복제를 1 로 낮춰 공간을 만든다',
+          ],
+          answer: 1,
+          explain:
+            '복제 1 의 유일한 복사본이 그 노드에 있었으니 HDFS 는 되살릴 수 없어요. 원천 (주문 DB 등) 에서 다시 올리고, 같은 일이 없게 복제 수를 3 으로 올려요. 지우기만 하면 리포트가 읽을 데이터가 없어요.',
+        },
+      },
+      {
         id: 'consumer-rebalance',
         title: '컨슈머 그룹 리밸런스',
         blocks: [

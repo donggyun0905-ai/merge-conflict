@@ -24,6 +24,7 @@ export type AppId =
   | 'docker'
   | 'kube'
   | 'spc'
+  | 'hdfs'
   | 'erd'
   | 'docs'
   | 'git'
@@ -171,6 +172,16 @@ export const apps: AppMeta[] = [
     ink: '#111418',
     w: 1000,
     h: 680,
+    minRank: 'senior',
+  },
+  {
+    id: 'hdfs',
+    name: 'HDFS',
+    glyph: 'HD',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 1180,
+    h: 700,
     minRank: 'senior',
   },
   {
