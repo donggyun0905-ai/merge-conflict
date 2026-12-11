@@ -21,6 +21,7 @@ export type AppId =
   | 'swtest'
   | 'spark'
   | 'airflow'
+  | 'erd'
   | 'docs'
   | 'git'
   | 'server'
@@ -138,6 +139,16 @@ export const apps: AppMeta[] = [
     w: 1080,
     h: 620,
     minRank: 'senior',
+  },
+  {
+    id: 'erd',
+    name: 'ERD 편집기',
+    glyph: 'ERD',
+    tile: '#ffffff',
+    ink: '#111418',
+    w: 1180,
+    h: 680,
+    minRank: 'junior',
   },
   {
     id: 'docs',

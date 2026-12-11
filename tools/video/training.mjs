@@ -30,6 +30,7 @@ const plays = [
   ['edu-spark-basics', spark],
   ['edu-dw-star', dwStar],
   ['edu-airflow-basics', airflow],
+  ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
 ].filter(([id]) => !only.length || only.includes(id))
 
@@ -790,6 +791,83 @@ async function airflow(t) {
   await a.getByRole('button', { name: '백필 (Backfill)' }).click()
   await t.sleep(6000)
   await t.shot('edu-airflow-basics-grid')
+}
+
+// ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────
+
+async function erd(t) {
+  await t.open('erd')
+  const w = t.win('ERD 편집기')
+  const path = w.getByLabel('파일 경로')
+  const svg = w.getByRole('img', { name: 'ERD 그림' })
+  const column = (table, col) =>
+    svg
+      .locator('g.table')
+      .filter({ has: t.page.locator('text.title', { hasText: new RegExp(`^${table}$`) }) })
+      .locator('g.col')
+      .filter({ hasText: new RegExp(`^(PK|FK)?${col}\\??`) })
+  const pickTable = (table) =>
+    svg.locator('text.title', { hasText: new RegExp(`^${table}$`) }).dispatchEvent('pointerdown')
+  const save = async () => {
+    await w.getByRole('button', { name: /^저장/ }).click()
+    await t.sleep(600)
+  }
+  // 1) the company DB as an ERD
+  await w.getByRole('button', { name: 'DB 에서 가져오기' }).click()
+  await t.sleep(2500)
+  await path.fill('~/edu-erd/company.dbml')
+  await save()
+  await t.shot('edu-erd-basics-import')
+  // 2) open the shop, products.id becomes the key (form)
+  await path.fill('~/edu-erd/shop.dbml')
+  await w.getByRole('button', { name: '열기' }).click()
+  await t.sleep(600)
+  await pickTable('products')
+  await t.sleep(300)
+  await w.getByLabel('id PK').check()
+  await w.getByLabel('id 자동 증가').check()
+  await save()
+  // 3) orders.customer_id → customers.id by clicking two columns
+  await w.getByRole('button', { name: '관계 잇기' }).click()
+  await column('orders', 'customer_id').click()
+  await column('customers', 'id').click()
+  await save()
+  // 4) remove the <> line, add order_items with a composite key and two lines
+  await svg.locator('g.rel[data-kind="<>"] path.hit').dispatchEvent('click')
+  await t.sleep(300)
+  await w.getByRole('button', { name: '관계 지우기' }).click()
+  await w.getByLabel('새 표 이름').fill('order_items')
+  await w.getByRole('button', { name: '+ 표' }).click()
+  await t.sleep(300)
+  await w.getByLabel('id 열 지우기').click()
+  for (const [name, pk] of [
+    ['order_id', true],
+    ['product_id', true],
+    ['qty', false],
+  ]) {
+    await w.getByLabel('새 열 이름').fill(name)
+    const box = w.locator('.add input[type=checkbox]').first()
+    if (pk) await box.check()
+    else await box.uncheck()
+    await w.getByRole('button', { name: '+ 열' }).click()
+    await t.sleep(200)
+  }
+  for (const [col, table] of [
+    ['order_id', 'orders'],
+    ['product_id', 'products'],
+  ]) {
+    await w.getByRole('button', { name: '관계 잇기' }).click()
+    await column('order_items', col).click()
+    await column(table, 'id').click()
+  }
+  await save()
+  await t.shot('edu-erd-basics-drawing')
+  // 5) SQL, then apply
+  await w.getByRole('button', { name: 'SQL', exact: true }).click()
+  await w.getByRole('button', { name: 'DB 에 적용' }).click()
+  await t.sleep(1500)
+  await w.locator('.canvas').evaluate((el) => el.scrollTo(0, 0))
+  await t.shot('edu-erd-basics-applied')
 }
 
 // ── 회사 문서 1: 문서 작업실 (새 문서 → 섹션 칸 → 검토 받기) ──
