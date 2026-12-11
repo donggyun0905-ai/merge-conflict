@@ -594,6 +594,63 @@ const lakehouse: DiagramDef = {
   ],
 }
 
+const dkLayer = (id: string, row: number, label: string, tone: 'sky' | 'dark' | 'muted' | 'plain' = 'plain') =>
+  box(id, 16, 206 - row * 40, 300, label, { h: 32, tone })
+
+/** A Dockerfile as layers, the build cache, .dockerignore, a container with -v and -e, a push. */
+const dockerLayers: DiagramDef = {
+  id: 'docker-layers',
+  title: 'Docker: 층 · 캐시 · 컨테이너',
+  width: 640,
+  height: 250,
+  nodes: [
+    dkLayer('base', 0, 'FROM python:3.12-slim  125MB', 'muted'),
+    dkLayer('req', 1, 'COPY requirements.txt  1kB'),
+    dkLayer('pip', 2, 'RUN pip install  14MB'),
+    dkLayer('code', 3, 'COPY . .  (코드)  20kB'),
+    dkLayer('cmd', 4, 'CMD ["python", "batch.py"]'),
+  ],
+  steps: [
+    {
+      cmd: 'docker build -t visits-batch:1.4.0 .',
+      say: 'Dockerfile 한 줄이 **층** 하나. 아래 (베이스) 부터 쌓여 이미지가 돼요.',
+      glow: ['base', 'req', 'pip', 'code', 'cmd'],
+    },
+    {
+      say: '코드만 고쳐 다시 빌드하면 바뀐 층부터 위로만 다시 만들어요. 아래는 **CACHED**.',
+      tone: [
+        { id: 'base', tone: 'sky' },
+        { id: 'req', tone: 'sky' },
+        { id: 'pip', tone: 'sky' },
+        { id: 'code', tone: 'dark' },
+      ],
+      glow: ['code'],
+    },
+    {
+      say: '그래서 자주 바뀌는 코드는 **위로**, 드물게 바뀌는 패키지는 아래로. .dockerignore 로 data/ · .env 는 아예 빼요.',
+      add: [box('ign', 360, 46, 240, '.dockerignore: data/  .env', { h: 32, tone: 'muted' })],
+      glow: ['ign'],
+    },
+    {
+      cmd: 'docker run --rm -v ~/data:/data -e RUN_DATE=2026-03-09 visits-batch:1.4.0',
+      say: '이미지로 **컨테이너**를 하나 띄워 CMD 를 돌려요. 데이터는 -v 로 붙이고, 바뀌는 값은 -e 로.',
+      add: [
+        box('ctr', 360, 126, 240, '컨테이너: python batch.py', { h: 32, tone: 'sky' }),
+        box('vol', 360, 186, 240, '-v ~/data → /data (PC 에 남음)', { h: 32 }),
+        edge('e-cv', 'ctr', 'vol'),
+      ],
+      glow: ['ctr', 'vol'],
+    },
+    {
+      cmd: 'docker push registry.corp.local/data/visits-batch:1.4.0',
+      say: '사내 레지스트리에 **버전 태그**로 올리면 어느 서버든 같은 이미지를 받아 똑같이 돌아요.',
+      relabel: [{ id: 'ign', label: 'registry.corp.local … :1.4.0' }],
+      tone: [{ id: 'ign', tone: 'dark' }],
+      glow: ['ign'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
@@ -601,6 +658,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   sparkJobs,
   orchestration,
   airflowGrid,
+  dockerLayers,
   consumerRebalance,
   lakehouse,
   dwStar,
