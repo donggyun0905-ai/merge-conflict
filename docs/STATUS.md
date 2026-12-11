@@ -26,6 +26,8 @@
 
 13. **빅데이터 코스 ([BIGDATA_PLAN.md](BIGDATA_PLAN.md), 2026-12-10 사용자 승인):** 삼성 데이터 엔지니어 목표에 맞춰 코스 8개를 순서대로 더해요. **1a (끝):** 사내 코딩 대회를 Python 으로도 풀어요 (화면 위 언어 버튼, 처음엔 Python, 언어마다 코드 따로, `store.contest.lang`). **1b (끝):** 바탕화면 앱 "코딩테스트 연습" (인턴부터): 표준 입출력 문제 5개 (구현 · 시뮬레이션 · BFS · 백트래킹), 240분 2문제 모의고사. 자세한 것은 BIGDATA_PLAN.md 1b. **2a (끝):** 브라우저 PySpark (`import pyspark`), `spark-submit`, Spark UI 앱 (미들부터). **2b (끝):** Spark 기초 교육 (`edu-spark-basics`), 업무 `spark-broadcast-join` (쏠린 SortMergeJoin → broadcast, 파일 수 줄이기), 위키 "Spark 잡" 장 (#173). **3 (끝):** 스타 스키마 교육 (`edu-dw-star`), 업무 `dw-grade-history` (SCD 2형 · 그때 등급으로 매출), 위키 "데이터 모델링" 장 (#174). **4 (끝):** 연습용 Airflow (`import airflow`, 터미널 `airflow`, Airflow 앱 그리드), 교육 `edu-airflow-basics`, 업무 `airflow-night-settlement` (재시도 · 멱등 · clear · 백필), 위키 "Airflow" 장. 다음은 5 Docker · Kubernetes.
 
+14. **팀 프로젝트 ([TEAM_PROJECT_PLAN.md](TEAM_PROJECT_PLAN.md), 2026-12-11 사용자 요청):** 대표가 맡긴 프로젝트를 팀이 역할을 나눠 만드는 모드. 주니어부터 포털 "팀 프로젝트" 카드에서 원할 때 시작, 진행 중에는 순번 업무가 쉬어요 (`rules.ts`). **TP-1 (교육 프로젝트, 끝):** "회의실 예약 서비스" (`data/team/roomBooking.ts`), 저장소 `~/team/room-booking`, 엔진 `game/team.ts`. 단계는 하드 업무처럼 명령마다 차례로 판정하고 (문제 은행 판정 + 팀 판정 `card` · `gitHas` · `pushed` · `upToDate` · `path` · `demo`), 단계가 끝나면 동료 PR 이 main 에 머지돼요 (`then: merge`, 머지 커밋은 동료 이름). 김하늘 PR 이 app.py 같은 자리를 고쳐서 내 PR 은 충돌로 막히고, `git merge main` 으로 풀어야 머지돼요. 팀 보드는 `board` 명령 (`take` · `pr` · `merge` · `spec`, 셸은 `ws.board` 로 엔진을 불러요) 과 팀 보드 앱 (`TeamApp.vue`, 버튼이 같은 `board …` 줄을 실행) 이 같은 엔진이에요. 모든 단계에 터미널 힌트 · 앱 힌트 · 한결 팀장의 설명이 있어요. `commitToBranch` 에 `dir` (다른 저장소) · `merge` (두 번째 부모) 가 생겼어요. 새 프로젝트는 `data/team/` 에 파일 하나 + `index.ts` 에 한 줄, `team.test.ts` 가 풀이를 실제로 돌려요. **TP-1b (끝):** 새 대표 정혜원 (`staff.ts` 의 `ceo`, 경영진, 창업자). 팀 프로젝트 지시와 데모 마무리 말을 대표가 해요. 메신저 방 · 사내 AI 대화 (`ai/persona.ts`) · 사원 목록 · 옷차림 (`looks.ts`) 이 있고, 호감도 (인연) 대상은 아니에요 (`CoworkerId` 에서 뺌, 두 상사처럼). 플레이어가 CTO 가 되면 정혜원은 이사회 의장이 되고 백도윤이 대표를 이어받아요 (`ending.ts`). 그림 도구의 캐릭터 시트 (`tools/art/refs`) 는 아직 없어요: 사용자가 후보를 고르면 넣어요. 다음은 TP-2 (역할 고르기).
+
 ## 개선 목록 (2026-12-07, 사용자 요청)
 
 | #   | 내용                                                                             | 상태                                                           |
@@ -53,6 +55,8 @@
 ## 라이브에서 확인 못 한 것
 
 - Airflow (2026-12-11, 빅데이터 4): `node tools/video/training.mjs edu-airflow-basics` 로 교육을 앱만으로 (코드 앱 + Airflow 앱 버튼) 끝까지 통과 (111). 그리드 · 로그 · Clear · Backfill 화면을 봤어요. 정산 업무는 터미널 풀이 테스트로만 확인했어요.
+- 팀 프로젝트 TP-1 (2026-12-11): `team.test.ts` 로 풀이를 엔진에서 끝까지 돌렸어요 (충돌 · 머지 · 배포 · 데모 포함). 개발 서버에서 포털 카드와 팀 보드 앱을 눌러 보지는 않았어요. 앱 힌트 (`gui`) 는 화면 탭 · 버튼 이름을 보고 썼고, 서버 관리 앱에서 `deploy/*.sh` 실행 버튼까지 이어지는지는 확인하지 않았어요.
+
 - 데이터 모델링 (2026-12-11, 빅데이터 3): `node tools/video/training.mjs edu-spark-basics edu-dw-star` 로 두 교육을 앱만으로 (Python 노트북 · 분석 SQL 노트북) 끝까지 통과 (111 · 111). 위키 장 그림 마지막 장면까지 봤어요. SCD 업무는 터미널 풀이 테스트로만 확인했어요.
 - Spark 교육 · 업무 (2026-12-11, 빅데이터 2b): 개발 서버에서 Playwright 로 Python 앱 노트북에서 `~/edu-spark/by_city.py` 를 열어 고치고 저장 · 모두 실행 → 교육 3단계 판정 통과 (파일 1개, 6줄). 터미널 `spark-submit job.py` → Spark UI 에 SortMergeJoin 스테이지 쏠림 26.8배, 위키 장 · 그림 첫 장면까지 봤어요. 진짜 업무 흐름 (아침에 교육 → 업무 배정) 으로 끝까지 하지는 않았어요 (테스트로).
 - Spark 엔진 · Spark UI (2026-12-11, 빅데이터 2a): 개발 서버에서 Playwright 로 터미널 `spark-submit --conf spark.sql.shuffle.partitions=8 app.py` → Spark UI 에서 잡 · 스테이지 · 쏠린 태스크 (중앙값의 7배) 를 봤어요. 처음엔 `pysparkShim.ts` 가 `terminal/fs` 를 import 해서 Python 워커에서 `localStorage is not defined` 로 깨졌고 고쳤어요 (워커가 불러오는 파일은 브라우저 전용 모듈을 import 하면 안 돼요). 아주 큰 데이터 (수십만 줄) 의 속도는 재 보지 않았어요.

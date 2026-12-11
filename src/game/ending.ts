@@ -206,7 +206,7 @@ export function closeEnding() {
   if (ending.mode === 'black') return say('devil', blackEndingLine)
   say(
     'cto',
-    '대표 자리로 옮기면서 기술위원회는 맡기고 가요. 앞으로 다티부스의 기술 방향은 당신이 정해요. 첫 결정, 기대할게요.',
+    '정혜원 대표님이 이사회로 가시면서 제가 대표를 맡게 됐어요. 기술위원회는 맡기고 가요. 앞으로 다티부스의 기술 방향은 당신이 정해요. 첫 결정, 기대할게요.',
   )
 }
 
@@ -218,6 +218,7 @@ export function maybeShowEnding() {
 // ── 백도윤 moves up when the player becomes CTO ──
 
 const before = { ...staffById.cto }
+const ceoBefore = { ...staffById.ceo }
 
 export function installEndingRules() {
   // The morning after the last CTO decision: look back at the year once more.
@@ -227,11 +228,16 @@ export function installEndingRules() {
   watchEffect(
     () => {
       const cto = staffById.cto
+      const ceo = staffById.ceo
       if (store.career.rank === 'cto') {
+        ceo.title = '이사회 의장'
+        ceo.role = '다티부스를 세운 사람. 대표 자리를 백도윤에게 넘기고 이사회를 맡았어요.'
         cto.title = '대표'
         cto.role = '대표이사. 기술위원회를 새 CTO 에게 넘기고 회사 전체를 맡았어요.'
         cto.askFor = '회사 방향 · 투자'
       } else {
+        ceo.title = ceoBefore.title
+        ceo.role = ceoBefore.role
         cto.title = before.title
         cto.role = before.role
         cto.askFor = before.askFor

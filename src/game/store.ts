@@ -429,6 +429,14 @@ export function initialProgress() {
      * Hard work (game/hard.ts): the one taken from the board, its steps done, the day each was
      * cleared, and the title (칭호) worn.
      */
+    /** 팀 프로젝트 (game/team.ts): the running project, its steps, where the cards are, the demo score. */
+    team: {
+      active: null as string | null,
+      done: [] as boolean[],
+      cards: {} as Record<string, { owner: string | null; state: 'todo' | 'doing' | 'review' | 'done' }>,
+      demo: null as number | null,
+      cleared: {} as Record<string, number>,
+    },
     hard: {
       active: null as string | null,
       done: [] as boolean[],

@@ -72,6 +72,7 @@ const SparkApp = defineAsyncComponent(() => import('../apps/SparkApp.vue'))
 const AirflowApp = defineAsyncComponent(() => import('../apps/AirflowApp.vue'))
 const GitApp = defineAsyncComponent(() => import('../apps/GitApp.vue'))
 const ServerApp = defineAsyncComponent(() => import('../apps/ServerApp.vue'))
+const TeamApp = defineAsyncComponent(() => import('../apps/TeamApp.vue'))
 
 const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ standUp: [] }>()
@@ -314,6 +315,7 @@ const appDesc: Record<string, string> = {
         <AirflowApp v-else-if="win.app === 'airflow'" :active="active && focusedApp === 'airflow'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
         <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
+        <TeamApp v-else-if="win.app === 'team'" />
         <CloudApp v-else-if="win.app === 'cloud'" />
         <ShopApp v-else-if="win.app === 'shop'" />
         <StockApp v-else-if="win.app === 'stock'" />

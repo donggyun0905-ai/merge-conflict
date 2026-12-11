@@ -58,6 +58,7 @@ const HELP = `사내 PC 명령어
   pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
   spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
   airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
+  board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
@@ -189,6 +190,12 @@ export function createShell(io: TermIO, ws: Workspace) {
       await runScript(args[0], io, false)
     },
     sh: (args, io, stdin) => commands.bash!(args, io, stdin),
+
+    /** The team board of the running team project (game/team.ts, the 팀 보드 app runs the same). */
+    async board(args, io) {
+      if (!ws.board) return println(io, 'board: 팀 보드는 회사 PC 에서만 써요')
+      if (!(await ws.board(args, io))) status = 1
+    },
 
     async ls(args, io) {
       const flags = args.filter((a) => a.startsWith('-')).join('')
