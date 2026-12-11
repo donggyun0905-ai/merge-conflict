@@ -441,6 +441,14 @@ export function initialProgress() {
       reviews: {} as Record<string, { from: string; text: string }>,
       /** What I said at this project's morning standup (null: not yet). */
       standup: null as string | null,
+      /** Cards added during the sprint (`board add` · `board bug`); older saves have none. */
+      extra: [] as {
+        id: string
+        title: string
+        kind: 'backlog' | 'bug'
+        branch: string
+        pr: number
+      }[],
       cleared: {} as Record<string, number>,
     },
     hard: {
