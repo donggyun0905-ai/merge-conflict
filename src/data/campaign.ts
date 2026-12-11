@@ -59,6 +59,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'cache-ttl-stale',
     'mongo-chat-index',
     'orders-quality-check',
+    // 회사 문서 교육 (docs/DOCS_PLAN.md): last junior work, before a mid writes design docs.
+    'edu-doc-plan',
   ],
   mid: [
     'daily-stats-batch-crash',

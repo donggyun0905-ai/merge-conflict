@@ -29,6 +29,7 @@ const plays = [
   ['edu-kafka-offsets', kafkaOffsets],
   ['edu-spark-basics', spark],
   ['edu-dw-star', dwStar],
+  ['edu-doc-plan', docPlan],
 ].filter(([id]) => !only.length || only.includes(id))
 
 await record('training', async ({ page, sleep, shot }) => {
@@ -747,4 +748,52 @@ async function dwStar(t) {
     t,
     `COPY (SELECT p.category, c.city, sum(f.amount) AS revenue FROM ${d('fact_sales.csv')} f JOIN ${d('dim_product.csv')} p USING (product_id) JOIN ${d('dim_customer.csv')} c USING (customer_id) GROUP BY ALL) TO ${d('by_category_city.csv')};`,
   )
+}
+
+// ── 회사 문서 1: 문서 작업실 (새 문서 → 섹션 칸 → 검토 받기) ──
+
+/** Make a document from a template in 문서 작업실, fill every section box, save, then 검토 받기. */
+async function docFill(t, kind, path, filled) {
+  const w = t.win('문서 작업실')
+  await w.getByLabel('템플릿').selectOption(kind)
+  await w.getByLabel('저장할 곳').fill(path)
+  await w.getByRole('button', { name: '만들기' }).click()
+  await t.sleep(800)
+  const parts = await t.page.evaluate(async (doc) => (await window.__mod('/src/docs/check.ts')).splitDoc(doc), filled)
+  const boxes = w.locator('.form textarea')
+  await boxes.nth(0).fill(parts.head)
+  for (const [i, s] of parts.sections.entries()) await boxes.nth(i + 1).fill(s.body.replace(/^\n/, ''))
+  await w.getByRole('button', { name: '저장', exact: true }).click()
+  await t.sleep(600)
+  await w.getByRole('button', { name: '검토 받기' }).click()
+  await t.sleep(800)
+}
+
+async function docPlan(t) {
+  // A rank change opens the floor once to show the new seat: back to the desk first.
+  await t.page
+    .getByRole('button', { name: '내 자리로 돌아가기' })
+    .click({ timeout: 2000 })
+    .catch(() => {})
+  await t.sleep(1500)
+  await t.page.evaluate(async () => {
+    const { store } = await window.__mod('/src/game/store.ts')
+    store.view = 'computer'
+  })
+  await t.sleep(800)
+  await t.page
+    .getByRole('button', { name: '로그인' })
+    .click({ timeout: 2000 })
+    .catch(() => {})
+  await t.sleep(1500)
+  await t.open('docs')
+  const m = await t.page.evaluate(async () => {
+    const d = await window.__mod('/src/missions/training/docPlan.ts')
+    return { plan: d.PLAN_FILLED, minutes: d.MINUTES_FILLED }
+  })
+  await t.win('문서 작업실').getByRole('button', { name: '만들기' }).waitFor()
+  await docFill(t, 'plan', '~/edu-docs/plan.md', m.plan)
+  await t.win('문서 작업실').getByRole('button', { name: 'request.txt' }).click()
+  await t.sleep(400)
+  await docFill(t, 'minutes', '~/edu-docs/minutes.md', m.minutes)
 }

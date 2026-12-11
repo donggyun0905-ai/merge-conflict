@@ -1,7 +1,7 @@
 # 지금 상황 (인수인계 문서)
 
 여러 계정이 이어서 작업하기 위한 문서예요. PR 을 머지할 때마다 이 문서도 같이 고쳐요.
-마지막 갱신: 2026-12-10, 인수 회사 업무 직접 풀어 보기 (#167) · 오늘 처음부터 (하루 다시 하기) · 기초 교육 2차 T2-2 (터미널 기초) · T2-3 (Linux 2부) · T2-4 (SQL 3) · T2-7 (GUI 로 풀어 보기 · 아침 길이) · 교육 앱 힌트 (모든 교육을 앱으로도) · 명령 칸 단계에 앱 버튼까지. **8단계는 모두 끝났어요.**
+마지막 갱신: 2026-12-11, 회사 문서 코스 D-1 (문서 작업실 · 계획서 · 회의록 교육) · 인수 회사 업무 직접 풀어 보기 (#167) · 오늘 처음부터 (하루 다시 하기) · 기초 교육 2차 T2-2 (터미널 기초) · T2-3 (Linux 2부) · T2-4 (SQL 3) · T2-7 (GUI 로 풀어 보기 · 아침 길이) · 교육 앱 힌트 (모든 교육을 앱으로도) · 명령 칸 단계에 앱 버튼까지. **8단계는 모두 끝났어요.**
 
 ## 한 줄 요약
 
@@ -25,6 +25,8 @@
 12. **명령 칸 단계에 앱 버튼 (2026-12-10):** 교육 단계 중 앱에서도 명령을 쳐야 했던 곳에 버튼을 더했어요. 버튼은 모두 같은 셸 · 도구 명령을 실행해서 판정도 같아요. **터미널 앱 폴더 패널** (`apps/TerminalApp.vue`, 터미널 오른쪽, `◂ 폴더` 로 열고 닫음): 지금 폴더 · `위치 (pwd)` · `목록 (ls)` · `위로 (cd ..)` · `홈 (cd ~)` · 숨은 파일 보기 (`ls -a`) · 폴더 누르면 `cd`, 파일 누르면 `cat` · 새 폴더 (`mkdir`) · 새 파일 (`echo "…" > 이름`). 버튼은 왼쪽 터미널에 명령을 대신 쳐 줘요 (`TerminalPane` 의 `type`). **서버 관리 앱 `파일` 탭:** `~ 홈` 버튼, 파일 권한 (`-rw-r--r--`), `권한 보기 (ls -l)` · `실행 권한 주기 (chmod +x)` · `실행 (~/…/x.sh)`, 그리고 **명령 잇기** (`TextTools.vue`, 줄은 `terminal/pipeline.ts` 의 `buildPipeline`): grep (-c · -v) · cut · sort (-rn) · uniq -c · head · tail · wc -l 을 단계로 쌓고 `>` 로 저장, 만든 명령 줄을 보여 주고 실행. 파일은 첫 명령에 붙여요 (`grep POST 파일 | wc -l`), 그래서 Linux 2부 1단계 판정이 `cat 파일 | grep | wc -l` 말고 이 모양도 받아요. **Kafka UI Messages 탭 `컨슈머 그룹으로 읽기`:** 그룹 이름 · 처음부터 → 콘솔 컨슈머 (`kafka-console-consumer.sh … --group …`) 를 돌려 오프셋을 저장해요 (진짜 Kafka UI 에는 없는 버튼이라 설명 한 줄을 붙였어요). **Python 노트북 `커널 정보 (버전)`:** `import sys; sys.version` 을 커널에서 돌려 버전을 보여 줘요. `src/tests/guiButtons.test.ts` 가 버튼이 치는 줄로 다섯 교육을 끝까지 돌려 봐요. 새 교육에서 명령을 배우는 단계도 되도록 이 버튼들로 끝나게 써요.
 
 13. **빅데이터 코스 ([BIGDATA_PLAN.md](BIGDATA_PLAN.md), 2026-12-10 사용자 승인):** 삼성 데이터 엔지니어 목표에 맞춰 코스 8개를 순서대로 더해요. **1a (끝):** 사내 코딩 대회를 Python 으로도 풀어요 (화면 위 언어 버튼, 처음엔 Python, 언어마다 코드 따로, `store.contest.lang`). **1b (끝):** 바탕화면 앱 "코딩테스트 연습" (인턴부터): 표준 입출력 문제 5개 (구현 · 시뮬레이션 · BFS · 백트래킹), 240분 2문제 모의고사. 자세한 것은 BIGDATA_PLAN.md 1b. **2a (끝):** 브라우저 PySpark (`import pyspark`), `spark-submit`, Spark UI 앱 (미들부터). **2b (끝):** Spark 기초 교육 (`edu-spark-basics`), 업무 `spark-broadcast-join` (쏠린 SortMergeJoin → broadcast, 파일 수 줄이기), 위키 "Spark 잡" 장 (#173). **3 (끝):** 스타 스키마 교육 (`edu-dw-star`), 업무 `dw-grade-history` (SCD 2형 · 그때 등급으로 매출), 위키 "데이터 모델링" 장. 다음은 4 Airflow.
+
+14. **회사 문서 코스 ([DOCS_PLAN.md](DOCS_PLAN.md), 2026-12-11 사용자 승인):** 계획서 · 회의록 · 흐름도 · 구조도 · 대시보드를 실제 회사 방식으로 (Confluence 템플릿 · Mermaid · Grafana). PR 4개 D-1 ~ D-4. **D-1 (끝):** 바탕화면 앱 **문서 작업실** (`docs`, 주니어부터, `components/apps/DocsApp.vue`): 새 문서 (템플릿 → `cp ~/templates/<x>.md <경로>`) · 섹션마다 입력 칸 · 원문 · 미리보기 · `검토 받기` (= `doccheck <파일>`) · 왼쪽 "이 폴더" 에서 `.txt` 참고 파일 보기. 검사 엔진 `docs/check.ts` (`checkDoc`, 템플릿 4개: 프로젝트 계획서 · 설계 문서 · 회의록 · 주간 보고, 첫 줄 `# 종류:` 로 알아봄). 규칙: 안 채운 곳 (TODO · `(이름)` 같은 괄호), 목표에 숫자, 범위 밖, 일정 표의 담당 · 날짜, 위험마다 대응, 회의록 할 일의 담당 · 기한. 템플릿은 `docs/files.ts` 의 `installTemplates` 가 `~/templates` 에 깔아요 (있는 파일은 그대로). 교육 **edu-doc-plan** (`missions/training/docPlan.ts`, 주니어 순번 마지막, 가르치는 사람 CTO 백도윤: `expertFor` 에 `/문서 작업/ → cto`, 스택은 "일정" 으로 리더십): 요청 메모 → 계획서 → 검토 통과 → 킥오프 회의록. 위키에 새 책 **회사 문서** (장 `doc-plan`, 그림 `doc-plan`). 다음은 D-2 (흐름도 · 구조도, Mermaid).
 
 ## 개선 목록 (2026-12-07, 사용자 요청)
 
@@ -52,6 +54,7 @@
 
 ## 라이브에서 확인 못 한 것
 
+- 회사 문서 1 (2026-12-11, D-1): `node tools/video/training.mjs edu-doc-plan` 으로 문서 작업실 앱만으로 (새 문서 → 섹션 칸 채우기 → 저장 → 검토 받기) 계획서 · 회의록을 끝까지 통과 (1111). 진짜 업무 흐름 (주니어 순번 마지막 아침에 배정) 은 테스트로만 봤어요. 교육 하나만 돌리면 진급 뒤 자리 이동 화면이 떠서, 그 함수는 먼저 `내 자리로 돌아가기` · `로그인` 을 눌러요.
 - 데이터 모델링 (2026-12-11, 빅데이터 3): `node tools/video/training.mjs edu-spark-basics edu-dw-star` 로 두 교육을 앱만으로 (Python 노트북 · 분석 SQL 노트북) 끝까지 통과 (111 · 111). 위키 장 그림 마지막 장면까지 봤어요. SCD 업무는 터미널 풀이 테스트로만 확인했어요.
 - Spark 교육 · 업무 (2026-12-11, 빅데이터 2b): 개발 서버에서 Playwright 로 Python 앱 노트북에서 `~/edu-spark/by_city.py` 를 열어 고치고 저장 · 모두 실행 → 교육 3단계 판정 통과 (파일 1개, 6줄). 터미널 `spark-submit job.py` → Spark UI 에 SortMergeJoin 스테이지 쏠림 26.8배, 위키 장 · 그림 첫 장면까지 봤어요. 진짜 업무 흐름 (아침에 교육 → 업무 배정) 으로 끝까지 하지는 않았어요 (테스트로).
 - Spark 엔진 · Spark UI (2026-12-11, 빅데이터 2a): 개발 서버에서 Playwright 로 터미널 `spark-submit --conf spark.sql.shuffle.partitions=8 app.py` → Spark UI 에서 잡 · 스테이지 · 쏠린 태스크 (중앙값의 7배) 를 봤어요. 처음엔 `pysparkShim.ts` 가 `terminal/fs` 를 import 해서 Python 워커에서 `localStorage is not defined` 로 깨졌고 고쳤어요 (워커가 불러오는 파일은 브라우저 전용 모듈을 import 하면 안 돼요). 아주 큰 데이터 (수십만 줄) 의 속도는 재 보지 않았어요.

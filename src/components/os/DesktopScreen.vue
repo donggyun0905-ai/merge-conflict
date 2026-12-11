@@ -69,6 +69,7 @@ const DuckApp = defineAsyncComponent(() => import('../apps/DuckApp.vue'))
 const PythonApp = defineAsyncComponent(() => import('../apps/PythonApp.vue'))
 const SwTestApp = defineAsyncComponent(() => import('../apps/SwTestApp.vue'))
 const SparkApp = defineAsyncComponent(() => import('../apps/SparkApp.vue'))
+const DocsApp = defineAsyncComponent(() => import('../apps/DocsApp.vue'))
 const GitApp = defineAsyncComponent(() => import('../apps/GitApp.vue'))
 const ServerApp = defineAsyncComponent(() => import('../apps/ServerApp.vue'))
 
@@ -310,6 +311,7 @@ const appDesc: Record<string, string> = {
         <PythonApp v-else-if="win.app === 'python'" :active="active && focusedApp === 'python'" />
         <SwTestApp v-else-if="win.app === 'swtest'" :active="active && focusedApp === 'swtest'" />
         <SparkApp v-else-if="win.app === 'spark'" :active="active && focusedApp === 'spark'" />
+        <DocsApp v-else-if="win.app === 'docs'" :active="active && focusedApp === 'docs'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
         <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
         <CloudApp v-else-if="win.app === 'cloud'" />

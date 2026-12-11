@@ -333,6 +333,8 @@ export function expertFor(skill: string): StaffMember {
     [/SQL/, 'sungho'],
     [/Linux/, 'taesik'],
     [/Git/, 'yuna'],
+    // 회사 문서 (계획서 · 설계 문서): the CTO reviews every design doc.
+    [/문서 작업/, 'cto'],
   ]
   return staffById[order.find(([re]) => re.test(skill))?.[1] ?? 'park']!
 }
