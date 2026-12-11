@@ -12,7 +12,7 @@ export const numbers = {
   chapters: 62,
   contestProblems: 12,
   ranks: 6,
-  staff: 13,
+  staff: 14,
 }
 
 export const tools: { name: string; lib: string; text: string }[] = [

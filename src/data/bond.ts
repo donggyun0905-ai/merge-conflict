@@ -6,7 +6,8 @@ import type { StaffId } from './staff'
  * affinity). Grows with work in their field, team dinners, answering their questions and chatting.
  */
 
-export type CoworkerId = Exclude<StaffId, 'angel' | 'devil'>
+/** The CEO is not a coworker to grow close to: the 대표 orders the team projects (TP-1b). */
+export type CoworkerId = Exclude<StaffId, 'angel' | 'devil' | 'ceo'>
 
 export const coworkerIds: CoworkerId[] = [
   'cto',
