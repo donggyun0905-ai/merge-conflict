@@ -372,6 +372,11 @@ export function initialProgress() {
       },
       history: [] as ReviewRecord[],
     },
+    /** SW역량테스트 연습실: problems solved (every hidden case passed) and mock exams taken. */
+    swTest: {
+      solved: [] as string[],
+      mocks: [] as { day: number; problems: string[]; passed: number; total: number; minutes: number }[],
+    },
     /** In-house coding contests taken part in. */
     contest: {
       history: [] as { day: number; score: number; rank: number; field: number; prize: number }[],
