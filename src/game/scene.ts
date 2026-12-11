@@ -56,7 +56,11 @@ export type SceneStep =
   | { turn: ActorId; to: Side }
   | { mood: ActorId; is: Mood }
   | { gesture: ActorId; is: Gesture }
-  | { say: ActorId; text: string; mood?: Mood }
+  /**
+   * A line. `voice`: what the recorded actor says when the line has a changing part (a table
+   * name …), without it; `direction`: a note for the actor (src/audio/voiceLines.ts).
+   */
+  | { say: ActorId; text: string; mood?: Mood; voice?: string; direction?: string }
   | { choose: SceneChoice[] }
   | { effect: 'shake' | 'flash' }
   | { sound: string }
@@ -105,7 +109,8 @@ export const stage = reactive({
    */
   still: false,
   /** The line being said (waits for `advance`). */
-  line: null as { who: ActorId; text: string } | null,
+  /** `voice`: the words of its recorded clip, if it may have one (not on the 블랙기업 path's rewritten lines). */
+  line: null as { who: ActorId; text: string; voice?: string } | null,
   /** Choices on screen (wait for `choose`). */
   choices: null as SceneChoice[] | null,
   /** The latest effect; `n` changes every time so the same effect can play twice. */
@@ -221,8 +226,9 @@ async function runStep(step: SceneStep, queue: SceneStep[]) {
     // Before 'mood': a line can carry a mood too.
     if (step.mood) actor(step.say).mood = step.mood
     // On the 블랙기업 path people talk like the subsidiary's (the player stays the player).
-    const text = cast.black && step.say !== 'player' ? blackVoice(step.say as StaffId, step.text) : step.text
-    stage.line = { who: step.say, text }
+    const rewritten = cast.black && step.say !== 'player'
+    const text = rewritten ? blackVoice(step.say as StaffId, step.text) : step.text
+    stage.line = { who: step.say, text, voice: rewritten ? undefined : (step.voice ?? step.text) }
     if (!stage.skipping) await waitForPlayer()
     stage.line = null
   } else if ('mood' in step) {

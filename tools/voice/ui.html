@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>성우 음성 도구 · Merge Conflict</title>
+    <style>
+      :root {
+        --sky: #8fcdf0;
+        --sky-pale: #e4f2fb;
+        --sky-deep: #2f8fd0;
+        --ink: #121417;
+        --grey: #5a6672;
+        --line: #d5dde4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: #f7f9fb;
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        height: 100vh;
+      }
+      aside {
+        background: var(--ink);
+        color: #fff;
+        overflow: auto;
+        padding: 12px 0;
+      }
+      aside h1 {
+        font-size: 15px;
+        margin: 0 16px 8px;
+      }
+      aside button {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        border: 0;
+        background: none;
+        color: #fff;
+        text-align: left;
+        padding: 6px 16px;
+        cursor: pointer;
+        font: inherit;
+      }
+      aside button:hover,
+      aside button.on {
+        background: #232830;
+      }
+      aside small {
+        color: var(--sky);
+      }
+      main {
+        overflow: auto;
+        padding: 18px 24px;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      .about {
+        color: var(--grey);
+        margin: 0 0 14px;
+      }
+      .line {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+      }
+      .line.done {
+        border-left: 4px solid var(--sky-deep);
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .who {
+        font-weight: 700;
+      }
+      .key {
+        color: var(--grey);
+        font-size: 12px;
+        font-family: ui-monospace, monospace;
+      }
+      .spoken {
+        margin: 4px 0;
+      }
+      button.act {
+        border: 1px solid var(--ink);
+        background: #fff;
+        border-radius: 6px;
+        padding: 2px 10px;
+        cursor: pointer;
+        font: inherit;
+      }
+      button.act.main {
+        background: var(--ink);
+        color: #fff;
+      }
+      button.act:disabled {
+        opacity: 0.4;
+        cursor: wait;
+      }
+      .take {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 6px;
+        padding: 6px 8px;
+        background: var(--sky-pale);
+        border-radius: 8px;
+      }
+      .take .heard {
+        color: var(--grey);
+        font-size: 12.5px;
+      }
+      audio {
+        height: 30px;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12.5px;
+      }
+      .cli {
+        color: var(--grey);
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
+      #msg {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        background: var(--ink);
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1>성우 음성 도구</h1>
+      <div id="scenes"></div>
+    </aside>
+    <main id="main"><p class="about">왼쪽에서 장면을 고르세요.</p></main>
+    <div id="msg"></div>
+    <script>
+      const $ = (s) => document.querySelector(s)
+      let data = null
+      let current = null
+      const esc = (s) =>
+        String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+      function say(text) {
+        const m = $('#msg')
+        m.textContent = text
+        m.style.display = 'block'
+        clearTimeout(say.t)
+        say.t = setTimeout(() => (m.style.display = 'none'), 4000)
+      }
+      async function api(path, body) {
+        const res = await fetch(path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined)
+        const json = await res.json()
+        if (!res.ok) throw new Error(json.error)
+        return json
+      }
+      async function load() {
+        data = await api('/api/status')
+        $('#scenes').innerHTML = data.scenes
+          .map((s) => {
+            const done = s.lines.filter((l) => l.done).length
+            return `<button data-id="${s.id}" class="${s.id === current ? 'on' : ''}"><span>${esc(s.title)}</span><small>${done}/${s.lines.length}</small></button>`
+          })
+          .join('')
+        if (data.stale.length)
+          $('#scenes').insertAdjacentHTML(
+            'beforeend',
+            `<p style="padding:8px 16px;color:#8fcdf0">대사가 바뀐 옛 음성 ${data.stale.length}개 (node tools/voice/voice.mjs list)</p>`,
+          )
+        if (current) show(current)
+      }
+      function show(id) {
+        current = id
+        document.querySelectorAll('#scenes button').forEach((b) => b.classList.toggle('on', b.dataset.id === id))
+        const s = data.scenes.find((x) => x.id === id)
+        $('#main').innerHTML = `<h2>${esc(s.title)}</h2><p class="about">${esc(s.about)}</p>
+          <p class="cli">한 번에: node tools/voice/voice.mjs auto ${s.id} --n 2</p>
+          ${s.lines.map(lineHtml).join('')}`
+        for (const l of s.lines) if (l.takes) loadTakes(l.key)
+      }
+      function lineHtml(l) {
+        return `<div class="line ${l.done ? 'done' : ''}" id="L-${l.key}">
+          <div class="head"><span class="who">${esc(l.name)}</span><span class="key">${l.key} · ${esc(l.voice)} · ${l.mood}</span>
+            ${l.done ? `<audio controls preload="none" src="/clip/${l.key}.mp3?t=${l.ms}"></audio><span class="key">${(l.ms / 1000).toFixed(1)}초</span>` : '<span class="key">음성 없음</span>'}
+          </div>
+          <div class="spoken">${esc(l.spoken)}</div>
+          <div class="head">
+            <button class="act main" onclick="gen('${l.key}', 2)">테이크 2개 뽑기</button>
+            <button class="act" onclick="script('${l.key}')">연기 지시 보기</button>
+            ${l.done ? `<button class="act" onclick="dropClip('${l.key}')">게임에서 빼기</button>` : ''}
+          </div>
+          <div class="takes"></div><div class="script"></div>
+        </div>`
+      }
+      async function loadTakes(key) {
+        const r = await api(`/api/line/${key}`)
+        const box = document.querySelector(`#L-${key} .takes`)
+        box.innerHTML = r.takes
+          .map(
+            (t, i) => `<div class="take"><b>${i + 1}</b><audio controls preload="none" src="/out/${t.file}"></audio>
+              <span class="heard">점수 ${t.score ?? '-'} · 들린 말: ${esc(t.heard ?? '-')}</span>
+              <button class="act" onclick="pickTake('${key}', '${t.file}')">이걸로 넣기</button></div>`,
+          )
+          .reverse()
+          .join('')
+      }
+      async function script(key) {
+        const r = await api(`/api/line/${key}`)
+        document.querySelector(`#L-${key} .script`).innerHTML =
+          `<pre>${esc(r.text)}</pre><p class="cli">node tools/voice/voice.mjs show ${key}</p>`
+      }
+      async function gen(key, n) {
+        const btn = document.querySelector(`#L-${key} .act.main`)
+        btn.disabled = true
+        say(`뽑는 중 … (node tools/voice/voice.mjs gen ${key} --n ${n})`)
+        try {
+          const { results } = await api('/api/gen', { key, n })
+          const err = results.find((r) => r.error)
+          say(err ? err.error : '다 뽑았어요. 들어 보고 넣을 걸 고르세요.')
+          await loadTakes(key)
+        } catch (e) {
+          say(e.message)
+        } finally {
+          btn.disabled = false
+        }
+      }
+      async function pickTake(key, file) {
+        try {
+          const r = await api('/api/pick', { key, file })
+          say(`넣었어요: ${r.file} (${(r.ms / 1000).toFixed(1)}초) · node tools/voice/voice.mjs pick ${key} ${file}`)
+          await load()
+        } catch (e) {
+          say(e.message)
+        }
+      }
+      async function dropClip(key) {
+        await api('/api/drop', { key })
+        say(`뺐어요 · node tools/voice/voice.mjs drop ${key}`)
+        await load()
+      }
+      $('#scenes').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-id]')
+        if (b) show(b.dataset.id)
+      })
+      load().catch((e) => say(e.message))
+    </script>
+  </body>
+</html>

@@ -44,3 +44,6 @@ tools/video/out/
 
 # Picture candidates (tools/art)
 tools/art/out/
+
+# Voice takes (tools/voice)
+tools/voice/out/

@@ -2,9 +2,9 @@
 import { keySoundLabels, keySounds } from '../audio/recipes'
 import type { KeySound } from '../audio/recipes'
 import { sfx, soundSettings, unlockAudio } from '../game/sound'
-import { voiceLine } from '../game/voice'
+import { VOICE_SAMPLE, voiceLine } from '../game/voice'
 
-/** Volume sliders, the keyboard sound, the mute switch and reading aloud. Kept on this device for every save slot. */
+/** Volume sliders, the keyboard sound, the mute switch, recorded voices and reading aloud. Kept on this device for every save slot. */
 type Level = 'master' | 'music' | 'sfx' | 'ambience' | 'voice'
 const sliders: { key: Level; label: string; aria: string }[] = [
   { key: 'master', label: '전체 음량', aria: '전체 음량' },
@@ -22,7 +22,7 @@ function set(key: Level, e: Event) {
 /** Let go of a slider: play a sample so the level can be heard (music and the room are already playing). */
 function sample(key: Level) {
   unlockAudio()
-  if (key === 'voice') voiceLine('angel', '이 정도 크기면 괜찮아요?')
+  if (key === 'voice') voiceLine('angel', VOICE_SAMPLE)
   else if (key !== 'music' && key !== 'ambience') sfx('message')
 }
 
@@ -74,6 +74,10 @@ function pickKeys(k: KeySound) {
     <label class="mute">
       <input v-model="soundSettings.muted" type="checkbox" />
       <span>소리 모두 끄기</span>
+    </label>
+    <label class="mute">
+      <input v-model="soundSettings.actorVoice" type="checkbox" :disabled="soundSettings.muted" />
+      <span>성우 목소리 <small>(녹음된 대사가 있는 장면)</small></span>
     </label>
     <label v-if="canRead" class="mute">
       <input v-model="soundSettings.readAloud" type="checkbox" />

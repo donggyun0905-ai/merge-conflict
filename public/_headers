@@ -3,6 +3,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# 성우 음성: 다시 뽑으면 주소의 ?v= 가 바뀌어요.
+/voice/*
+  Cache-Control: public, max-age=604800
+
 # 모든 정적 파일: 다른 사이트가 iframe 으로 감싸지 못하게, 형식 추측 금지, 주소를 밖으로 안 보냄.
 /*
   X-Content-Type-Options: nosniff
