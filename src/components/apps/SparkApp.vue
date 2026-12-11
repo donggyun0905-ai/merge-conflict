@@ -1,0 +1,270 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { mainWorkspace } from '../../game/workspaces'
+import { SPARK_EVENT_DIR } from '../../python/pysparkShim'
+import { readSparkApps, stageStats } from '../../spark/history'
+import type { SparkAppLog } from '../../spark/history'
+
+/**
+ * Spark UI (history server): the jobs each PySpark app ran, their stages, and how many rows each task
+ * handled. A task far bigger than the median is skew. The same log is a file: `cat ~/.spark-events/*.jsonl`.
+ */
+const props = defineProps<{ active: boolean }>()
+const apps = ref<SparkAppLog[]>([])
+const appId = ref('')
+const jobId = ref<number | null>(null)
+
+async function load() {
+  apps.value = await readSparkApps(mainWorkspace.disk)
+  if (!apps.value.some((a) => a.id === appId.value)) appId.value = apps.value[0]?.id ?? ''
+}
+onMounted(load)
+watch(
+  () => props.active,
+  (on) => on && void load(),
+)
+
+const app = computed(() => apps.value.find((a) => a.id === appId.value) ?? null)
+const job = computed(() => app.value?.jobs.find((j) => j.job === jobId.value) ?? null)
+watch(appId, () => (jobId.value = app.value?.jobs.at(-1)?.job ?? null))
+
+const when = (t: number) => new Date(t * 1000).toLocaleTimeString('ko-KR', { hour12: false })
+const bytes = (n: number) =>
+  n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MiB` : n >= 1024 ? `${(n / 1024).toFixed(1)} KiB` : `${n} B`
+</script>
+
+<template>
+  <div class="ui">
+    <header>
+      <strong class="logo">Spark</strong>
+      <span class="ver">3.5.3 · 히스토리 서버</span>
+      <select v-model="appId" aria-label="애플리케이션">
+        <option v-if="!apps.length" value="">실행한 앱 없음</option>
+        <option v-for="a in apps" :key="a.id" :value="a.id">
+          {{ a.name }} ({{ a.id }}) · 잡 {{ a.jobs.length }}개
+        </option>
+      </select>
+      <button @click="load">새로 고침</button>
+    </header>
+
+    <p v-if="!apps.length" class="empty">
+      아직 실행한 Spark 앱이 없어요. 터미널에서 <code>spark-submit 앱.py</code> 로 실행하면 잡마다 여기에 남아요 (로그
+      파일: <code>{{ SPARK_EVENT_DIR.replace('/home/intern', '~') }}</code>).
+    </p>
+
+    <div v-else-if="app" class="body">
+      <section class="jobs">
+        <h3>잡 (Jobs)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>잡</th>
+              <th>액션</th>
+              <th>스테이지</th>
+              <th>태스크</th>
+              <th>시각</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="j in [...app.jobs].reverse()"
+              :key="j.job"
+              :class="{ on: j.job === jobId }"
+              @click="jobId = j.job"
+            >
+              <td>{{ j.job }}</td>
+              <td>{{ j.action }}</td>
+              <td>{{ j.stages.length }}</td>
+              <td>{{ j.stages.reduce((n, s) => n + s.tasks.length, 0) }}</td>
+              <td>{{ when(j.time) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section v-if="job" class="stages">
+        <h3>잡 {{ job.job }} 의 스테이지 · {{ job.action }}</h3>
+        <article v-for="s in job.stages" :key="s.id" class="stage" :class="{ skew: stageStats(s).skewed }">
+          <div class="s-head">
+            <b>스테이지 {{ s.id }}</b>
+            <span class="plan">{{ s.name }}</span>
+          </div>
+          <div class="nums">
+            <span>태스크 {{ s.tasks.length }}개</span>
+            <span>빈 태스크 {{ stageStats(s).empty }}</span>
+            <span
+              >줄 수 최소 {{ stageStats(s).min }} · 중앙 {{ stageStats(s).median }} · 최대 {{ stageStats(s).max }}</span
+            >
+            <span v-if="s.shuffleWrite">셔플 쓰기 {{ bytes(s.shuffleWrite) }}</span>
+            <span v-if="stageStats(s).skewed" class="warn"
+              >쏠림: 가장 큰 태스크가 중앙값의 {{ stageStats(s).ratio }}배</span
+            >
+          </div>
+          <div class="bars" :aria-label="`스테이지 ${s.id} 태스크별 줄 수`">
+            <span
+              v-for="(n, i) in s.tasks.slice(0, 200)"
+              :key="i"
+              class="bar"
+              :class="{ hot: stageStats(s).skewed && n === stageStats(s).max }"
+              :style="{ height: `${stageStats(s).max ? Math.max(2, (n / stageStats(s).max) * 48) : 2}px` }"
+              :title="`태스크 ${i}: ${n}줄`"
+            />
+          </div>
+        </article>
+        <p class="help">
+          막대 하나가 태스크 하나 (파티션 하나) 예요. 스테이지는 셔플 (Exchange) 에서 나뉘어요. 한 태스크만 길면 그 키에
+          데이터가 몰린 거예요 (쏠림): 소금 (salt) 을 붙여 나눠 집계하거나, 작은 쪽을 broadcast 로 조인해요.
+        </p>
+      </section>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ui {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: #fff;
+  font-size: 13px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #f3f9fd;
+}
+.logo {
+  font-size: 16px;
+}
+.ver {
+  color: var(--muted);
+}
+select {
+  flex: 1;
+  min-width: 0;
+}
+select,
+button {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid #2f8fd0;
+}
+.empty {
+  padding: 16px;
+  color: var(--muted);
+}
+code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #e4f2fb;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.body {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.jobs {
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+.stages {
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+h3 {
+  margin: 10px 12px 6px;
+  font-size: 13px;
+}
+.stages h3 {
+  margin: 10px 0 6px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-weight: 600;
+}
+tbody tr {
+  cursor: pointer;
+}
+tbody tr.on {
+  background: #e4f2fb;
+}
+.stage {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.stage.skew {
+  border-color: #111418;
+}
+.s-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.plan {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 4px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.warn {
+  color: #111418;
+  font-weight: 700;
+}
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 50px;
+  overflow: hidden;
+}
+.bar {
+  flex: 1 1 0;
+  min-width: 1px;
+  max-width: 24px;
+  background: #8fcdf0;
+}
+.bar.hot {
+  background: #111418;
+}
+.help {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+</style>

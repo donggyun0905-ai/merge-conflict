@@ -19,6 +19,7 @@ export type AppId =
   | 'duck'
   | 'python'
   | 'swtest'
+  | 'spark'
   | 'git'
   | 'server'
   | 'cloud'
@@ -113,6 +114,16 @@ export const apps: AppMeta[] = [
     ink: '#111418',
     w: 1000,
     h: 620,
+    minRank: 'mid',
+  },
+  {
+    id: 'spark',
+    name: 'Spark UI',
+    glyph: 'Sp',
+    tile: '#e4f2fb',
+    ink: '#111418',
+    w: 1000,
+    h: 600,
     minRank: 'mid',
   },
   {

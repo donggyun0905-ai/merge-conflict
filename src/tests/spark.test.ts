@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest'
+import { appsFor } from '../os/windows'
+import { SPARK_EVENT_DIR } from '../python/pysparkShim'
+import { readSparkApps, stageStats } from '../spark/history'
+import { HOME } from '../terminal/fs'
+import { plainText } from '../terminal/io'
+import { freshDisk, testWorkspace } from './helpers'
+
+/** The small PySpark: DataFrame API, shuffles, skew, broadcast joins, output files, event log, spark-submit. */
+
+async function setup() {
+  const disk = freshDisk()
+  await disk.mkdirp(`${HOME}/spark`)
+  const t = testWorkspace(disk)
+  t.ws.cwd = `${HOME}/spark`
+  const run = async (line: string) => {
+    t.output.length = 0
+    await t.shell.run(line)
+    return plainText(t.output.join(''))
+  }
+  return { ...t, disk, run }
+}
+
+/** 70% of the orders come from one user: a skewed key. */
+const ORDERS =
+  [
+    'user_id,amount',
+    ...Array.from({ length: 3000 }, (_, i) => `${i % 10 < 7 ? 'hot' : `u${i % 30}`},${(i % 9) + 1}`),
+  ].join('\n') + '\n'
+
+const APP = `from pyspark.sql import SparkSession, functions as F
+
+spark = SparkSession.builder.appName("orders").getOrCreate()
+orders = spark.read.csv("orders.csv", header=True, inferSchema=True)
+print("rows", orders.count(), "parts", orders.rdd.getNumPartitions())
+orders.printSchema()
+totals = orders.groupBy("user_id").agg(F.sum("amount").alias("total"), F.count("*").alias("n"))
+print("shuffle parts", totals.rdd.getNumPartitions())
+totals.orderBy(F.desc("n")).show(3)
+totals.write.mode("overwrite").csv("out", header=True)
+spark.stop()
+`
+
+async function events(disk: ReturnType<typeof freshDisk>) {
+  const names = await disk.pfs.readdir(SPARK_EVENT_DIR)
+  const lines = (await disk.readText(`${SPARK_EVENT_DIR}/${names.at(-1)}`)).trim().split('\n')
+  return lines.map(
+    (l) => JSON.parse(l) as { event: string; action?: string; stages?: { name: string; tasks: number[] }[] },
+  )
+}
+
+describe('PySpark 연습 엔진', { timeout: 120_000 }, () => {
+  it('spark-submit: 읽기 · 스키마 · groupBy 셔플 (200 파티션) · show · 파티션마다 파일', async () => {
+    const { run, disk } = await setup()
+    await disk.writeText(`${HOME}/spark/orders.csv`, ORDERS)
+    await disk.writeText(`${HOME}/spark/app.py`, APP)
+    const out = await run('spark-submit app.py')
+    expect(out).toContain('rows 3000 parts 1')
+    expect(out).toContain(' |-- amount: integer (nullable = true)')
+    expect(out).toContain('shuffle parts 200')
+    expect(out).toMatch(/\|\s*hot\|/)
+    const files = (await disk.pfs.readdir(`${HOME}/spark/out`)).filter((f) => f.endsWith('.csv'))
+    // One file per non-empty shuffle partition: 31 keys spread over up to 31 files, not 200.
+    expect(files.length).toBeGreaterThan(5)
+    expect(files.length).toBeLessThanOrEqual(31)
+    const log = await events(disk)
+    expect(log[0]!.event).toBe('app')
+    const write = log.find((e) => e.action?.startsWith('write.csv'))!
+    expect(write.stages!.map((s) => s.name)).toEqual([
+      'Scan csv → Exchange',
+      'Exchange 읽기 → HashAggregate → write.csv (파일 ' + files.length + '개)',
+    ])
+  })
+
+  it('--conf 로 셔플 파티션을 바꾸고, 쏠린 조인은 태스크 하나가 대부분을 맡는다', async () => {
+    const { run, disk } = await setup()
+    await disk.writeText(`${HOME}/spark/orders.csv`, ORDERS)
+    await disk.writeText(
+      `${HOME}/spark/join.py`,
+      `from pyspark.sql import SparkSession, functions as F
+spark = SparkSession.builder.appName("join").getOrCreate()
+orders = spark.read.csv("orders.csv", header=True, inferSchema=True)
+users = spark.createDataFrame([("hot", "판교")] + [("u%d" % i, "서울") for i in range(30)], ["user_id", "city"])
+print("sort-merge", orders.join(users, "user_id").count())
+print("broadcast", orders.join(F.broadcast(users), "user_id").count())
+`,
+    )
+    const out = await run(
+      'spark-submit --conf spark.sql.shuffle.partitions=8 --conf spark.sql.autoBroadcastJoinThreshold=-1 join.py',
+    )
+    expect(out).toContain('sort-merge 3000')
+    expect(out).toContain('broadcast 3000')
+    const jobs = (await events(disk)).filter((e) => e.event === 'job')
+    const smj = jobs[0]!.stages!.at(-1)!
+    expect(smj.tasks).toHaveLength(8)
+    expect(Math.max(...smj.tasks)).toBeGreaterThanOrEqual(2100) // the hot key's task
+    expect(jobs[1]!.stages!.at(-1)!.name).toContain('BroadcastHashJoin')
+    expect(jobs[1]!.stages!).toHaveLength(1) // no shuffle
+  })
+
+  it('없는 열은 Spark 처럼 알려 주고, --version 은 배너를 보여 준다', async () => {
+    const { run, disk } = await setup()
+    await disk.writeText(`${HOME}/spark/orders.csv`, ORDERS)
+    await disk.writeText(
+      `${HOME}/spark/bad.py`,
+      `from pyspark.sql import SparkSession\nspark = SparkSession.builder.getOrCreate()\nspark.read.csv("orders.csv", header=True).select("userid").show()\n`,
+    )
+    expect(await run('spark-submit bad.py')).toContain(
+      'cannot be resolved. Did you mean one of the following? [`user_id`, `amount`]',
+    )
+    expect(await run('spark-submit --version')).toContain('version 3.5.3')
+    expect(await run('spark-submit nope.py')).toContain("'nope.py' 파일을 열 수 없습니다")
+  })
+})
+
+describe('Spark UI 기록', { timeout: 120_000 }, () => {
+  it('앱 · 잡 · 스테이지를 읽고 쏠린 스테이지를 찾는다', async () => {
+    const { run, disk } = await setup()
+    await disk.writeText(`${HOME}/spark/orders.csv`, ORDERS)
+    await disk.writeText(`${HOME}/spark/app.py`, APP)
+    await run('spark-submit --conf spark.sql.shuffle.partitions=8 app.py')
+    const [app] = await readSparkApps(disk)
+    expect(app!.name).toBe('orders')
+    expect(app!.jobs.map((j) => j.action)).toEqual([
+      'count',
+      'show',
+      expect.stringMatching(/^write.csv \(파일 \d+개\)$/),
+    ])
+    const agg = app!.jobs[2]!.stages.at(-1)!
+    expect(stageStats(agg)).toMatchObject({ skewed: true, max: 2100 }) // the task reading the hot user's rows
+    const scan = app!.jobs[0]!.stages[0]!
+    expect(stageStats(scan)).toMatchObject({ min: 3000, max: 3000, skewed: false })
+    expect(stageStats({ tasks: [10, 12, 9, 2400, 0, 0] })).toMatchObject({ skewed: true, empty: 2, median: 10 })
+  })
+
+  it('Spark UI 앱은 미들부터 있다', () => {
+    expect(appsFor('junior').map((a) => a.id)).not.toContain('spark')
+    expect(appsFor('mid').map((a) => a.id)).toContain('spark')
+  })
+})
+
+it('이벤트 로그 폴더는 홈 아래 .spark-events', () => {
+  expect(SPARK_EVENT_DIR).toBe(`${HOME}/.spark-events`)
+})

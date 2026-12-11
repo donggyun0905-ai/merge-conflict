@@ -1,4 +1,5 @@
 import type { PyodideAPI } from 'pyodide'
+import { PYSPARK_FILES } from './pysparkShim'
 import { PYTEST_DIR, PYTEST_FILES } from './pytestShim'
 
 /** The Pyodide release the game runs; the browser loads it from the CDN, tests from node_modules. */
@@ -227,8 +228,8 @@ let wrapped = new WeakSet<PyodideAPI>()
 export async function execute(py: PyodideAPI, req: PyRequest): Promise<PyResult> {
   if (!wrapped.has(py)) {
     py.runPython(WRAPPER)
-    // pytest is "installed" for every run: import pytest and python3 -m pytest work.
-    for (const f of PYTEST_FILES) {
+    // pytest and pyspark are "installed" for every run: import pytest, python3 -m pytest, import pyspark work.
+    for (const f of [...PYTEST_FILES, ...PYSPARK_FILES]) {
       py.FS.mkdirTree(f.path.slice(0, f.path.lastIndexOf('/')))
       py.FS.writeFile(f.path, f.text)
     }
