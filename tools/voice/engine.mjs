@@ -423,7 +423,7 @@ export function byText(g, lines, name) {
   const decoded = name.replace(/#U([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
   const words = decoded
     .replace(/^[^-]*-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-/, '')
-    .replace(/\([a-z ]+\)/g, '')
+    .replace(/\(?[a-z ]+\)/g, '')
     .replace(/-/g, ' ')
   const heard = bare(g, words)
   if (heard.length < 4) return null
