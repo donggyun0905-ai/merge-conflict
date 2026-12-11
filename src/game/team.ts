@@ -7,6 +7,8 @@ import type { RankId } from '../data/ranks'
 import { staffById } from '../data/staff'
 import type { StaffId } from '../data/staff'
 import { teamById, teamProjects } from '../data/team'
+import { parseMermaid, reaches } from '../docs/mermaid'
+import { checkDbml } from '../erd/check'
 import { CARD_STATES } from '../data/team/types'
 import type { CardState, TeamCard, TeamCheck, TeamEvent, TeamProject } from '../data/team/types'
 import { HOME } from '../terminal/fs'
@@ -279,6 +281,19 @@ async function holds(ws: Workspace, p: TeamProject, k: TeamCheck): Promise<boole
     return (await ws.disk.readText(k.path.file)).includes(k.path.contains)
   }
   if ('demo' in k) return store.team.demo !== null
+  if ('erd' in k) {
+    const file = `${dir}/${k.erd.file}`
+    if (!(await ws.disk.exists(file))) return false
+    const { model, findings } = checkDbml(await ws.disk.readText(file))
+    if (findings.some((f) => f.level === 'error')) return false
+    return k.erd.tables.every((t) => model.tables.some((x) => x.name === t)) && model.refs.length >= k.erd.refs
+  }
+  if ('flow' in k) {
+    const file = `${dir}/${k.flow.file}`
+    if (!(await ws.disk.exists(file))) return false
+    const d = parseMermaid(await ws.disk.readText(file))
+    return d.type === 'flowchart' && k.flow.reaches.every(([a, b]) => reaches(d, a, b))
+  }
   if ('standup' in k) {
     const said = store.team.standup
     return !!said && k.standup.mentions.every((m) => said.toLowerCase().includes(m.toLowerCase()))

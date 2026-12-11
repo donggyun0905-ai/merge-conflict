@@ -68,6 +68,10 @@ export type TeamCheck =
   | { path: { file: string; contains: string } }
   /** The demo in front of the CEO is over. */
   | { demo: true }
+  /** An ERD (DBML) file with no errors in `erd check`, holding these tables and at least `refs` relations. */
+  | { erd: { file: string; tables: string[]; refs: number } }
+  /** A Mermaid flowchart where each pair [a, b] has a path a → b (labels, as in the 문서 작업실 checks). */
+  | { flow: { file: string; reaches: [string, string][] } }
   /** I said my part at the morning standup (`board standup "…"`), naming these words (the card). */
   | { standup: { mentions: string[] } }
   /** The reviewer's change request on the card is open (true) or answered (false). */
