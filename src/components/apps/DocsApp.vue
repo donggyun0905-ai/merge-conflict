@@ -11,6 +11,7 @@ import { shellWord } from '../../terminal/gitView'
 import type { Workspace } from '../../terminal/workspace'
 import MdView from '../notes/MdView.vue'
 import DiagramPane from './DiagramPane.vue'
+import DashboardPane from './DashboardPane.vue'
 
 /**
  * 문서 작업실 (Confluence · Notion 처럼): a company document made from a template, one box per section,
@@ -47,7 +48,10 @@ const review = ref<DocReview | null>(null)
 const notice = ref('')
 const view = ref<'form' | 'raw'>('form')
 /** 문서 (계획서 · 회의록 …) or 다이어그램 (Mermaid). */
-const tab = ref<'doc' | 'diagram'>('doc')
+const tab = ref<'doc' | 'diagram' | 'dashboard'>('doc')
+/** The dashboard tab loads DuckDB: mount it the first time it is opened, then keep it. */
+const dashboardSeen = ref(false)
+watch(tab, (t) => t === 'dashboard' && (dashboardSeen.value = true))
 const dirty = computed(() => text.value !== saved.value)
 
 const parts = computed<DocParts>(() => splitDoc(text.value))
@@ -178,6 +182,7 @@ function onKeydown(e: KeyboardEvent) {
       <nav class="tabs">
         <button :class="{ on: tab === 'doc' }" @click="tab = 'doc'">문서</button>
         <button :class="{ on: tab === 'diagram' }" @click="tab = 'diagram'">다이어그램</button>
+        <button :class="{ on: tab === 'dashboard' }" @click="tab = 'dashboard'">대시보드</button>
       </nav>
       <label v-show="tab === 'doc'" class="new">
         <span>새 문서</span>
@@ -194,6 +199,12 @@ function onKeydown(e: KeyboardEvent) {
     </header>
 
     <DiagramPane v-show="tab === 'diagram'" :active="active && tab === 'diagram'" :ws="ws" />
+    <DashboardPane
+      v-if="tab === 'dashboard' || dashboardSeen"
+      v-show="tab === 'dashboard'"
+      :active="active && tab === 'dashboard'"
+      :ws="ws"
+    />
     <div v-show="tab === 'doc'" class="body">
       <aside>
         <h3>이 폴더</h3>

@@ -123,4 +123,45 @@ const docDiagram: DiagramDef = {
   ],
 }
 
-export const docsDiagrams: DiagramDef[] = [docPlan, docDiagram]
+/** A dashboard: a question → a query → the right chart → a threshold that turns a number into a decision. */
+const docDashboard: DiagramDef = {
+  id: 'doc-dashboard',
+  title: '패널 = 쿼리 + 모양',
+  width: 640,
+  height: 280,
+  nodes: [box('q', 16, 24, 190, '대표: 어제 매출은?', { h: 40, tone: 'dark' })],
+  steps: [
+    { say: '대시보드는 **질문**에서 시작해요. "누가 이걸 보고 무엇을 정하지?"', glow: ['q'] },
+    {
+      cmd: "SELECT sum(amount) FROM 'orders.csv' WHERE …",
+      say: '패널 하나 = **쿼리 하나**. 결과가 숫자 하나면 **숫자 (stat)**.',
+      add: [box('stat', 250, 24, 160, '1,250,000원', { h: 40, tone: 'sky' }), edge('e1', 'q', 'stat')],
+      glow: ['stat'],
+    },
+    {
+      say: '날짜에 따른 변화는 **선 (timeseries)**: 늘었는지 줄었는지가 보여요.',
+      add: [
+        box('ts', 16, 100, 290, '일별 주문 수 ── 선', { h: 40 }),
+        { id: 'b1', kind: 'bar', x: 16, y: 166, w: 240, value: 6, max: 10, label: '3/01' },
+        { id: 'b2', kind: 'bar', x: 16, y: 210, w: 240, value: 9, max: 10, label: '3/14' },
+      ],
+      glow: ['ts'],
+    },
+    {
+      say: '분류끼리 비교는 **막대 (barchart)**. 날짜를 막대로, 분류를 선으로 그리면 헷갈려요.',
+      add: [box('bc', 340, 100, 280, '분류별 매출 ▇▅▃', { h: 40 })],
+      glow: ['bc'],
+    },
+    {
+      say: '숫자만으론 좋은지 몰라요. **기준선** (실패율 5%) 을 넘으면 경고: 숫자가 **결정**이 돼요.',
+      add: [
+        box('fr', 340, 160, 280, '배치 실패율 7.1%', { h: 40, tone: 'warn' }),
+        box('th', 340, 214, 280, '기준 5% 넘음 → 원인 보기', { h: 34, tone: 'dark' }),
+        edge('e2', 'fr', 'th'),
+      ],
+      glow: ['fr', 'th'],
+    },
+  ],
+}
+
+export const docsDiagrams: DiagramDef[] = [docPlan, docDiagram, docDashboard]

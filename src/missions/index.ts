@@ -19,6 +19,7 @@ import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
 import { docPlanTraining } from './training/docPlan'
 import { docDiagramTraining } from './training/docDiagram'
+import { docDashboardTraining } from './training/docDashboard'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
 import { dbDeleteAccident } from './dbDeleteAccident'
@@ -129,6 +130,7 @@ export const missions: MissionDef[] = [
   memberMigration,
   duckWindowTraining,
   batchSkew,
+  docDashboardTraining,
   martBackfill,
   sparkTraining,
   sparkJoin,
