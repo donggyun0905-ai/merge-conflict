@@ -64,6 +64,7 @@ const HELP = `사내 PC 명령어
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
+  erd check|sql|apply <파일.dbml> · erd import   ERD 검사 · SQL 만들기 · DB 에 적용 · DB 에서 가져오기 (erd help)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
   tr a-z A-Z · tr -d 글자 · tee [-a] 파일 · nl · rev · seq 1 10   글 바꾸기 · 저장하며 넘기기
   chmod +x <파일> · chmod 755 <파일>   실행 권한 주기 (./파일 · bash 파일 로 스크립트 실행)
@@ -1051,6 +1052,12 @@ else:
     }
     ws.onCommand?.(sql, 'duck')
     await ws.afterChange()
+  }
+
+  /** erd: ERD (DBML) check · SQL · apply · import, the same engine as the ERD 편집기 app. */
+  commands.erd = async (args, io) => {
+    const { runErd } = await import('../erd/cli')
+    await runErd(args, io, ws)
   }
 
   /** systemctl for the points consumer (a Kafka app installed by its mission). */

@@ -55,6 +55,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'vip-upgrade-reporters',
     'signup-dedupe',
     'report-station-index',
+    'erd-meeting-rooms',
     'api-timeout-logs',
     'cache-ttl-stale',
     'mongo-chat-index',
@@ -172,4 +173,5 @@ export const trainingBefore: Record<string, string[]> = {
   'batch-skew-salting': ['edu-duckdb-window'],
   'spark-broadcast-join': ['edu-spark-basics'],
   'dw-grade-history': ['edu-dw-star'],
+  'erd-meeting-rooms': ['edu-erd-basics'],
 }
