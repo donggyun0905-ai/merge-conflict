@@ -65,6 +65,7 @@ const HELP = `사내 PC 명령어
   docker build -t 이름:태그 . · docker run --rm [-e 키=값] [-v 경로:/data] 이미지 · docker images · ps -a   연습용 Docker
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
+  dash check|show <대시보드.json>  대시보드 패널 검사 · 값 보기 (패널마다 SQL 실행)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
@@ -855,6 +856,10 @@ export function createShell(io: TermIO, ws: Workspace) {
           println(io, `${displayPath(templatePath(t.file)).padEnd(24)} ${t.title}: ${t.when}`)
         for (const t of diagramTemplates)
           println(io, `${displayPath(templatePath(t.file)).padEnd(24)} ${t.title}: ${t.when}`)
+        println(
+          io,
+          `${displayPath(templatePath('dashboard.json')).padEnd(24)} 대시보드: 패널 (SQL + 차트 종류) 모음, dash check 로 검사`,
+        )
         return println(io, color.dim('새 문서: cp ~/templates/plan.md <폴더>/plan.md 하고 채워요'))
       }
       if (!args.length || args[0]!.startsWith('-'))
@@ -1108,6 +1113,40 @@ else:
       await s.close()
     }
     ws.onCommand?.(sql, 'duck')
+    await ws.afterChange()
+  }
+
+  /** dash: a dashboard file's panels run in DuckDB, checked (check) or printed as text (show). docs/dashboard.ts */
+  commands.dash = async (args, io) => {
+    const [sub, file] = args
+    if (!sub || !['check', 'show'].includes(sub) || !file)
+      return println(io, '사용법: dash check <대시보드.json> (검사) · dash show <대시보드.json> (값 보기)')
+    const path = resolvePath(file, ws.cwd)
+    if (!(await exists(path)) || (await isDir(path))) return println(io, `dash: ${file}: 그런 파일이 없습니다`)
+    const [{ runDashboard, dashboardOk }, { panelText }, { duckLoaded }] = await Promise.all([
+      import('../docs/dashRun'),
+      import('../docs/dashboard'),
+      import('../duck/backend'),
+    ])
+    if (!duckLoaded()) println(screen, color.dim('DuckDB 불러오는 중… (처음 한 번만 조금 걸려요)'))
+    const r = await runDashboard(ws.disk, path)
+    if (r.error) {
+      status = 1
+      return println(io, color.red(`${file}: ${r.error}`))
+    }
+    if (sub === 'show') println(io, `${r.dashboard!.title} (패널 ${r.panels.length}개)`)
+    for (const p of r.panels) {
+      if (p.error) println(io, color.red(`■ ${p.panel.title}: 쿼리 오류: ${p.error}`))
+      else if (p.problem) println(io, `■ ${p.panel.title} (${p.panel.type}): ${p.problem}`)
+      else if (sub === 'show') for (const l of panelText(p.panel, p.result!)) println(io, l)
+    }
+    if (sub === 'check') {
+      if (dashboardOk(r)) println(io, color.green(`검사 통과: 패널 ${r.panels.length}개 (${file})`))
+      else {
+        status = 1
+        println(io, `고칠 패널 ${r.panels.filter((p) => p.error || p.problem).length}개`)
+      }
+    }
     await ws.afterChange()
   }
 

@@ -2459,6 +2459,48 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
           explain: '누가 누구를 어떤 순서로 부르고 무엇이 돌아오는지는 시퀀스 다이어그램이에요.',
         },
       },
+      {
+        id: 'doc-dashboard',
+        title: '대시보드: 패널 · 차트 고르기 · 기준선',
+        blocks: [
+          {
+            p: '회사의 아침은 대시보드로 시작해요. Grafana · Superset · Metabase · Tableau 모두 같은 생각이에요: **패널 하나 = 쿼리 하나 + 그릴 모양**. 데이터 엔지니어는 파이프라인 끝에서 이 쿼리가 빠르고 맞게 돌도록 마트를 만들어요.',
+          },
+          {
+            table: [
+              ['숫자 (stat)', '결과가 숫자 하나: 어제 매출 · 오늘 실패 건수'],
+              ['시간 흐름 선 (timeseries)', '첫 열이 날짜: 일별 주문 수 · 지연 시간 추이'],
+              ['막대 (barchart)', '첫 열이 분류: 분류별 매출 · 팀별 건수'],
+              ['표 (table)', '자세한 줄 목록: 실패한 배치 목록'],
+            ],
+          },
+          {
+            code: `{
+  "title": "배치 실패율",
+  "type": "stat",
+  "sql": "SELECT round(100.0 * count(*) FILTER (WHERE status = 'failed') / count(*), 1) FROM 'batch_runs.csv'",
+  "unit": "%",
+  "threshold": { "value": 5, "above": true }
+}`,
+          },
+          {
+            p: '**기준선**이 있어야 숫자가 결정이 돼요. "실패율 7%" 만으로는 좋은지 나쁜지 모르지만, "기준 5% 넘음" 이면 누군가 원인을 봐야 해요. 기준선은 알림 (alert) 과 같은 값으로 맞춰요.',
+          },
+          {
+            p: '터미널에서는 `dash show 대시보드.json` 으로 패널 값을 글로 보고, `dash check` 로 모든 쿼리가 돌고 차트 종류가 결과와 맞는지 검사해요.',
+          },
+          {
+            tip: '패널마다 "이걸 보고 무엇을 정하지?" 에 답해 봐요. 답이 없는 패널은 화면만 복잡하게 해요.',
+          },
+          { anim: 'doc-dashboard' },
+        ],
+        check: {
+          question: '"최근 2주 동안 일별 주문 수가 늘었는지" 보여 주기에 가장 알맞은 패널은?',
+          choices: ['숫자 (stat)', '시간 흐름 선 (timeseries)', '막대 (barchart)', '파이 차트'],
+          answer: 1,
+          explain: '날짜에 따른 변화는 선으로 그려요. 막대는 분류끼리 비교할 때예요.',
+        },
+      },
     ],
   },
 ]

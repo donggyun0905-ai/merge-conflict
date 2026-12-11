@@ -47,7 +47,7 @@
 | --- | ----------------------------------------------------------------------- | ---- |
 | D-1 | 문서 작업실 앱 + 문서 탭 + `doccheck` + 교육 `edu-doc-plan`             | 끝   |
 | D-2 | 다이어그램 탭 + Mermaid 파서 · 그리기 + `mmdc` + 교육 `edu-doc-diagram` | 끝   |
-| D-3 | 대시보드 탭 + `dash` + 교육 `edu-doc-dashboard`                         | 대기 |
+| D-3 | 대시보드 탭 + `dash` + 교육 `edu-doc-dashboard`                         | 끝   |
 | D-4 | 업무 2개 + 위키 장 + 레퍼런스                                           | 대기 |
 
 ## D-1 에서 한 것
@@ -62,3 +62,10 @@
 - 그림 템플릿도 `~/templates` 에 있어요 (`doccheck --templates` 가 함께 보여 줌).
 - 진짜 mermaid 라이브러리 대신 직접 만든 작은 파서 · 배치를 써요 (Node 테스트 · 터미널 · 앱이 같은 코드). 지원하는 문법은 `docs/mermaid.ts` 맨 위 주석.
 - 판정: .svg 가 지금 .mmd 로 그린 것과 같아야 해요. 글만 고치고 다시 안 그리면 "다시 mmdc" 라고 알려 줘요.
+
+## D-3 에서 한 것
+
+- 대시보드 파일은 Grafana 처럼 JSON (`dashboard.json`): 제목 + 패널 목록 (제목 · 종류 · SQL · 단위 · 기준선). 패널 종류는 `stat` (숫자) · `timeseries` (선) · `barchart` (막대) · `table`.
+- SQL 은 그 파일이 있는 폴더에서 DuckDB 로 실행해요 (`read_csv_auto('orders.csv')` 처럼). 엔진 `docs/dashboard.ts` · `docs/dashRun.ts`, 터미널 `dash check <파일>` · `dash show <파일>`.
+- 차트 고르기 검사: 숫자 패널은 한 줄 한 값, 선 그래프는 첫 칸이 날짜이고 두 줄 이상, 날짜를 막대로 그리면 "선 그래프로" 라고 알려 줘요.
+- 교육 `edu-doc-dashboard` 는 미들 `mart-backfill-idempotent` 앞 (`trainingBefore`). 미들 순번 길이는 그대로예요. 어제 매출 숫자 → 일별 주문 선 + 분류별 매출 막대 → 배치 실패율 (%) 에 기준선 5 와 `dash check`.
