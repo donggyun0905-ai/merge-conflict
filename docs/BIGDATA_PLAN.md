@@ -14,8 +14,8 @@
 | 1a   | 코딩 대회 Python    | 사내 코딩 대회를 Python 으로도 (언어 고르기, 언어마다 코드 따로)                | 끝 (#170)       |
 | 1b   | SW역량테스트 연습실 | 표준 입출력 문제 (구현 · 시뮬레이션 · BFS/DFS · 백트래킹), 240분 2문제 모의고사 | 끝 (#171)       |
 | 2    | Spark (PySpark)     | Pyodide 위 PySpark 흉내 API + Spark UI (스테이지 · 셔플 · 쏠림)                 | 끝 (#172, #173) |
-| 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 이번 PR         |
-| 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 대기            |
+| 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 끝 (#174)       |
+| 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 이번 PR         |
 | 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 대기            |
 | 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 대기            |
 | 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기            |
@@ -62,4 +62,14 @@
 - 업무 **dw-grade-history** (`missions/dwGradeHistory.ts`, 시니어 순번 `analytics-masked-view` 다음, 데이터 플랫폼 업무): 회원 등급 차원 (SCD 2형: valid_from · valid_to · is_current) 에 오늘 스냅샷 반영. 1) 바뀐 회원 changed.csv 2) 예전 줄 닫고 새 줄 더한 dim_member_v2.csv (덮어쓰면 막히고 이유를 말함) 3) 주문 날짜로 그때 등급과 조인한 grade_revenue.csv (기간 조건 빠지면 두 번 세짐을 알려 줌).
 - 위키 빅데이터 책 끝에 **데이터 모델링: 스타 스키마 · SCD · 메달리온** 장 (그림 `dw-star`).
 - `tools/video/training.mjs` 에 Spark · 데이터 모델링 교육 GUI 플레이를 더했어요.
-- 다음 (4): Airflow.
+
+## 4 에서 한 것
+
+- `python/airflowShim.ts`: 브라우저 Python 에 `import airflow` (2.10.4 흉내). DAG 파일은 진짜 파이썬: `with DAG(...)`, `PythonOperator` (op_args · op_kwargs, `{{ ds }}` · `{{ ds_nodash }}` 템플릿, 함수가 받으면 ds · logical_date 등 넘김), `EmptyOperator`, `BashOperator` (echo 만), `>>` · `<<` · 리스트, default_args 의 retries, 작업 안에서 `AIRFLOW_CTX_TRY_NUMBER` 등 환경 변수. 스케줄러는 없어요: 명령 · 버튼이 바로 순서대로 돌리고 `~/airflow/state.json` 에 실행 · 작업 상태 · 시도 수 · 로그 · 그때의 그래프를 남겨요. 원본 .py 는 `/tmp/af` 에서 만들었고, 고칠 때는 TS 안의 Python 을 직접 고쳐요.
+- 터미널 `airflow` (`dags list · list-import-errors · trigger · test · backfill · state`, `tasks list · test · clear (-t 정규식, -d) · states-for-dag-run`). 백필은 성공한 날을 건너뛰고 (`--reset-dagruns` 로 다시), trigger 는 이미 있는 날짜를 거절해요 (clear 를 안내).
+- 바탕화면 앱 **Airflow** (시니어부터, `components/apps/AirflowApp.vue`, 읽기는 `airflow/state.ts`): DAG 고르기 · 불러오기 오류 · 그리드 (열 = 날짜, 칸 = 작업) · 칸을 누르면 로그 · Clear (뒤 작업도) · Trigger · Backfill. 버튼은 같은 `airflow …` 명령을 돌리고 명령 기록에 남겨요.
+- 기초 교육 **edu-airflow-basics** (김하늘): edu_visits DAG 를 03-01 로 trigger (화살표가 없어 load 가 먼저 실패) → `>>` 로 잇고 clear → 03-02 ~ 03-04 백필.
+- 업무 **airflow-night-settlement** (시니어 순번 `dw-grade-history` 다음): 정산 DAG 가 사흘 실패 (결제사가 첫 시도를 끊는데 retries 0). retries 올리고 clear → build_daily 가 `date.today()` · `"a"` 로 써서 오늘 날짜 파일이 생김 → ds · `"w"` 로 고치기 → 나머지 백필.
+- 위키 빅데이터 책 **Airflow: DAG 파일 · 실행 날짜 · clear · backfill** 장 (그림 `airflow-grid`).
+- `tools/video/training.mjs` 에 Airflow 교육 GUI 플레이 (코드 앱으로 DAG 수정, Airflow 앱 버튼으로 실행).
+- 아직 없는 것: 스케줄러 · 센서 · XCom · 실패 알림 (on_failure_callback), Jinja 의 macros.

@@ -313,6 +313,72 @@ const dwStar: DiagramDef = {
   ],
 }
 
+const afTask = (id: string, i: number, label: string) => box(id, 16, 46 + i * 56, 170, label, { h: 36 })
+const afCell = (id: string, col: number, row: number, label: string, tone: 'sky' | 'dark' | 'muted' | 'plain') =>
+  box(id, 220 + col * 104, 46 + row * 56, 92, label, { h: 36, tone })
+
+/** A DAG's order, a grid of runs by date, a retry, clear, and backfill. */
+const airflowGrid: DiagramDef = {
+  id: 'airflow-grid',
+  title: 'Airflow 그리드: 날짜 × 작업',
+  width: 640,
+  height: 230,
+  nodes: [
+    afTask('fetch', 0, 'fetch_payments'),
+    afTask('build', 1, 'build_daily'),
+    afTask('notify', 2, 'notify_finance'),
+    edge('e-fb', 'fetch', 'build'),
+    edge('e-bn', 'build', 'notify'),
+  ],
+  steps: [
+    {
+      say: 'DAG 는 작업과 순서예요. `fetch >> build >> notify`: 앞이 성공해야 뒤가 돌아요.',
+      glow: ['fetch', 'build', 'notify'],
+    },
+    {
+      say: '날짜 (logical date, ds) 마다 실행이 하나. 그리드는 열이 날짜, 칸이 작업 하나예요.',
+      add: [
+        afCell('a6', 0, 0, '03-06 성공', 'sky'),
+        afCell('b6', 0, 1, '성공', 'sky'),
+        afCell('c6', 0, 2, '성공', 'sky'),
+        afCell('a7', 1, 0, '03-07 실패', 'dark'),
+        afCell('b7', 1, 1, '앞 실패', 'muted'),
+        afCell('c7', 1, 2, '앞 실패', 'muted'),
+      ],
+      glow: ['a7'],
+    },
+    {
+      cmd: 'default_args = {"retries": 2}',
+      say: '외부 API 처럼 가끔 끊기는 작업은 **재시도**. 두 번째 시도에 되면 성공이에요.',
+      glow: ['fetch'],
+    },
+    {
+      cmd: 'airflow tasks clear daily_settlement -s 2026-03-07 -e 2026-03-07 -y',
+      say: '고친 뒤 그 날짜를 **clear** 하면 그 칸부터 다시 돌아요.',
+      relabel: [
+        { id: 'a7', label: '03-07 성공' },
+        { id: 'b7', label: '성공' },
+        { id: 'c7', label: '성공' },
+      ],
+      tone: [
+        { id: 'a7', tone: 'sky' },
+        { id: 'b7', tone: 'sky' },
+        { id: 'c7', tone: 'sky' },
+      ],
+    },
+    {
+      cmd: 'airflow dags backfill daily_settlement -s 2026-03-08 -e 2026-03-09',
+      say: '밀린 날짜는 **backfill**. 작업이 ds 로 덮어쓰면 몇 번 돌려도 같아요.',
+      add: [
+        afCell('a8', 2, 0, '03-08 성공', 'sky'),
+        afCell('b8', 2, 1, '성공', 'sky'),
+        afCell('c8', 2, 2, '성공', 'sky'),
+      ],
+      glow: ['a8', 'b8', 'c8'],
+    },
+  ],
+}
+
 const job = (id: string, x: number, w: number): DNode => box(id, x, 110, w, id)
 
 /** A DAG of tasks; run date; retries; a failed check stops the rest; overwrite the run date's partition; backfill. */
@@ -534,6 +600,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   shuffle,
   sparkJobs,
   orchestration,
+  airflowGrid,
   consumerRebalance,
   lakehouse,
   dwStar,
