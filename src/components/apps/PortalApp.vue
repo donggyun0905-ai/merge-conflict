@@ -20,6 +20,7 @@ import NamingNote from './NamingNote.vue'
 import CapstoneCard from './CapstoneCard.vue'
 import DailyCard from './DailyCard.vue'
 import HardCard from './HardCard.vue'
+import TeamCard from './TeamCard.vue'
 import { companyBoard } from '../../game/hard'
 import CareerCard from './CareerCard.vue'
 import HeirCard from './HeirCard.vue'
@@ -187,6 +188,7 @@ const services = computed(() => [
 
     <CapstoneCard />
     <DailyCard />
+    <TeamCard v-if="store.career.rank !== 'intern'" />
     <HardCard v-if="store.career.day >= 2" />
     <HardCard v-if="companyBoard.length" company />
 
