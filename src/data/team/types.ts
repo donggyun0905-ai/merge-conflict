@@ -68,12 +68,21 @@ export type TeamCheck =
   | { path: { file: string; contains: string } }
   /** The demo in front of the CEO is over. */
   | { demo: true }
+  /** I said my part at the morning standup (`board standup "…"`), naming these words (the card). */
+  | { standup: { mentions: string[] } }
+  /** The reviewer's change request on the card is open (true) or answered (false). */
+  | { review: { card: string; open: boolean } }
 
 export type TeamSolve = BankStep | { write: { file: string; text: string } } | { demo: true }
 
 export type TeamEvent =
   /** A coworker's PR is merged into main (merge commit, card done). */
-  { merge: { card: string } } | { say: { from: StaffId; text: string } }
+  | { merge: { card: string } }
+  | { say: { from: StaffId; text: string } }
+  /** A reviewer asks for changes on a PR (Request changes): it cannot be merged until approved. */
+  | { review: { card: string; from: StaffId; text: string } }
+  /** The reviewer approves the PR after the changes (the change request is closed). */
+  | { approve: { card: string } }
 
 export interface TeamStep {
   label: string
