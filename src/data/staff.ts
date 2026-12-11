@@ -7,6 +7,7 @@ import { blackCast, cast } from './blackCast'
 export type DeptId = 'exec' | 'devhq' | 'service' | 'platform' | 'data' | 'dataplatform' | 'infra' | 'security' | 'hr'
 
 export type StaffId =
+  | 'ceo'
   | 'cto'
   | 'devil'
   | 'angel'
@@ -92,6 +93,22 @@ export const deptById = Object.fromEntries(departments.map((d) => [d.id, d])) as
 
 /** Reactive: titles change as the story goes on (백도윤 becomes 대표 when the player is CTO). */
 export const staff: StaffMember[] = reactive<StaffMember[]>([
+  {
+    id: 'ceo',
+    name: '정혜원',
+    title: '대표',
+    dept: 'exec',
+    role: '다티부스를 세운 대표이사. 새 프로젝트를 정해 팀에 맡기고, 금요일 데모를 직접 봐요.',
+    skills: ['사업 전략', '제품 기획'],
+    askFor: '팀 프로젝트 지시 · 데모 · 회사가 왜 이 일을 하는지',
+    talk: [
+      '데모는 화면 세 장이면 충분해요. 누가, 언제, 왜 쓰는지만 보여 주세요.',
+      '회사 처음 세울 때 회의실이 하나라 화장실 앞에서 회의했어요. 그래서 예약 서비스가 소원이었죠.',
+      '"다 됐어요" 보다 "여기까지 됐고 이게 남았어요" 가 더 좋아요. 남은 걸 알아야 정하죠.',
+      '고객이 쓰는 걸 직접 봐요. 회의실에서 생각한 것과 늘 달라요.',
+      '오늘 점심은 제가 살게요. 대신 지난주 회고에서 나온 "해 볼 것" 하나만 말해 줘요.',
+    ],
+  },
   {
     id: 'cto',
     name: '백도윤',

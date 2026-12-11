@@ -10,6 +10,7 @@ import { isAttempt, noteTry, stepKey } from './help'
 import { checkDb, checkDisk, snapshotDb } from './accidents'
 import { checkDaily } from './daily'
 import { checkHard } from './hard'
+import { checkTeam, runBoard } from './team'
 import { countCommand } from './record'
 
 /** The action now running at work: which step it started on, and whether it tries to change something. */
@@ -60,9 +61,11 @@ export const mainWorkspace: Workspace = {
     await checkIncident()
     await checkDaily(mainWorkspace)
     await checkHard(mainWorkspace)
+    await checkTeam(mainWorkspace)
     await noteTry(a?.before ?? null, a?.tried ?? false)
   },
   beforeSql: () => snapshotDb(mainWorkspace),
   afterSql: () => checkDb(mainWorkspace),
   onMainPushRejected: () => emit('push.rejected', { branch: 'main' }),
+  board: (args, io) => runBoard(mainWorkspace, args, io),
 }
