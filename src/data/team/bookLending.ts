@@ -1,0 +1,592 @@
+import type { TeamBranch, TeamCard, TeamCheck, TeamProject, TeamRole, TeamSolve, TeamStep } from './types'
+
+/**
+ * The second team project (TP-2): a book-lending service for the company library. The player
+ * picks a role (DB · 백엔드 · 데이터 · 인프라); the coworker who had that card helps elsewhere and
+ * the other three do theirs. Every card adds a line to CHANGELOG.md under the sprint's heading,
+ * so whoever merges second meets a conflict there: the everyday conflict of a shared file.
+ * Hints are folded on this one (it is not the 교육 프로젝트).
+ */
+export const REPO = 'book-lending'
+const DIR = `~/team/${REPO}`
+const HEAD = '## 0.1.0 (이번 스프린트)\n'
+const CHANGELOG = `# 변경 기록\n\n${HEAD}`
+const withLines = (...lines: string[]) => CHANGELOG.replace(HEAD, HEAD + lines.map((l) => `${l}\n`).join(''))
+
+const SPEC = `# 사내 도서 대여 서비스 (팀 프로젝트 2)
+
+대표님 지시: "3층 책장 책이 자꾸 사라져요. 누가 빌렸는지, 언제 돌려주는지 보이게 해 주세요."
+
+## 규칙
+- 날짜는 정수예요 (스프린트 1일 = 1).
+- 빌린 날 + 14일이 반납일이에요.
+- 한 사람이 아직 안 돌려준 책은 3권까지. 반납일이 지난 책이 있으면 더 못 빌려요.
+- 인기 도서: 대여 횟수가 많은 순, 같으면 제목 가나다순으로 3권.
+
+## 카드
+- L-1 DB 표 설계 (schema.sql) · DB
+- L-2 대여 규칙 (lending.py) · 백엔드
+- L-3 인기 도서 리포트 (report.py) · 데이터
+- L-4 배포 스크립트 (deploy/) · 인프라
+
+## 팀 규칙
+- feature/<카드>-<이름> 브랜치 → push → PR → 리뷰 → 머지. 커밋은 feat: · fix: · docs:.
+- 카드가 끝나면 CHANGELOG.md 의 "0.1.0" 아래에 한 줄을 써요.
+- 테스트 파일은 고치지 않아요. 통합 테스트는 모든 카드가 main 에 모이면 통과해요.
+`
+
+// ── L-1 DB ──
+const SCHEMA_LOANS_TODO =
+  '-- TODO: lend_loans 표 (id 정수 PK · book_id 는 lend_books(id) 참조 · member · out_day · due_day · back_day 는 비어 있어도 됨)\n'
+const SCHEMA_VIEW_TODO = '-- TODO: 아직 반납 안 된 대여만 보여 주는 뷰 lend_open\n'
+const SCHEMA_LOANS = `CREATE TABLE lend_loans (
+  id       INT PRIMARY KEY,
+  book_id  TEXT NOT NULL REFERENCES lend_books(id),
+  member   TEXT NOT NULL,
+  out_day  INT NOT NULL,
+  due_day  INT NOT NULL,
+  back_day INT
+);
+`
+const SCHEMA_VIEW = `CREATE VIEW lend_open AS
+  SELECT * FROM lend_loans WHERE back_day IS NULL;
+`
+const SCHEMA_HEAD = `-- L-1 · DB 표 설계. DB 클라이언트에서 이 파일을 실행하고, 그다음 seed.sql 을 실행해요.
+CREATE TABLE lend_books (
+  id    TEXT PRIMARY KEY,
+  title TEXT NOT NULL
+);
+
+`
+const SCHEMA = `${SCHEMA_HEAD}${SCHEMA_LOANS_TODO}\n${SCHEMA_VIEW_TODO}`
+const SCHEMA_DONE = `${SCHEMA_HEAD}${SCHEMA_LOANS}\n${SCHEMA_VIEW}`
+const SEED = `-- 테스트 데이터. schema.sql 다음에 실행해요.
+INSERT INTO lend_books VALUES ('B1', '데이터 중심 애플리케이션 설계'), ('B2', '리팩터링'), ('B3', '클린 코드');
+INSERT INTO lend_loans VALUES
+  (1, 'B1', '박지훈', 1, 15, 9),
+  (2, 'B2', '최유나', 2, 16, NULL),
+  (3, 'B1', '김하늘', 10, 24, NULL),
+  (4, 'B3', '박지훈', 11, 25, NULL);
+`
+export const DROP_SQL =
+  'DROP VIEW IF EXISTS lend_open; DROP TABLE IF EXISTS lend_loans; DROP TABLE IF EXISTS lend_books;'
+
+// ── L-2 백엔드 ──
+const DUE_TODO = '    # TODO: 빌린 날 + 14일\n    return out_day\n'
+const DUE_DONE = '    return out_day + DAYS\n'
+const CAN_TODO = '    # TODO: 안 돌려준 책 3권 · 연체\n    return True\n'
+const CAN_DONE = `    mine = [l for l in loans if l['member'] == member and l['back_day'] is None]
+    if len(mine) >= MAX_LOANS:
+        return False
+    return not any(l['due_day'] < today for l in mine)
+`
+const LENDING_HEAD = `"""대여 규칙 (L-2 · 백엔드). 날짜는 정수예요 (스프린트 1일 = 1)."""
+
+MAX_LOANS = 3
+DAYS = 14
+
+
+def due_day(out_day):
+    """빌린 날 + 14일."""
+`
+const LENDING_MID = `
+
+def can_borrow(loans, member, today):
+    """loans: [{'member', 'due_day', 'back_day'}, ...]. 안 돌려준 책이 3권이거나 연체가 있으면 False."""
+`
+const LENDING = LENDING_HEAD + DUE_TODO + LENDING_MID + CAN_TODO
+const LENDING_DONE = LENDING_HEAD + DUE_DONE + LENDING_MID + CAN_DONE
+const TEST_LENDING = `"""lending.py 테스트. 실행: python3 test_lending.py (고치지 마세요)"""
+from lending import can_borrow, due_day
+
+assert due_day(1) == 15, '빌린 날 + 14일'
+loan = lambda m, due, back=None: {'member': m, 'due_day': due, 'back_day': back}
+assert can_borrow([], '나', 1)
+assert can_borrow([loan('나', 20), loan('나', 20)], '나', 5), '2권은 괜찮아요'
+assert not can_borrow([loan('나', 20)] * 3, '나', 5), '3권이면 안 돼요'
+assert can_borrow([loan('나', 20, back=4)] * 3, '나', 5), '돌려준 책은 세지 않아요'
+assert not can_borrow([loan('나', 4)], '나', 5), '반납일이 지났으면 안 돼요'
+assert can_borrow([loan('남', 4)], '나', 5), '다른 사람 연체는 상관없어요'
+print('OK — lending')
+`
+
+// ── L-3 데이터 ──
+const POPULAR_TODO = '    # TODO: 횟수 많은 순, 같으면 제목 가나다순\n    return []\n'
+const POPULAR_DONE = `    count = {}
+    for r in rows:
+        count[r['title']] = count.get(r['title'], 0) + 1
+    return sorted(count, key=lambda t: (-count[t], t))[:n]
+`
+const REPORT_HEAD = `"""인기 도서 리포트 (L-3 · 데이터). 실행: python3 report.py (loans.csv 를 읽어요)"""
+import csv
+
+
+def popular(rows, n=3):
+    """대여 횟수가 많은 책 제목 n개. 횟수가 같으면 제목 가나다순."""
+`
+const REPORT_MAIN = `
+
+if __name__ == "__main__":
+    with open("loans.csv", encoding="utf-8") as f:
+        for title in popular(list(csv.DictReader(f))):
+            print(title)
+`
+const REPORT = REPORT_HEAD + POPULAR_TODO + REPORT_MAIN
+const REPORT_DONE = REPORT_HEAD + POPULAR_DONE + REPORT_MAIN
+const LOANS_CSV = `book_id,title,member,out_day
+B1,데이터 중심 애플리케이션 설계,박지훈,1
+B2,리팩터링,최유나,2
+B1,데이터 중심 애플리케이션 설계,김하늘,10
+B3,클린 코드,박지훈,11
+B2,리팩터링,윤성호,12
+B4,객체지향의 사실과 오해,오태식,12
+B1,데이터 중심 애플리케이션 설계,서지윤,13
+`
+export const POPULAR = ['데이터 중심 애플리케이션 설계', '리팩터링', '객체지향의 사실과 오해']
+const TEST_REPORT = `"""report.py 테스트. 실행: python3 test_report.py (고치지 마세요)"""
+from report import popular
+
+r = lambda t: {'title': t}
+assert popular([r('나'), r('가'), r('나'), r('다')]) == ['나', '가', '다'], '많은 순, 같으면 가나다순'
+assert popular([r('a')] * 5 + [r('b')], n=1) == ['a']
+assert popular([]) == []
+print('OK — report')
+`
+
+// ── L-4 인프라 ──
+const files3 = ['lending.py', 'report.py', 'schema.sql']
+const STAGING_TODO =
+  '# TODO: lending.py · report.py · schema.sql 를 /srv/staging/book-lending/ 로 복사\n# TODO: 마지막에 /srv/staging/book-lending/DEPLOYED 에 "staging ok" 쓰기\n'
+const STAGING_DONE =
+  files3.map((f) => `cp ${f} /srv/staging/book-lending/${f}`).join('\n') +
+  '\necho "staging ok" > /srv/staging/book-lending/DEPLOYED\n'
+const STAGING_HEAD = `# 스테이징 배포 (L-4 · 인프라). main 에서: bash deploy/staging.sh
+python3 test_integration.py
+mkdir -p /srv/staging/book-lending
+`
+const PROD_CHECK_TODO = '# TODO: 맨 먼저 cat /srv/staging/book-lending/DEPLOYED 로 스테이징을 거쳤는지 확인\n'
+const PROD_CHECK = 'cat /srv/staging/book-lending/DEPLOYED\n'
+const PROD_COPY_TODO = '# TODO: 세 파일을 /srv/book-lending/ 로 복사하고, DEPLOYED 에 "prod ok" 쓰기\n'
+const PROD_COPY =
+  files3.map((f) => `cp ${f} /srv/book-lending/${f}`).join('\n') + '\necho "prod ok" > /srv/book-lending/DEPLOYED\n'
+const PROD_HEAD = '# 운영 배포 (L-4 · 인프라). 스테이징을 거친 뒤에만: bash deploy/prod.sh\n'
+const PROD_MID = 'mkdir -p /srv/book-lending\n'
+const STAGING = STAGING_HEAD + STAGING_TODO
+const STAGING_FULL = STAGING_HEAD + STAGING_DONE
+const PROD = PROD_HEAD + PROD_CHECK_TODO + PROD_MID + PROD_COPY_TODO
+const PROD_FULL = PROD_HEAD + PROD_CHECK + PROD_MID + PROD_COPY
+const TEST_DEPLOY = `"""배포 스크립트 검사 (L-4). 실행: python3 test_deploy.py (고치지 마세요)"""
+
+
+def lines(path):
+    with open(path, encoding="utf-8") as f:
+        return [l.strip() for l in f if l.strip() and not l.strip().startswith("#")]
+
+
+s = lines("deploy/staging.sh")
+p = lines("deploy/prod.sh")
+for name in ["lending.py", "report.py", "schema.sql"]:
+    assert any(l.startswith(f"cp {name} /srv/staging/book-lending") for l in s), f"staging.sh: {name} 복사"
+    assert any(l.startswith(f"cp {name} /srv/book-lending") for l in p), f"prod.sh: {name} 복사"
+assert s[-1] == 'echo "staging ok" > /srv/staging/book-lending/DEPLOYED', 'staging.sh 마지막 줄: DEPLOYED 쓰기'
+assert p[0] == "cat /srv/staging/book-lending/DEPLOYED", 'prod.sh 첫 줄: 스테이징 확인'
+assert p[-1] == 'echo "prod ok" > /srv/book-lending/DEPLOYED', 'prod.sh 마지막 줄: DEPLOYED 쓰기'
+print("OK — deploy")
+`
+
+const TEST_INTEGRATION = `"""통합 테스트: 네 카드가 모두 main 에 모이면 통과해요. 실행: python3 test_integration.py"""
+from lending import can_borrow, due_day
+from report import popular
+
+assert due_day(3) == 17, 'L-2 (대여 규칙) 가 아직 없어요'
+assert not can_borrow([{'member': 'a', 'due_day': 1, 'back_day': None}], 'a', 2), 'L-2 연체'
+assert popular([{'title': 'x'}, {'title': 'y'}, {'title': 'y'}]) == ['y', 'x'], 'L-3 (리포트) 가 아직 없어요'
+with open('schema.sql', encoding='utf-8') as f:
+    schema = f.read()
+assert 'REFERENCES lend_books' in schema and 'CREATE VIEW lend_open' in schema, 'L-1 (DB 표) 가 아직 없어요'
+with open('deploy/staging.sh', encoding='utf-8') as f:
+    assert 'cp lending.py' in f.read(), 'L-4 (배포 스크립트) 가 아직 없어요'
+print('OK — 통합 테스트')
+`
+
+// ── cards and roles ──
+
+interface CardWork {
+  card: TeamCard
+  /** The coworker who does it when the player does not. */
+  by: TeamCard['owner'] & string
+  log: string
+  /** The finished files (a coworker's branch, and what the player's work must reach). */
+  done: Record<string, string>
+  /** The player's steps for the card itself, between the branch and the CHANGELOG commit. */
+  work: TeamStep[]
+  /** Files the CHANGELOG commit adds. */
+  add: string[]
+  /** What the commit must hold. */
+  committed: (branch: string) => TeamCheck[]
+}
+
+const card = (id: string, title: string, role: string, branch: string, pr: number): TeamCard => ({
+  id,
+  title,
+  role,
+  owner: null,
+  state: 'doing',
+  branch,
+  pr,
+})
+
+const WORK: CardWork[] = [
+  {
+    card: card('L-1', 'DB 표 설계 (schema.sql)', 'DB', 'feature/L-1-schema', 21),
+    by: 'sungho',
+    log: '- L-1 lend_books · lend_loans 표와 lend_open 뷰',
+    done: { 'schema.sql': SCHEMA_DONE },
+    work: [
+      {
+        label:
+          'schema.sql 의 TODO 두 곳 (lend_loans 표 · lend_open 뷰) 을 채우고, DB 클라이언트에서 schema.sql → seed.sql 실행',
+        hint: 'code schema.sql 로 채우기 (book_id 는 REFERENCES lend_books(id), 뷰는 WHERE back_day IS NULL) → 파일 내용을 DB 클라이언트에 붙여 실행 → seed.sql 도 → SELECT * FROM lend_open',
+        gui: 'DB 클라이언트 앱 → 쿼리 창에 schema.sql 내용 → 실행 → seed.sql 내용 → 실행 → 표 목록에서 lend_open 확인',
+        teach:
+          'DB 담당은 표를 설계하고 실제 DB 에 만들어 보는 사람이에요. 다른 표를 가리키는 칸은 REFERENCES 로 묶어야 없는 책을 빌리는 일이 막혀요. 뷰는 자주 쓰는 조회에 이름을 붙인 거예요.',
+        check: [
+          {
+            sql: 'SELECT id, book_id, member FROM lend_open ORDER BY id',
+            rows: [
+              ['2', 'B2', '최유나'],
+              ['3', 'B1', '김하늘'],
+              ['4', 'B3', '박지훈'],
+            ],
+          },
+          {
+            sql: "SELECT count(*) FROM information_schema.table_constraints WHERE table_name = 'lend_loans' AND constraint_type = 'FOREIGN KEY'",
+            rows: [['1']],
+          },
+        ],
+        solve: [
+          { edit: { file: 'schema.sql', find: SCHEMA_LOANS_TODO, replace: SCHEMA_LOANS } },
+          { edit: { file: 'schema.sql', find: SCHEMA_VIEW_TODO, replace: SCHEMA_VIEW } },
+          { sql: SCHEMA_DONE },
+          { sql: SEED },
+        ],
+      },
+    ],
+    add: ['schema.sql'],
+    committed: (b) => [
+      { gitHas: { ref: b, file: 'schema.sql', contains: ['REFERENCES lend_books', 'CREATE VIEW lend_open'] } },
+    ],
+  },
+  {
+    card: card('L-2', '대여 규칙 (lending.py)', '백엔드', 'feature/L-2-lending', 22),
+    by: 'park',
+    log: '- L-2 대여 규칙 (14일 · 3권 · 연체)',
+    done: { 'lending.py': LENDING_DONE },
+    work: [
+      {
+        label: 'lending.py 의 TODO 두 곳을 채워 python3 test_lending.py 통과',
+        hint: 'code lending.py → due_day 는 out_day + DAYS, can_borrow 는 안 돌려준 내 책만 골라 3권 · 연체 확인 → python3 test_lending.py',
+        gui: '코드 앱에서 lending.py 고치고 저장 → 터미널 앱에서 python3 test_lending.py',
+        teach:
+          '백엔드는 규칙을 코드로 옮기는 사람이에요. "안 돌려준 내 책" 만 먼저 골라 두면 3권 확인과 연체 확인이 둘 다 쉬워져요.',
+        check: [{ pythonPass: 'test_lending.py' }],
+        solve: [
+          { edit: { file: 'lending.py', find: DUE_TODO, replace: DUE_DONE } },
+          { edit: { file: 'lending.py', find: CAN_TODO, replace: CAN_DONE } },
+          { sh: 'python3 test_lending.py' },
+        ],
+      },
+    ],
+    add: ['lending.py'],
+    committed: (b) => [{ gitHas: { ref: b, file: 'lending.py', lacks: ['# TODO'] } }],
+  },
+  {
+    card: card('L-3', '인기 도서 리포트 (report.py)', '데이터', 'feature/L-3-report', 23),
+    by: 'haneul',
+    log: '- L-3 인기 도서 리포트 (popular.txt)',
+    done: { 'report.py': REPORT_DONE, 'popular.txt': POPULAR.map((t) => `${t}\n`).join('') },
+    work: [
+      {
+        label: 'report.py 의 popular 를 채워 python3 test_report.py 통과',
+        hint: 'code report.py → 제목별로 세고 sorted(…, key=lambda t: (-count[t], t)) 로 정렬 → python3 test_report.py',
+        gui: '코드 앱에서 report.py 고치고 저장 → 터미널 앱에서 python3 test_report.py',
+        teach:
+          '데이터 담당은 쌓인 기록에서 답을 뽑아요. 많은 순은 숫자에 - 를 붙여 정렬하고, 같을 때 기준 (제목) 을 두 번째 값으로 주면 한 번에 정렬돼요.',
+        check: [{ pythonPass: 'test_report.py' }],
+        solve: [
+          { edit: { file: 'report.py', find: POPULAR_TODO, replace: POPULAR_DONE } },
+          { sh: 'python3 test_report.py' },
+        ],
+      },
+      {
+        label: '진짜 데이터 (loans.csv) 로 리포트를 만들어 popular.txt 에 저장',
+        hint: 'python3 report.py > popular.txt → cat popular.txt',
+        gui: '터미널 앱에서 python3 report.py > popular.txt (리다이렉트는 터미널에서)',
+        teach: '함수가 맞으면 실제 데이터로 돌려 결과 파일을 남겨요. 대표님 데모에서 보여 줄 숫자가 여기서 나와요.',
+        check: [{ lines: { file: 'popular.txt', equals: POPULAR } }],
+        solve: [{ sh: 'python3 report.py > popular.txt' }, { sh: 'cat popular.txt' }],
+      },
+    ],
+    add: ['report.py', 'popular.txt'],
+    committed: (b) => [
+      { gitHas: { ref: b, file: 'report.py', lacks: ['# TODO'] } },
+      { gitHas: { ref: b, file: 'popular.txt', contains: POPULAR } },
+    ],
+  },
+  {
+    card: card('L-4', '배포 스크립트 (deploy/)', '인프라', 'feature/L-4-deploy', 24),
+    by: 'taesik',
+    log: '- L-4 스테이징 · 운영 배포 스크립트',
+    done: { 'deploy/staging.sh': STAGING_FULL, 'deploy/prod.sh': PROD_FULL },
+    work: [
+      {
+        label: 'deploy/staging.sh · deploy/prod.sh 의 TODO 를 채워 python3 test_deploy.py 통과',
+        hint: 'code deploy/staging.sh → cp lending.py /srv/staging/book-lending/lending.py (세 파일) → echo "staging ok" > /srv/staging/book-lending/DEPLOYED. prod.sh 는 첫 줄 cat /srv/staging/book-lending/DEPLOYED, 복사 셋, echo "prod ok" > /srv/book-lending/DEPLOYED → python3 test_deploy.py',
+        gui: '코드 앱에서 deploy/staging.sh · deploy/prod.sh 고치고 저장 → 터미널 앱에서 python3 test_deploy.py',
+        teach:
+          '인프라는 코드가 서버까지 가는 길을 만드는 사람이에요. 배포 스크립트는 사람이 손으로 치던 명령을 순서대로 적어 둔 거예요. 운영 스크립트는 스테이징을 거쳤는지부터 확인해야 해요.',
+        check: [{ pythonPass: 'test_deploy.py' }],
+        solve: [
+          { edit: { file: 'deploy/staging.sh', find: STAGING_TODO, replace: STAGING_DONE } },
+          { edit: { file: 'deploy/prod.sh', find: PROD_CHECK_TODO, replace: PROD_CHECK } },
+          { edit: { file: 'deploy/prod.sh', find: PROD_COPY_TODO, replace: PROD_COPY } },
+          { sh: 'python3 test_deploy.py' },
+        ],
+      },
+    ],
+    add: ['deploy/staging.sh', 'deploy/prod.sh'],
+    committed: (b) => [
+      { gitHas: { ref: b, file: 'deploy/staging.sh', lacks: ['# TODO'], contains: ['cp lending.py'] } },
+      { gitHas: { ref: b, file: 'deploy/prod.sh', lacks: ['# TODO'] } },
+    ],
+  },
+]
+
+const branchOf = (w: CardWork): TeamBranch => ({
+  card: w.card.id,
+  by: w.by,
+  commits: [
+    { message: `feat: ${w.card.id} ${w.card.title}`, files: w.done },
+    { message: `docs: ${w.card.id} 변경 기록`, files: { 'CHANGELOG.md': withLines(w.log) } },
+  ],
+  log: w.log,
+})
+
+const hello = (w: CardWork) =>
+  `${w.card.id} (${w.card.role}) 머지했어요! CHANGELOG.md 0.1.0 아래에 한 줄 썼는데, 같은 자리에 쓰셨으면 겹칠 거예요.`
+
+/** The steps when the player takes `mine`. */
+function roleSteps(mine: CardWork): TeamStep[] {
+  const others = WORK.filter((w) => w !== mine)
+  const first = others[0]!
+  const rest = others.slice(1)
+  const b = mine.card.branch
+  const id = mine.card.id
+  const both = withLines(first.log, mine.log)
+  return [
+    {
+      label: `요구사항을 읽고, 팀 보드에서 내 역할 카드 ${id} 를 가져오기`,
+      hint: `cd ${DIR} → cat SPEC.md → board → board take ${id}`,
+      gui: `팀 보드 앱 → ${id} 카드의 "내가 할게요"`,
+      teach: `이번엔 ${mine.card.role} 자리예요. 요구사항에서 내 카드 부분을 먼저 찾아 읽어요. 나머지 카드는 동료들이 동시에 진행해요.`,
+      check: [{ card: { id, owner: 'me', state: 'doing' } }],
+      solve: [{ sh: 'cat SPEC.md' }, { sh: `board take ${id}` }],
+    },
+    {
+      label: `카드 브랜치 ${b} 만들기`,
+      hint: `git switch -c ${b}`,
+      gui: `소스 제어 앱 → 저장소 탭에서 ${DIR} 열기 → 브랜치 탭 → ${b} 만들고 이동`,
+      teach: '브랜치 이름은 팀 규칙 그대로예요: feature/카드번호-짧은 이름. 리뷰어가 이름만 보고 어느 카드인지 알아요.',
+      check: [{ gitRef: { ref: b } }],
+      solve: [{ sh: `git switch -c ${b}` }],
+    },
+    ...mine.work,
+    {
+      label: 'CHANGELOG.md 의 0.1.0 아래에 내 카드 한 줄을 쓰고, feat: 로 커밋',
+      hint: `code CHANGELOG.md 에 "${mine.log}" → git add ${[...mine.add, 'CHANGELOG.md'].join(' ')} → git commit -m "feat: ${id} …"`,
+      gui: '코드 앱에서 CHANGELOG.md 고치고 저장 → 소스 제어 앱 변경 사항 탭 → 스테이징 → feat: 메시지로 커밋',
+      teach: '변경 기록은 팀 모두가 같이 쓰는 파일이에요. 각자 다른 파일을 맡아도 이런 공용 파일에서는 겹칠 수 있어요.',
+      check: [
+        ...mine.committed(b),
+        { gitHas: { ref: b, file: 'CHANGELOG.md', contains: [mine.log] } },
+        { gitRef: { ref: b, contains: 'feat' } },
+      ],
+      solve: [
+        { edit: { file: 'CHANGELOG.md', find: HEAD, replace: HEAD + mine.log + '\n' } },
+        { sh: `git add ${[...mine.add, 'CHANGELOG.md'].join(' ')}` },
+        { sh: `git commit -m "feat: ${id} ${mine.card.title}"` },
+      ],
+      then: [{ merge: { card: first.card.id } }, { say: { from: first.by, text: hello(first) } }],
+    },
+    {
+      label: '브랜치를 push 하고 PR 열기',
+      hint: `git push origin ${b} → board pr ${id}`,
+      gui: '소스 제어 앱 브랜치 탭 "push" → 팀 보드 앱 "PR 열기"',
+      teach: 'push 로 회사 저장소에 올리고 PR 을 열어 리뷰를 부탁해요. PR 이 열려야 팀이 내 코드를 볼 수 있어요.',
+      check: [{ pushed: { branch: b } }, { card: { id, state: 'review' } }],
+      solve: [{ sh: `git push origin ${b}` }, { sh: `board pr ${id}` }],
+    },
+    {
+      label: 'main 을 받아 CHANGELOG.md 충돌을 풀고 (두 줄 모두) 다시 push',
+      hint: 'git merge main → CHANGELOG.md 의 <<<<<<< ======= >>>>>>> 지우고 두 줄 남기기 → git add CHANGELOG.md → git commit → git push',
+      gui: '소스 제어 앱 브랜치 탭 → main "합치기" → 코드 앱에서 CHANGELOG.md 정리 → 커밋 → push',
+      teach: `${first.card.id} 가 먼저 머지돼서 CHANGELOG.md 가 겹쳤어요. 지난번처럼 main 을 받아서 두 줄 다 살려요.`,
+      check: [
+        { upToDate: { branch: b } },
+        {
+          gitHas: {
+            ref: b,
+            file: 'CHANGELOG.md',
+            contains: [mine.log, first.log],
+            lacks: ['<<<<<<<', '=======', '>>>>>>>'],
+          },
+        },
+        { pushed: { branch: b } },
+      ],
+      solve: [
+        { sh: 'git merge main' },
+        { write: { file: 'CHANGELOG.md', text: both } },
+        { sh: 'git add CHANGELOG.md' },
+        { sh: 'git commit -m "merge: main 을 받아 CHANGELOG 충돌 해결"' },
+        { sh: `git push origin ${b}` },
+      ],
+    },
+    {
+      label: '리뷰 승인을 받고 PR 머지',
+      hint: `board merge ${id}`,
+      gui: `팀 보드 앱 ${id} 카드 → "머지"`,
+      teach: '충돌이 풀렸으면 리뷰를 다시 부탁해요. 승인 1명과 최신 push 가 있어야 머지돼요.',
+      check: [{ card: { id, state: 'done' } }, { gitHas: { ref: 'main', file: 'CHANGELOG.md', contains: [mine.log] } }],
+      solve: [{ sh: `board merge ${id}` }],
+      then: [
+        ...rest.map((w) => ({ merge: { card: w.card.id } })),
+        {
+          say: {
+            from: 'angel',
+            text: `${rest.map((w) => w.card.id).join(' · ')} 도 머지됐어요. 이제 main 에 네 카드가 다 모였어요.`,
+          },
+        },
+      ],
+    },
+    {
+      label: 'main 으로 가서 통합 테스트 통과',
+      hint: 'git switch main → python3 test_integration.py',
+      gui: '소스 제어 앱 → main 이동 → 터미널 앱에서 python3 test_integration.py',
+      teach:
+        '내 카드 테스트만으로는 부족해요. 네 카드가 모두 합쳐진 main 에서 통합 테스트를 돌려 서로 맞물리는지 봐요.',
+      check: [{ pythonPass: 'test_integration.py' }, { file: 'deploy/staging.sh', contains: 'cp lending.py' }],
+      solve: [{ sh: 'git switch main' }, { sh: 'python3 test_integration.py' }],
+    },
+    {
+      label: '스테이징에 배포',
+      hint: 'bash deploy/staging.sh → cat /srv/staging/book-lending/DEPLOYED',
+      gui: '서버 관리 앱 파일 탭에서 deploy/staging.sh 실행',
+      teach: '운영과 똑같이 생긴 스테이징에 먼저 올려 확인해요. 스크립트를 열어 무엇을 하는지 먼저 읽어 봐도 좋아요.',
+      check: [
+        { path: { file: '/srv/staging/book-lending/DEPLOYED', contains: 'staging ok' } },
+        { path: { file: '/srv/staging/book-lending/schema.sql', contains: 'lend_open' } },
+      ],
+      solve: [{ sh: 'bash deploy/staging.sh' }],
+    },
+    {
+      label: '운영에 배포',
+      hint: 'bash deploy/prod.sh → ls /srv/book-lending',
+      gui: '서버 관리 앱 파일 탭에서 deploy/prod.sh 실행',
+      teach: '스테이징이 괜찮으니 운영으로 가요. prod.sh 는 스테이징을 거쳤는지부터 확인해요.',
+      check: [
+        { path: { file: '/srv/book-lending/DEPLOYED', contains: 'prod ok' } },
+        { path: { file: '/srv/book-lending/lending.py', contains: 'def can_borrow' } },
+      ],
+      solve: [{ sh: 'bash deploy/prod.sh' }],
+    },
+    {
+      label: '대표님 앞에서 데모 (질문 3개)',
+      hint: '포털의 팀 프로젝트 카드 → "데모 시작"',
+      gui: '포털의 팀 프로젝트 카드 → "데모 시작"',
+      teach: '데모예요. 대표님은 결과보다 "왜 그렇게 했는지" 를 물어요. 이번 스프린트에서 겪은 일을 떠올려요.',
+      check: [{ demo: true }],
+      solve: [{ demo: true } as TeamSolve],
+    },
+  ]
+}
+
+const roles: TeamRole[] = WORK.map((mine) => ({
+  card: mine.card.id,
+  name: mine.card.role,
+  helper: mine.by,
+  steps: roleSteps(mine),
+  branches: WORK.filter((w) => w !== mine).map(branchOf),
+  cards: WORK.map((w) => ({ ...w.card, owner: w === mine ? null : w.by, state: w === mine ? 'todo' : 'doing' })),
+}))
+
+const base = WORK[1]!
+export const bookLending: TeamProject = {
+  id: 'book-lending',
+  title: '사내 도서 대여 서비스',
+  rank: 'junior',
+  from: 'ceo',
+  mentor: 'angel',
+  edu: false,
+  brief:
+    '3층 책장 책이 자꾸 사라져요. 누가 빌렸는지, 언제 돌려주는지 보이게 해 주세요. 이번엔 역할을 직접 골라요: DB · 백엔드 · 데이터 · 인프라. 안 고른 카드는 박지훈 · 윤성호 · 김하늘 · 오태식 님이 맡아요.',
+  repo: REPO,
+  files: {
+    'SPEC.md': SPEC,
+    'README.md': `# book-lending\n\n사내 도서 대여 서비스. 요구사항과 팀 규칙은 SPEC.md.\n`,
+    'CHANGELOG.md': CHANGELOG,
+    'schema.sql': SCHEMA,
+    'seed.sql': SEED,
+    'lending.py': LENDING,
+    'test_lending.py': TEST_LENDING,
+    'report.py': REPORT,
+    'test_report.py': TEST_REPORT,
+    'loans.csv': LOANS_CSV,
+    'deploy/staging.sh': STAGING,
+    'deploy/prod.sh': PROD,
+    'test_deploy.py': TEST_DEPLOY,
+    'test_integration.py': TEST_INTEGRATION,
+    '.gitignore': '__pycache__/\n',
+  },
+  dropSql: DROP_SQL,
+  changelog: { file: 'CHANGELOG.md', after: HEAD },
+  // Before a role is chosen, the backend view stands in (the card on the portal shows the brief only).
+  cards: roles[1]!.cards,
+  branches: roles[1]!.branches,
+  mine: base.card.id,
+  steps: roles[1]!.steps,
+  roles,
+  demo: [
+    {
+      q: '각자 다른 파일을 맡았는데 왜 충돌이 났죠?',
+      options: [
+        '모두가 같이 쓰는 CHANGELOG 같은 공용 파일의 같은 자리를 고쳐서요',
+        'Git 이 가끔 이유 없이 충돌을 내서요',
+        '누군가 남의 파일을 몰래 고쳐서요',
+      ],
+      answer: 0,
+      why: '공용 파일 (변경 기록 · 설정 · 주소 표) 은 누구나 고쳐요. 같은 줄 근처를 고치면 Git 이 어느 쪽을 살릴지 사람에게 물어요.',
+    },
+    {
+      q: '회고 (KPT) 에서 "다음에 해 볼 것" 으로 가장 좋은 건요?',
+      options: [
+        '충돌이 귀찮으니 혼자 main 에 바로 push 하기',
+        'PR 을 작게 자주 올려서 main 과 덜 멀어지기',
+        '변경 기록을 쓰지 않기',
+      ],
+      answer: 1,
+      why: '브랜치가 오래 떨어져 있을수록 겹치는 곳이 늘어요. 작게 자주 합치면 충돌도 작아요.',
+    },
+    {
+      q: 'SPEC 에 없는 기능을 제가 데모에서 갑자기 원하면요?',
+      options: [
+        '오늘 밤에 몰래 만들어서 내일 넣는다',
+        '안 된다고 한다',
+        '팀 보드에 카드로 만들고, 다음 스프린트 우선순위를 같이 정한다',
+      ],
+      answer: 2,
+      why: '새 요구는 카드로 남겨 우선순위를 정해요. 그래야 지금 약속한 일정이 흔들리지 않아요.',
+    },
+  ],
+  prize: 2_000_000,
+  done: '좋아요, 내일부터 3층 책장에 QR 붙일게요. 역할을 맡아서 끝까지 갔고, 공용 파일 충돌도 혼자 풀었네요. 다음엔 PM 자리도 맡겨 볼게요.',
+}
