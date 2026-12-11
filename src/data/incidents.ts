@@ -205,7 +205,7 @@ export const incidents: IncidentDef[] = [
     minRank: 'senior',
     // Kubernetes 교육 (edu-k8s-basics) comes before k8s-cronjob-deploy, the batch this emergency is about.
     after: 'k8s-cronjob-deploy',
-    startAt: 8 * 60 + 40,
+    startAt: 9 * 60 + 25,
     limitMinutes: 100,
     reward: 800_000,
     success: { devil: 10, angel: 3 },
