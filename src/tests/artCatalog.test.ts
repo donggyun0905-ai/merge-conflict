@@ -12,8 +12,8 @@ describe('그림 목록 (CUTSCENE_PROMPTS.md)', () => {
       expect(catalog.blocks[tag], tag).toBeTruthy()
   })
 
-  it('has the 13 head-office people, each with a reference sheet', () => {
-    expect(catalog.cast).toHaveLength(13)
+  it('has the 14 head-office people, each with a reference sheet', () => {
+    expect(catalog.cast).toHaveLength(14)
     for (const c of catalog.cast) expect(existsSync(`tools/art/refs/${c.id}.webp`), c.id).toBe(true)
     // Korean names match the game's staff list.
     const names = new Set(staff.map((s) => s.name))
