@@ -47,6 +47,8 @@ export interface PyResult {
   exitCode: number
   /** Files the program created or changed. */
   changed: PyFile[]
+  /** Files that were there before the run and are gone after it (os.remove, shutil.rmtree, overwrite modes). */
+  removed?: string[]
   timedOut?: boolean
   cell?: CellOutcome
 }
@@ -271,7 +273,8 @@ export async function execute(py: PyodideAPI, req: PyRequest): Promise<PyResult>
   const after = new Map<string, string>()
   for (const root of ROOT_DIRS) walk(py, root, after)
   const changed = [...after].filter(([p, t]) => before.get(p) !== t).map(([path, text]) => ({ path, text }))
-  return { stdout, stderr, exitCode, changed, ...(cell ? { cell } : {}) }
+  const removed = [...before.keys()].filter((p) => !after.has(p))
+  return { stdout, stderr, exitCode, changed, removed, ...(cell ? { cell } : {}) }
 }
 
 /** For tests: forget which interpreters already have the wrapper. */

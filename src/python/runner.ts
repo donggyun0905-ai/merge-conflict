@@ -152,5 +152,6 @@ async function run(disk: Disk, opts: RunOptions, cell?: { code: string; reset: b
     await disk.mkdirp(f.path.slice(0, f.path.lastIndexOf('/')))
     await disk.writeText(f.path, f.text)
   }
+  for (const path of result.removed ?? []) if (mounted(path)) await disk.pfs.unlink(path).catch(() => {})
   return result
 }

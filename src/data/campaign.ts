@@ -70,6 +70,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'member-schema-migration',
     'batch-skew-salting',
     'mart-backfill-idempotent',
+    'spark-broadcast-join',
   ],
   senior: [
     'engram-outbox',
@@ -112,6 +113,7 @@ export const dataPlatformMissions = [
   'member-schema-migration',
   'batch-skew-salting',
   'mart-backfill-idempotent',
+  'spark-broadcast-join',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -164,4 +166,5 @@ export const trainingBefore: Record<string, string[]> = {
   'walk-weekly-ranking': ['edu-redis-types'],
   'member-schema-migration': ['edu-mongo-aggregate'],
   'batch-skew-salting': ['edu-duckdb-window'],
+  'spark-broadcast-join': ['edu-spark-basics'],
 }

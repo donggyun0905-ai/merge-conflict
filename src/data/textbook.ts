@@ -1519,7 +1519,7 @@ WHERE dt = '2026-03-04' GROUP BY dt;   -- dt=2026-03-04 폴더만 읽어요`,
             ],
           },
           {
-            p: '게임 속 회사는 브라우저에서 Spark 를 돌릴 수 없어서 DuckDB 로 같은 문제를 겪어요. `EXPLAIN` 의 `HASH_GROUP_BY` · `HASH_JOIN` 이 셔플이 생기는 자리예요.',
+            p: 'DuckDB 에서도 같은 자리가 보여요. `EXPLAIN` 의 `HASH_GROUP_BY` · `HASH_JOIN` 이 셔플이 생기는 자리예요. Spark 에서 직접 보는 건 다음 장 "Spark 잡" 에서 해요.',
           },
           {
             code: `EXPLAIN SELECT u.region, sum(o.amount)
@@ -1533,6 +1533,59 @@ GROUP BY u.region;`,
           choices: ['WHERE amount > 0', 'SELECT amount * 2', 'GROUP BY user_id', 'LIMIT 10'],
           answer: 2,
           explain: '같은 user_id 를 한 곳에 모아야 셀 수 있어요. 나머지는 줄마다 따로 할 수 있어요.',
+        },
+      },
+      {
+        id: 'spark-jobs',
+        title: 'Spark 잡: 파티션 · 스테이지 · Spark UI',
+        blocks: [
+          {
+            p: 'PySpark 앱은 `SparkSession` 을 만들고 DataFrame 을 변환해요. **변환**(read · filter · groupBy · join)은 계획만 세우고, **액션**(count · show · collect · write)을 부를 때 비로소 **잡**이 돌아요. 회사 PC 에서는 `spark-submit 앱.py` 로 돌리고, 잡마다 기록이 **Spark UI** 앱에 남아요.',
+          },
+          {
+            code: `from pyspark.sql import SparkSession, functions as F
+spark = SparkSession.builder.appName("plan-clicks").getOrCreate()
+clicks = spark.read.csv("data/clicks.csv", header=True, inferSchema=True)
+daily = clicks.groupBy("user_id").agg(F.count("*").alias("clicks"))
+daily.write.mode("overwrite").csv("out/daily", header=True)  # 액션: 여기서 잡`,
+          },
+          {
+            table: [
+              ['파티션', '데이터 조각. 파티션 하나를 태스크 하나가 처리 (파일은 약 128MB 씩 나뉨)'],
+              ['스테이지', '셔플 없이 이어지는 일. Exchange(셔플)에서 다음 스테이지로 끊김'],
+              ['spark.sql.shuffle.partitions', '셔플 뒤 파티션 수. 기본 200'],
+              ['coalesce(n)', '셔플 없이 이웃 파티션을 붙여 n 개로 (파일 수 줄이기)'],
+              ['F.broadcast(df)', '작은 표를 태스크마다 복사해 큰 쪽을 셔플하지 않는 조인'],
+            ],
+          },
+          {
+            p: 'Spark UI 에서는 스테이지마다 태스크가 읽은 양을 봐요. 대부분 비슷한데 **하나만 크면 쏠림**이에요 (최대가 중앙값의 몇 배인지). 조인 스테이지가 쏠렸다면, 한쪽이 작을 때는 broadcast 로 셔플 자체를 없애고, 둘 다 크면 몰린 키에 소금을 쳐요.',
+          },
+          {
+            p: 'groupBy 의 sum · count 는 태스크마다 **먼저 부분 집계**를 하고 셔플해요. 몰린 키도 태스크마다 한 줄만 보내서 쏠림이 덜해요. collect_list · countDistinct 처럼 미리 줄일 수 없는 집계와 조인이 쏠림에 약해요.',
+          },
+          {
+            p: '결과 파일은 **파티션마다 하나**씩 생겨요. 셔플 뒤 200 파티션에 작은 결과를 쓰면 작은 파일이 잔뜩 생겨 다음 단계가 파일 목록만 읽다 느려져요. 쓰기 전에 coalesce 로 파일 하나가 수백 MB 쯤 되게 모아요.',
+          },
+          {
+            tip: 'Spark 3 의 AQE (spark.sql.adaptive.enabled) 는 실행 중에 작은 셔플 파티션을 합치고, 쏠린 조인 파티션을 쪼개 줘요. 그래도 원리를 알아야 UI 가 읽혀요.',
+          },
+          {
+            warn: '`spark.sql.autoBroadcastJoinThreshold = -1` 처럼 설정을 끌 때는 이유를 주석으로 남기고, 데이터 크기가 바뀌면 다시 봐요.',
+          },
+          { anim: 'spark-jobs' },
+        ],
+        check: {
+          question: '10만 줄 클릭과 40줄 users 를 조인하는데 조인 태스크 하나만 오래 걸린다. 가장 먼저 해 볼 것은?',
+          choices: [
+            '익스큐터를 두 배로 늘린다',
+            'users 를 broadcast 해서 클릭을 셔플하지 않고 조인한다',
+            'spark.sql.shuffle.partitions 를 2000 으로 올린다',
+            '클릭 파일을 하나로 합친다',
+          ],
+          answer: 1,
+          explain:
+            '한쪽이 작으면 태스크마다 복사하는 게 싸요. 큰 쪽이 셔플되지 않으니 몰린 키가 한 태스크에 모일 일도 없어요. 파티션을 늘려도 같은 키는 한 태스크로 가요.',
         },
       },
       {

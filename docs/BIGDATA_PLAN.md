@@ -9,17 +9,17 @@
 
 ## 코스 (순서대로, 한 PR 에 한 덩어리)
 
-| 순위 | 코스                | 게임에서 하는 방식                                                              | 상태      |
-| ---- | ------------------- | ------------------------------------------------------------------------------- | --------- |
-| 1a   | 코딩 대회 Python    | 사내 코딩 대회를 Python 으로도 (언어 고르기, 언어마다 코드 따로)                | 끝 (#170) |
-| 1b   | SW역량테스트 연습실 | 표준 입출력 문제 (구현 · 시뮬레이션 · BFS/DFS · 백트래킹), 240분 2문제 모의고사 | 대기      |
-| 2    | Spark (PySpark)     | Pyodide 위 PySpark 흉내 API + Spark UI (스테이지 · 셔플 · 쏠림)                 | 대기      |
-| 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 대기      |
-| 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 대기      |
-| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 대기      |
-| 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 대기      |
-| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기      |
-| 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기      |
+| 순위 | 코스                | 게임에서 하는 방식                                                              | 상태                     |
+| ---- | ------------------- | ------------------------------------------------------------------------------- | ------------------------ |
+| 1a   | 코딩 대회 Python    | 사내 코딩 대회를 Python 으로도 (언어 고르기, 언어마다 코드 따로)                | 끝 (#170)                |
+| 1b   | SW역량테스트 연습실 | 표준 입출력 문제 (구현 · 시뮬레이션 · BFS/DFS · 백트래킹), 240분 2문제 모의고사 | 끝 (#171)                |
+| 2    | Spark (PySpark)     | Pyodide 위 PySpark 흉내 API + Spark UI (스테이지 · 셔플 · 쏠림)                 | 2a 끝 (#172), 2b 이번 PR |
+| 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 대기                     |
+| 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 대기                     |
+| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 대기                     |
+| 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 대기                     |
+| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기                     |
+| 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기                     |
 
 코스마다 2차 교육과 같은 모양: 담당 동료가 가르치는 교육 1~2개 (`missions/training/`, `gui` 포함), 그 개념이 처음 나오는 업무, 긴급 1건, 위키 책 한 권. GUI 와 CLI 는 같은 엔진.
 
@@ -47,3 +47,12 @@
   - 실행은 바로 계산하지만 스테이지는 진짜처럼 셔플 (Exchange) 에서 나눠 기록해요. 액션마다 `~/.spark-events/<앱 id>.jsonl` 에 잡 한 줄 (스테이지별 태스크마다 읽은 줄 수).
 - 터미널 `spark-submit [--conf 키=값] [--master …] 앱.py` (`--version` 배너). conf 는 세션 기본값이 돼요.
 - 바탕화면 앱 **Spark UI** (미들부터, `components/apps/SparkApp.vue`, 읽기는 `spark/history.ts`): 앱 고르기 · 잡 목록 · 스테이지마다 태스크 막대 · 최소/중앙/최대 · 셔플 쓰기 · 쏠림 표시 (최대가 중앙값 5배 이상이고 1000줄 이상, Spark 의 skew 기준을 흉내).
+
+## 2b 에서 한 것
+
+- 기초 교육 **edu-spark-basics** (`missions/training/spark.ts`, 미들, 가르치는 사람 김하늘 = Python 담당. 스택은 Python 으로 셈, Spark 스택은 따로 없음): `~/edu-spark` 에서 `first.py` 를 `spark-submit` (잡이 Spark UI 에 생김) → `by_city.py` 의 TODO 를 groupBy 로 채워 `by_city/` 폴더에 쓰기 (파일 여러 개) → `coalesce(1)` 로 파일 하나. 판정은 이벤트 로그와 결과 폴더라서 터미널이든 Python 앱 노트북 (열기 → 고치기 → 저장 → 모두 실행) 이든 같아요. 다시 받으면 결과 폴더와 `edu-*` 앱 기록을 지워요.
+- 업무 **spark-broadcast-join** (`missions/sparkJoin.ts`, 미들 순번 마지막, 데이터 플랫폼 업무): `~/plan-job/job.py` 는 예전에 `autoBroadcastJoinThreshold = -1` 로 꺼 둔 탓에 클릭 1만 줄과 users 40줄을 SortMergeJoin 해요. user 7 이 40% 라 조인 스테이지의 태스크 하나가 4000줄 (Spark UI 에 쏠림 26.8배), 출력 파일 30여 개. 고치기: `F.broadcast(users)` (또는 끈 줄 지우기) → 파일 4개 이하 (`coalesce` 또는 `shuffle.partitions`). 판정: 마지막 `plan-clicks` 실행에 SortMergeJoin 이 없고 BroadcastHashJoin 이 있음 + 결과가 원래와 같음 + 파일 수.
+- 위키 빅데이터 책에 **Spark 잡: 파티션 · 스테이지 · Spark UI** 장 (그림 `spark-jobs`: 파티션 → Exchange → 쏠린 태스크 → broadcast → coalesce). 셔플 장의 "브라우저에서 Spark 를 못 돌린다" 문장은 고쳤어요.
+- 엔진 수정: groupBy 의 sum · count · avg · max · min · first 는 태스크마다 **부분 집계** 뒤 셔플해요 (진짜 Spark 처럼). 그래서 groupBy 스테이지는 쏠림이 거의 안 보이고, 쏠림은 조인 · collect_list · countDistinct 에서 보여요. 스테이지 이름에 `HashAggregate (부분)` 이 붙어요.
+- Python 실행 공통 수정: 프로그램이 지운 파일도 디스크에서 지워요 (`PyResult.removed`). 전에는 `mode("overwrite")` 가 지운 옛 part 파일이 디스크에 남았어요.
+- 다음 (3): 데이터 모델링 · DW.

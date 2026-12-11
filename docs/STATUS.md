@@ -24,7 +24,7 @@
 
 12. **명령 칸 단계에 앱 버튼 (2026-12-10):** 교육 단계 중 앱에서도 명령을 쳐야 했던 곳에 버튼을 더했어요. 버튼은 모두 같은 셸 · 도구 명령을 실행해서 판정도 같아요. **터미널 앱 폴더 패널** (`apps/TerminalApp.vue`, 터미널 오른쪽, `◂ 폴더` 로 열고 닫음): 지금 폴더 · `위치 (pwd)` · `목록 (ls)` · `위로 (cd ..)` · `홈 (cd ~)` · 숨은 파일 보기 (`ls -a`) · 폴더 누르면 `cd`, 파일 누르면 `cat` · 새 폴더 (`mkdir`) · 새 파일 (`echo "…" > 이름`). 버튼은 왼쪽 터미널에 명령을 대신 쳐 줘요 (`TerminalPane` 의 `type`). **서버 관리 앱 `파일` 탭:** `~ 홈` 버튼, 파일 권한 (`-rw-r--r--`), `권한 보기 (ls -l)` · `실행 권한 주기 (chmod +x)` · `실행 (~/…/x.sh)`, 그리고 **명령 잇기** (`TextTools.vue`, 줄은 `terminal/pipeline.ts` 의 `buildPipeline`): grep (-c · -v) · cut · sort (-rn) · uniq -c · head · tail · wc -l 을 단계로 쌓고 `>` 로 저장, 만든 명령 줄을 보여 주고 실행. 파일은 첫 명령에 붙여요 (`grep POST 파일 | wc -l`), 그래서 Linux 2부 1단계 판정이 `cat 파일 | grep | wc -l` 말고 이 모양도 받아요. **Kafka UI Messages 탭 `컨슈머 그룹으로 읽기`:** 그룹 이름 · 처음부터 → 콘솔 컨슈머 (`kafka-console-consumer.sh … --group …`) 를 돌려 오프셋을 저장해요 (진짜 Kafka UI 에는 없는 버튼이라 설명 한 줄을 붙였어요). **Python 노트북 `커널 정보 (버전)`:** `import sys; sys.version` 을 커널에서 돌려 버전을 보여 줘요. `src/tests/guiButtons.test.ts` 가 버튼이 치는 줄로 다섯 교육을 끝까지 돌려 봐요. 새 교육에서 명령을 배우는 단계도 되도록 이 버튼들로 끝나게 써요.
 
-13. **빅데이터 코스 ([BIGDATA_PLAN.md](BIGDATA_PLAN.md), 2026-12-10 사용자 승인):** 삼성 데이터 엔지니어 목표에 맞춰 코스 8개를 순서대로 더해요. **1a (끝):** 사내 코딩 대회를 Python 으로도 풀어요 (화면 위 언어 버튼, 처음엔 Python, 언어마다 코드 따로, `store.contest.lang`). **1b (끝):** 바탕화면 앱 "코딩테스트 연습" (인턴부터): 표준 입출력 문제 5개 (구현 · 시뮬레이션 · BFS · 백트래킹), 240분 2문제 모의고사. 자세한 것은 BIGDATA_PLAN.md 1b. **2a (끝):** 브라우저 PySpark (`import pyspark`), `spark-submit`, Spark UI 앱 (미들부터). 다음은 2b Spark 교육 · 쏠림 업무.
+13. **빅데이터 코스 ([BIGDATA_PLAN.md](BIGDATA_PLAN.md), 2026-12-10 사용자 승인):** 삼성 데이터 엔지니어 목표에 맞춰 코스 8개를 순서대로 더해요. **1a (끝):** 사내 코딩 대회를 Python 으로도 풀어요 (화면 위 언어 버튼, 처음엔 Python, 언어마다 코드 따로, `store.contest.lang`). **1b (끝):** 바탕화면 앱 "코딩테스트 연습" (인턴부터): 표준 입출력 문제 5개 (구현 · 시뮬레이션 · BFS · 백트래킹), 240분 2문제 모의고사. 자세한 것은 BIGDATA_PLAN.md 1b. **2a (끝):** 브라우저 PySpark (`import pyspark`), `spark-submit`, Spark UI 앱 (미들부터). **2b (끝):** Spark 기초 교육 (`edu-spark-basics`), 업무 `spark-broadcast-join` (쏠린 SortMergeJoin → broadcast, 파일 수 줄이기), 위키 "Spark 잡" 장. 다음은 3 데이터 모델링 · DW.
 
 ## 개선 목록 (2026-12-07, 사용자 요청)
 
@@ -52,6 +52,7 @@
 
 ## 라이브에서 확인 못 한 것
 
+- Spark 교육 · 업무 (2026-12-11, 빅데이터 2b): 개발 서버에서 Playwright 로 Python 앱 노트북에서 `~/edu-spark/by_city.py` 를 열어 고치고 저장 · 모두 실행 → 교육 3단계 판정 통과 (파일 1개, 6줄). 터미널 `spark-submit job.py` → Spark UI 에 SortMergeJoin 스테이지 쏠림 26.8배, 위키 장 · 그림 첫 장면까지 봤어요. 진짜 업무 흐름 (아침에 교육 → 업무 배정) 으로 끝까지 하지는 않았어요 (테스트로).
 - Spark 엔진 · Spark UI (2026-12-11, 빅데이터 2a): 개발 서버에서 Playwright 로 터미널 `spark-submit --conf spark.sql.shuffle.partitions=8 app.py` → Spark UI 에서 잡 · 스테이지 · 쏠린 태스크 (중앙값의 7배) 를 봤어요. 처음엔 `pysparkShim.ts` 가 `terminal/fs` 를 import 해서 Python 워커에서 `localStorage is not defined` 로 깨졌고 고쳤어요 (워커가 불러오는 파일은 브라우저 전용 모듈을 import 하면 안 돼요). 아주 큰 데이터 (수십만 줄) 의 속도는 재 보지 않았어요.
 - 코딩테스트 연습 (2026-12-10, 빅데이터 1b): 개발 서버에서 Playwright 로 앱을 열어 청소 로봇 문제를 모범 답안으로 예제 실행 · 채점 (10/10) · 팁 · 모의고사 시작까지 봤어요. 모의고사 240분을 끝까지 기다리지는 않았어요 (시간 계산은 테스트로). 시간 초과는 브라우저 워커에서만 잡혀요 (Node 테스트는 워커가 없어 무한 반복을 못 끊음).
 - 코딩 대회 Python (2026-12-10, 빅데이터 1a): 개발 서버에서 Playwright 로 대회를 열어 Python 코드를 예제 실행 · 제출하고 (Pyodide 워커, `print` 섞여도 채점됨, 오류는 `TypeError: …` 로 케이스별), JavaScript 로 바꿔 봤어요. jsDelivr 가 막혀 Pyodide 는 `node_modules` 에서 받았어요. Python 첫 실행은 Pyodide 를 받느라 몇 초 걸려요 (그동안 버튼이 "채점 중…"). 대회 타이머는 그 시간도 셉니다.

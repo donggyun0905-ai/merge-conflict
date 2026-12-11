@@ -12,6 +12,7 @@ import { kafkaTraining } from './training/kafka'
 import { redisTypesTraining } from './training/redisTypes'
 import { mongoAggregateTraining } from './training/mongoAggregate'
 import { duckWindowTraining } from './training/duckWindow'
+import { sparkTraining } from './training/spark'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
@@ -59,6 +60,7 @@ import { memberMigration } from './memberMigration'
 import { couponLock } from './couponLock'
 import { dataQuality } from './dataQuality'
 import { batchSkew } from './batchSkew'
+import { sparkJoin } from './sparkJoin'
 import { martBackfill } from './martBackfill'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
@@ -118,6 +120,8 @@ export const missions: MissionDef[] = [
   duckWindowTraining,
   batchSkew,
   martBackfill,
+  sparkTraining,
+  sparkJoin,
   redisOom,
   kafkaTraining,
   engramOutbox,
