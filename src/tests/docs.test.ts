@@ -99,8 +99,8 @@ describe('doccheck 명령', () => {
 })
 
 describe('기초 교육: 회사 문서 1 (계획서 · 회의록)', { timeout: 30_000 }, () => {
-  it('주니어 순번 마지막에 오고, 문서 작업실은 주니어 PC 부터 있어요', () => {
-    expect(rankTrack.junior?.at(-1)).toBe(docPlanTraining.id)
+  it('주니어 순번 끝 (그림 교육 앞) 에 오고, 문서 작업실은 주니어 PC 부터 있어요', () => {
+    expect(rankTrack.junior?.slice(-2)).toEqual([docPlanTraining.id, 'edu-doc-diagram'])
     expect(appsFor('junior').map((a) => a.id)).toContain('docs')
     expect(appsFor('intern').map((a) => a.id)).not.toContain('docs')
   })

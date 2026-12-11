@@ -1732,6 +1732,59 @@ with DAG("daily_settlement", start_date=datetime(2026, 3, 1), schedule="0 2 * * 
         },
       },
       {
+        id: 'docker-images',
+        title: 'Docker: 이미지 · 층 · 컨테이너',
+        blocks: [
+          {
+            p: '"내 PC 에선 됐는데" 를 없애려고 코드와 실행 환경 (파이썬 버전, 패키지) 을 통째로 묶은 것이 **이미지**예요. 이미지로 한 번 띄운 실행이 **컨테이너**고요. 이미지는 설계도, 컨테이너는 그걸로 지은 집 하나라고 생각하면 돼요.',
+          },
+          {
+            code: `FROM python:3.12-slim                 # 베이스: 사내 미러에 있는 작은 이미지
+WORKDIR /app                          # 컨테이너 안 작업 폴더
+COPY requirements.txt .               # 드물게 바뀌는 것 먼저
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .                              # 자주 바뀌는 코드는 마지막
+CMD ["python", "batch.py"]            # 컨테이너가 시작하면 도는 명령`,
+          },
+          {
+            table: [
+              ['docker build -t 이름:태그 .', 'Dockerfile 로 이미지 만들기. 끝의 . 은 "이 폴더를 재료 (context) 로"'],
+              ['docker images · docker history 이미지', '이미지 목록, 층마다 크기 (어디서 커졌나)'],
+              ['docker run --rm 이미지', '컨테이너로 한 번 돌리기. --rm 은 끝나면 컨테이너 지우기'],
+              ['-v 내폴더:/data · -e 키=값', '폴더 붙이기 (여기 쓴 것만 남음) · 환경 변수 넘기기'],
+              ['docker ps -a · docker logs 이름', '끝난 컨테이너까지 보기 · 그 출력'],
+              ['docker tag · docker push', '레지스트리 이름으로 태그를 붙이고 올리기'],
+            ],
+          },
+          {
+            p: '**층과 캐시**: Dockerfile 한 줄이 층 하나예요. 다시 빌드할 때 위에서부터 같은 층은 그대로 쓰고 (CACHED), 처음 바뀐 줄부터 아래로는 다시 만들어요. 그래서 `COPY . .` 가 `pip install` 보다 앞이면 코드 한 줄만 고쳐도 패키지를 전부 다시 받아요.',
+          },
+          {
+            p: '**이미지에 넣지 않을 것**: 데이터 (실행할 때 `-v` 로), 비밀번호 · 키 (실행할 때 `-e` · `--env-file` 로, 운영에서는 플랫폼의 비밀값 저장소가 넣어 줘요). `.dockerignore` 에 `data/` · `.env` 를 적으면 빌드 재료에서 빠져요. 이미지를 받는 사람은 누구나 그 안의 파일을 볼 수 있어요.',
+          },
+          {
+            tip: '회사에서는 인터넷 대신 사내 미러 (베이스 이미지 · PyPI) 에서 받고, 이미지는 사내 레지스트리에 **버전 태그** (1.4.0, 커밋 해시) 로 올려요. latest 는 어느 코드인지 알 수 없어 운영에서 쓰지 않아요.',
+          },
+          {
+            warn: '이 게임의 Docker 는 배치 작업용이라 컨테이너가 바로 끝까지 돌고 멈춰요 (서버 · 포트 없음). 컨테이너 안 경로는 /app · /data 처럼 맨 위 폴더 하나만 써요. 진짜 Docker 는 리눅스 커널의 격리 기능 (namespace · cgroup) 으로 돌아요.',
+          },
+          { anim: 'docker-layers' },
+        ],
+        check: {
+          question:
+            'batch.py 한 줄만 고쳤는데 빌드할 때마다 pip install 이 3분씩 다시 돈다. Dockerfile 에서 가장 먼저 볼 것은?',
+          choices: [
+            'FROM 의 베이스 이미지 버전',
+            'COPY . . 가 RUN pip install 보다 앞에 있는지',
+            'CMD 가 JSON 배열 모양인지',
+            '.dockerignore 에 .env 가 있는지',
+          ],
+          answer: 1,
+          explain:
+            '캐시는 처음 바뀐 층부터 아래로 다시 만들어요. 코드 전체를 먼저 복사하면 코드가 바뀔 때마다 그 뒤의 pip 층도 다시 돌아요. requirements.txt 만 먼저 복사하고 설치한 뒤 코드를 복사해요.',
+        },
+      },
+      {
         id: 'consumer-rebalance',
         title: '컨슈머 그룹 리밸런스',
         blocks: [
@@ -2354,6 +2407,98 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
           ],
           answer: 1,
           explain: '끝났는지 잴 수 있어야 목표예요. 언제까지 · 얼마나를 숫자로 써요.',
+        },
+      },
+      {
+        id: 'doc-diagram',
+        title: '흐름도 · 구조도 · 시퀀스 다이어그램 (Mermaid)',
+        blocks: [
+          {
+            p: '말로 10분 설명할 것을 그림 한 장이 30초에 해요. 요즘 팀은 그림을 **글로** 그려요: **Mermaid** 는 GitHub · Notion · Confluence 가 바로 그림으로 바꿔 주는 문법이라, 그림이 코드와 같이 Git 에 들어가고 PR 로 리뷰돼요 (draw.io 같은 그림 도구는 고치기는 쉽지만 무엇이 바뀌었는지 diff 가 안 보여요).',
+          },
+          {
+            table: [
+              ['흐름도 (flowchart TD)', '일의 순서와 갈림길. 배치 · 업무 절차 · 장애 대응 순서'],
+              ['구조도 (flowchart LR)', '서버 · 저장소가 어디 있고 데이터가 어디로 흐르는지. 영역은 subgraph'],
+              ['시퀀스 (sequenceDiagram)', '누가 누구를 어떤 순서로 부르는지. API 호출 · 로그인 · 결제'],
+            ],
+          },
+          {
+            code: `flowchart TD
+  start([새벽 5시]) --> read[어제 주문 읽기]
+  read --> q{주문이 있나?}
+  q -->|없음| alert[담당자에게 알림]
+  q -->|있음| agg[매출 집계] --> save[(daily_sales)]`,
+          },
+          {
+            table: [
+              ['A[글]', '할 일 (네모)'],
+              ['A([글])', '시작 · 끝'],
+              ['A{글}', '갈림길 (마름모). 나가는 화살표에 -->|라벨|'],
+              ['A[(글)]', '저장소 (DB 원통)'],
+              ['A --> B · A -.-> B', '흐름 · 점선 (비동기 · 가끔)'],
+              ['subgraph id [제목] … end', '영역 묶음 (서비스 · 데이터 · 배치)'],
+            ],
+          },
+          {
+            code: `sequenceDiagram
+  participant App as 앱
+  App->>API: POST /login
+  API-->>App: 200 + 토큰`,
+          },
+          {
+            p: '터미널에서는 `mmdc -i 그림.mmd -o 그림.svg` (mermaid-cli) 로 문법을 검사하고 그림 파일을 만들어요. 틀리면 `Parse error on line 3` 처럼 줄 번호가 나와요.',
+          },
+          { tip: '구조도는 "데이터가 흐르는 방향" 으로 화살표를 그어요. 누가 누구를 부르는지와 반대일 때도 있어요.' },
+          { anim: 'doc-diagram' },
+        ],
+        check: {
+          question: '"API 가 DB 에서 회원을 찾고, DB 가 회원 정보를 돌려준다" 를 그리기에 가장 알맞은 것은?',
+          choices: ['흐름도', '구조도', '시퀀스 다이어그램', '간트 차트'],
+          answer: 2,
+          explain: '누가 누구를 어떤 순서로 부르고 무엇이 돌아오는지는 시퀀스 다이어그램이에요.',
+        },
+      },
+      {
+        id: 'doc-dashboard',
+        title: '대시보드: 패널 · 차트 고르기 · 기준선',
+        blocks: [
+          {
+            p: '회사의 아침은 대시보드로 시작해요. Grafana · Superset · Metabase · Tableau 모두 같은 생각이에요: **패널 하나 = 쿼리 하나 + 그릴 모양**. 데이터 엔지니어는 파이프라인 끝에서 이 쿼리가 빠르고 맞게 돌도록 마트를 만들어요.',
+          },
+          {
+            table: [
+              ['숫자 (stat)', '결과가 숫자 하나: 어제 매출 · 오늘 실패 건수'],
+              ['시간 흐름 선 (timeseries)', '첫 열이 날짜: 일별 주문 수 · 지연 시간 추이'],
+              ['막대 (barchart)', '첫 열이 분류: 분류별 매출 · 팀별 건수'],
+              ['표 (table)', '자세한 줄 목록: 실패한 배치 목록'],
+            ],
+          },
+          {
+            code: `{
+  "title": "배치 실패율",
+  "type": "stat",
+  "sql": "SELECT round(100.0 * count(*) FILTER (WHERE status = 'failed') / count(*), 1) FROM 'batch_runs.csv'",
+  "unit": "%",
+  "threshold": { "value": 5, "above": true }
+}`,
+          },
+          {
+            p: '**기준선**이 있어야 숫자가 결정이 돼요. "실패율 7%" 만으로는 좋은지 나쁜지 모르지만, "기준 5% 넘음" 이면 누군가 원인을 봐야 해요. 기준선은 알림 (alert) 과 같은 값으로 맞춰요.',
+          },
+          {
+            p: '터미널에서는 `dash show 대시보드.json` 으로 패널 값을 글로 보고, `dash check` 로 모든 쿼리가 돌고 차트 종류가 결과와 맞는지 검사해요.',
+          },
+          {
+            tip: '패널마다 "이걸 보고 무엇을 정하지?" 에 답해 봐요. 답이 없는 패널은 화면만 복잡하게 해요.',
+          },
+          { anim: 'doc-dashboard' },
+        ],
+        check: {
+          question: '"최근 2주 동안 일별 주문 수가 늘었는지" 보여 주기에 가장 알맞은 패널은?',
+          choices: ['숫자 (stat)', '시간 흐름 선 (timeseries)', '막대 (barchart)', '파이 차트'],
+          answer: 1,
+          explain: '날짜에 따른 변화는 선으로 그려요. 막대는 분류끼리 비교할 때예요.',
         },
       },
     ],
