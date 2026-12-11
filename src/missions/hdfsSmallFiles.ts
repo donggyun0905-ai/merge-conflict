@@ -109,7 +109,7 @@ export const hdfsSmallFiles: MissionDef = {
   service: 'Dativus',
   from: 'devil',
   chapter: 'hdfs-blocks',
-  names: DAYS.map(merged),
+  names: [merged(D)],
   parSeconds: 900,
   parCommands: 10,
 
