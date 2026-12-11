@@ -15,6 +15,8 @@ import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
 import { dwStarTraining } from './training/dwStar'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
+import { erdTraining } from './training/erd'
+import { erdMeetingRooms } from './erdMeetingRooms'
 import { docPlanTraining } from './training/docPlan'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
@@ -93,6 +95,8 @@ export const missions: MissionDef[] = [
   gradeAccident,
   juniorDailyReport,
   vipUpgrade,
+  erdTraining,
+  erdMeetingRooms,
   signupDedupe,
   reportIndex,
   linuxTraining,
