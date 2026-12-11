@@ -123,6 +123,14 @@ export function validLook(
 
 /** Coworkers, drawn to match who they are (the bosses keep their own faces). */
 const headOfficeLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
+  ceo: {
+    skin: '#f3d2b8',
+    hair: 'bob',
+    hairColor: '#231c1c',
+    outfit: 'blazer',
+    outfitColor: '#121417',
+    accessory: 'none',
+  },
   cto: {
     skin: '#f1c9a5',
     hair: 'short',

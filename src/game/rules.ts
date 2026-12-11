@@ -196,6 +196,9 @@ function installCampaignRules() {
     }
     if (hasOpenWork()) return carryOverMorning.forEach(post)
     if (eligible()) return // HR announces the promotion review instead
+    // A team project week (game/team.ts): the rank-track work waits until it is done.
+    if (store.team.active)
+      return say('angel', '이번 주는 팀 프로젝트 주간이라 새 업무는 쉬어요. 팀 보드 (board) 에서 이어서 해요.')
     const track = nextTrackMission()
     if (track) {
       // A first job with a new tool comes after its 기초 교육 (skipped if already done).

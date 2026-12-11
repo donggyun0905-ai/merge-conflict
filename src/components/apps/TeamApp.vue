@@ -1,0 +1,237 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { staffById } from '../../data/staff'
+import { CARD_STATES } from '../../data/team/types'
+import type { CardState } from '../../data/team/types'
+import { activeTeam, cardsOf, teamStepIndex } from '../../game/team'
+import { createShell } from '../../terminal/shell'
+import { plainText } from '../../terminal/io'
+import { mainWorkspace } from '../../game/workspaces'
+
+/**
+ * 팀 보드 (Jira-like): the running team project's cards in four columns. Every button runs the
+ * same `board …` line the terminal would (so the steps are judged the same), and shows its output.
+ */
+let buffer = ''
+const shell = createShell({ write: (t) => (buffer += t), clear: () => {} }, mainWorkspace)
+const busy = ref(false)
+const lastCommand = ref('')
+const lastOutput = ref('')
+const specOpen = ref(false)
+const spec = ref('')
+
+const p = activeTeam
+const cards = computed(() => (p.value ? cardsOf(p.value) : []))
+const column = (s: CardState) => cards.value.filter((c) => c.state === s)
+const step = computed(() => (p.value && teamStepIndex.value !== null ? p.value.steps[teamStepIndex.value] : null))
+
+async function run(line: string) {
+  if (busy.value) return
+  busy.value = true
+  buffer = ''
+  lastCommand.value = line
+  try {
+    await shell.run(line)
+  } finally {
+    lastOutput.value = plainText(buffer).trim()
+    busy.value = false
+  }
+}
+
+async function toggleSpec() {
+  specOpen.value = !specOpen.value
+  if (!specOpen.value || !p.value) return
+  buffer = ''
+  await shell.run('board spec')
+  spec.value = plainText(buffer).trim()
+}
+
+const owner = (c: { owner: string | null; mine: boolean }) =>
+  c.mine ? '나' : c.owner ? (staffById[c.owner as keyof typeof staffById]?.name ?? c.owner) : '담당 없음'
+</script>
+
+<template>
+  <div class="team-app">
+    <p v-if="!p" class="empty">진행 중인 팀 프로젝트가 없어요. 포털의 팀 프로젝트 카드에서 시작해요.</p>
+    <template v-else>
+      <header>
+        <b>{{ p.title }}</b>
+        <span class="dim">~/team/{{ p.repo }}</span>
+        <button class="ghost" @click="toggleSpec">{{ specOpen ? '요구사항 닫기' : '요구사항 보기' }}</button>
+        <button class="ghost" :disabled="busy" @click="run('board')">새로 고침</button>
+      </header>
+      <pre v-if="specOpen" class="spec">{{ spec }}</pre>
+      <p v-if="step" class="now"><b>지금 할 일</b> {{ step.label }}</p>
+
+      <div class="columns">
+        <section v-for="s in CARD_STATES" :key="s.id" class="col">
+          <h3>
+            {{ s.name }} <small>{{ column(s.id).length }}</small>
+          </h3>
+          <article v-for="c in column(s.id)" :key="c.id" class="card" :class="{ mine: c.mine }">
+            <div class="key">{{ c.id }} · {{ c.role }}</div>
+            <div class="title">{{ c.title }}</div>
+            <div class="who">{{ owner(c) }}</div>
+            <code v-if="c.state !== 'todo'" class="branch">{{ c.branch }}</code>
+            <div v-if="c.state === 'review' || c.state === 'done'" class="pr">PR #{{ c.pr }}</div>
+            <div class="acts">
+              <button v-if="!c.owner && !c.mine" :disabled="busy" @click="run(`board take ${c.id}`)">
+                내가 할게요
+              </button>
+              <button v-if="c.mine && c.state === 'doing'" :disabled="busy" @click="run(`board pr ${c.id}`)">
+                PR 열기
+              </button>
+              <button v-if="c.mine && c.state === 'review'" :disabled="busy" @click="run(`board merge ${c.id}`)">
+                머지
+              </button>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <div v-if="lastCommand" class="out">
+        <code>$ {{ lastCommand }}</code>
+        <pre>{{ lastOutput }}</pre>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.team-app {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 12px;
+  overflow: auto;
+  font-size: 13px;
+}
+.empty {
+  margin: auto;
+  color: var(--muted);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header b {
+  font-size: 15px;
+}
+.dim {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.ghost {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+header .ghost:first-of-type {
+  margin-left: auto;
+}
+.spec {
+  max-height: 220px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.now {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--sky-soft);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.col {
+  min-height: 160px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.col h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.col h3 small {
+  color: var(--muted);
+}
+.card {
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.card.mine {
+  border-color: var(--sky-strong);
+}
+.key,
+.who,
+.pr {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.title {
+  margin: 2px 0;
+  font-weight: 700;
+}
+.branch {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  word-break: break-all;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.acts button {
+  padding: 3px 9px;
+  border: 1px solid var(--text);
+  border-radius: 7px;
+  background: var(--text);
+  color: var(--surface);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.acts button:disabled {
+  opacity: 0.5;
+}
+.out {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: #111418;
+  color: #e4f2fb;
+}
+.out code {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.out pre {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+</style>
