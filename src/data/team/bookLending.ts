@@ -1,3 +1,5 @@
+import { staffById } from '../staff'
+import { standupStep } from './common'
 import type { TeamBranch, TeamCard, TeamCheck, TeamProject, TeamRole, TeamSolve, TeamStep } from './types'
 
 /**
@@ -209,6 +211,29 @@ with open('deploy/staging.sh', encoding='utf-8') as f:
 print('OK — 통합 테스트')
 `
 
+// ── PR review: what the reviewer asks to change (TP-3) ──
+
+const SCHEMA_CHECK_FIND = '  back_day INT\n);'
+const SCHEMA_CHECK = '  back_day INT,\n  CHECK (out_day < due_day)\n);'
+const GUARD_FIND = "    mine = [l for l in loans if l['member'] == member"
+const GUARD = '    if not member:\n        return False\n' + GUARD_FIND
+export const TEST_LENDING_REVIEW = `from lending import can_borrow
+
+assert not can_borrow([], '', 1), '이름 없는 사람은 빌릴 수 없어요'
+assert can_borrow([], '나', 1)
+print('OK — review')
+`
+const BLANK_FIND = '    for r in rows:\n        count['
+const BLANK = "    for r in rows:\n        if not r['title'].strip():\n            continue\n        count["
+export const TEST_REPORT_REVIEW = `from report import popular
+
+r = lambda t: {'title': t}
+assert popular([r(''), r(' '), r('a')]) == ['a'], '빈 제목은 세지 않아요'
+print('OK — review')
+`
+const LS_FIND = 'echo "staging ok"'
+const LS = 'ls /srv/staging/book-lending\necho "staging ok"'
+
 // ── cards and roles ──
 
 interface CardWork {
@@ -224,6 +249,15 @@ interface CardWork {
   add: string[]
   /** What the commit must hold. */
   committed: (branch: string) => TeamCheck[]
+  /** The change the reviewer (the coworker who would have had the card) asks for on the PR. */
+  review: {
+    text: string
+    label: string
+    hint: string
+    gui: string
+    check: (branch: string) => TeamCheck[]
+    solve: TeamSolve[]
+  }
 }
 
 const card = (id: string, title: string, role: string, branch: string, pr: number): TeamCard => ({
@@ -276,6 +310,27 @@ const WORK: CardWork[] = [
     committed: (b) => [
       { gitHas: { ref: b, file: 'schema.sql', contains: ['REFERENCES lend_books', 'CREATE VIEW lend_open'] } },
     ],
+    review: {
+      text: '반납일이 빌린 날보다 앞인 대여도 들어갈 수 있어요. lend_loans 에 CHECK (out_day < due_day) 를 걸어 주세요. schema.sql 에도, 지금 DB 에도요 (ALTER TABLE).',
+      label: '리뷰 반영: lend_loans 에 CHECK (out_day < due_day) 를 schema.sql 과 DB 에 걸고, 커밋 · push',
+      hint: 'code schema.sql 에서 back_day INT 뒤에 , CHECK (out_day < due_day) → DB 클라이언트에서 ALTER TABLE lend_loans ADD CHECK (out_day < due_day) → git add schema.sql → git commit -m "fix: …" → git push',
+      gui: '코드 앱에서 schema.sql 고치고 저장 → DB 클라이언트에서 ALTER TABLE 실행 → 소스 제어 앱에서 커밋 · push',
+      check: (b) => [
+        { gitHas: { ref: b, file: 'schema.sql', contains: ['CHECK (out_day < due_day)'] } },
+        {
+          sql: "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lend_loans'::regclass AND contype = 'c'",
+          rows: [['1']],
+        },
+        { pushed: { branch: b } },
+      ],
+      solve: [
+        { edit: { file: 'schema.sql', find: SCHEMA_CHECK_FIND, replace: SCHEMA_CHECK } },
+        { sql: 'ALTER TABLE lend_loans ADD CHECK (out_day < due_day)' },
+        { sh: 'git add schema.sql' },
+        { sh: 'git commit -m "fix: L-1 리뷰 반영 (반납일 CHECK)"' },
+        { sh: 'git push origin feature/L-1-schema' },
+      ],
+    },
   },
   {
     card: card('L-2', '대여 규칙 (lending.py)', '백엔드', 'feature/L-2-lending', 22),
@@ -299,6 +354,26 @@ const WORK: CardWork[] = [
     ],
     add: ['lending.py'],
     committed: (b) => [{ gitHas: { ref: b, file: 'lending.py', lacks: ['# TODO'] } }],
+    review: {
+      text: "로그인 안 한 사람 (member 가 빈 문자열) 도 빌릴 수 있게 돼 있어요. 테스트를 붙여 드릴게요. test_lending_review.py 로 만들어서 통과시켜 주세요:\nfrom lending import can_borrow\nassert not can_borrow([], '', 1), '이름 없는 사람은 빌릴 수 없어요'\nassert can_borrow([], '나', 1)\nprint('OK — review')",
+      label: '리뷰 반영: 리뷰어가 준 test_lending_review.py 를 만들고, 빈 이름을 막아 통과시킨 뒤 커밋 · push',
+      hint: 'code test_lending_review.py 에 리뷰 코드 붙여 넣기 → python3 test_lending_review.py (실패) → can_borrow 맨 위에 if not member: return False → 다시 실행 → git add lending.py test_lending_review.py → git commit -m "fix: …" → git push',
+      gui: '코드 앱에서 새 파일 test_lending_review.py 와 lending.py 저장 → 터미널 앱에서 테스트 → 소스 제어 앱에서 커밋 · push',
+      check: (b) => [
+        { pythonPass: 'test_lending_review.py' },
+        { gitHas: { ref: b, file: 'test_lending_review.py', contains: ["can_borrow([], '', 1)"] } },
+        { gitHas: { ref: b, file: 'lending.py', contains: ['if not member'] } },
+        { pushed: { branch: b } },
+      ],
+      solve: [
+        { write: { file: 'test_lending_review.py', text: TEST_LENDING_REVIEW } },
+        { edit: { file: 'lending.py', find: GUARD_FIND, replace: GUARD } },
+        { sh: 'python3 test_lending_review.py' },
+        { sh: 'git add lending.py test_lending_review.py' },
+        { sh: 'git commit -m "fix: L-2 리뷰 반영 (빈 이름 막기)"' },
+        { sh: 'git push origin feature/L-2-lending' },
+      ],
+    },
   },
   {
     card: card('L-3', '인기 도서 리포트 (report.py)', '데이터', 'feature/L-3-report', 23),
@@ -332,6 +407,26 @@ const WORK: CardWork[] = [
       { gitHas: { ref: b, file: 'report.py', lacks: ['# TODO'] } },
       { gitHas: { ref: b, file: 'popular.txt', contains: POPULAR } },
     ],
+    review: {
+      text: "loans.csv 는 사람이 손으로 쓰는 거라 제목이 빈 줄이 섞여 들어와요. 빈 제목이 1등이 되면 안 되니 건너뛰어 주세요. 테스트는 test_report_review.py 로:\nfrom report import popular\nr = lambda t: {'title': t}\nassert popular([r(''), r(' '), r('a')]) == ['a'], '빈 제목은 세지 않아요'\nprint('OK — review')",
+      label: '리뷰 반영: test_report_review.py 를 만들고, 빈 제목을 건너뛰게 고쳐 통과시킨 뒤 커밋 · push',
+      hint: "code test_report_review.py 에 리뷰 코드 → for r in rows: 아래에 if not r['title'].strip(): continue → python3 test_report_review.py → git add report.py test_report_review.py → git commit → git push",
+      gui: '코드 앱에서 새 파일 test_report_review.py 와 report.py 저장 → 터미널 앱에서 테스트 → 소스 제어 앱에서 커밋 · push',
+      check: (b) => [
+        { pythonPass: 'test_report_review.py' },
+        { gitHas: { ref: b, file: 'test_report_review.py', contains: ["r(''), r(' ')"] } },
+        { gitHas: { ref: b, file: 'report.py', contains: ['strip()'] } },
+        { pushed: { branch: b } },
+      ],
+      solve: [
+        { write: { file: 'test_report_review.py', text: TEST_REPORT_REVIEW } },
+        { edit: { file: 'report.py', find: BLANK_FIND, replace: BLANK } },
+        { sh: 'python3 test_report_review.py' },
+        { sh: 'git add report.py test_report_review.py' },
+        { sh: 'git commit -m "fix: L-3 리뷰 반영 (빈 제목 건너뛰기)"' },
+        { sh: 'git push origin feature/L-3-report' },
+      ],
+    },
   },
   {
     card: card('L-4', '배포 스크립트 (deploy/)', '인프라', 'feature/L-4-deploy', 24),
@@ -359,6 +454,20 @@ const WORK: CardWork[] = [
       { gitHas: { ref: b, file: 'deploy/staging.sh', lacks: ['# TODO'], contains: ['cp lending.py'] } },
       { gitHas: { ref: b, file: 'deploy/prod.sh', lacks: ['# TODO'] } },
     ],
+    review: {
+      text: '스테이징에 무엇이 올라갔는지 배포 기록에 안 남아요. staging.sh 에서 DEPLOYED 쓰기 바로 앞에 ls /srv/staging/book-lending 한 줄 넣어 주세요 (마지막 줄은 그대로 DEPLOYED 쓰기).',
+      label: '리뷰 반영: staging.sh 의 마지막 줄 바로 앞에 ls /srv/staging/book-lending 넣고, 커밋 · push',
+      hint: 'code deploy/staging.sh → echo "staging ok" 줄 위에 ls /srv/staging/book-lending → python3 test_deploy.py → git add deploy/staging.sh → git commit -m "fix: …" → git push',
+      gui: '코드 앱에서 deploy/staging.sh 고치고 저장 → 소스 제어 앱에서 커밋 · push',
+      check: (b) => [{ gitHas: { ref: b, file: 'deploy/staging.sh', contains: [LS] } }, { pushed: { branch: b } }],
+      solve: [
+        { edit: { file: 'deploy/staging.sh', find: LS_FIND, replace: LS } },
+        { sh: 'python3 test_deploy.py' },
+        { sh: 'git add deploy/staging.sh' },
+        { sh: 'git commit -m "fix: L-4 리뷰 반영 (배포 기록)"' },
+        { sh: 'git push origin feature/L-4-deploy' },
+      ],
+    },
   },
 ]
 
@@ -392,6 +501,7 @@ function roleSteps(mine: CardWork): TeamStep[] {
       check: [{ card: { id, owner: 'me', state: 'doing' } }],
       solve: [{ sh: 'cat SPEC.md' }, { sh: `board take ${id}` }],
     },
+    standupStep(id),
     {
       label: `카드 브랜치 ${b} 만들기`,
       hint: `git switch -c ${b}`,
@@ -425,6 +535,16 @@ function roleSteps(mine: CardWork): TeamStep[] {
       teach: 'push 로 회사 저장소에 올리고 PR 을 열어 리뷰를 부탁해요. PR 이 열려야 팀이 내 코드를 볼 수 있어요.',
       check: [{ pushed: { branch: b } }, { card: { id, state: 'review' } }],
       solve: [{ sh: `git push origin ${b}` }, { sh: `board pr ${id}` }],
+      then: [{ review: { card: id, from: mine.by, text: mine.review.text } }],
+    },
+    {
+      label: mine.review.label,
+      hint: mine.review.hint,
+      gui: mine.review.gui,
+      teach: `${staffById[mine.by].name} 님이 PR 에 변경 요청 (Request changes) 을 남겼어요. 리뷰는 혼내는 게 아니라 같이 코드를 지키는 거예요. 같은 브랜치에 고쳐서 커밋하고 push 하면 PR 이 저절로 새 커밋을 보여 줘요. 내용은 board 나 팀 보드 앱 카드에서 다시 볼 수 있어요.`,
+      check: [{ review: { card: id, open: true } }, ...mine.review.check(b)],
+      solve: mine.review.solve,
+      then: [{ approve: { card: id } }],
     },
     {
       label: 'main 을 받아 CHANGELOG.md 충돌을 풀고 (두 줄 모두) 다시 push',
