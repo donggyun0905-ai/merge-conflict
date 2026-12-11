@@ -45,7 +45,16 @@ export function teamState(p: TeamProject): TeamState {
   return 'open'
 }
 
-export const activeTeam = computed(() => (store.team.active ? (teamById[store.team.active] ?? null) : null))
+/** A project as played with a role: the role's cards, branches, card and steps. */
+export function withRole(p: TeamProject, role: string | null): TeamProject {
+  const r = p.roles?.find((x) => x.card === role)
+  return r ? { ...p, cards: r.cards, branches: r.branches, mine: r.card, steps: r.steps } : p
+}
+
+export const activeTeam = computed(() => {
+  const p = store.team.active ? teamById[store.team.active] : undefined
+  return p ? withRole(p, store.team.role) : null
+})
 export const teamBoard = computed(() => teamProjects.map((p) => ({ project: p, state: teamState(p) })))
 /** The step the player is on (null when none is running). */
 export const teamStepIndex = computed(() => {
@@ -95,6 +104,8 @@ export async function layOutTeam(ws: Workspace, p: TeamProject) {
   for (let i = runs.length - 1; i >= 0; i--) if (runs[i]!.script.startsWith(`${dir}/`)) runs.splice(i, 1)
   const branches = new Set(p.cards.map((c) => c.branch))
   for (let i = ws.pushes.length - 1; i >= 0; i--) if (branches.has(ws.pushes[i]!.branch)) ws.pushes.splice(i, 1)
+
+  if (p.dropSql) await ws.db.exec(p.dropSql)
 
   await disk.mkdirp(dir)
   await git.init({ fs, dir, defaultBranch: 'main' })
@@ -150,13 +161,21 @@ function begin(ws: Workspace, p: TeamProject) {
   return preparing
 }
 
-/** Take a project from the portal. False if it is not open. */
-export function startTeam(ws: Workspace, id: string): boolean {
-  const p = teamById[id]
-  if (!p || teamState(p) !== 'open') return false
+/** Take a project from the portal (with a role, if it has roles). False if it is not open. */
+export function startTeam(ws: Workspace, id: string, role: string | null = null): boolean {
+  const base = teamById[id]
+  if (!base || teamState(base) !== 'open') return false
+  if (base.roles && !base.roles.some((r) => r.card === role)) return false
+  const p = withRole(base, role)
   store.team.active = id
+  store.team.role = base.roles ? role : null
   void begin(ws, p)
-  say(p.from, `팀 프로젝트 · ${p.title}\n${p.brief}\n저장소: ${teamFolder(p).replace(HOME, '~')} · 팀 보드: board`)
+  const r = base.roles?.find((x) => x.card === role)
+  const mine = r ? `\n내 역할: ${r.name} (${r.card}) · ${staffById[r.helper].name} 님은 다른 일을 도와요.` : ''
+  say(
+    p.from,
+    `팀 프로젝트 · ${p.title}\n${p.brief}${mine}\n저장소: ${teamFolder(p).replace(HOME, '~')} · 팀 보드: board`,
+  )
   teach(p)
   return true
 }
@@ -176,6 +195,7 @@ export function quitTeam() {
   const p = activeTeam.value
   if (!p) return
   store.team.active = null
+  store.team.role = null
   store.team.done = []
   store.team.cards = {}
   store.team.demo = null
@@ -268,6 +288,13 @@ async function happen(ws: Workspace, p: TeamProject, e: TeamEvent) {
   const b = p.branches.find((x) => x.card === card.id)!
   const files = Object.assign({}, ...b.commits.map((c) => c.files)) as Record<string, string>
   const dir = teamFolder(p)
+  // The shared change log: their line goes in under the heading of main's log as it is now.
+  if (p.changelog && b.log) {
+    const now = (await fileAt(ws, dir, 'main', p.changelog.file)) ?? ''
+    files[p.changelog.file] = now.includes(b.log)
+      ? now
+      : now.replace(p.changelog.after, `${p.changelog.after}${b.log}\n`)
+  }
   const head = await headOf(ws, dir, card.branch)
   if (!head) return
   await commitToBranch(ws.disk, {
@@ -299,6 +326,7 @@ function cleared(p: TeamProject) {
   const t = store.team
   const score = t.demo ?? 0
   t.active = null
+  t.role = null
   t.done = []
   t.cleared[p.id] = store.career.day
   const prize = Math.round((p.prize * (2 + score / p.demo.length)) / 3 / 10_000) * 10_000
