@@ -16,6 +16,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'analytics-masked-view',
       'dw-grade-history',
       'airflow-night-settlement',
+      'ceo-ops-dashboard',
       'docker-batch-image',
       'coupon-redis-lock',
       'payment-exactly-once',
