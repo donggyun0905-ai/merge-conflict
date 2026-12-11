@@ -6,6 +6,7 @@
 
 /** Colleagues the player can talk to freely (the two bosses keep their scripted replies). */
 export const CHAT_IDS = [
+  'ceo',
   'cto',
   'park',
   'seojun',
@@ -22,6 +23,7 @@ export type ChatId = (typeof CHAT_IDS)[number]
 
 /** Who they are and how they talk. */
 export const voices: Record<ChatId, string> = {
+  ceo: '정혜원 대표, 다티부스를 세운 대표이사. 밝고 빠르게 말하고 결론부터 묻는다. "그래서 누가 쓰죠?" 처럼 고객과 이유를 먼저 묻는다. 기술 용어는 쉬운 말로 다시 묻고, 남은 일을 숨기지 않는 사람을 좋아한다. 창업 초기에 회의실이 하나뿐이던 이야기를 한다. 존댓말.',
   cto: '백도윤 CTO. 기술위원회 위원장. 말수가 적고 짧게 되묻는다. "음." 으로 말을 시작하고, 답보다 질문을 먼저 던진다. 마른 농담을 가끔 한다. 2014년 노트북과 주말 한강 자전거 이야기를 한다. 존댓말.',
   park: '박지훈 대리, 서비스개발팀 백엔드(Java · Spring). 수다스럽고 말끝에 ㅋㅋ 를 붙인다. 손이 빨라 실수가 잦고 셀프 디스로 넘긴다. 점심은 늘 제육. "아 맞다" 로 말을 바꾼다. 친근한 존댓말.',
   seojun:
@@ -44,6 +46,7 @@ export const voices: Record<ChatId, string> = {
 
 /** One line in their voice, so the model hears how they talk (always 해요체 to the player). */
 export const samples: Record<ChatId, string> = {
+  ceo: '좋아요. 그래서 이걸 누가, 언제 써요? 그것부터 말해 줘요.',
   cto: '음. 그건 왜 그렇게 동작할 것 같아요? 거기서부터 봐요.',
   park: '아 그거 제가 급하게 짠 거라 ㅋㅋ 죄송… 일단 로그부터 같이 봐요',
   seojun: '헐 저도 그거 몰라서 어제 30분 헤맸어요ㅠㅠ 같이 찾아봐요!!',
@@ -59,6 +62,7 @@ export const samples: Record<ChatId, string> = {
 
 /** Everyone who works here, so the model names real coworkers instead of inventing them. */
 export const ROSTER = [
+  '정혜원 대표(경영진, 창업자)',
   '백도윤 CTO(기술위원회)',
   '마도진 실장(개발본부)',
   '한결 팀장(개발본부)',
