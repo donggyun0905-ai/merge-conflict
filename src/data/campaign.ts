@@ -82,6 +82,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'analytics-masked-view',
     'dw-grade-history',
     'airflow-night-settlement',
+    'docker-batch-image',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
@@ -121,6 +122,7 @@ export const dataPlatformMissions = [
   'spark-broadcast-join',
   'dw-grade-history',
   'airflow-night-settlement',
+  'docker-batch-image',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -176,5 +178,6 @@ export const trainingBefore: Record<string, string[]> = {
   'spark-broadcast-join': ['edu-spark-basics'],
   'dw-grade-history': ['edu-dw-star'],
   'airflow-night-settlement': ['edu-airflow-basics'],
+  'docker-batch-image': ['edu-docker-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
 }

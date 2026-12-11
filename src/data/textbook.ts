@@ -1732,6 +1732,59 @@ with DAG("daily_settlement", start_date=datetime(2026, 3, 1), schedule="0 2 * * 
         },
       },
       {
+        id: 'docker-images',
+        title: 'Docker: 이미지 · 층 · 컨테이너',
+        blocks: [
+          {
+            p: '"내 PC 에선 됐는데" 를 없애려고 코드와 실행 환경 (파이썬 버전, 패키지) 을 통째로 묶은 것이 **이미지**예요. 이미지로 한 번 띄운 실행이 **컨테이너**고요. 이미지는 설계도, 컨테이너는 그걸로 지은 집 하나라고 생각하면 돼요.',
+          },
+          {
+            code: `FROM python:3.12-slim                 # 베이스: 사내 미러에 있는 작은 이미지
+WORKDIR /app                          # 컨테이너 안 작업 폴더
+COPY requirements.txt .               # 드물게 바뀌는 것 먼저
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .                              # 자주 바뀌는 코드는 마지막
+CMD ["python", "batch.py"]            # 컨테이너가 시작하면 도는 명령`,
+          },
+          {
+            table: [
+              ['docker build -t 이름:태그 .', 'Dockerfile 로 이미지 만들기. 끝의 . 은 "이 폴더를 재료 (context) 로"'],
+              ['docker images · docker history 이미지', '이미지 목록, 층마다 크기 (어디서 커졌나)'],
+              ['docker run --rm 이미지', '컨테이너로 한 번 돌리기. --rm 은 끝나면 컨테이너 지우기'],
+              ['-v 내폴더:/data · -e 키=값', '폴더 붙이기 (여기 쓴 것만 남음) · 환경 변수 넘기기'],
+              ['docker ps -a · docker logs 이름', '끝난 컨테이너까지 보기 · 그 출력'],
+              ['docker tag · docker push', '레지스트리 이름으로 태그를 붙이고 올리기'],
+            ],
+          },
+          {
+            p: '**층과 캐시**: Dockerfile 한 줄이 층 하나예요. 다시 빌드할 때 위에서부터 같은 층은 그대로 쓰고 (CACHED), 처음 바뀐 줄부터 아래로는 다시 만들어요. 그래서 `COPY . .` 가 `pip install` 보다 앞이면 코드 한 줄만 고쳐도 패키지를 전부 다시 받아요.',
+          },
+          {
+            p: '**이미지에 넣지 않을 것**: 데이터 (실행할 때 `-v` 로), 비밀번호 · 키 (실행할 때 `-e` · `--env-file` 로, 운영에서는 플랫폼의 비밀값 저장소가 넣어 줘요). `.dockerignore` 에 `data/` · `.env` 를 적으면 빌드 재료에서 빠져요. 이미지를 받는 사람은 누구나 그 안의 파일을 볼 수 있어요.',
+          },
+          {
+            tip: '회사에서는 인터넷 대신 사내 미러 (베이스 이미지 · PyPI) 에서 받고, 이미지는 사내 레지스트리에 **버전 태그** (1.4.0, 커밋 해시) 로 올려요. latest 는 어느 코드인지 알 수 없어 운영에서 쓰지 않아요.',
+          },
+          {
+            warn: '이 게임의 Docker 는 배치 작업용이라 컨테이너가 바로 끝까지 돌고 멈춰요 (서버 · 포트 없음). 컨테이너 안 경로는 /app · /data 처럼 맨 위 폴더 하나만 써요. 진짜 Docker 는 리눅스 커널의 격리 기능 (namespace · cgroup) 으로 돌아요.',
+          },
+          { anim: 'docker-layers' },
+        ],
+        check: {
+          question:
+            'batch.py 한 줄만 고쳤는데 빌드할 때마다 pip install 이 3분씩 다시 돈다. Dockerfile 에서 가장 먼저 볼 것은?',
+          choices: [
+            'FROM 의 베이스 이미지 버전',
+            'COPY . . 가 RUN pip install 보다 앞에 있는지',
+            'CMD 가 JSON 배열 모양인지',
+            '.dockerignore 에 .env 가 있는지',
+          ],
+          answer: 1,
+          explain:
+            '캐시는 처음 바뀐 층부터 아래로 다시 만들어요. 코드 전체를 먼저 복사하면 코드가 바뀔 때마다 그 뒤의 pip 층도 다시 돌아요. requirements.txt 만 먼저 복사하고 설치한 뒤 코드를 복사해요.',
+        },
+      },
+      {
         id: 'consumer-rebalance',
         title: '컨슈머 그룹 리밸런스',
         blocks: [

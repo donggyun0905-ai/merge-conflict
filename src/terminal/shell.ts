@@ -17,6 +17,7 @@ import { executable, modeString } from './perms'
 import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
+import { docker } from '../docker/engine'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
 import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
 import {
@@ -60,6 +61,7 @@ const HELP = `사내 PC 명령어
   pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
   spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
   airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
+  docker build -t 이름:태그 . · docker run --rm [-e 키=값] [-v 경로:/data] 이미지 · docker images · ps -a   연습용 Docker
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
@@ -834,6 +836,13 @@ export function createShell(io: TermIO, ws: Workspace) {
     async airflow(args, io, stdin) {
       const boot = ['import sys', 'from airflow.cli import main', `sys.exit(main(${JSON.stringify(args)}))`].join('\n')
       await pyRun(io, ['-c', boot], stdin, `${HOME}/airflow`)
+    },
+
+    /** docker: the small Docker (docker/engine.ts), the same engine the Docker app calls. */
+    async docker(args, io) {
+      const r = await docker(ws.disk, args, ws.cwd)
+      if (r.out) println(io, r.out)
+      if (r.code) status = r.code
     },
 
     /** doccheck: the team lead's review of a document made from a company template (docs/check.ts). */
