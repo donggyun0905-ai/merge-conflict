@@ -435,6 +435,8 @@ export function initialProgress() {
       done: [] as boolean[],
       cards: {} as Record<string, { owner: string | null; state: 'todo' | 'doing' | 'review' | 'done' }>,
       demo: null as number | null,
+      /** The card of the role picked (projects with roles), null otherwise. */
+      role: null as string | null,
       cleared: {} as Record<string, number>,
     },
     hard: {
