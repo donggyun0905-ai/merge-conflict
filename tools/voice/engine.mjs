@@ -2,7 +2,7 @@
 // The CLI (voice.mjs) and the GUI (server.mjs) both call only these functions. See tools/voice/README.md.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -405,7 +405,14 @@ export async function importClips(path) {
   for (const f of files.sort()) {
     const base = basename(f).replace(/\.[^.]+$/, '')
     const num = /^\d+$/.test(base) ? Number(base) : null
-    const key = num ? keys[num] : known.has(base) ? base : byText(g, lines, base)
+    // A folder named after a person (fish.audio zips: 서지윤/…) keeps the match to their lines.
+    const folders = relative(dir, f)
+      .split(sep)
+      .slice(0, -1)
+      .map((d) => decodeName(d).replace(/_\d+$/, ''))
+    const who = Object.entries(g.voiceCast).find(([, c]) => folders.includes(c.name))?.[0]
+    const pool = who ? lines.filter((l) => l.who === who) : lines
+    const key = num ? keys[num] : known.has(base) ? base : byText(g, pool, base)
     if (!key || !known.has(key)) {
       skipped.push(basename(f))
       continue
@@ -415,12 +422,15 @@ export async function importClips(path) {
   return { done, skipped }
 }
 
+/** Korean in names some zip tools write as #Uxxxx. */
+const decodeName = (name) => name.replace(/#U([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+
 /**
  * A file named after its words (fish.audio saves `<voice>-<date>-<time>-(angry)<the line>.mp3`,
  * sometimes cut short; zips from some apps spell Korean as #Uxxxx): the line it reads best as.
  */
 export function byText(g, lines, name) {
-  const decoded = name.replace(/#U([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  const decoded = decodeName(name)
   const words = decoded
     .replace(/^[^-]*-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-/, '')
     .replace(/\(?[a-z ]+\)/g, '')
