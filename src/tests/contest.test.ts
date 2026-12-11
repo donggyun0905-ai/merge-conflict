@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
 import { contestProblems } from '../data/contest'
-import { judge } from '../contest/judge'
+import { contestPy } from '../data/contestPy'
+import { judge, pyShow } from '../contest/judge'
 import { startDay } from '../game/career'
 import {
   closeContest,
@@ -12,6 +13,7 @@ import {
   nextContestDay,
   problemsFor,
   rivalScores,
+  setLang,
   startContest,
   submitProblem,
 } from '../game/contest'
@@ -50,6 +52,44 @@ describe('대회 문제', () => {
   it('예외를 던져도 케이스별 오류로 기록된다', async () => {
     const r = await judge('function solution() { throw new Error("펑") }', contestProblems[0]!.samples)
     expect(r.cases.every((c) => !c.ok && c.error?.includes('펑'))).toBe(true)
+  })
+})
+
+describe('대회 문제 (Python)', () => {
+  it('모든 문제에 Python 템플릿과 모범 답안이 있다', () => {
+    expect(Object.keys(contestPy).sort()).toEqual(contestProblems.map((p) => p.id).sort())
+  })
+
+  it.each(contestProblems.map((p) => [p.id, p] as const))(
+    '%s: Python 모범 답안은 모든 케이스를 통과하고 빈 템플릿은 못 한다',
+    async (_, p) => {
+      const cases = [...p.samples, ...p.hidden]
+      const good = await judge(contestPy[p.id]!.reference, cases, 2000, 'py')
+      expect(good.compileError).toBeFalsy()
+      expect(good.cases.filter((c) => !c.ok)).toEqual([])
+      const empty = await judge(contestPy[p.id]!.template, cases, 2000, 'py')
+      expect(empty.cases.some((c) => !c.ok)).toBe(true)
+    },
+    60_000,
+  )
+
+  it('문법 오류 · solution 누락 · 예외 · print 를 다룬다', async () => {
+    const cases = contestProblems[0]!.samples
+    expect((await judge('def solution(:\n  pass', cases, 2000, 'py')).compileError).toContain('문법 오류')
+    expect((await judge('x = 1', cases, 2000, 'py')).compileError).toContain('solution')
+    const boom = await judge('def solution(v):\n    raise ValueError("펑")', cases, 2000, 'py')
+    expect(boom.cases.every((c) => !c.ok && c.error?.includes('펑'))).toBe(true)
+    const noisy = await judge(
+      'def solution(v):\n    print("디버그", v)\n    return sum(1 for x in v if x >= 81)',
+      cases,
+      2000,
+      'py',
+    )
+    expect(noisy.cases.every((c) => c.ok)).toBe(true)
+  }, 60_000)
+
+  it('결과는 Python 모양으로 보여 준다', () => {
+    expect(pyShow([1, 'a', true, null, { k: false }])).toBe("[1, 'a', True, None, {'k': False}]")
   })
 })
 
@@ -92,6 +132,7 @@ describe('대회 진행', { timeout: 30_000 }, () => {
     startContest()
     expect(contest.phase).toBe('coding')
     expect(store.examOpen).toBe(true)
+    setLang('js')
     for (const p of problemsFor(C.firstDay)) {
       contest.states[p.id]!.code = p.reference
       await submitProblem(p.id)
@@ -123,6 +164,7 @@ describe('대회 진행', { timeout: 30_000 }, () => {
   it('가장 좋은 제출이 남는다', async () => {
     store.career.day = C.firstDay
     startContest()
+    setLang('js')
     const easy = problemsFor(C.firstDay)[0]!
     contest.states[easy.id]!.code = easy.reference
     await submitProblem(easy.id)
@@ -130,4 +172,27 @@ describe('대회 진행', { timeout: 30_000 }, () => {
     await submitProblem(easy.id)
     expect(myScore.value).toBe(C.points.easy)
   })
+
+  it('처음엔 Python, 언어를 바꾸면 언어마다 코드가 따로 남고 다음 대회도 그 언어로 시작한다', async () => {
+    store.career.day = C.firstDay
+    startContest()
+    expect(contest.lang).toBe('py')
+    const easy = problemsFor(C.firstDay)[0]!
+    expect(contest.states[easy.id]!.code).toBe(contestPy[easy.id]!.template)
+    contest.states[easy.id]!.code = contestPy[easy.id]!.reference
+    await submitProblem(easy.id)
+    expect(myScore.value).toBe(C.points.easy)
+
+    setLang('js')
+    expect(contest.states[easy.id]!.code).toBe(easy.template)
+    setLang('py')
+    expect(contest.states[easy.id]!.code).toBe(contestPy[easy.id]!.reference)
+    setLang('js')
+    expect(store.contest.lang).toBe('js')
+    finishContest()
+    closeContest()
+    store.career.day = C.firstDay + C.everyDays
+    startContest()
+    expect(contest.lang).toBe('js')
+  }, 60_000)
 })

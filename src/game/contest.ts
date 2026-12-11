@@ -3,7 +3,8 @@ import { balance } from '../config/balance'
 import { contestProblemById, contestProblems, rivals } from '../data/contest'
 import type { ContestProblem, Level } from '../data/contest'
 import { judge } from '../contest/judge'
-import type { JudgeResult } from '../contest/judge'
+import type { ContestLang, JudgeResult } from '../contest/judge'
+import { contestPy } from '../data/contestPy'
 import { emit, on } from './events'
 import { adjustAffinity, note, say, store } from './store'
 import { onPath } from './path'
@@ -73,7 +74,10 @@ export function rivalScores(day: number): { name: string; team: string; score: n
 // ── The contest in progress ──
 
 export interface ProblemState {
+  /** The code in the editor, in the contest's current language. */
   code: string
+  /** Each language's code, kept when the player switches language. */
+  drafts: Record<ContestLang, string>
   /** Last run of the sample cases. */
   sample: JudgeResult | null
   /** Best submission: cases passed out of all. */
@@ -92,6 +96,7 @@ export interface Standing {
 
 export const contest = reactive({
   phase: 'idle' as 'idle' | 'coding' | 'result',
+  lang: 'py' as ContestLang,
   day: 0,
   problems: [] as string[],
   states: {} as Record<string, ProblemState>,
@@ -102,6 +107,25 @@ export const contest = reactive({
 })
 
 export const secondsLeft = () => Math.max(0, Math.ceil(C.seconds - (Date.now() - contest.startedAt) / 1000))
+
+/** The starting code of a problem in a language. */
+export const templateFor = (id: string, lang: ContestLang) =>
+  lang === 'py' ? (contestPy[id]?.template ?? '') : (contestProblemById[id]?.template ?? '')
+
+/** The language the player last chose (Python unless they picked JavaScript). */
+export const preferredLang = (): ContestLang => store.contest.lang ?? 'py'
+
+/** Switch every problem's editor to another language; each language keeps its own code. */
+export function setLang(lang: ContestLang) {
+  if (contest.lang === lang) return
+  for (const s of Object.values(contest.states)) {
+    s.drafts[contest.lang] = s.code
+    s.code = s.drafts[lang]
+    s.sample = null
+  }
+  contest.lang = lang
+  store.contest.lang = lang
+}
 
 export function problemScore(id: string): number {
   const p = contestProblemById[id]
@@ -117,14 +141,24 @@ export function startContest(force = false) {
   if (contest.phase !== 'idle' || store.examOpen) return
   if (!force && !canEnter()) return
   const problems = problemsFor(store.career.day)
+  const lang = preferredLang()
   Object.assign(contest, {
     phase: 'coding',
+    lang,
     day: store.career.day,
     problems: problems.map((p) => p.id),
     states: Object.fromEntries(
       problems.map((p) => [
         p.id,
-        { code: p.template, sample: null, passed: 0, total: 0, submitted: false, busy: false },
+        {
+          code: templateFor(p.id, lang),
+          drafts: { js: templateFor(p.id, 'js'), py: templateFor(p.id, 'py') },
+          sample: null,
+          passed: 0,
+          total: 0,
+          submitted: false,
+          busy: false,
+        },
       ]),
     ),
     startedAt: Date.now(),
@@ -141,7 +175,7 @@ export async function runSamples(id: string) {
   const s = contest.states[id]
   if (!p || !s || s.busy || contest.phase !== 'coding') return
   s.busy = true
-  s.sample = await judge(s.code, p.samples)
+  s.sample = await judge(s.code, p.samples, undefined, contest.lang)
   s.busy = false
 }
 
@@ -152,7 +186,7 @@ export async function submitProblem(id: string) {
   if (!p || !s || s.busy || contest.phase !== 'coding') return
   s.busy = true
   const cases = [...p.samples, ...p.hidden]
-  const r = await judge(s.code, cases)
+  const r = await judge(s.code, cases, undefined, contest.lang)
   const passed = r.cases.filter((c) => c.ok).length
   s.sample = { compileError: r.compileError, cases: r.cases.slice(0, p.samples.length) }
   s.total = cases.length
@@ -207,13 +241,13 @@ export function installContestRules() {
       note('angel', `${staffLabel('eunbi')}: Day ${nextContestDay(day)} 사내 코딩 대회 · 1위 상금 ${won(C.prizes[0]!)}`)
       say(
         'angel',
-        `${C.announceDaysBefore}일 뒤에 사내 코딩 대회가 있어요! 자바스크립트로 알고리즘 3문제, 참가는 자유예요`,
+        `${C.announceDaysBefore}일 뒤에 사내 코딩 대회가 있어요! 알고리즘 3문제 (Python · 자바스크립트 중 골라요), 참가는 자유예요`,
       )
     }
     if (isContestDay(day)) {
       say(
         'angel',
-        `오늘 사내 코딩 대회 날이에요! 업무 포털에서 참가할 수 있어요. 제한 시간 ${C.seconds / 60}분, 문제는 자바스크립트예요.`,
+        `오늘 사내 코딩 대회 날이에요! 업무 포털에서 참가할 수 있어요. 제한 시간 ${C.seconds / 60}분, Python 이나 자바스크립트로 풀어요.`,
       )
     }
   })
