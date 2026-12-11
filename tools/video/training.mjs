@@ -32,6 +32,7 @@ const plays = [
   ['edu-airflow-basics', airflow],
   ['edu-docker-basics', dockerBasics],
   ['edu-k8s-basics', kubeBasics],
+  ['edu-spc-basics', spcBasics],
   ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
   ['edu-doc-diagram', docDiagram],
@@ -858,6 +859,51 @@ async function kubeBasics(t) {
   await w.getByRole('table', { name: '파드 목록' }).getByRole('button').first().click()
   await t.sleep(1500)
   await t.shot('edu-k8s-basics-pod')
+}
+
+// ── 통계: pandas in the Python notebook, the 공정 관리도 app, the answer in the 코드 app ──────
+
+async function spcBasics(t) {
+  await t.open('python')
+  const w = t.win('Python')
+  await w.getByRole('tab', { name: '노트북' }).click()
+  await t.sleep(500)
+  await w.locator('#py-file').fill('~/edu-spc/summary.py')
+  await w.getByRole('button', { name: '열기' }).click()
+  await t.sleep(500)
+  const cell = w.locator('[data-py-cell] textarea').first()
+  await cell.fill(
+    (await cell.inputValue()).replace(
+      'by_chamber = df  # TODO',
+      'by_chamber = df.groupby("chamber")["thickness"].agg(["mean", "std"])',
+    ),
+  )
+  await w.getByRole('button', { name: '.py 로 저장' }).click()
+  await w.getByRole('button', { name: '모두 실행' }).click()
+  await t.sleep(12000)
+  await t.shot('edu-spc-basics-pandas')
+  await t.open('spc')
+  const s = t.win('공정 관리도')
+  await s.getByLabel('CSV 파일').fill('~/edu-spc/thickness.csv')
+  await s.getByRole('button', { name: '불러오기' }).click()
+  await t.sleep(600)
+  await s.getByRole('button', { name: '그리기' }).click()
+  await t.sleep(800)
+  await s.getByLabel('조건 1 열').selectOption('chamber')
+  await s.getByLabel('조건 1 값').selectOption('B')
+  await s.getByRole('button', { name: '그리기' }).click()
+  await t.sleep(800)
+  await t.shot('edu-spc-basics-chart')
+  const start = await s.getByLabel('처음 벗어난 곳').locator('strong').innerText()
+  await t.open('editor')
+  const e = t.win('코드')
+  const field = e.getByLabel('열 파일')
+  await field.fill('~/edu-spc/answer.txt')
+  await field.press('Enter')
+  await t.sleep(600)
+  await e.locator('textarea').fill(start + '\n')
+  await e.locator('textarea').press('Control+s')
+  await t.sleep(1500)
 }
 
 // ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────

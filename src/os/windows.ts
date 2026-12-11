@@ -23,6 +23,7 @@ export type AppId =
   | 'airflow'
   | 'docker'
   | 'kube'
+  | 'spc'
   | 'erd'
   | 'docs'
   | 'git'
@@ -159,6 +160,16 @@ export const apps: AppMeta[] = [
     tile: '#121417',
     ink: '#8fcdf0',
     w: 1180,
+    h: 680,
+    minRank: 'senior',
+  },
+  {
+    id: 'spc',
+    name: '공정 관리도',
+    glyph: 'SPC',
+    tile: '#eaf6fd',
+    ink: '#111418',
+    w: 1000,
     h: 680,
     minRank: 'senior',
   },

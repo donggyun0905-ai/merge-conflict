@@ -5,6 +5,7 @@ import { recoverConsumerLag } from '../missions/consumerLag'
 import { recoverRedisOom } from '../missions/redisOom'
 import { recoverKafkaDisk } from '../missions/kafkaDisk'
 import { recoverK8sOom } from '../missions/k8sOom'
+import { recoverSpcDrift } from '../missions/spcDrift'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 
@@ -218,6 +219,27 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'OOMKilled 는 kubectl describe pod 의 Last State 에 남아요. 다음엔 꼭 같이 해요.' },
     ],
     recover: recoverK8sOom,
+  },
+  {
+    id: 'cvd-drift',
+    missionId: 'spc-cvd-drift',
+    minDay: 26,
+    minRank: 'senior',
+    // 통계 교육 (edu-spc-basics) comes before spc-yield-rootcause, the first 한빛반도체 work.
+    after: 'spc-yield-rootcause',
+    startAt: 9 * 60 + 5,
+    limitMinutes: 90,
+    reward: 700_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 김하늘 선임이 목록 보냈어. 고객사 회의는 우리 답 없이 시작했다. 첫 고객한테 이러면 안 돼.',
+      },
+      { from: 'haneul', text: '장비마다 관리도를 나눠 그리고, 패턴의 시작부터 멈춰요. 다음엔 같이 봐요.' },
+    ],
+    recover: recoverSpcDrift,
   },
   {
     id: 'lead-command',
