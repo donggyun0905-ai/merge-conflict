@@ -34,6 +34,7 @@ const plays = [
   ['edu-k8s-basics', kubeBasics],
   ['edu-spc-basics', spcBasics],
   ['edu-hdfs-basics', hdfsBasics],
+  ['edu-cloud-basics', cloudBasics],
   ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
   ['edu-doc-diagram', docDiagram],
@@ -930,6 +931,34 @@ async function hdfsBasics(t) {
   await w.getByRole('tab', { name: /데이터노드/ }).click()
   await t.sleep(1200)
   await t.shot('edu-hdfs-basics-nodes')
+}
+
+// ── 클라우드: the 클라우드 콘솔 only (S3 bucket, upload, all keys, IAM simulator, the bill) ──────
+
+async function cloudBasics(t) {
+  await t.open('console')
+  const w = t.win('클라우드 콘솔')
+  await w.getByLabel('새 버킷 이름').fill('mc-edu-intern')
+  await w.getByRole('button', { name: '버킷 만들기' }).click()
+  await t.sleep(600)
+  await w.getByRole('button', { name: 'mc-edu-intern' }).click()
+  await t.sleep(400)
+  await w.getByLabel('올릴 파일').fill('~/edu-cloud/sales.csv')
+  await w.getByLabel('키', { exact: true }).fill('reports/2026-03/sales.csv')
+  await w.getByRole('button', { name: '올리기' }).click()
+  await t.sleep(800)
+  await w.getByLabel('전체 키 보기').check()
+  await t.sleep(1200)
+  await t.shot('edu-cloud-basics-s3')
+  await w.getByRole('tab', { name: 'IAM' }).click()
+  await t.sleep(600)
+  await w.getByRole('button', { name: 'analyst' }).click()
+  await w.getByRole('button', { name: '시험', exact: true }).click()
+  await t.sleep(1200)
+  await t.shot('edu-cloud-basics-iam')
+  await w.getByRole('tab', { name: '비용' }).click()
+  await t.sleep(1200)
+  await t.shot('edu-cloud-basics-cost')
 }
 
 // ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────

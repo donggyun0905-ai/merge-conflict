@@ -18,8 +18,8 @@
 | 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 끝 (#177)       |
 | 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 끝 (#184, #190) |
 | 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 끝 (#193)       |
-| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 이번 PR         |
-| 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기            |
+| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 끝 (#194)       |
+| 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 이번 PR         |
 
 코스마다 2차 교육과 같은 모양: 담당 동료가 가르치는 교육 1~2개 (`missions/training/`, `gui` 포함), 그 개념이 처음 나오는 업무, 긴급 1건, 위키 책 한 권. GUI 와 CLI 는 같은 엔진.
 
@@ -124,3 +124,14 @@
 - 위키 빅데이터 책 **HDFS: 블록 · 복제 · NameNode** 장 (그림 `hdfs-blocks`).
 - `tools/video/training.mjs` 에 교육 GUI 플레이 (HDFS 앱만으로). 공정 관리도 앱 · HDFS 앱도 버튼 뒤에 `ws.afterChange()` 를 불러 단계가 바로 넘어가요.
 - 아직 없는 것: 권한 · 쿼터 · 스냅숏, NameNode HA, YARN · MapReduce, Hive 테이블, 디코미션, 밸런서.
+
+## 8 에서 한 것 (클라우드 · 거버넌스)
+
+- **연습용 클라우드** (`objstore/engine.ts`, AWS CLI 2 모양, 서울 리전): S3 버킷 · 객체 (글 + 크기 따로, 로그 한 줄이 40 GiB 를 대신해요) · 저장 등급 5개 (STANDARD · STANDARD_IA · GLACIER_IR · GLACIER · DEEP_ARCHIVE, GLACIER 류는 복원 없이 못 받음) · 수명 주기 규칙 (넣는 즉시 돌아요, 실제는 하루 한 번, IA 는 30일부터) · Object Lock (접두사별 보관 기간, 기간 안에는 rm 도 규칙도 못 지움) · 버킷 정책 · 공개 차단 (BlockPublicPolicy 면 Principal "*" 정책을 거부) · 태그 (put 은 전체를 바꿈) · 서명된 주소 (최대 7일). IAM 사용자 (intern 은 관리자, analyst 는 mart 읽기만, etl-batch 는 raw 지우기 Deny) 와 정책 평가 (explicitDeny > allowed > implicitDeny). 비용은 GB-월 단가로 계산, `ce get-cost-and-usage` 는 업무를 받은 때의 청구 (지난달), `ce get-cost-forecast` 는 지금 상태 (규칙 반영).
+- 터미널 `aws s3 ls · mb · rb · cp · mv · rm · presign`, `aws s3api …`, `aws iam …`, `aws ce …`, `aws sts get-caller-identity`. 바탕화면 **클라우드 콘솔** (시니어부터, `components/apps/CloudConsoleApp.vue`): S3 (버킷 · 객체 · 올리기 · 지우기 · 서명된 주소 · 권한 탭 · 수명 주기 탭), IAM (정책 보기 · 권한 시험), 비용 (팀별 · 등급별 · 다음 달 예상 · 단가). 버튼은 같은 `aws …` 를 부르고 명령 기록에 남겨요.
+- 기초 교육 **edu-cloud-basics** (강보라, 시니어, `cloud-log-lifecycle` 앞): 버킷 만들기 → 날짜 접두사 아래 올리기 → `--recursive` 로 키 보기 → analyst 권한 시험.
+- 업무 **cloud-log-lifecycle** (시니어 순번 `hdfs-small-files` 다음, 데이터 플랫폼 일): 접속 기록 800일 (하루 40 GiB, 2년 Object Lock) + Spark 임시 결과 60일 (하루 200 GiB) 로 월 약 1,100달러 → tmp 7일 만료 · 접속 기록 30일 뒤 GLACIER_IR · 730일 만료로 월 약 210달러 (예산 300). 최근 30일이 STANDARD 가 아니거나, 규칙을 따로 put 해 앞 규칙이 사라지거나, IA 로는 예산을 못 맞추는 것을 `stuck` 으로 알려 줘요.
+- 긴급 **public-bucket**/`cloud-public-bucket` (29일부터, 시니어, 위 업무 뒤, 60분, 70만원): 마케팅 버킷이 당첨자 명단 (가짜 이름 · 전화 · 주소) 을 Principal "*" 로 공개 → 공개 차단 네 가지 + 정책 지우기 → 이틀 안에 끝나는 서명된 주소 → `data-class=personal` 태그 (team 태그 유지). 시간이 지나면 강보라 선임이 대신 해요.
+- 위키 빅데이터 책 **클라우드 · 거버넌스: S3 · IAM · 비용 · 개인정보 등급** 장 (그림 `cloud-lifecycle`).
+- `tools/video/training.mjs` 에 교육 GUI 플레이 (클라우드 콘솔만으로).
+- 아직 없는 것: 버전 관리 · 복원 (restore-object), KMS 암호화, CloudTrail · 접근 기록, 계정 단위 공개 차단, IAM 역할 · 그룹 · 조건, 요청 · 전송 요금, Azure · GCP.

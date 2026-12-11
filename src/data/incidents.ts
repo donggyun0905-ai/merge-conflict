@@ -7,6 +7,7 @@ import { recoverKafkaDisk } from '../missions/kafkaDisk'
 import { recoverK8sOom } from '../missions/k8sOom'
 import { recoverSpcDrift } from '../missions/spcDrift'
 import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
+import { recoverCloudPublic } from '../missions/cloudPublicBucket'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 
@@ -262,6 +263,27 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'hdfs fsck 가 어떤 파일이 블록을 잃었는지 알려 줘요. 다음엔 같이 봐요.' },
     ],
     recover: recoverHdfsDatanode,
+  },
+  {
+    id: 'public-bucket',
+    missionId: 'cloud-public-bucket',
+    minDay: 29,
+    minRank: 'senior',
+    // 클라우드 교육 (edu-cloud-basics) comes before cloud-log-lifecycle, the first S3 work.
+    after: 'cloud-log-lifecycle',
+    startAt: 9 * 60 + 25,
+    limitMinutes: 60,
+    reward: 700_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 강보라 선임이 버킷을 닫았어. 그 사이 명단이 몇 번 받아졌는지 지금 접근 기록 보는 중이다.',
+      },
+      { from: 'angel', text: '공개된 버킷은 공개 차단부터 켜면 돼요. 다음엔 같이 해요.' },
+    ],
+    recover: recoverCloudPublic,
   },
   {
     id: 'lead-command',
