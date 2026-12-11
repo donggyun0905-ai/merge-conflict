@@ -449,6 +449,9 @@ export function initialProgress() {
         branch: string
         pr: number
       }[],
+      /** PM: cards cut from the sprint, and red-CI PRs fixed after a change request. */
+      cut: [] as string[],
+      fixed: [] as string[],
       cleared: {} as Record<string, number>,
     },
     hard: {

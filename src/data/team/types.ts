@@ -30,6 +30,8 @@ export interface TeamCard {
   branch: string
   /** The pull request number when its PR is opened. */
   pr: number
+  /** PM projects: who is good at it (assigning anyone else is slow, and the step waits). */
+  fit?: StaffId[]
 }
 
 /** A coworker's branch: commits laid out at the start, on top of main. */
@@ -39,6 +41,11 @@ export interface TeamBranch {
   commits: { message: string; files: Record<string, string> }[]
   /** Its line in the shared change log (put in under the heading when it is merged). */
   log?: string
+  /**
+   * PM projects: its CI is red until the PM asks for changes (`board request`); then the coworker
+   * pushes `fix` (files) and says `says`. `test` is the failing test file.
+   */
+  ci?: { test: string; fix: Record<string, string>; says: string }
 }
 
 /** A role the player may pick (TP-2): their card, their steps, and the coworkers' branches. */
@@ -56,8 +63,12 @@ export interface TeamRole {
 
 export type TeamCheck =
   | BankCheck
-  /** A card on the board: its owner ('me' = the player) and state. */
-  | { card: { id: string; owner?: 'me'; state?: CardState } }
+  /** A card on the board: its owner ('me' = the player, or one of `ownerIn`) and state. */
+  | { card: { id: string; owner?: 'me'; ownerIn?: StaffId[]; state?: CardState } }
+  /** PM: the card was taken out of this sprint (`board cut`). */
+  | { cut: { card: string } }
+  /** A company document (문서 작업실 template) that passes `doccheck`, of this kind, holding `contains`. */
+  | { doc: { file: string; kind: 'plan' | 'design' | 'minutes' | 'weekly'; contains?: string[] } }
   /** A file in a commit holds all of `contains` and none of `lacks`. */
   | { gitHas: { ref: string; file: string; contains?: string[]; lacks?: string[] } }
   /** The branch's head is what was pushed last for it. */
@@ -96,6 +107,8 @@ export type TeamEvent =
   | { review: { card: string; from: StaffId; text: string } }
   /** The reviewer approves the PR after the changes (the change request is closed). */
   | { approve: { card: string } }
+  /** PM projects: a coworker opens the PR of their card (it moves to 리뷰). */
+  | { open: { card: string } }
 
 /** A mistake in a coworker's hurried commit. */
 export interface TeamBug {
@@ -157,6 +170,11 @@ export interface TeamProject {
   roles?: TeamRole[]
   /** SQL that removes the project's tables from the company database (laying out again). */
   dropSql?: string
+  /**
+   * PM mode (TP-5): the player has no card. They assign cards (`board assign`), cut one when the
+   * scope changes (`board cut`), review coworkers' PRs (`board review` · `approve` · `request`).
+   */
+  pm?: boolean
   /** The change log every card writes a line in (a coworker's line goes under `after`). */
   changelog?: { file: string; after: string }
 }
