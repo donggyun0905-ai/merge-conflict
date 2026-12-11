@@ -31,6 +31,7 @@ const plays = [
   ['edu-dw-star', dwStar],
   ['edu-airflow-basics', airflow],
   ['edu-docker-basics', dockerBasics],
+  ['edu-k8s-basics', kubeBasics],
   ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
   ['edu-doc-diagram', docDiagram],
@@ -832,6 +833,31 @@ async function dockerBasics(t) {
   await d.getByRole('button', { name: '실행', exact: true }).click()
   await t.sleep(4000)
   await t.shot('edu-docker-basics-run')
+}
+
+async function kubeBasics(t) {
+  await t.open('kube')
+  const w = t.win('Kubernetes')
+  await w.getByRole('tab', { name: '노드' }).click()
+  await t.sleep(800)
+  await w.getByLabel('YAML 파일').fill('~/edu-k8s/web.yaml')
+  await w.getByRole('button', { name: '적용 (apply)' }).click()
+  await t.sleep(4000)
+  await w.getByRole('tab', { name: /^파드/ }).click()
+  await t.shot('edu-k8s-basics-apply')
+  await w.getByRole('tab', { name: /^디플로이먼트/ }).click()
+  await w.getByRole('button', { name: 'edu-web' }).click()
+  await w.getByLabel('파드 수').fill('3')
+  await w.getByRole('button', { name: '늘리기 · 줄이기 (scale)' }).click()
+  await t.sleep(4000)
+  await w.getByRole('tab', { name: /^파드/ }).click()
+  await w.getByRole('table', { name: '파드 목록' }).getByRole('button').first().click()
+  await t.sleep(800)
+  await w.getByRole('button', { name: '파드 지우기 (delete)' }).click()
+  await t.sleep(4000)
+  await w.getByRole('table', { name: '파드 목록' }).getByRole('button').first().click()
+  await t.sleep(1500)
+  await t.shot('edu-k8s-basics-pod')
 }
 
 // ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────

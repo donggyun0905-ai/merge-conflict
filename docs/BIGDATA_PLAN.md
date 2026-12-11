@@ -16,7 +16,7 @@
 | 2    | Spark (PySpark)     | Pyodide 위 PySpark 흉내 API + Spark UI (스테이지 · 셔플 · 쏠림)                 | 끝 (#172, #173) |
 | 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 끝 (#174)       |
 | 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 끝 (#177)       |
-| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 5a 이번 PR      |
+| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 끝 (#184, 5b)   |
 | 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 대기            |
 | 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기            |
 | 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기            |
@@ -76,7 +76,7 @@
 
 ## 5a 에서 한 것 (Docker)
 
-5 는 둘로 나눴어요: 5a Docker (이번), 5b Kubernetes (kubectl · 파드 · 긴급 OOMKilled).
+5 는 둘로 나눴어요: 5a Docker (#184), 5b Kubernetes (kubectl · 파드 · 긴급 OOMKilled).
 
 - `docker/engine.ts`: 연습용 Docker 27.4.1. 상태는 `/var/lib/docker/mc-state.json` 한 파일 (이미지 · 컨테이너 · 빌드 캐시 · 레지스트리 · 실행 기록). 터미널 `docker` 와 바탕화면 **Docker** 앱 (시니어부터, `components/apps/DockerApp.vue`) 이 같은 `docker()` 를 불러요.
 - 빌드: 진짜 Dockerfile 을 읽어요 (FROM · WORKDIR · COPY/ADD · RUN · ENV · CMD/ENTRYPOINT, 나머지는 기록만). 한 줄이 층 하나, 층 키는 앞 층 + 명령 + 복사한 내용이라 처음 바뀐 줄부터 아래로만 다시 만들어요 (BuildKit 모양 출력의 CACHED). `.dockerignore` 로 빌드 재료에서 빼요. 크기는 `ls -l` 처럼 글자 수 × 1000.
@@ -87,3 +87,15 @@
 - 위키 빅데이터 책 **Docker: 이미지 · 층 · 컨테이너** 장 (그림 `docker-layers`).
 - `tools/video/training.mjs` 에 Docker 교육 GUI 플레이 (코드 앱으로 Dockerfile, Docker 앱 빌드 · 실행 버튼).
 - 아직 없는 것: 오래 도는 컨테이너 (서버 · 포트 · exec), 멀티 스테이지 빌드, docker compose, 메모리 제한 (-m 은 받기만 함, 5b 의 OOMKilled 에서).
+
+## 5b 에서 한 것 (Kubernetes)
+
+- `k8s/engine.ts`: 연습용 Kubernetes v1.31.4 (노드 worker-1~3, 노드마다 파드에 줄 수 있는 메모리 7Gi). 상태는 `/var/lib/mc/k8s.json` 한 파일 (Deployment · 파드 · CronJob · Job · ConfigMap · Secret · 이벤트). 파드 상태는 저장하지 않고 **만든 시각과 지금 시각으로 계산**해요 (Pending · ErrImagePull/ImagePullBackOff · CreateContainerConfigError · Running · OOMKilled → CrashLoopBackOff 백오프 10·20·40초… · Completed · Error). YAML 은 `yaml` 패키지로 읽어요. 터미널 `kubectl` 과 바탕화면 **Kubernetes** 앱 (시니어부터, `components/apps/KubeApp.vue`, Lens 모양) 이 같은 `kubectl()` 을 불러요.
+- kubectl: get (nodes · pods -o wide/name/yaml · -l · deploy · jobs · cronjobs · cm · secrets · events · ns · all), describe (pod · node · deploy · job · cronjob), logs (--previous · --tail · deploy/x · job/x), apply/delete -f, delete pod (새 파드가 바로 뜸), scale, rollout status/history/undo/restart, set resources/image (Job 은 immutable 오류), create secret generic/job --from=cronjob/namespace, top, version. 이미지는 사내 레지스트리 것 (hello-web · visits-batch · report-api) 과 5a 에서 push 한 이미지만 받아져요.
+- 메모리는 이미지 프로필이 계산해요: visits-batch 는 줄 수에 비례 (평소 186,000줄 약 264Mi, 3월 10일 세일 날 1,920,000줄 약 1.4Gi). limits 를 넘으면 OOMKilled (137), requests 가 노드 하나에 안 들어가면 FailedScheduling.
+- 기초 교육 **edu-k8s-basics** (오태식, 시니어, `k8s-cronjob-deploy` 앞): get nodes → web.yaml apply (파드 2개) → scale 3 → 파드 하나 지우고 다시 뜨는 것 보기 → logs · describe.
+- 업무 **k8s-cronjob-deploy** (시니어 순번 `docker-batch-image` 다음, 데이터 플랫폼 일): 초안 CronJob 의 `:latest` → 1.4.0 고정, 평문 비밀번호 → Secret `visits-db` + `secretKeyRef`, requests · limits 메모리 정하기 → `kubectl create job --from=cronjob/…` 로 한 번 돌려 Complete.
+- 긴급 **k8s-oom**/`k8s-oom-batch` (22일부터, 시니어, CronJob 업무 뒤, 100분, 80만원): 세일 다음 날 3월 10일 치 Job 이 512Mi 한도에서 OOMKilled 세 번 → describe 로 원인 → Job 은 못 고치니 지우고 메모리 올린 YAML 로 다시 → CronJob 메모리도 올리기. 너무 큰 requests (Pending) · 아직 작은 limits 는 `stuck` 으로 알려 줘요. 시간이 지나면 오태식이 대신 올려요.
+- 위키 빅데이터 책 **Kubernetes: 파드 · Deployment · Job · 메모리** 장 (그림 `k8s-pods`).
+- `tools/video/training.mjs` 에 Kubernetes 교육 GUI 플레이 (노드 탭 → YAML 적용 → 디플로이먼트 파드 수 → 파드 지우기 → 파드 상태 · 로그).
+- 아직 없는 것: Service · Ingress · 포트, HPA, PVC, Helm, 노드 장애, 여러 컨테이너 파드.

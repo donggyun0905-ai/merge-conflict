@@ -16,6 +16,7 @@ import { sparkTraining } from './training/spark'
 import { dwStarTraining } from './training/dwStar'
 import { airflowTraining } from './training/airflow'
 import { dockerTraining } from './training/docker'
+import { k8sTraining } from './training/k8s'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
@@ -72,6 +73,8 @@ import { sparkJoin } from './sparkJoin'
 import { dwGradeHistory } from './dwGradeHistory'
 import { airflowSettlement } from './airflowSettlement'
 import { dockerBatchImage } from './dockerBatchImage'
+import { k8sCronJob } from './k8sCronJob'
+import { k8sOom } from './k8sOom'
 import { martBackfill } from './martBackfill'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
@@ -144,6 +147,9 @@ export const missions: MissionDef[] = [
   airflowSettlement,
   dockerTraining,
   dockerBatchImage,
+  k8sTraining,
+  k8sCronJob,
+  k8sOom,
   redisOom,
   kafkaTraining,
   engramOutbox,
