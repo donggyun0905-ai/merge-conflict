@@ -72,17 +72,33 @@ export type TeamCheck =
   | { standup: { mentions: string[] } }
   /** The reviewer's change request on the card is open (true) or answered (false). */
   | { review: { card: string; open: boolean } }
+  /**
+   * A card the player added during the sprint (`board add` · `board bug`): a backlog card for
+   * the next sprint, or a bug card of mine, whose title holds `title`; with `state`, where it is;
+   * with `branched`, its branch exists.
+   */
+  | { added: { kind: 'backlog' | 'bug'; title: string; state?: CardState; branched?: boolean } }
 
 export type TeamSolve = BankStep | { write: { file: string; text: string } } | { demo: true }
 
 export type TeamEvent =
-  /** A coworker's PR is merged into main (merge commit, card done). */
-  | { merge: { card: string } }
+  /**
+   * A coworker's PR is merged into main (merge commit, card done). With `bug`, they were late
+   * and pushed a hurried commit first that changed `find` to `replace` in `file` (tests not run).
+   */
+  | { merge: { card: string; bug?: TeamBug } }
   | { say: { from: StaffId; text: string } }
   /** A reviewer asks for changes on a PR (Request changes): it cannot be merged until approved. */
   | { review: { card: string; from: StaffId; text: string } }
   /** The reviewer approves the PR after the changes (the change request is closed). */
   | { approve: { card: string } }
+
+/** A mistake in a coworker's hurried commit. */
+export interface TeamBug {
+  file: string
+  find: string
+  replace: string
+}
 
 export interface TeamStep {
   label: string

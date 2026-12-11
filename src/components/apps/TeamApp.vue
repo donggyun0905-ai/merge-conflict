@@ -55,6 +55,14 @@ async function speak() {
   if (store.team.standup) said.value = ''
 }
 
+const newTitle = ref('')
+async function addCard(kind: 'add' | 'bug') {
+  const text = newTitle.value.trim().replace(/["\\]/g, '')
+  if (!text) return
+  await run(`board ${kind} "${text}"`)
+  newTitle.value = ''
+}
+
 const owner = (c: { owner: string | null; mine: boolean }) =>
   c.mine ? '나' : c.owner ? (staffById[c.owner as keyof typeof staffById]?.name ?? c.owner) : '담당 없음'
 </script>
@@ -78,6 +86,13 @@ const owner = (c: { owner: string | null; mine: boolean }) =>
           <input v-model="said" placeholder="스탠드업 내 차례: 어제 … · 오늘 (카드 번호) … · 막힌 것 …" />
           <button class="ghost" :disabled="busy || !said.trim()">말하기</button>
         </template>
+      </form>
+      <form class="standup" @submit.prevent="addCard('add')">
+        <input v-model="newTitle" placeholder="새 카드 제목 (스프린트 중 새 요청 · 버그)" />
+        <button class="ghost" :disabled="busy || !newTitle.trim()">다음 스프린트로</button>
+        <button type="button" class="ghost" :disabled="busy || !newTitle.trim()" @click="addCard('bug')">
+          버그 카드
+        </button>
       </form>
 
       <div class="columns">
