@@ -651,6 +651,66 @@ const dockerLayers: DiagramDef = {
   ],
 }
 
+const k8sNode = (id: string, col: number, label: string) =>
+  box(id, 16 + col * 206, 84, 190, label, { h: 30, tone: 'muted' })
+const k8sPod = (
+  id: string,
+  col: number,
+  row: number,
+  label: string,
+  tone: 'sky' | 'dark' | 'muted' | 'plain' = 'sky',
+) => box(id, 16 + col * 206, 130 + row * 38, 190, label, { h: 30, tone })
+
+/** A Deployment's pods on nodes, scheduling by requests, self-healing, OOMKilled at the limit. */
+const k8sPods: DiagramDef = {
+  id: 'k8s-pods',
+  title: 'Kubernetes: 파드 · 노드 · 메모리',
+  width: 640,
+  height: 250,
+  nodes: [
+    box('yaml', 16, 20, 300, 'Deployment edu-web: replicas 3', { h: 36, tone: 'dark' }),
+    k8sNode('n1', 0, 'worker-1 (7Gi)'),
+    k8sNode('n2', 1, 'worker-2 (7Gi)'),
+    k8sNode('n3', 2, 'worker-3 (7Gi)'),
+  ],
+  steps: [
+    {
+      cmd: 'kubectl apply -f web.yaml',
+      say: 'YAML 에 **원하는 상태**를 적어 apply 하면, 클러스터가 파드를 만들어 노드에 앉혀요.',
+      add: [
+        k8sPod('p1', 0, 0, 'edu-web-…-qx2k9'),
+        k8sPod('p2', 1, 0, 'edu-web-…-b7mtz'),
+        k8sPod('p3', 2, 0, 'edu-web-…-d4hnc'),
+      ],
+      glow: ['yaml', 'p1', 'p2', 'p3'],
+    },
+    {
+      cmd: 'kubectl delete pod edu-web-…-b7mtz',
+      say: '파드가 죽거나 지워지면 Deployment 가 **새 이름으로 다시** 띄워 3개를 지켜요.',
+      relabel: [{ id: 'p2', label: 'edu-web-…-r9wfp (새로)' }],
+      glow: ['p2'],
+    },
+    {
+      say: '노드에 앉힐 때는 **requests** 를 봐요. 7Gi 노드에 16Gi 를 요청하면 어디에도 못 앉아 Pending.',
+      add: [box('pend', 340, 20, 280, 'batch: requests 16Gi → Pending', { h: 36, tone: 'muted' })],
+      glow: ['pend'],
+    },
+    {
+      say: '**limits** 를 넘게 쓰면 커널이 죽여요: OOMKilled, Exit Code 137.',
+      relabel: [{ id: 'pend', label: 'batch: 1.4Gi 사용 > limit 512Mi → OOMKilled' }],
+      tone: [{ id: 'pend', tone: 'dark' }],
+      glow: ['pend'],
+    },
+    {
+      cmd: 'kubectl describe pod … → Last State: OOMKilled (137)',
+      say: 'describe 로 이유를 보고, requests 는 실제 사용량, limits 는 조금 여유 있게 고쳐 다시 돌려요.',
+      relabel: [{ id: 'pend', label: 'requests 1.5Gi · limits 2Gi → Completed' }],
+      tone: [{ id: 'pend', tone: 'sky' }],
+      glow: ['pend'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
@@ -659,6 +719,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   orchestration,
   airflowGrid,
   dockerLayers,
+  k8sPods,
   consumerRebalance,
   lakehouse,
   dwStar,

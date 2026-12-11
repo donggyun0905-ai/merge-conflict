@@ -4,6 +4,7 @@ import { recoverLoginAttack } from '../missions/loginAttack'
 import { recoverConsumerLag } from '../missions/consumerLag'
 import { recoverRedisOom } from '../missions/redisOom'
 import { recoverKafkaDisk } from '../missions/kafkaDisk'
+import { recoverK8sOom } from '../missions/k8sOom'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 
@@ -196,6 +197,27 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: '보존 기간은 kafka-configs 로 봐요. 다음엔 꼭 같이 막아요.' },
     ],
     recover: recoverKafkaDisk,
+  },
+  {
+    id: 'k8s-oom',
+    missionId: 'k8s-oom-batch',
+    minDay: 22,
+    minRank: 'senior',
+    // Kubernetes 교육 (edu-k8s-basics) comes before k8s-cronjob-deploy, the batch this emergency is about.
+    after: 'k8s-cronjob-deploy',
+    startAt: 8 * 60 + 40,
+    limitMinutes: 100,
+    reward: 800_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 메모리 올려서 다시 돌렸어. 마케팅은 세일 보고를 숫자 없이 들어갔다. 자기 배치가 죽었는데 남이 살리면 안 되지.',
+      },
+      { from: 'angel', text: 'OOMKilled 는 kubectl describe pod 의 Last State 에 남아요. 다음엔 꼭 같이 해요.' },
+    ],
+    recover: recoverK8sOom,
   },
   {
     id: 'lead-command',

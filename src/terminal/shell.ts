@@ -19,6 +19,7 @@ import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
 import { docker } from '../docker/engine'
+import { kubectl } from '../k8s/engine'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
 import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
 import {
@@ -63,6 +64,7 @@ const HELP = `사내 PC 명령어
   spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
   airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
   docker build -t 이름:태그 . · docker run --rm [-e 키=값] [-v 경로:/data] 이미지 · docker images · ps -a   연습용 Docker
+  kubectl get pods [-n data] · describe pod · logs · apply -f 파일.yaml · scale · rollout · top   연습용 Kubernetes
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
   dash check|show <대시보드.json>  대시보드 패널 검사 · 값 보기 (패널마다 SQL 실행)
@@ -844,6 +846,13 @@ export function createShell(io: TermIO, ws: Workspace) {
     /** docker: the small Docker (docker/engine.ts), the same engine the Docker app calls. */
     async docker(args, io) {
       const r = await docker(ws.disk, args, ws.cwd)
+      if (r.out) println(io, r.out)
+      if (r.code) status = r.code
+    },
+
+    /** kubectl: the small Kubernetes (k8s/engine.ts), the same engine the Kubernetes app calls. */
+    async kubectl(args, io) {
+      const r = await kubectl(ws.disk, args, ws.cwd)
       if (r.out) println(io, r.out)
       if (r.code) status = r.code
     },

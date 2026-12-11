@@ -1785,6 +1785,56 @@ CMD ["python", "batch.py"]            # 컨테이너가 시작하면 도는 명�
         },
       },
       {
+        id: 'k8s-pods',
+        title: 'Kubernetes: 파드 · Deployment · Job · 메모리',
+        blocks: [
+          {
+            p: 'Docker 가 "이미지로 컨테이너 하나를 한 번" 이라면, Kubernetes (k8s) 는 "이 이미지로 파드 몇 개를 서버 여러 대에서 계속" 이에요. YAML 에 **원하는 상태**를 적어 `kubectl apply` 하면, 클러스터가 그 상태를 맞추려고 파드를 만들고 노드에 앉히고 죽으면 다시 띄워요.',
+          },
+          {
+            table: [
+              ['파드 (Pod)', '컨테이너가 도는 가장 작은 단위. 언제든 죽고 새 이름으로 다시 떠요'],
+              ['Deployment', '"이 파드를 N개 계속" (웹 서버 · API). 지우면 다시 만들고, scale 로 개수를 바꿔요'],
+              ['Job · CronJob', '"한 번 끝까지" 도는 배치. CronJob 은 시간표대로 Job 을 만들어요'],
+              ['Secret · ConfigMap', '비밀번호 · 설정을 이미지 · YAML 밖에. 파드가 뜰 때 환경 변수로 넣어요'],
+              ['노드 (Node)', '파드가 도는 서버. 파드에게 줄 수 있는 메모리 (Allocatable) 가 정해져 있어요'],
+            ],
+          },
+          {
+            code: `resources:
+  requests:
+    memory: 384Mi   # 자리 잡을 때 보는 값: 이만큼 비어 있는 노드에 앉힘
+  limits:
+    memory: 512Mi   # 넘으면 OOMKilled (Exit Code 137)`,
+          },
+          {
+            p: '**requests** 가 노드가 줄 수 있는 것보다 크면 어디에도 못 앉아 `Pending`. **limits** 를 넘게 쓰면 커널이 컨테이너를 죽여요: `OOMKilled`, Exit Code 137. 서버 (Deployment) 는 재시작을 반복하다 `CrashLoopBackOff`, 배치 (Job) 는 backoffLimit 만큼 다시 해 보고 `BackoffLimitExceeded` 로 멈춰요.',
+          },
+          {
+            p: '장애 때 순서: `kubectl get pods` (STATUS · RESTARTS) → `kubectl describe pod 이름` (State · **Last State** · Events) → `kubectl logs 이름 --previous` (죽기 전 출력) → 고쳐서 apply. Job 은 만든 뒤 고칠 수 없어서 (field is immutable) 지우고 다시 만들어요.',
+          },
+          {
+            tip: '회사에서는 YAML 을 Git 에 두고 리뷰를 받아요. 리뷰에서 늘 보는 것: 이미지는 버전 태그로, 비밀번호는 Secret 으로, requests · limits 는 꼭. 손으로 `kubectl set` 한 것은 YAML 에도 남겨야 다음 apply 때 되돌아가지 않아요.',
+          },
+          {
+            warn: '이 게임의 클러스터는 노드 3대짜리 흉내예요. 파드가 하는 일은 이미지마다 정한 모양 (메모리 · 로그) 이고, 서비스 · 네트워크 · 롤링 업데이트의 단계는 없어요. 성공하는 Job 은 바로 끝나고, 죽는 파드는 몇 초 뒤에 죽어요 (재시작 간격은 진짜처럼 10초 · 20초 · 40초 … 로 늘어요).',
+          },
+          { anim: 'k8s-pods' },
+        ],
+        check: {
+          question: '배치 Job 의 파드가 `OOMKilled`, Exit Code 137 로 세 번 죽고 Job 이 멈췄다. 가장 먼저 할 일은?',
+          choices: [
+            'requests 를 노드 메모리보다 크게 올린다',
+            'describe 로 limits 와 실제 사용량을 보고, limits 를 사용량보다 여유 있게 올려 Job 을 다시 만든다',
+            '같은 Job 을 한 번 더 돌려 본다',
+            '노드를 한 대 더 사 달라고 한다',
+          ],
+          answer: 1,
+          explain:
+            'OOMKilled 는 limits 를 넘었다는 뜻이에요. 한도를 사용량에 맞게 올리고 (requests 는 노드에 앉을 수 있을 만큼), Job 은 고칠 수 없으니 지우고 다시 만들어요. 근본 해결은 데이터를 나눠 읽게 코드를 고치는 거예요.',
+        },
+      },
+      {
         id: 'consumer-rebalance',
         title: '컨슈머 그룹 리밸런스',
         blocks: [
