@@ -33,6 +33,7 @@ const plays = [
   ['edu-docker-basics', dockerBasics],
   ['edu-k8s-basics', kubeBasics],
   ['edu-spc-basics', spcBasics],
+  ['edu-hdfs-basics', hdfsBasics],
   ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
   ['edu-doc-diagram', docDiagram],
@@ -904,6 +905,31 @@ async function spcBasics(t) {
   await e.locator('textarea').fill(start + '\n')
   await e.locator('textarea').press('Control+s')
   await t.sleep(1500)
+}
+
+// ── HDFS: the HDFS app's file browser (mkdir, put, a file's blocks, rm to the trash) ─────────
+
+async function hdfsBasics(t) {
+  await t.open('hdfs')
+  const w = t.win('HDFS')
+  await w.getByLabel('새 폴더 이름').fill('edu')
+  await w.getByRole('button', { name: '폴더 만들기' }).click()
+  await t.sleep(600)
+  await w.getByRole('table', { name: '파일 목록' }).getByRole('button', { name: '열기' }).first().click()
+  await t.sleep(400)
+  await w.getByLabel('올릴 파일').fill('~/edu-hdfs/visits.csv')
+  await w.getByRole('button', { name: '올리기' }).click()
+  await t.sleep(800)
+  await w.getByRole('button', { name: 'visits.csv' }).click()
+  await t.sleep(1200)
+  await t.shot('edu-hdfs-basics-blocks')
+  await w.getByRole('button', { name: '지우기' }).click()
+  await t.sleep(800)
+  await w.getByRole('button', { name: '휴지통 보기' }).click()
+  await t.sleep(800)
+  await w.getByRole('tab', { name: /데이터노드/ }).click()
+  await t.sleep(1200)
+  await t.shot('edu-hdfs-basics-nodes')
 }
 
 // ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────

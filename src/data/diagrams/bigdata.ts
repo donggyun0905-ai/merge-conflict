@@ -754,6 +754,64 @@ const spcChart: DiagramDef = {
   ],
 }
 
+const hdfsBlock = (id: string, x: number, y: number, label: string, tone: 'sky' | 'dark' | 'muted' | 'plain' = 'sky') =>
+  box(id, x, y, 92, label, { h: 26, tone })
+
+/** A file cut into blocks, three copies across racks, a DataNode dying, re-replication and the replication-1 file that is lost. */
+const hdfsBlocks: DiagramDef = {
+  id: 'hdfs-blocks',
+  title: 'HDFS: 블록 · 복제 · 데이터노드 고장',
+  width: 640,
+  height: 250,
+  nodes: [
+    box('file', 16, 16, 290, 'orders.csv 300MB → 블록 3개 (128MB)', { h: 34, tone: 'dark' }),
+    box('ra', 16, 70, 296, 'rack-a: dn1 · dn2 · dn3', { h: 30, tone: 'muted' }),
+    box('rb', 328, 70, 296, 'rack-b: dn4 · dn5 · dn6', { h: 30, tone: 'muted' }),
+  ],
+  steps: [
+    {
+      cmd: 'hdfs dfs -put orders.csv /data/raw/',
+      say: '파일은 128MB 블록으로 잘려요. 블록마다 3벌: 한 벌은 한 랙, 두 벌은 다른 랙에.',
+      add: [
+        hdfsBlock('a1', 16, 112, 'blk1 dn1'),
+        hdfsBlock('a2', 116, 112, 'blk2 dn2'),
+        hdfsBlock('a3', 216, 112, 'blk3 dn3'),
+        hdfsBlock('b1', 328, 112, 'blk1 dn4'),
+        hdfsBlock('b2', 428, 112, 'blk2 dn5'),
+        hdfsBlock('b3', 528, 112, 'blk3 dn6'),
+        hdfsBlock('c1', 328, 146, 'blk1 dn5'),
+        hdfsBlock('c2', 428, 146, 'blk2 dn6'),
+        hdfsBlock('c3', 528, 146, 'blk3 dn4'),
+      ],
+      glow: ['file'],
+    },
+    {
+      say: 'dn3 디스크가 고장. 10분 30초 동안 연락이 없으면 NameNode 가 죽은 노드로 봐요.',
+      tone: [{ id: 'a3', tone: 'plain' }],
+      relabel: [{ id: 'a3', label: 'blk3 dn3 X' }],
+      glow: ['a3'],
+    },
+    {
+      say: '남은 복제본에서 다른 노드로 다시 복제해서 3벌을 맞춰요. 사람이 할 일은 없어요.',
+      relabel: [{ id: 'a3', label: 'blk3 dn1 (새로)' }],
+      tone: [{ id: 'a3', tone: 'sky' }],
+      glow: ['a3'],
+    },
+    {
+      cmd: 'hdfs dfs -D dfs.replication=1 -put …',
+      say: '복제 1 로 올린 파일은 한 벌뿐. 그 노드가 죽으면 블록을 잃어요: fsck 가 CORRUPT.',
+      add: [box('one', 16, 196, 296, 'tmp.csv 복제 1: dn3 에만 → MISSING', { h: 34, tone: 'dark' })],
+      glow: ['one'],
+    },
+    {
+      cmd: 'hdfs dfs -setrep -w 3 /data',
+      say: '원천에서 다시 올리고, 복제 수를 3 으로. 작은 파일이 많으면 NameNode 메모리가 차요.',
+      add: [box('fix', 328, 196, 296, '다시 put · setrep 3 → HEALTHY', { h: 34, tone: 'sky' })],
+      glow: ['fix'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
@@ -764,6 +822,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   dockerLayers,
   k8sPods,
   spcChart,
+  hdfsBlocks,
   consumerRebalance,
   lakehouse,
   dwStar,

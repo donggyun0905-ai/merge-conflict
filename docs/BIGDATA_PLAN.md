@@ -17,8 +17,8 @@
 | 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 끝 (#174)       |
 | 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 끝 (#177)       |
 | 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 끝 (#184, #190) |
-| 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 이번 PR         |
-| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기            |
+| 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 끝 (#193)       |
+| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 이번 PR         |
 | 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기            |
 
 코스마다 2차 교육과 같은 모양: 담당 동료가 가르치는 교육 1~2개 (`missions/training/`, `gui` 포함), 그 개념이 처음 나오는 업무, 긴급 1건, 위키 책 한 권. GUI 와 CLI 는 같은 엔진.
@@ -112,3 +112,15 @@
 - 위키 빅데이터 책 **통계 · 공정 데이터: pandas · 관리도 · 회귀** 장 (그림 `spc-chart`).
 - `tools/video/training.mjs` 에 교육 GUI 플레이 (Python 노트북 → 공정 관리도 앱 조건 그리기 → 코드 앱으로 답).
 - 아직 없는 것: X̄-R 관리도 (부분군), Cpk, 다중 회귀 · 머신러닝, pandas 의 날짜 다루기 (to_datetime 은 그대로 돌려줌) · pivot_table · plot.
+
+## 7 에서 한 것 (하둡 · HDFS)
+
+- **연습용 HDFS** (`hdfs/engine.ts`, Hadoop 3.3.6): NameNode 1대 · DataNode 6대 (rack-a dn1~3, rack-b dn4~6). 상태는 `/var/lib/mc/hdfs.json`. 파일은 글을 그대로 갖고 있고 글자 1개를 1MB 로 쳐서 128MB 블록으로 나눠요. 블록마다 복제 3벌을 HDFS 규칙대로 (첫 벌, 다른 랙, 그 랙의 다른 노드) 놓아요.
+- DataNode 가 멈추면 10분 30초 뒤 죽은 것으로 보고 (`DEAD_AFTER`), 남은 복제본이 있는 블록은 바로 다시 복제, 복제본이 그 노드에만 있던 블록은 MISSING (fsck CORRUPT, -cat 은 BlockMissingException).
+- 터미널 `hdfs dfs` (-ls -R -h · -mkdir -p · -put [-f] [-] · -get · -getmerge · -cat · -head · -tail · -rm [-r] [-skipTrash] · -expunge · -mv · -cp · -du -s -h · -count · -df · -setrep [-w] · -stat · -test · -touchz, `-D dfs.replication=N`, 경로에 * ), `hdfs fsck 경로 -files -blocks -locations [-delete]`, `hdfs dfsadmin -report`, `hadoop fs …`. 지우면 /user/intern/.Trash 로. 바탕화면 **HDFS** 앱 (시니어부터, `components/apps/HdfsApp.vue`): 개요 (상태 · NameNode 객체 수) · 파일 (폴더 만들기 · 올리기 · 블록 표 · 지우기 · 복제 수 · 폴더 합쳐 올리기 · 휴지통) · 데이터노드. 버튼은 같은 `hdfs …` 를 부르고 명령 기록에 남겨요.
+- 기초 교육 **edu-hdfs-basics** (오태식, 시니어, `hdfs-small-files` 앞): mkdir → put (블록 6개) → fsck -blocks → rm 하고 휴지통에서 찾기.
+- 업무 **hdfs-small-files** (시니어 순번 `spc-yield-rootcause` 다음, 데이터 플랫폼 일): 12분마다 쓴 작은 로그 파일 120개 × 3일 → 날짜마다 한 파일 (`-cat 폴더/* | -put -`) → 원본은 휴지통에도 남지 않게 (-skipTrash · -expunge). 두 번 합치기 · 빠진 줄 · 휴지통에 남은 것을 `stuck` 으로 알려 줘요.
+- 긴급 **datanode-down**/`hdfs-datanode-down` (28일부터, 시니어, 위 업무 뒤, 90분, 75만원): dn3 디스크 고장. 복제 1 로 올린 3/15 주문 파일만 블록을 잃음 → 주문 DB 에서 뽑은 파일을 -put -f → fsck HEALTHY → 복제 1 인 파일 (살아 있는 결제 파일 포함) 을 setrep 3. 시간이 지나면 오태식이 대신 해요.
+- 위키 빅데이터 책 **HDFS: 블록 · 복제 · NameNode** 장 (그림 `hdfs-blocks`).
+- `tools/video/training.mjs` 에 교육 GUI 플레이 (HDFS 앱만으로). 공정 관리도 앱 · HDFS 앱도 버튼 뒤에 `ws.afterChange()` 를 불러 단계가 바로 넘어가요.
+- 아직 없는 것: 권한 · 쿼터 · 스냅숏, NameNode HA, YARN · MapReduce, Hive 테이블, 디코미션, 밸런서.

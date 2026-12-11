@@ -19,6 +19,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'docker-batch-image',
       'k8s-cronjob-deploy',
       'spc-yield-rootcause',
+      'hdfs-small-files',
       'coupon-redis-lock',
       'payment-exactly-once',
       'rebalance-storm',

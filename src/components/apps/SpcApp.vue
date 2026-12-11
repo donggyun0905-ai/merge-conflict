@@ -73,6 +73,7 @@ async function draw() {
     result.value = null
     error.value = (e as Error).message
   }
+  await ws.afterChange()
 }
 
 // ── the picture ──────────────────────────────────────────────────────────────────────

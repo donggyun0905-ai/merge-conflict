@@ -6,6 +6,7 @@ import { recoverRedisOom } from '../missions/redisOom'
 import { recoverKafkaDisk } from '../missions/kafkaDisk'
 import { recoverK8sOom } from '../missions/k8sOom'
 import { recoverSpcDrift } from '../missions/spcDrift'
+import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 
@@ -240,6 +241,27 @@ export const incidents: IncidentDef[] = [
       { from: 'haneul', text: '장비마다 관리도를 나눠 그리고, 패턴의 시작부터 멈춰요. 다음엔 같이 봐요.' },
     ],
     recover: recoverSpcDrift,
+  },
+  {
+    id: 'datanode-down',
+    missionId: 'hdfs-datanode-down',
+    minDay: 28,
+    minRank: 'senior',
+    // HDFS 교육 (edu-hdfs-basics) comes before hdfs-small-files, the first HDFS work.
+    after: 'hdfs-small-files',
+    startAt: 9 * 60 + 35,
+    limitMinutes: 90,
+    reward: 750_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 주문 파일 다시 올렸어. 매출 리포트는 점심 지나서야 나갔다.',
+      },
+      { from: 'angel', text: 'hdfs fsck 가 어떤 파일이 블록을 잃었는지 알려 줘요. 다음엔 같이 봐요.' },
+    ],
+    recover: recoverHdfsDatanode,
   },
   {
     id: 'lead-command',
