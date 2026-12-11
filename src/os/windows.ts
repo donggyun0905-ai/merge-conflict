@@ -21,6 +21,7 @@ export type AppId =
   | 'swtest'
   | 'spark'
   | 'erd'
+  | 'docs'
   | 'git'
   | 'server'
   | 'cloud'
@@ -136,6 +137,16 @@ export const apps: AppMeta[] = [
     ink: '#111418',
     w: 1180,
     h: 680,
+    minRank: 'junior',
+  },
+  {
+    id: 'docs',
+    name: '문서 작업실',
+    glyph: 'Doc',
+    tile: '#ffffff',
+    ink: '#1d6fa5',
+    w: 1100,
+    h: 640,
     minRank: 'junior',
   },
   {

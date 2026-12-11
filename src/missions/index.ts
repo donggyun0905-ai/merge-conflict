@@ -17,6 +17,7 @@ import { dwStarTraining } from './training/dwStar'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
+import { docPlanTraining } from './training/docPlan'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
 import { dbDeleteAccident } from './dbDeleteAccident'
@@ -106,6 +107,7 @@ export const missions: MissionDef[] = [
   mongoIndex,
   duckTraining,
   dataQuality,
+  docPlanTraining,
   serverDiskFull,
   slowPostmortem,
   pythonTraining,
