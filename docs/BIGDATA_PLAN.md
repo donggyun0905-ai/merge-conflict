@@ -37,3 +37,13 @@
 - 숨은 케이스를 모두 맞히면 통과 (`store.swTest.solved`), 처음 한 번 Python 숙련도 +2 (학습 원칙: 작은 보상만).
 - 모의고사: 시뮬레이션 1 + 탐색 1 (`swMockPairs` 를 차례로), 실제 시간 240분, 문제마다 가장 좋은 채점이 남고 끝나면 `store.swTest.mocks` 에 기록. 모의고사 중에는 팁이 없어요.
 - 아직 없는 것: Java (브라우저에서 Java 실행은 따로 조사), 문제 더 (삼성 기출 유형: 톱니바퀴 · 2048 같은 구현, 다익스트라), 진급 · 평가와의 연결.
+
+## 2a 에서 한 것
+
+- `python/pysparkShim.ts`: 브라우저 Python 에 `import pyspark` (3.5.3 흉내). pytest 처럼 `/opt/mc` 에 깔려요. 원본은 보통 .py 파일이고, 고칠 때는 이 TS 파일 안의 Python 을 직접 고쳐요.
+  - 되는 것: `SparkSession.builder.appName().config().getOrCreate()`, `spark.read.csv/json/text` (폴더 · glob, header · inferSchema), `createDataFrame`, `range`, `select · filter/where · withColumn · withColumnRenamed · drop · limit · union · distinct/dropDuplicates · groupBy().agg/count/sum/avg/max/min · orderBy/sort · join (inner · left · right · full · left_anti · left_semi) · repartition · coalesce`, `show · count · collect · take · first · printSchema · explain`, `write.mode().csv/json` (파티션마다 `part-0000N` 파일 + `_SUCCESS`, 빈 파티션은 파일 없음), `functions` (col · lit · sum · count · avg · max · min · countDistinct · when/otherwise · concat · floor · rand(seed) · broadcast · upper/lower 등), 없는 열은 진짜 Spark 와 같은 `[UNRESOLVED_COLUMN.WITH_SUGGESTION]`.
+  - 없는 것 (부르면 이유를 말해요): parquet 읽기 · 쓰기, `spark.sql`, 윈도 함수, toPandas, AQE.
+  - 설정: `spark.sql.shuffle.partitions` 200 (진짜와 같음), `spark.default.parallelism` 4, `spark.sql.autoBroadcastJoinThreshold` 10MB (한 줄 200바이트로 셈, -1 이면 끔). 파일은 5000줄마다 한 파티션.
+  - 실행은 바로 계산하지만 스테이지는 진짜처럼 셔플 (Exchange) 에서 나눠 기록해요. 액션마다 `~/.spark-events/<앱 id>.jsonl` 에 잡 한 줄 (스테이지별 태스크마다 읽은 줄 수).
+- 터미널 `spark-submit [--conf 키=값] [--master …] 앱.py` (`--version` 배너). conf 는 세션 기본값이 돼요.
+- 바탕화면 앱 **Spark UI** (미들부터, `components/apps/SparkApp.vue`, 읽기는 `spark/history.ts`): 앱 고르기 · 잡 목록 · 스테이지마다 태스크 막대 · 최소/중앙/최대 · 셔플 쓰기 · 쏠림 표시 (최대가 중앙값 5배 이상이고 1000줄 이상, Spark 의 skew 기준을 흉내).

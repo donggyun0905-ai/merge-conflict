@@ -2,6 +2,7 @@ import git from 'isomorphic-git'
 import { createGit } from './git'
 import { color, displayPath, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
 import type { TermIO, Word } from './io'
+import { PYSPARK_VERSION } from '../python/pysparkShim'
 import { PYTEST_VERSION } from '../python/pytestShim'
 import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
@@ -55,6 +56,7 @@ const HELP = `사내 PC 명령어
   code <파일>           코드 에디터로 열기
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드", python3 -m 모듈 도 가능)
   pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
+  spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
@@ -778,6 +780,43 @@ export function createShell(io: TermIO, ws: Workspace) {
 
     /** pytest (a small stand-in that prints what pytest 8 prints). */
     pytest: (args, io, stdin) => pytest(args, io, stdin),
+
+    /** spark-submit: run a PySpark app with the small Spark (python/pysparkShim.ts), settings from --conf. */
+    async 'spark-submit'(args, io, stdin) {
+      const conf: Record<string, string> = {}
+      while (args[0]?.startsWith('--')) {
+        const [flag, value] = [args[0], args[1]]
+        if (flag === '--version') {
+          return println(
+            io,
+            `Welcome to\r\n      ____              __\r\n     / __/__  ___ _____/ /__\r\n    _\\ \\/ _ \\/ _ \`/ __/  '_/\r\n   /___/ .__/\\_,_/_/ /_/\\_\\   version ${PYSPARK_VERSION}\r\n      /_/\r\n\r\n(게임 안 연습용 Spark: 한 대의 PC 에서 파티션 · 셔플을 흉내 내요)`,
+          )
+        }
+        if (value === undefined) return println(io, `spark-submit: ${flag} 뒤에 값이 필요해요`)
+        if (flag === '--conf') {
+          const at = value.indexOf('=')
+          if (at < 1) return println(io, `spark-submit: --conf 는 키=값 모양이에요 (${value})`)
+          conf[value.slice(0, at)] = value.slice(at + 1)
+        } else if (flag === '--master') conf['spark.master'] = value
+        else if (flag === '--name') conf['spark.app.name'] = value
+        else if (!['--deploy-mode', '--driver-memory', '--executor-memory', '--num-executors'].includes(flag))
+          return println(io, `spark-submit: ${flag} 옵션은 지원하지 않아요 (--conf · --master · --name)`)
+        args = args.slice(2)
+      }
+      if (!args[0]) return println(io, '사용법: spark-submit [--conf 키=값] <앱.py> [인자...]')
+      const script = resolvePath(args[0], ws.cwd)
+      if (!(await exists(script)) || (await isDir(script)))
+        return println(io, `spark-submit: '${args[0]}' 파일을 열 수 없습니다: 그런 파일이 없습니다`)
+      // Settings from --conf become the session's defaults, then the app runs as __main__.
+      const boot = [
+        'import sys, runpy',
+        'from pyspark.sql.session import RuntimeConfig',
+        `RuntimeConfig.DEFAULTS.update(${JSON.stringify(conf)})`,
+        `sys.argv = ${JSON.stringify([script, ...args.slice(1)])}`,
+        `runpy.run_path(sys.argv[0], run_name="__main__")`,
+      ].join('\n')
+      await pyRun(io, ['-c', boot], stdin, script)
+    },
 
     /** pip: the company PC has no internet, so it lists what is there and refuses installs. */
     async pip(args, io) {
