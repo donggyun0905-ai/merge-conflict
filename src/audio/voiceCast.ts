@@ -119,7 +119,9 @@ export function sayable(text: string): string {
   let out = text
   for (const [word, said] of Object.entries(sayAs)) {
     const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    out = out.replace(new RegExp(`(?<![A-Za-z.])${esc}(?![A-Za-z]|\\.[A-Za-z])`, 'g'), said)
+    // "DB 에서" → "디비에서": the space before a particle is how this game writes, not how it is said.
+    const particle = '(?:\\s(?=(?:에서|으로|에|를|을|가|이|는|은|로|와|과|의|도|요)(?![가-힣])))?'
+    out = out.replace(new RegExp(`(?<![A-Za-z.])${esc}(?![A-Za-z]|\\.[A-Za-z])${particle}`, 'g'), said)
   }
   return out
 }

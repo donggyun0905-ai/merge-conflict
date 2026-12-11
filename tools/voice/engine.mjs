@@ -1,8 +1,8 @@
 // The voice engine: recorded lines (성우 음성) with Gemini TTS, takes on disk, and picking one into the game.
 // The CLI (voice.mjs) and the GUI (server.mjs) both call only these functions. See tools/voice/README.md.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -261,6 +261,14 @@ export function pick(key, which) {
   const list = takes(key)
   const chosen = /^\d+$/.test(String(which)) ? list[Number(which) - 1] : list.find((t) => t.file === which)
   if (!chosen) throw new Error(`테이크가 없어요: ${which} (테이크 ${list.length}개)`)
+  return { ...place(key, join(OUT, chosen.file)), from: chosen.file }
+}
+
+/**
+ * Any sound file (a take, or one recorded elsewhere) into the game as a line's clip: trim the
+ * silence at both ends, even out the loudness, mono mp3 at public/voice/<key>.mp3, length noted.
+ */
+export function place(key, source) {
   mkdirSync(CLIPS, { recursive: true })
   const dest = join(CLIPS, `${key}.mp3`)
   const trim = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05'
@@ -270,7 +278,7 @@ export function pick(key, which) {
     'error',
     '-y',
     '-i',
-    join(OUT, chosen.file),
+    source,
     '-af',
     filter,
     '-ar',
@@ -286,7 +294,110 @@ export function pick(key, which) {
   const m = readManifest()
   m[key] = ms
   writeManifest(m)
-  return { file: `public/voice/${key}.mp3`, ms, kb: Math.round(readFileSync(dest).length / 1024), from: chosen.file }
+  return { file: `public/voice/${key}.mp3`, ms, kb: Math.round(readFileSync(dest).length / 1024) }
+}
+
+// ── Recording elsewhere (fish.audio, a person): a script out, the files back in ──
+
+export const SCRIPT = join(OUT, 'script.csv')
+
+/** fish.audio (S1) emotion tags for each face; the tag goes in front of the line. */
+export const FISH_TAG = {
+  neutral: '',
+  smile: '(joyful)',
+  angry: '(angry)',
+  sigh: '(sighing)',
+  surprised: '(surprised)',
+}
+
+const csvCell = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`
+
+/**
+ * The lines of these scenes as a numbered script (번호 · 파일 이름 · 인물 · 감정 · 읽을 글 …),
+ * saved to tools/voice/out/script.csv. `import` reads the numbers back from it.
+ */
+export async function script(sceneIds) {
+  const { scenes } = await status()
+  const g = await gameModules()
+  const missing = sceneIds.filter((id) => !scenes.some((s) => s.id === id))
+  if (missing.length) throw new Error(`없는 장면: ${missing.join(', ')} (list 로 확인)`)
+  const lines = [
+    ...new Map(
+      scenes
+        .filter((s) => sceneIds.includes(s.id))
+        .flatMap((s) => s.lines)
+        .map((l) => [l.key, l]),
+    ).values(),
+  ]
+  const rows = lines.map((l, i) => ({
+    no: String(i + 1).padStart(3, '0'),
+    key: l.key,
+    name: l.name,
+    scene: l.sceneTitle,
+    mood: g.moodDirection[l.mood] + (l.direction ? ` ${l.direction}` : ''),
+    text: `${FISH_TAG[l.mood]}${g.sayable(l.spoken)}`,
+    shown: l.shown,
+  }))
+  const head = ['번호', '파일 이름', '인물', '장면', '연기', '읽을 글 (fish.audio 에 붙여 넣기)', '화면 글', 'key']
+  const body = rows.map((r) =>
+    [r.no, `${r.no}.mp3`, r.name, r.scene, r.mood, r.text, r.shown, r.key].map(csvCell).join(','),
+  )
+  mkdirSync(OUT, { recursive: true })
+  // BOM so Excel opens the Korean right.
+  writeFileSync(SCRIPT, '\ufeff' + [head.map(csvCell).join(','), ...body].join('\r\n') + '\r\n')
+  return { file: SCRIPT, rows }
+}
+
+/**
+ * Sound files recorded elsewhere into the game. A file is named by its number in the last script
+ * (`007.mp3`, `7.wav` …) or by its key (`devil-190e28ead1b8.mp3`). A folder or a .zip.
+ */
+export async function importClips(path) {
+  let dir = path
+  if (path.endsWith('.zip') || (existsSync(path) && !statSync(path).isDirectory())) {
+    dir = join(OUT, `import-${Date.now()}`)
+    mkdirSync(dir, { recursive: true })
+    run('unzip', ['-q', '-o', path, '-d', dir])
+  }
+  const { scenes } = await status()
+  const known = new Set(scenes.flatMap((s) => s.lines.map((l) => l.key)))
+  const keys = scriptKeys()
+  const files = walkFiles(dir).filter((f) => /\.(mp3|wav|m4a|ogg|opus|flac|webm)$/i.test(f))
+  const done = []
+  const skipped = []
+  for (const f of files.sort()) {
+    const base = basename(f).replace(/\.[^.]+$/, '')
+    const num = /^\d+$/.test(base) ? Number(base) : null
+    const key = num ? keys[num - 1] : known.has(base) ? base : null
+    if (!key || !known.has(key)) {
+      skipped.push(basename(f))
+      continue
+    }
+    done.push({ key, from: basename(f), ...place(key, f) })
+  }
+  return { done, skipped }
+}
+
+/** Keys of the last script, in order. */
+function scriptKeys() {
+  if (!existsSync(SCRIPT)) return []
+  return readFileSync(SCRIPT, 'utf8')
+    .replace(/^\ufeff/, '')
+    .split(/\r?\n/)
+    .slice(1)
+    .filter(Boolean)
+    .map((line) =>
+      line
+        .match(/"((?:[^"]|"")*)"/g)
+        .at(-1)
+        .slice(1, -1),
+    )
+}
+
+function walkFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? (e.name.startsWith('__MACOSX') ? [] : walkFiles(join(dir, e.name))) : [join(dir, e.name)],
+  )
 }
 
 /** Take a clip out of the game (a line that changed, or a voice that did not fit). */

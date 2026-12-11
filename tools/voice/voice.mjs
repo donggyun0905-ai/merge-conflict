@@ -1,5 +1,18 @@
 // CLI for the voice engine. Usage: node tools/voice/voice.mjs <command> …  (see tools/voice/README.md)
-import { auto, drop, ensureProxy, generate, MODELS, pick, PRICE_PER_M, request, status, takes } from './engine.mjs'
+import {
+  auto,
+  drop,
+  ensureProxy,
+  generate,
+  importClips,
+  MODELS,
+  pick,
+  PRICE_PER_M,
+  request,
+  script,
+  status,
+  takes,
+} from './engine.mjs'
 
 ensureProxy()
 
@@ -13,6 +26,10 @@ const HELP = `성우 음성 도구 (tools/voice/README.md 를 읽어요)
   pick <key> <번호|파일>       테이크를 다듬어 public/voice/<key>.mp3 로 넣기
   auto <장면…> [--n 2] [--redo]  아직 없는 대사를 모두 뽑고 가장 잘 들린 테이크를 넣기
   drop <key>                   게임에서 빼기
+
+  다른 곳 (fish.audio, 사람 녹음) 에서 만들 때
+  script <장면…>               번호 붙은 대본 tools/voice/out/script.csv (감정 태그 포함)
+  import <폴더|zip>            001.mp3 처럼 대본 번호 (또는 key) 로 된 파일을 다듬어 넣기
 
 GUI: node tools/voice/server.mjs  →  http://localhost:5181/`
 
@@ -93,6 +110,21 @@ async function main([cmd, ...args]) {
       console.log(
         `\n넣음 ${r.done.length}줄, 다시 필요 ${r.bad.length}줄, 오디오 토큰 ${r.tokens} (약 ${cost(r.tokens, opts.model)})`,
       )
+      return
+    }
+    case 'script': {
+      if (!rest.length) throw new Error('script 뒤에 장면 id 를 주세요 (list 로 확인)')
+      const r = await script(rest)
+      for (const row of r.rows) console.log(`${row.no}  ${row.name}  ${row.text}`)
+      console.log(`\n대본: ${r.file}`)
+      return
+    }
+    case 'import': {
+      if (!rest[0]) throw new Error('import 뒤에 폴더나 zip 을 주세요')
+      const r = await importClips(rest[0])
+      for (const d of r.done) console.log(`  넣음  ${d.from} → ${d.file}  ${(d.ms / 1000).toFixed(1)}초`)
+      if (r.skipped.length) console.log(`  모르는 파일 (번호 · key 가 안 맞음): ${r.skipped.join(', ')}`)
+      console.log(`\n넣음 ${r.done.length}개`)
       return
     }
     case 'drop': {

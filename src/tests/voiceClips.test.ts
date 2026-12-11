@@ -44,7 +44,8 @@ describe('성우 음성', () => {
   })
 
   it('사무실 말은 한국 회사식으로 읽고, 화면 글은 그대로 둔다', () => {
-    expect(sayable('WHERE 없이 DB 를')).toBe('웨어 없이 디비 를')
+    expect(sayable('WHERE 없이 DB 를')).toBe('웨어 없이 디비를')
+    expect(sayable('main 에 push 했죠')).toBe('메인에 푸시 했죠')
     expect(sayable('WHEREVER main.ts')).toBe('WHEREVER main.ts')
     const line = allVoiceLines().find((l) => l.spoken.includes('WHERE'))!
     expect(line.spoken).toContain('WHERE')
