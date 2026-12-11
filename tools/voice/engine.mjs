@@ -362,13 +362,15 @@ export async function importClips(path) {
   const { scenes } = await status()
   const known = new Set(scenes.flatMap((s) => s.lines.map((l) => l.key)))
   const keys = scriptKeys()
+  const g = await gameModules()
+  const lines = scenes.flatMap((s) => s.lines)
   const files = walkFiles(dir).filter((f) => /\.(mp3|wav|m4a|ogg|opus|flac|webm)$/i.test(f))
   const done = []
   const skipped = []
   for (const f of files.sort()) {
     const base = basename(f).replace(/\.[^.]+$/, '')
     const num = /^\d+$/.test(base) ? Number(base) : null
-    const key = num ? keys[num - 1] : known.has(base) ? base : null
+    const key = num ? keys[num - 1] : known.has(base) ? base : byText(g, lines, base)
     if (!key || !known.has(key)) {
       skipped.push(basename(f))
       continue
@@ -376,6 +378,29 @@ export async function importClips(path) {
     done.push({ key, from: basename(f), ...place(key, f) })
   }
   return { done, skipped }
+}
+
+/**
+ * A file named after its words (fish.audio saves `<voice>-<date>-<time>-(angry)<the line>.mp3`,
+ * sometimes cut short; zips from some apps spell Korean as #Uxxxx): the line it reads best as.
+ */
+export function byText(g, lines, name) {
+  const decoded = name.replace(/#U([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  const words = decoded
+    .replace(/^[^-]*-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-/, '')
+    .replace(/\([a-z ]+\)/g, '')
+    .replace(/-/g, ' ')
+  const heard = bare(g, words)
+  if (heard.length < 4) return null
+  let best = null
+  for (const l of lines) {
+    const full = bare(g, l.spoken)
+    // A cut-short name matches the start of the line.
+    const score = likeness(full.slice(0, Math.max(heard.length, Math.min(full.length, heard.length + 2))), heard)
+    if (!best || score > best.score || (score === best.score && full.length < best.len))
+      best = { key: l.key, score, len: full.length }
+  }
+  return best && best.score >= 0.75 ? best.key : null
 }
 
 /** Keys of the last script, in order. */
