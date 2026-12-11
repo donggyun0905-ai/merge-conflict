@@ -77,6 +77,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'gateway-rate-limit',
     'support-agent-graph',
     'analytics-masked-view',
+    'dw-grade-history',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
@@ -114,6 +115,7 @@ export const dataPlatformMissions = [
   'batch-skew-salting',
   'mart-backfill-idempotent',
   'spark-broadcast-join',
+  'dw-grade-history',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -167,4 +169,5 @@ export const trainingBefore: Record<string, string[]> = {
   'member-schema-migration': ['edu-mongo-aggregate'],
   'batch-skew-salting': ['edu-duckdb-window'],
   'spark-broadcast-join': ['edu-spark-basics'],
+  'dw-grade-history': ['edu-dw-star'],
 }

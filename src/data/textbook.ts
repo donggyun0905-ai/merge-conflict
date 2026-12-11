@@ -1707,6 +1707,60 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
             '읽는 쪽은 목록을 보고 파일을 고르니, 목록이 바뀌기 전이면 예전 파일들을, 후면 새 파일들을 통째로 봐요.',
         },
       },
+      {
+        id: 'dw-modeling',
+        title: '데이터 모델링: 스타 스키마 · SCD · 메달리온',
+        blocks: [
+          {
+            p: '서비스 DB 는 **쓰기**에 맞춰 나눠요 (정규화: 한 사실은 한 곳에만). 분석용 DW 는 **읽기**에 맞춰 모양을 다시 잡아요. 가장 흔한 모양이 가운데 **사실 테이블**, 둘레에 **차원 테이블**이 붙는 **스타 스키마**예요.',
+          },
+          {
+            table: [
+              ['사실 (fact)', '일어난 일. 키와 더할 수 있는 숫자 (수량 · 금액). 줄이 많음'],
+              ['차원 (dimension)', '누가 · 무엇을 · 언제 · 어디서. 이름 · 분류 · 지역 같은 설명. 줄이 적음'],
+              ['grain (단위)', '사실 한 줄이 뜻하는 것. "주문 한 건" 인지 "주문의 상품 한 줄" 인지 먼저 정함'],
+              ['date_key', '20260310 같은 날짜 키. dim_date 에 요일 · 공휴일 · 분기를 미리 적어 둠'],
+            ],
+          },
+          {
+            code: `SELECT p.category, c.city, sum(f.amount) AS revenue
+FROM 'fact_sales.csv' f
+JOIN 'dim_product.csv'  p USING (product_id)
+JOIN 'dim_customer.csv' c USING (customer_id)
+GROUP BY ALL;`,
+          },
+          {
+            p: '차원 값은 바뀌어요 (회원 등급, 상품 분류). 어떻게 반영할지가 **SCD** (천천히 바뀌는 차원) 형식이에요. **1형**은 덮어써요: 간단하지만 지난 보고서를 다시 뽑으면 숫자가 바뀌어요. **2형**은 예전 줄을 닫고 (valid_to · is_current) 새 줄을 더해요: 주문한 날의 등급으로 셀 수 있어요.',
+          },
+          {
+            code: `-- 주문 당시 등급으로 조인 (point-in-time)
+SELECT d.grade, sum(o.amount)
+FROM orders o JOIN dim_member d
+  ON o.member_id = d.member_id
+ AND CAST(o.ordered_at AS DATE) BETWEEN d.valid_from AND d.valid_to
+GROUP BY d.grade;`,
+          },
+          {
+            p: '레이크하우스에서는 층을 셋으로 나누는 **메달리온** 구조를 많이 써요. **브론즈**는 받은 그대로 (다시 돌릴 원본), **실버**는 정리 · 중복 제거 · 타입 맞춤, **골드**는 스타 스키마 · 마트처럼 분석에 바로 쓰는 모양이에요.',
+          },
+          {
+            tip: '2형 차원과 조인할 때는 기간 조건을 꼭 붙여요. 빠뜨리면 회원마다 줄이 여러 개라 매출이 두 번, 세 번 세져요.',
+          },
+          { anim: 'dw-star' },
+        ],
+        check: {
+          question: '회원 등급 차원을 매일 덮어쓴다 (1형). 생기는 문제는?',
+          choices: [
+            '조인이 느려진다',
+            '등급이 바뀐 회원의 지난 주문도 오늘 등급으로 세져서 지난 보고서 숫자가 바뀐다',
+            '새 회원이 빠진다',
+            '사실 테이블이 커진다',
+          ],
+          answer: 1,
+          explain:
+            '예전 등급이 남아 있지 않으니 "그때 등급" 을 알 수 없어요. 이력이 필요한 속성은 2형으로 줄을 닫고 새로 더해요.',
+        },
+      },
     ],
   },
   {
