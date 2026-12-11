@@ -8,7 +8,8 @@ import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
 import { notePythonRun } from './workspace'
 import { checkDoc, docTemplates, reviewLines } from '../docs/check'
-import { installTemplates, templatePath } from '../docs/files'
+import { diagramTemplates, installTemplates, templatePath } from '../docs/files'
+import { render as renderMermaid } from '../docs/mermaid'
 import type { Workspace } from './workspace'
 import { PLAYER } from './account'
 import { HOME } from './fs'
@@ -61,6 +62,7 @@ const HELP = `사내 PC 명령어
   spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
   airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
+  mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
@@ -842,6 +844,8 @@ export function createShell(io: TermIO, ws: Workspace) {
         await installTemplates(ws.disk)
         for (const t of docTemplates)
           println(io, `${displayPath(templatePath(t.file)).padEnd(24)} ${t.title}: ${t.when}`)
+        for (const t of diagramTemplates)
+          println(io, `${displayPath(templatePath(t.file)).padEnd(24)} ${t.title}: ${t.when}`)
         return println(io, color.dim('새 문서: cp ~/templates/plan.md <폴더>/plan.md 하고 채워요'))
       }
       if (!args.length || args[0]!.startsWith('-'))
@@ -855,6 +859,43 @@ export function createShell(io: TermIO, ws: Workspace) {
         const review = checkDoc(await readText(path))
         for (const line of reviewLines(f, review)) println(io, review.ok ? color.green(line) : line)
       }
+    },
+
+    /** mmdc: mermaid-cli. Parses a .mmd file (errors as mermaid prints them) and writes the picture (docs/mermaid.ts). */
+    async mmdc(args, io) {
+      let input: string | undefined
+      let output: string | undefined
+      for (let i = 0; i < args.length; i++) {
+        const a = args[i]!
+        if (a === '-i' || a === '--input') input = args[++i]
+        else if (a === '-o' || a === '--output') output = args[++i]
+        else if (a === '-V' || a === '--version')
+          return println(io, '11.4.2 (게임 안 연습용 mermaid-cli: flowchart · sequenceDiagram)')
+        else if (a === '-h' || a === '--help')
+          return println(
+            io,
+            '사용법: mmdc -i <입력.mmd> -o <출력.svg>\n  -i, --input   Mermaid 파일\n  -o, --output  그림 파일 (.svg)',
+          )
+        else if (['-t', '--theme', '-b', '--backgroundColor', '-w', '--width'].includes(a)) i++
+        else return println(io, `mmdc: 알 수 없는 옵션 '${a}' (-i 입력 -o 출력)`)
+      }
+      if (!input) return println(io, '사용법: mmdc -i <입력.mmd> -o <출력.svg>')
+      const src = resolvePath(input, ws.cwd)
+      if (!(await exists(src)) || (await isDir(src))) return println(io, `Error: Input file "${input}" doesn't exist`)
+      const out = output ?? `${input.replace(/\.mmd$/, '')}.svg`
+      if (!/\.svg$/.test(out)) return println(io, `mmdc: 이 PC 에서는 .svg 로만 저장해요 (${out})`)
+      const r = renderMermaid(await readText(src))
+      if ('error' in r) {
+        status = 1
+        return println(io, color.red(`Error: ${r.error.message}`))
+      }
+      const dest = resolvePath(out, ws.cwd)
+      await ws.disk.writeText(dest, r.svg)
+      const what =
+        r.diagram.type === 'flowchart'
+          ? `상자 ${r.diagram.nodes.length}개 · 화살표 ${r.diagram.edges.length}개`
+          : `참가자 ${r.diagram.participants.length}명 · 메시지 ${r.diagram.items.filter((x) => x.t === 'msg').length}개`
+      println(io, `Generating single mermaid chart\n 저장: ${out} (${what})`)
     },
 
     /** pip: the company PC has no internet, so it lists what is there and refuses installs. */

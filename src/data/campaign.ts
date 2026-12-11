@@ -62,6 +62,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'orders-quality-check',
     // 회사 문서 교육 (docs/DOCS_PLAN.md): last junior work, before a mid writes design docs.
     'edu-doc-plan',
+    'edu-doc-diagram',
   ],
   mid: [
     'daily-stats-batch-crash',
