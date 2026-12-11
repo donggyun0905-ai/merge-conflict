@@ -37,6 +37,21 @@ export interface TeamBranch {
   card: string
   by: StaffId
   commits: { message: string; files: Record<string, string> }[]
+  /** Its line in the shared change log (put in under the heading when it is merged). */
+  log?: string
+}
+
+/** A role the player may pick (TP-2): their card, their steps, and the coworkers' branches. */
+export interface TeamRole {
+  /** The player's card. */
+  card: string
+  /** What the role is called (DB · 백엔드 · …). */
+  name: string
+  /** The coworker whose card it was (they help elsewhere). */
+  helper: StaffId
+  steps: TeamStep[]
+  branches: TeamBranch[]
+  cards: TeamCard[]
 }
 
 export type TeamCheck =
@@ -107,4 +122,12 @@ export interface TeamProject {
   prize: number
   /** Said by `from` when it is done. */
   done: string
+  /** The 교육 프로젝트 shows its hints open; the others keep them folded (default true). */
+  edu?: boolean
+  /** Roles to pick from; when there are some, cards · branches · mine · steps come from the role. */
+  roles?: TeamRole[]
+  /** SQL that removes the project's tables from the company database (laying out again). */
+  dropSql?: string
+  /** The change log every card writes a line in (a coworker's line goes under `after`). */
+  changelog?: { file: string; after: string }
 }

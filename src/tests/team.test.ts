@@ -18,6 +18,7 @@ import {
   teamStepIndex,
 } from '../game/team'
 import { initialProgress, store } from '../game/store'
+import { runSql } from '../sql/console'
 import { freshDisk, testWorkspace } from './helpers'
 
 beforeEach(() => {
@@ -51,7 +52,9 @@ async function solve(t: ReturnType<typeof setup>, p: TeamProject, s: TeamSolve) 
       t.ws,
       p.demo.map((q) => q.answer),
     ))
-  throw new Error('sql 풀이는 아직 없어요')
+  const r = await runSql(t.ws, s.sql)
+  expect(r.error ?? null, s.sql).toBeNull()
+  return t.ws.afterChange()
 }
 
 describe('팀 프로젝트', { timeout: 120_000 }, () => {
@@ -64,7 +67,7 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
 
   it('모든 단계에 터미널 힌트 · 앱 힌트 · 가르치는 말 · 풀이가 있다', () => {
     for (const p of teamProjects)
-      for (const s of p.steps) {
+      for (const s of [...p.steps, ...(p.roles ?? []).flatMap((r) => r.steps)]) {
         expect(s.hint.length, s.label).toBeGreaterThan(5)
         expect(s.gui.length, s.label).toBeGreaterThan(5)
         expect(s.teach.length, s.label).toBeGreaterThan(20)
@@ -72,11 +75,15 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
       }
   })
 
-  for (const p of teamProjects)
-    it(`${p.title}: 풀이대로 하면 단계가 차례로 통과하고, 처음엔 아무 단계도 통과하지 않는다`, async () => {
+  const plays = teamProjects.flatMap((base) =>
+    base.roles ? base.roles.map((r) => ({ base, role: r.card as string | null })) : [{ base, role: null }],
+  )
+  for (const { base, role } of plays)
+    it(`${base.title}${role ? ` (${role})` : ''}: 풀이대로 하면 단계가 차례로 통과하고, 처음엔 아무 단계도 통과하지 않는다`, async () => {
       const t = setup()
-      expect(startTeam(t.ws, p.id)).toBe(true)
+      expect(startTeam(t.ws, base.id, role)).toBe(true)
       await teamReady()
+      const p = activeTeam.value!
       t.ws.cwd = teamFolder(p)
       for (let i = 0; i < p.steps.length; i++) expect(await teamStepHolds(t.ws, p, i), `처음 ${i}`).toBe(false)
       const cash = store.wallet.cash

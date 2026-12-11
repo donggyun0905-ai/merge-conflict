@@ -113,6 +113,13 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 
 ---
 
+### 3-1. 아직 시트가 없는 사람 (키가 생기면 뽑기)
+
+정혜원 대표 (TP-1b, 2026-12-11) 는 Gemini 키가 없는 세션에서 더해져 시트가 아직 없어요. 키가 있는 세션에서 아래 내용을 위 표의 한 줄로 옮기고 `gen jung --n 3` 으로 후보를 뽑아 사용자에게 보여 줘요. 고른 뒤 `pick` 하면 `tools/art/refs/jung.webp` 가 생기고, `artCatalog.test.ts` 의 사람 수를 14 로 바꿔요. 안경은 쓰지 않아요 (CTO 만).
+
+- id `jung` · 이름 정혜원 · 찾는 말 `CEO Jung`
+- 모습: Confident elegant Korean woman in her late 40s, the company founder, sleek black bob haircut, black tailored blazer over a white blouse, small pearl earrings, bright decisive smile.
+
 ## 4. 장소 배경 (사람 없이)
 
 일상 컷신의 배경이에요. 인물은 그 위에 올려요.
