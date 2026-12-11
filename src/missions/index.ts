@@ -71,6 +71,8 @@ import { sparkJoin } from './sparkJoin'
 import { dwGradeHistory } from './dwGradeHistory'
 import { airflowSettlement } from './airflowSettlement'
 import { martBackfill } from './martBackfill'
+import { pipelineDesignDoc } from './pipelineDesignDoc'
+import { ceoOpsDashboard } from './ceoOpsDashboard'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
 import { kafkaDisk } from './kafkaDisk'
@@ -134,12 +136,14 @@ export const missions: MissionDef[] = [
   batchSkew,
   docDashboardTraining,
   martBackfill,
+  pipelineDesignDoc,
   sparkTraining,
   sparkJoin,
   dwStarTraining,
   dwGradeHistory,
   airflowTraining,
   airflowSettlement,
+  ceoOpsDashboard,
   redisOom,
   kafkaTraining,
   engramOutbox,

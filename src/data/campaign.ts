@@ -75,6 +75,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'batch-skew-salting',
     'mart-backfill-idempotent',
     'spark-broadcast-join',
+    // 회사 문서 업무 (docs/DOCS_PLAN.md D-4): a design doc reviewed before building.
+    'pipeline-design-doc',
   ],
   senior: [
     'engram-outbox',
@@ -83,6 +85,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'analytics-masked-view',
     'dw-grade-history',
     'airflow-night-settlement',
+    'ceo-ops-dashboard',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
