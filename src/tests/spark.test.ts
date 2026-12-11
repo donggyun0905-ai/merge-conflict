@@ -67,7 +67,7 @@ describe('PySpark 연습 엔진', { timeout: 120_000 }, () => {
     expect(log[0]!.event).toBe('app')
     const write = log.find((e) => e.action?.startsWith('write.csv'))!
     expect(write.stages!.map((s) => s.name)).toEqual([
-      'Scan csv → Exchange',
+      'Scan csv → HashAggregate (부분) → Exchange',
       'Exchange 읽기 → HashAggregate → write.csv (파일 ' + files.length + '개)',
     ])
   })
@@ -94,6 +94,7 @@ print("broadcast", orders.join(F.broadcast(users), "user_id").count())
     const smj = jobs[0]!.stages!.at(-1)!
     expect(smj.tasks).toHaveLength(8)
     expect(Math.max(...smj.tasks)).toBeGreaterThanOrEqual(2100) // the hot key's task
+    expect(stageStats(smj)).toMatchObject({ skewed: true })
     expect(jobs[1]!.stages!.at(-1)!.name).toContain('BroadcastHashJoin')
     expect(jobs[1]!.stages!).toHaveLength(1) // no shuffle
   })
@@ -126,8 +127,10 @@ describe('Spark UI 기록', { timeout: 120_000 }, () => {
       'show',
       expect.stringMatching(/^write.csv \(파일 \d+개\)$/),
     ])
+    // groupBy pre-aggregates in each task (partial aggregation): the hot user sends one row, no skew.
     const agg = app!.jobs[2]!.stages.at(-1)!
-    expect(stageStats(agg)).toMatchObject({ skewed: true, max: 2100 }) // the task reading the hot user's rows
+    expect(stageStats(agg).skewed).toBe(false)
+    expect(stageStats(agg).max).toBeLessThan(10) // a few keys per task, one row each
     const scan = app!.jobs[0]!.stages[0]!
     expect(stageStats(scan)).toMatchObject({ min: 3000, max: 3000, skewed: false })
     expect(stageStats({ tasks: [10, 12, 9, 2400, 0, 0] })).toMatchObject({ skewed: true, empty: 2, median: 10 })

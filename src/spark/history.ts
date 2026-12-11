@@ -64,3 +64,39 @@ export function stageStats(s: Pick<SparkStage, 'tasks'>) {
     skewed: busy.length > 1 && max >= 5 * median && max >= 1000,
   }
 }
+
+/** The app's runs by name, newest first. */
+export const appsNamed = async (disk: Disk, name: string) => (await readSparkApps(disk)).filter((a) => a.name === name)
+
+/** Every stage name of an app (all its jobs). */
+export const stageNames = (app: SparkAppLog) => app.jobs.flatMap((j) => j.stages.map((s) => s.name))
+
+/** Forget the runs of the apps named `names` (a training taken again starts from nothing). */
+export async function forgetApps(disk: Disk, names: string[]) {
+  for (const app of await readSparkApps(disk))
+    if (names.includes(app.name)) await disk.pfs.unlink(`${SPARK_EVENT_DIR}/${app.id}.jsonl`).catch(() => {})
+}
+
+/**
+ * A folder Spark wrote with `write.csv(dir, header=True)`: how many part files, and their rows
+ * together (one header per file). Null when there is no such folder.
+ */
+export async function readCsvOutput(
+  disk: Disk,
+  dir: string,
+): Promise<{ files: number; rows: Record<string, string>[] } | null> {
+  if (!(await disk.isDir(dir))) return null
+  const names = (await disk.pfs.readdir(dir)).filter((f) => /^part-.*\.csv$/.test(f)).sort()
+  const rows: Record<string, string>[] = []
+  for (const name of names) {
+    const [head, ...lines] = (await disk.readText(`${dir}/${name}`)).trim().split('\n')
+    if (!head) continue
+    const cols = head.split(',').map((c) => c.trim().replace(/^"|"$/g, ''))
+    for (const l of lines)
+      if (l.trim()) {
+        const cells = l.split(',').map((c) => c.trim().replace(/^"|"$/g, ''))
+        rows.push(Object.fromEntries(cols.map((c, i) => [c, cells[i] ?? ''])))
+      }
+  }
+  return { files: names.length, rows }
+}

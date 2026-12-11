@@ -197,6 +197,70 @@ const shuffle: DiagramDef = {
   ],
 }
 
+const sparkPart = (n: number) => box(`p${n}`, 16, 40 + (n - 1) * 52, 150, `파티션 ${n} → 태스크`, { h: 36 })
+const sparkTask = (n: number, value: number) => ({
+  id: `t${n}`,
+  kind: 'bar' as const,
+  x: 466,
+  y: 30 + (n - 1) * 46,
+  w: 120,
+  value,
+  max: 40,
+  label: `셔플 뒤 태스크 ${n}`,
+})
+
+/** Partitions and tasks, a stage ending at the Exchange, a skewed join task, broadcast, one file per partition. */
+const sparkJobs: DiagramDef = {
+  id: 'spark-jobs',
+  title: 'Spark 잡: 파티션 · 스테이지 · 쏠림',
+  width: 640,
+  height: 300,
+  nodes: [sparkPart(1), sparkPart(2), sparkPart(3)],
+  steps: [
+    { say: '읽은 데이터는 **파티션**으로 나뉘고, 파티션마다 **태스크** 하나가 돌아요.', glow: ['p1', 'p2', 'p3'] },
+    {
+      cmd: 'filter · withColumn · select',
+      say: '거르기 · 열 계산은 파티션 안에서 끝나요. 셔플 없이 같은 **스테이지**예요.',
+      add: [box('narrow', 190, 92, 120, 'filter · select', { h: 36 })],
+      glow: ['narrow'],
+    },
+    {
+      cmd: 'clicks.join(users, "user_id")',
+      say: '조인 · groupBy 는 같은 키를 모아요. **Exchange**(셔플)에서 스테이지가 끊겨요.',
+      add: [
+        box('ex', 330, 92, 120, 'Exchange (셔플)', { h: 36, tone: 'warn' }),
+        sparkTask(1, 3),
+        sparkTask(2, 2),
+        sparkTask(3, 40),
+        sparkTask(4, 3),
+      ],
+      glow: ['ex'],
+    },
+    {
+      say: 'user 7 의 줄이 모두 태스크 3 으로. Spark UI 에서 **중앙값의 5배**가 넘으면 쏠림이에요.',
+      glow: ['t3'],
+    },
+    {
+      cmd: 'clicks.join(F.broadcast(users), "user_id")',
+      say: '작은 표는 태스크마다 복사 (**broadcast**). 큰 쪽은 제자리, Exchange 가 없어져요.',
+      relabel: [{ id: 'ex', label: 'BroadcastHashJoin' }],
+      tone: [{ id: 'ex', tone: 'sky' }],
+      bars: [
+        { id: 't1', value: 12 },
+        { id: 't2', value: 12 },
+        { id: 't3', value: 12 },
+        { id: 't4', value: 12 },
+      ],
+    },
+    {
+      cmd: 'df.coalesce(1).write.csv("out")',
+      say: '파일은 **파티션마다 하나**. 작은 결과는 coalesce 로 모아서 써요.',
+      add: [box('out', 190, 230, 260, 'out/part-00000.csv (파일 1개)', { h: 36, tone: 'sky' })],
+      glow: ['out'],
+    },
+  ],
+}
+
 const job = (id: string, x: number, w: number): DNode => box(id, x, 110, w, id)
 
 /** A DAG of tasks; run date; retries; a failed check stops the rest; overwrite the run date's partition; backfill. */
@@ -416,6 +480,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
   shuffle,
+  sparkJobs,
   orchestration,
   consumerRebalance,
   lakehouse,
