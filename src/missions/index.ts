@@ -13,6 +13,7 @@ import { redisTypesTraining } from './training/redisTypes'
 import { mongoAggregateTraining } from './training/mongoAggregate'
 import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
+import { dwStarTraining } from './training/dwStar'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
@@ -61,6 +62,7 @@ import { couponLock } from './couponLock'
 import { dataQuality } from './dataQuality'
 import { batchSkew } from './batchSkew'
 import { sparkJoin } from './sparkJoin'
+import { dwGradeHistory } from './dwGradeHistory'
 import { martBackfill } from './martBackfill'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
@@ -122,6 +124,8 @@ export const missions: MissionDef[] = [
   martBackfill,
   sparkTraining,
   sparkJoin,
+  dwStarTraining,
+  dwGradeHistory,
   redisOom,
   kafkaTraining,
   engramOutbox,

@@ -261,6 +261,58 @@ const sparkJobs: DiagramDef = {
   ],
 }
 
+/** A wide export split into dimensions and a fact; the star; a type 2 dimension keeps history. */
+const dwStar: DiagramDef = {
+  id: 'dw-star',
+  title: '스타 스키마와 SCD 2형',
+  width: 640,
+  height: 290,
+  nodes: [box('raw', 16, 120, 200, 'sales_raw (넓은 표)', { h: 44 })],
+  steps: [
+    { say: '원본은 주문마다 고객 이름 · 도시 · 상품명이 **반복**돼요.', glow: ['raw'] },
+    {
+      cmd: 'SELECT DISTINCT customer_id, customer_name, city',
+      say: '설명은 **차원 테이블**에 한 번만: 고객마다 한 줄, 상품마다 한 줄.',
+      add: [
+        box('dc', 16, 24, 190, 'dim_customer (고객)', { h: 40 }),
+        box('dp', 434, 24, 190, 'dim_product (상품)', { h: 40 }),
+        edge('e-rc', 'raw', 'dc'),
+        edge('e-rp', 'raw', 'dp'),
+      ],
+      glow: ['dc', 'dp'],
+    },
+    {
+      say: '**사실 테이블**엔 키와 숫자만. 한 줄 = 주문 한 건 (grain).',
+      add: [box('fact', 250, 124, 160, 'fact_sales', { h: 44, tone: 'sky' }), edge('e-rf', 'raw', 'fact')],
+      glow: ['fact'],
+    },
+    {
+      say: '사실을 가운데, 차원을 둘레에 두면 **스타 스키마**예요.',
+      remove: ['raw', 'e-rc', 'e-rp', 'e-rf'],
+      add: [
+        box('dd', 434, 230, 190, 'dim_date (날짜)', { h: 40 }),
+        edge('e-fc', 'fact', 'dc'),
+        edge('e-fp', 'fact', 'dp'),
+        edge('e-fd', 'fact', 'dd'),
+      ],
+      glow: ['fact', 'dc', 'dp', 'dd'],
+    },
+    {
+      cmd: 'FROM fact_sales JOIN dim_product USING (product_id)',
+      say: '분석은 사실에 **필요한 차원만** 조인해서 묶고 더해요.',
+      glow: ['fact', 'dp'],
+    },
+    {
+      say: '차원 값이 바뀌면 줄을 닫고 새로 더해요 (**SCD 2형**). 그때 값으로 셀 수 있어요.',
+      add: [
+        box('h1', 16, 196, 300, 'member 3 · gold · ~03-09 (닫힘)', { h: 36, tone: 'muted' }),
+        box('h2', 16, 240, 300, 'member 3 · vip · 03-10~ (지금)', { h: 36, tone: 'sky' }),
+      ],
+      glow: ['h2'],
+    },
+  ],
+}
+
 const job = (id: string, x: number, w: number): DNode => box(id, x, 110, w, id)
 
 /** A DAG of tasks; run date; retries; a failed check stops the rest; overwrite the run date's partition; backfill. */
@@ -484,4 +536,5 @@ export const bigdataDiagrams: DiagramDef[] = [
   orchestration,
   consumerRebalance,
   lakehouse,
+  dwStar,
 ]

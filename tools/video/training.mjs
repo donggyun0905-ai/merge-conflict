@@ -27,6 +27,8 @@ const plays = [
   ['edu-python-notebook', pythonNotebook],
   ['edu-kafka-basics', kafka],
   ['edu-kafka-offsets', kafkaOffsets],
+  ['edu-spark-basics', spark],
+  ['edu-dw-star', dwStar],
 ].filter(([id]) => !only.length || only.includes(id))
 
 await record('training', async ({ page, sleep, shot }) => {
@@ -685,4 +687,64 @@ async function kafkaOffsets(t) {
   await w.locator('form.panel select').nth(1).selectOption('earliest')
   await w.locator('form.panel').getByRole('button', { name: '리셋' }).click()
   await t.sleep(1200)
+}
+
+// ── Spark: the Python notebook runs the app file, the Spark UI shows its jobs ─────────
+
+async function spark(t) {
+  await t.open('python')
+  const w = t.win('Python')
+  await w.getByRole('tab', { name: '노트북' }).click()
+  await t.sleep(500)
+  const open = async (file) => {
+    await w.locator('#py-file').fill(`~/edu-spark/${file}`)
+    await w.getByRole('button', { name: '열기' }).click()
+    await t.sleep(500)
+  }
+  const runAll = async () => {
+    await w.getByRole('button', { name: '모두 실행' }).click()
+    await t.sleep(12000) // the kernel starts, then the job runs
+  }
+  await open('first.py')
+  await runAll()
+  await open('by_city.py')
+  const cell = w.locator('[data-py-cell] textarea').first()
+  const grouped = (await cell.inputValue()).replace(
+    'by_city = orders  # TODO',
+    'by_city = orders.groupBy("city").agg(F.sum("amount").alias("total"), F.count("*").alias("orders"))',
+  )
+  await cell.fill(grouped)
+  await w.getByRole('button', { name: '.py 로 저장' }).click()
+  await runAll()
+  await cell.fill(grouped.replace('by_city.write', 'by_city.coalesce(1).write'))
+  await w.getByRole('button', { name: '.py 로 저장' }).click()
+  await runAll()
+  await t.open('spark')
+  await t.sleep(1500)
+  await t.shot('edu-spark-basics-ui')
+}
+
+// ── 데이터 모델링: the 분석 SQL notebook ─────────────────────────────────────────────
+
+async function dwStar(t) {
+  await t.open('duck')
+  await t.win('분석 SQL').locator('textarea').first().waitFor()
+  await t.sleep(3000)
+  const d = (f) => `'~/edu-dw/${f}'`
+  await duckCell(
+    t,
+    `COPY (SELECT DISTINCT customer_id, customer_name, city FROM ${d('sales_raw.csv')} ORDER BY customer_id) TO ${d('dim_customer.csv')};`,
+  )
+  await duckCell(
+    t,
+    `COPY (SELECT DISTINCT product_id, product_name, category, price FROM ${d('sales_raw.csv')} ORDER BY product_id) TO ${d('dim_product.csv')};`,
+  )
+  await duckCell(
+    t,
+    `COPY (SELECT order_id, strftime(ordered_at, '%Y%m%d') AS date_key, customer_id, product_id, qty, price * qty AS amount FROM ${d('sales_raw.csv')}) TO ${d('fact_sales.csv')};`,
+  )
+  await duckCell(
+    t,
+    `COPY (SELECT p.category, c.city, sum(f.amount) AS revenue FROM ${d('fact_sales.csv')} f JOIN ${d('dim_product.csv')} p USING (product_id) JOIN ${d('dim_customer.csv')} c USING (customer_id) GROUP BY ALL) TO ${d('by_category_city.csv')};`,
+  )
 }

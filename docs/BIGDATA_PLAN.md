@@ -9,17 +9,17 @@
 
 ## 코스 (순서대로, 한 PR 에 한 덩어리)
 
-| 순위 | 코스                | 게임에서 하는 방식                                                              | 상태                     |
-| ---- | ------------------- | ------------------------------------------------------------------------------- | ------------------------ |
-| 1a   | 코딩 대회 Python    | 사내 코딩 대회를 Python 으로도 (언어 고르기, 언어마다 코드 따로)                | 끝 (#170)                |
-| 1b   | SW역량테스트 연습실 | 표준 입출력 문제 (구현 · 시뮬레이션 · BFS/DFS · 백트래킹), 240분 2문제 모의고사 | 끝 (#171)                |
-| 2    | Spark (PySpark)     | Pyodide 위 PySpark 흉내 API + Spark UI (스테이지 · 셔플 · 쏠림)                 | 2a 끝 (#172), 2b 이번 PR |
-| 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 대기                     |
-| 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 대기                     |
-| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 대기                     |
-| 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 대기                     |
-| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기                     |
-| 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기                     |
+| 순위 | 코스                | 게임에서 하는 방식                                                              | 상태            |
+| ---- | ------------------- | ------------------------------------------------------------------------------- | --------------- |
+| 1a   | 코딩 대회 Python    | 사내 코딩 대회를 Python 으로도 (언어 고르기, 언어마다 코드 따로)                | 끝 (#170)       |
+| 1b   | SW역량테스트 연습실 | 표준 입출력 문제 (구현 · 시뮬레이션 · BFS/DFS · 백트래킹), 240분 2문제 모의고사 | 끝 (#171)       |
+| 2    | Spark (PySpark)     | Pyodide 위 PySpark 흉내 API + Spark UI (스테이지 · 셔플 · 쏠림)                 | 끝 (#172, #173) |
+| 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 이번 PR         |
+| 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 대기            |
+| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 대기            |
+| 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 대기            |
+| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기            |
+| 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기            |
 
 코스마다 2차 교육과 같은 모양: 담당 동료가 가르치는 교육 1~2개 (`missions/training/`, `gui` 포함), 그 개념이 처음 나오는 업무, 긴급 1건, 위키 책 한 권. GUI 와 CLI 는 같은 엔진.
 
@@ -55,4 +55,11 @@
 - 위키 빅데이터 책에 **Spark 잡: 파티션 · 스테이지 · Spark UI** 장 (그림 `spark-jobs`: 파티션 → Exchange → 쏠린 태스크 → broadcast → coalesce). 셔플 장의 "브라우저에서 Spark 를 못 돌린다" 문장은 고쳤어요.
 - 엔진 수정: groupBy 의 sum · count · avg · max · min · first 는 태스크마다 **부분 집계** 뒤 셔플해요 (진짜 Spark 처럼). 그래서 groupBy 스테이지는 쏠림이 거의 안 보이고, 쏠림은 조인 · collect_list · countDistinct 에서 보여요. 스테이지 이름에 `HashAggregate (부분)` 이 붙어요.
 - Python 실행 공통 수정: 프로그램이 지운 파일도 디스크에서 지워요 (`PyResult.removed`). 전에는 `mode("overwrite")` 가 지운 옛 part 파일이 디스크에 남았어요.
-- 다음 (3): 데이터 모델링 · DW.
+
+## 3 에서 한 것
+
+- 기초 교육 **edu-dw-star** (`missions/training/dwStar.ts`, 시니어, 서지윤, 스택은 분석 SQL): 고객 · 상품 정보가 줄마다 반복되는 `~/edu-dw/sales_raw.csv` 를 DuckDB 로 `dim_customer` · `dim_product` (고객 · 상품마다 한 줄), `fact_sales` (order_id, date_key, customer_id, product_id, qty, amount: 키와 숫자만) 로 나누고, 사실을 차원과 조인해 분류 · 도시별 매출. 마지막 단계는 결과 파일 + `fact_sales.csv` 를 JOIN 한 쿼리가 있어야 통과 (원본에서 바로 묶으면 안 됨).
+- 업무 **dw-grade-history** (`missions/dwGradeHistory.ts`, 시니어 순번 `analytics-masked-view` 다음, 데이터 플랫폼 업무): 회원 등급 차원 (SCD 2형: valid_from · valid_to · is_current) 에 오늘 스냅샷 반영. 1) 바뀐 회원 changed.csv 2) 예전 줄 닫고 새 줄 더한 dim_member_v2.csv (덮어쓰면 막히고 이유를 말함) 3) 주문 날짜로 그때 등급과 조인한 grade_revenue.csv (기간 조건 빠지면 두 번 세짐을 알려 줌).
+- 위키 빅데이터 책 끝에 **데이터 모델링: 스타 스키마 · SCD · 메달리온** 장 (그림 `dw-star`).
+- `tools/video/training.mjs` 에 Spark · 데이터 모델링 교육 GUI 플레이를 더했어요.
+- 다음 (4): Airflow.
