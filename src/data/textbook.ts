@@ -1626,6 +1626,65 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
         },
       },
       {
+        id: 'airflow-dags',
+        title: 'Airflow: DAG 파일 · 실행 날짜 · clear · backfill',
+        blocks: [
+          {
+            p: 'Airflow 에서는 **파이썬 파일 하나가 파이프라인 하나**(DAG)예요. `with DAG(...)` 안에 작업(operator)을 만들고 `>>` 로 순서를 이어요. 파일에 적힌 순서는 실행 순서가 아니에요. 화살표가 없으면 작업끼리 기다리지 않아요.',
+          },
+          {
+            code: `from datetime import datetime, timedelta
+from airflow import DAG
+from airflow.operators.python import PythonOperator
+
+def build_daily(ds):          # ds = "2026-03-07", 그날 치
+    ...
+
+with DAG("daily_settlement", start_date=datetime(2026, 3, 1), schedule="0 2 * * *",
+         default_args={"retries": 2, "retry_delay": timedelta(minutes=5)}) as dag:
+    fetch = PythonOperator(task_id="fetch_payments", python_callable=fetch_payments)
+    build = PythonOperator(task_id="build_daily", python_callable=build_daily)
+    fetch >> build`,
+          },
+          {
+            table: [
+              [
+                'logical date (ds)',
+                '"어느 날 치 데이터인가". 언제 돌렸는지와 달라요. 3월 7일 치를 3월 10일에 다시 돌려도 ds 는 3월 7일',
+              ],
+              ['retries', '실패하면 retry_delay 뒤에 다시. 가끔 끊기는 외부 API 에 필수'],
+              ['clear', '그 날짜의 작업 상태를 지워서 다시 돌게 함 (뒤 작업도: downstream)'],
+              ['backfill', '지난 날짜 범위를 차례로. 이미 성공한 날은 건너뜀'],
+              ['upstream_failed', '앞 작업이 실패해서 돌지 않은 작업'],
+            ],
+          },
+          {
+            p: 'clear · backfill 을 겁 없이 하려면 작업이 **멱등**이어야 해요. 결과 파일 이름을 `date.today()` (돌린 날) 가 아니라 `ds` (그날 치) 로 정하고, 이어 쓰기 (`"a"`) 가 아니라 덮어쓰기 (`"w"`) 로 써요.',
+          },
+          {
+            p: '회사 PC 에서는 `airflow dags list` · `airflow dags trigger <dag> -e 날짜` · `airflow dags backfill <dag> -s 시작 -e 끝` · `airflow tasks clear <dag> -s 날짜 -e 날짜 -y` 를 터미널에서 쓰고, 바탕화면 **Airflow** 앱 그리드에서 같은 일을 버튼으로 해요. DAG 파일은 `~/airflow/dags/` 에 있어요.',
+          },
+          {
+            tip: '아침 당직의 순서: 그리드에서 검은 칸 → 로그 맨 아래 (에러) → 고치기 → 그 날짜 clear → 밀린 날은 backfill → 재무 · 운영팀에 "몇 시에 채웠다" 알리기.',
+          },
+          {
+            warn: '이 게임의 Airflow 는 스케줄러가 없어서 버튼 · 명령을 누르면 바로 돌아요. 진짜 Airflow 는 스케줄러가 정해진 시각에 돌리고, retry_delay 만큼 실제로 기다려요.',
+          },
+          { anim: 'airflow-grid' },
+        ],
+        check: {
+          question: '3월 7일 치 정산을 3월 10일에 clear 해서 다시 돌렸다. 작업이 `date.today()` 로 파일 이름을 정하면?',
+          choices: [
+            '3월 7일 파일이 새로 생긴다',
+            '3월 10일 파일에 3월 7일 데이터가 들어가고, 3월 7일 파일은 여전히 없다',
+            'Airflow 가 알아서 고쳐 준다',
+            '작업이 실패한다',
+          ],
+          answer: 1,
+          explain: 'date.today() 는 돌린 날이에요. 그날 치 데이터는 ds 로 정해야 다시 돌려도 같은 자리에 써요.',
+        },
+      },
+      {
         id: 'consumer-rebalance',
         title: '컨슈머 그룹 리밸런스',
         blocks: [
