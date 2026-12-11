@@ -85,6 +85,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'airflow-night-settlement',
     'docker-batch-image',
     'k8s-cronjob-deploy',
+    'spc-yield-rootcause',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
@@ -127,6 +128,8 @@ export const dataPlatformMissions = [
   'docker-batch-image',
   'k8s-cronjob-deploy',
   'k8s-oom-batch',
+  'spc-yield-rootcause',
+  'spc-cvd-drift',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -186,5 +189,6 @@ export const trainingBefore: Record<string, string[]> = {
   'airflow-night-settlement': ['edu-airflow-basics'],
   'docker-batch-image': ['edu-docker-basics'],
   'k8s-cronjob-deploy': ['edu-k8s-basics'],
+  'spc-yield-rootcause': ['edu-spc-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
 }

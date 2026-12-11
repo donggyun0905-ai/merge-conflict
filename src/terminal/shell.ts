@@ -20,6 +20,7 @@ import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
 import { docker } from '../docker/engine'
 import { kubectl } from '../k8s/engine'
+import { spc } from '../spc/engine'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
 import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
 import {
@@ -65,6 +66,7 @@ const HELP = `사내 PC 명령어
   airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
   docker build -t 이름:태그 . · docker run --rm [-e 키=값] [-v 경로:/data] 이미지 · docker images · ps -a   연습용 Docker
   kubectl get pods [-n data] · describe pod · logs · apply -f 파일.yaml · scale · rollout · top   연습용 Kubernetes
+  spc 파일.csv 열 [--where 열=값] [--base N]   관리도 (I-MR): 중심선 · ±3σ · 이상 규칙
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
   dash check|show <대시보드.json>  대시보드 패널 검사 · 값 보기 (패널마다 SQL 실행)
@@ -853,6 +855,13 @@ export function createShell(io: TermIO, ws: Workspace) {
     /** kubectl: the small Kubernetes (k8s/engine.ts), the same engine the Kubernetes app calls. */
     async kubectl(args, io) {
       const r = await kubectl(ws.disk, args, ws.cwd)
+      if (r.out) println(io, r.out)
+      if (r.code) status = r.code
+    },
+
+    /** spc: a control chart over one CSV column (spc/engine.ts), the same engine the 공정 관리도 app calls. */
+    async spc(args, io) {
+      const r = await spc(ws.disk, args, ws.cwd)
       if (r.out) println(io, r.out)
       if (r.code) status = r.code
     },
