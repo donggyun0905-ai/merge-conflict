@@ -19,6 +19,7 @@ import { dockerTraining } from './training/docker'
 import { k8sTraining } from './training/k8s'
 import { spcTraining } from './training/spc'
 import { hdfsTraining } from './training/hdfs'
+import { cloudTraining } from './training/cloud'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
@@ -81,6 +82,8 @@ import { spcYield } from './spcYield'
 import { spcDrift } from './spcDrift'
 import { hdfsSmallFiles } from './hdfsSmallFiles'
 import { hdfsDatanode } from './hdfsDatanode'
+import { cloudLifecycle } from './cloudLifecycle'
+import { cloudPublicBucket } from './cloudPublicBucket'
 import { martBackfill } from './martBackfill'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
@@ -162,6 +165,9 @@ export const missions: MissionDef[] = [
   hdfsTraining,
   hdfsSmallFiles,
   hdfsDatanode,
+  cloudTraining,
+  cloudLifecycle,
+  cloudPublicBucket,
   redisOom,
   kafkaTraining,
   engramOutbox,

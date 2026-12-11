@@ -812,6 +812,54 @@ const hdfsBlocks: DiagramDef = {
   ],
 }
 
+/** An access-log bucket's age line: hot days in STANDARD, older ones moved to GLACIER_IR, temp output expired, the bill falling. */
+const cloudLifecycle: DiagramDef = {
+  id: 'cloud-lifecycle',
+  title: 'S3 수명 주기: 옮기고 지우기',
+  width: 640,
+  height: 250,
+  nodes: [
+    box('bucket', 16, 16, 300, 's3://mc-access-logs (2년 Object Lock)', { h: 34, tone: 'dark' }),
+    box('bill', 332, 16, 292, '청구: 월 1,100달러 (예산 300)', { h: 34, tone: 'muted' }),
+    box('hot', 16, 76, 140, 'access 0~29일', { h: 30, tone: 'sky' }),
+    box('cold', 166, 76, 300, 'access 30~799일 STANDARD', { h: 30, tone: 'sky' }),
+    box('tmp', 476, 76, 148, 'tmp/spark 60일', { h: 30, tone: 'sky' }),
+  ],
+  steps: [
+    {
+      cmd: 'aws ce get-cost-and-usage --group-by Type=DIMENSION,Key=USAGE_TYPE',
+      say: '거의 다 STANDARD 저장 요금. 아무도 안 읽는 오래된 로그와 임시 결과가 돈을 먹어요.',
+      glow: ['cold', 'tmp', 'bill'],
+    },
+    {
+      cmd: '{"Filter":{"Prefix":"tmp/spark/"},"Expiration":{"Days":7}}',
+      say: '임시 결과는 7일 뒤 지워요. 다시 만들 수 있는 데이터예요.',
+      relabel: [{ id: 'tmp', label: 'tmp 7일만' }],
+      tone: [{ id: 'tmp', tone: 'muted' }],
+      glow: ['tmp'],
+    },
+    {
+      cmd: '{"Filter":{"Prefix":"access/"},"Transitions":[{"Days":30,"StorageClass":"GLACIER_IR"}]}',
+      say: '접속 기록은 2년 보관. 지우지 않고, 분석팀이 매일 읽는 30일이 지나면 싼 등급으로 옮겨요.',
+      relabel: [{ id: 'cold', label: 'access 30~730일 GLACIER_IR' }],
+      tone: [{ id: 'cold', tone: 'plain' }],
+      glow: ['cold', 'hot'],
+    },
+    {
+      cmd: 'aws ce get-cost-forecast',
+      say: '다음 달 예상이 예산 아래로. 넣을 때 언제 옮기고 언제 지울지도 같이 정해요.',
+      relabel: [{ id: 'bill', label: '다음 달 예상: 월 약 210달러' }],
+      tone: [{ id: 'bill', tone: 'sky' }],
+      glow: ['bill'],
+    },
+    {
+      say: '데이터 등급 태그: team 은 비용을, data-class 는 무엇이 들었는지 (personal = 개인정보) 를 알려 줘요.',
+      add: [box('tags', 16, 140, 608, 'tags: team=platform · data-class=personal', { h: 30, tone: 'muted' })],
+      glow: ['tags', 'bucket'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
@@ -823,6 +871,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   k8sPods,
   spcChart,
   hdfsBlocks,
+  cloudLifecycle,
   consumerRebalance,
   lakehouse,
   dwStar,

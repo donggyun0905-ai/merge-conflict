@@ -87,6 +87,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'k8s-cronjob-deploy',
     'spc-yield-rootcause',
     'hdfs-small-files',
+    'cloud-log-lifecycle',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
@@ -133,6 +134,8 @@ export const dataPlatformMissions = [
   'spc-cvd-drift',
   'hdfs-small-files',
   'hdfs-datanode-down',
+  'cloud-log-lifecycle',
+  'cloud-public-bucket',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -194,5 +197,6 @@ export const trainingBefore: Record<string, string[]> = {
   'k8s-cronjob-deploy': ['edu-k8s-basics'],
   'spc-yield-rootcause': ['edu-spc-basics'],
   'hdfs-small-files': ['edu-hdfs-basics'],
+  'cloud-log-lifecycle': ['edu-cloud-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
 }

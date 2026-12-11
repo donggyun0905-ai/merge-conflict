@@ -20,6 +20,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'k8s-cronjob-deploy',
       'spc-yield-rootcause',
       'hdfs-small-files',
+      'cloud-log-lifecycle',
       'coupon-redis-lock',
       'payment-exactly-once',
       'rebalance-storm',

@@ -1938,6 +1938,67 @@ hdfs dfsadmin -report                # 살아 있는 · 죽은 데이터노드`,
         },
       },
       {
+        id: 'cloud-governance',
+        title: '클라우드 · 거버넌스: S3 · IAM · 비용 · 개인정보 등급',
+        blocks: [
+          {
+            p: '회사 데이터의 많은 부분은 클라우드의 **오브젝트 스토리지** (AWS S3, Azure Blob, GCS) 에 있어요. 파일 시스템이 아니라 **버킷 + 키 → 내용** 이고, 쓴 만큼 돈을 내요. 데이터 엔지니어는 데이터를 옮기는 것만이 아니라 **누가 볼 수 있는지 (IAM)**, **얼마가 드는지 (비용)**, **무엇이 들었는지 (데이터 등급)** 까지 책임져요. 이것을 묶어 데이터 거버넌스라고 해요.',
+          },
+          {
+            code: `aws s3 ls s3://mc-data-lake/ --recursive --human-readable --summarize
+aws s3 cp sales.csv s3://mc-edu-intern/reports/2026-03/
+aws s3 cp s3://mc-edu-intern/reports/2026-03/sales.csv - | head   # 내용 보기
+aws s3 presign s3://버킷/키 --expires-in 86400                    # 하루짜리 서명된 주소
+aws s3api put-public-access-block --bucket 버킷 --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-lifecycle-configuration --bucket 버킷 --lifecycle-configuration file://lifecycle.json
+aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::123456789012:user/analyst --action-names s3:GetObject --resource-arns arn:aws:s3:::mc-data-lake/mart/x
+aws ce get-cost-and-usage --group-by Type=TAG,Key=team`,
+          },
+          {
+            table: [
+              ['키 · 접두사', '폴더는 없어요. reports/2026-03/ 는 키의 앞부분. 데이터 레이크는 dt=날짜/ 로 나눠요'],
+              ['IAM 정책', 'Allow 한 것만 돼요 (나머지는 implicitDeny). Deny 문장은 무엇보다 먼저 (explicitDeny)'],
+              ['최소 권한', '사람 · 배치마다 일에 필요한 동작 · 리소스만. 분석가는 mart 읽기만'],
+              ['공개 차단', 'Block Public Access 네 가지. 켜 두면 Principal "*" 정책을 넣어도 막혀요'],
+              ['서명된 주소', '버킷을 열지 않고 한 객체를 정해진 시간 (최대 7일) 만 받게'],
+              [
+                '저장 등급',
+                'STANDARD → STANDARD_IA → GLACIER_IR → GLACIER → DEEP_ARCHIVE. 쌀수록 꺼내기가 느리거나 비싸요',
+              ],
+              ['수명 주기', '접두사마다 "며칠 뒤 어느 등급으로, 며칠 뒤 지우기". put 은 규칙 전체를 바꿔요'],
+              ['Object Lock', '보관 기간이 정해진 데이터 (접속 기록 등) 는 기간 안에 아무도 못 지우게'],
+              [
+                '태그',
+                'team 으로 비용을 나누고, data-class 로 무엇이 들었는지 (public · internal · confidential · personal)',
+              ],
+            ],
+          },
+          {
+            p: '**비용은 대부분 쌓인 데이터**예요. 넣을 때 "언제 옮기고 언제 지울지" 를 같이 정해요. 임시 결과는 며칠 뒤 지우고, 오래 보관해야 하는 기록은 덜 읽는 만큼 싼 등급으로 옮겨요. 개인정보 처리 시스템의 접속 기록은 법 (개인정보의 안전성 확보조치 기준) 으로 최소 1년, 정보주체가 5만 명 이상이면 2년 보관해요.',
+          },
+          {
+            tip: '개인정보가 든 버킷: 공개 차단 켜기, 접근은 역할별 최소 권한, 밖에 줄 때는 서명된 주소나 가명 처리한 사본, data-class=personal 태그. 사고가 나면 먼저 닫고, 그다음 접근 기록으로 누가 받았는지 봐요.',
+          },
+          {
+            warn: '이 게임의 클라우드는 S3 · IAM · Cost Explorer 를 흉내 낸 연습용이에요. 수명 주기 규칙은 바로 돌고 (실제는 하루 한 번), 단가는 서울 리전 근사치예요. 버전 관리 · 복원 (restore-object) · KMS · CloudTrail 은 없어요.',
+          },
+          { anim: 'cloud-lifecycle' },
+        ],
+        check: {
+          question:
+            '마케팅팀이 경품 대행사에 당첨자 명단 (이름 · 전화) 을 주려고 버킷 정책에 Principal "*" 를 넣었다. 대행사는 내일까지만 받으면 된다. 가장 알맞은 것은?',
+          choices: [
+            '대행사가 받을 때까지 그대로 두고 내일 정책을 지운다',
+            '공개 차단을 켜고 정책을 지운 뒤, 하루짜리 서명된 주소를 대행사에 준다',
+            '버킷 이름을 아무도 모르게 길게 바꾼다',
+            '명단을 GLACIER 로 옮겨 아무도 못 받게 한다',
+          ],
+          answer: 1,
+          explain:
+            'Principal "*" 는 인터넷의 모든 사람이에요. 이름을 숨겨도 공개는 공개예요. 먼저 닫고, 필요한 사람에게 필요한 동안만 받게 하는 것이 서명된 주소예요.',
+        },
+      },
+      {
         id: 'consumer-rebalance',
         title: '컨슈머 그룹 리밸런스',
         blocks: [
