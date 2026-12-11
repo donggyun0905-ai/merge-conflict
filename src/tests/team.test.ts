@@ -2,6 +2,7 @@ import git from 'isomorphic-git'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { teamProjects } from '../data/team'
 import { bookLending } from '../data/team/bookLending'
+import { menuVote } from '../data/team/menuVote'
 import { MY_BRANCH, roomBooking } from '../data/team/roomBooking'
 import type { TeamProject, TeamSolve } from '../data/team/types'
 import {
@@ -82,6 +83,7 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
   for (const { base, role } of plays)
     it(`${base.title}${role ? ` (${role})` : ''}: 풀이대로 하면 단계가 차례로 통과하고, 처음엔 아무 단계도 통과하지 않는다`, async () => {
       const t = setup()
+      store.career.rank = base.rank
       expect(startTeam(t.ws, base.id, role)).toBe(true)
       await teamReady()
       const p = activeTeam.value!
@@ -175,6 +177,32 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     expect(t.output.join('')).toContain('L-4')
     const log = await git.log({ fs: t.ws.disk.fs, dir: teamFolder(p), ref: 'main', depth: 3 })
     expect(log.some((c) => c.commit.author.name === '오태식')).toBe(true)
+  })
+
+  it('PM: 빨간 CI 는 승인이 막히고, 맞지 않는 사람에게 맡기면 단계가 기다린다', async () => {
+    const t = setup()
+    store.career.rank = 'junior'
+    expect(teamState(menuVote)).toBe('rank')
+    store.career.rank = 'lead'
+    startTeam(t.ws, menuVote.id)
+    await teamReady()
+    const p = activeTeam.value!
+    t.ws.cwd = teamFolder(p)
+    await solve(t, p, p.steps[0]!.solve[1]!)
+    t.output.length = 0
+    await t.shell.run('board assign M-2 김하늘')
+    expect(t.output.join('')).toContain('박지훈')
+    for (const s of p.steps[1]!.solve.filter((x) => 'sh' in x && !x.sh.includes('M-2'))) await solve(t, p, s)
+    expect(store.team.done[1]).toBe(false)
+    await t.shell.run('board assign M-2 박지훈')
+    expect(store.team.done[1]).toBe(true)
+    for (const s of p.steps[2]!.solve) await solve(t, p, s)
+    t.output.length = 0
+    await t.shell.run('board approve M-2')
+    expect(t.output.join('')).toContain('CI')
+    expect(cardsOf(p).find((c) => c.id === 'M-2')!.state).toBe('review')
+    await t.shell.run('board take M-1')
+    expect(t.output.join('')).toContain('PM')
   })
 
   it('남의 카드는 가져올 수 없고, push 없이 PR 을 열 수 없다', async () => {
