@@ -21,6 +21,7 @@ export type AppId =
   | 'swtest'
   | 'spark'
   | 'airflow'
+  | 'docs'
   | 'git'
   | 'server'
   | 'cloud'
@@ -137,6 +138,16 @@ export const apps: AppMeta[] = [
     w: 1080,
     h: 620,
     minRank: 'senior',
+  },
+  {
+    id: 'docs',
+    name: '문서 작업실',
+    glyph: 'Doc',
+    tile: '#ffffff',
+    ink: '#1d6fa5',
+    w: 1100,
+    h: 640,
+    minRank: 'junior',
   },
   {
     id: 'swtest',

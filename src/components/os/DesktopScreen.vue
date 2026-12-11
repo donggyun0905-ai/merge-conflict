@@ -70,6 +70,7 @@ const PythonApp = defineAsyncComponent(() => import('../apps/PythonApp.vue'))
 const SwTestApp = defineAsyncComponent(() => import('../apps/SwTestApp.vue'))
 const SparkApp = defineAsyncComponent(() => import('../apps/SparkApp.vue'))
 const AirflowApp = defineAsyncComponent(() => import('../apps/AirflowApp.vue'))
+const DocsApp = defineAsyncComponent(() => import('../apps/DocsApp.vue'))
 const GitApp = defineAsyncComponent(() => import('../apps/GitApp.vue'))
 const ServerApp = defineAsyncComponent(() => import('../apps/ServerApp.vue'))
 const TeamApp = defineAsyncComponent(() => import('../apps/TeamApp.vue'))
@@ -313,6 +314,7 @@ const appDesc: Record<string, string> = {
         <SwTestApp v-else-if="win.app === 'swtest'" :active="active && focusedApp === 'swtest'" />
         <SparkApp v-else-if="win.app === 'spark'" :active="active && focusedApp === 'spark'" />
         <AirflowApp v-else-if="win.app === 'airflow'" :active="active && focusedApp === 'airflow'" />
+        <DocsApp v-else-if="win.app === 'docs'" :active="active && focusedApp === 'docs'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
         <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
         <TeamApp v-else-if="win.app === 'team'" />
