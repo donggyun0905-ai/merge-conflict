@@ -7,6 +7,8 @@ import { PYTEST_VERSION } from '../python/pytestShim'
 import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
 import { notePythonRun } from './workspace'
+import { checkDoc, docTemplates, reviewLines } from '../docs/check'
+import { installTemplates, templatePath } from '../docs/files'
 import type { Workspace } from './workspace'
 import { PLAYER } from './account'
 import { HOME } from './fs'
@@ -57,6 +59,7 @@ const HELP = `사내 PC 명령어
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드", python3 -m 모듈 도 가능)
   pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
   spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
+  doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
@@ -823,6 +826,27 @@ export function createShell(io: TermIO, ws: Workspace) {
         `runpy.run_path(sys.argv[0], run_name="__main__")`,
       ].join('\n')
       await pyRun(io, ['-c', boot], stdin, script)
+    },
+
+    /** doccheck: the team lead's review of a document made from a company template (docs/check.ts). */
+    async doccheck(args, io) {
+      if (args[0] === '--templates' || args[0] === '-t') {
+        await installTemplates(ws.disk)
+        for (const t of docTemplates)
+          println(io, `${displayPath(templatePath(t.file)).padEnd(24)} ${t.title}: ${t.when}`)
+        return println(io, color.dim('새 문서: cp ~/templates/plan.md <폴더>/plan.md 하고 채워요'))
+      }
+      if (!args.length || args[0]!.startsWith('-'))
+        return println(io, '사용법: doccheck <문서.md>... (doccheck --templates: 템플릿 목록)')
+      for (const f of args) {
+        const path = resolvePath(f, ws.cwd)
+        if (!(await exists(path)) || (await isDir(path))) {
+          println(io, `doccheck: ${f}: 그런 파일이 없습니다`)
+          continue
+        }
+        const review = checkDoc(await readText(path))
+        for (const line of reviewLines(f, review)) println(io, review.ok ? color.green(line) : line)
+      }
     },
 
     /** pip: the company PC has no internet, so it lists what is there and refuses installs. */
