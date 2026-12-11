@@ -2,6 +2,7 @@ import { bigdataDiagrams } from './bigdata'
 import { collabDiagrams } from './collab'
 import { dataplatformDiagrams } from './dataplatform'
 import { aiDiagrams, eventDiagrams } from './events'
+import { erdDiagrams } from './erd'
 import { gitDiagrams } from './gitDiagrams'
 import { incidentDiagrams } from './incident'
 import { leadDiagrams } from './lead'
@@ -20,6 +21,7 @@ export const diagrams: DiagramDef[] = [
   ...collabDiagrams,
   ...sqlBasicDiagrams,
   ...sqlDiagrams,
+  ...erdDiagrams,
   ...linuxDiagrams,
   ...incidentDiagrams,
   ...securityDiagrams,

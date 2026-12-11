@@ -20,6 +20,7 @@ export type AppId =
   | 'python'
   | 'swtest'
   | 'spark'
+  | 'erd'
   | 'git'
   | 'server'
   | 'cloud'
@@ -125,6 +126,16 @@ export const apps: AppMeta[] = [
     w: 1000,
     h: 600,
     minRank: 'mid',
+  },
+  {
+    id: 'erd',
+    name: 'ERD 편집기',
+    glyph: 'ERD',
+    tile: '#ffffff',
+    ink: '#111418',
+    w: 1180,
+    h: 680,
+    minRank: 'junior',
   },
   {
     id: 'swtest',

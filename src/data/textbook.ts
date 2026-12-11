@@ -552,6 +552,53 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           explain: 'LEFT JOIN 으로 짝이 없으면 members 쪽이 NULL. 그 행만 고르면 "주인 없는 제보" 예요.',
         },
       },
+      {
+        id: 'erd-basics',
+        title: 'ERD: 표를 그려서 설계하기',
+        blocks: [
+          {
+            p: '**ERD** (Entity Relationship Diagram) 는 표를 상자로, 열을 줄로, 표 사이의 관계를 선으로 그린 설계도예요. 회사에서는 기획서가 오면 화면보다 ERD 를 먼저 그리고 리뷰를 받아요. 많이 쓰는 도구는 **dbdiagram.io** (글로 쓰면 그림이 됨, DBML) · **ERDCloud** (상자를 끌어서 그림) · DBeaver (있는 DB 를 그림으로) 예요. 사내 PC 의 ERD 편집기와 `erd` 명령은 DBML 을 써요.',
+          },
+          {
+            code: 'Table customers {\n  id integer [pk, increment]\n  email varchar [unique, not null]\n}\n\nTable orders {\n  id integer [pk, increment]\n  customer_id integer [not null]\n}\n\n// 여러 주문 > 고객 하나 (다대일)\nRef: orders.customer_id > customers.id',
+          },
+          {
+            table: [
+              ['PK (기본 키)', '줄 하나를 콕 집는 열. 표마다 하나. 두 열을 합치면 복합 키'],
+              ['FK (외래 키)', '다른 표의 PK 를 가리키는 열. 1:N 이면 N 쪽 표가 가져요'],
+              ['1:N (>)', '고객 하나에 주문 여럿. 그림에서 N 쪽은 까마귀발'],
+              ['1:1 (-)', '회원 하나에 프로필 하나. FK 에 unique 를 붙여요'],
+              ['N:M (<>)', '주문 ↔ 상품. 중간 표를 만들어 1:N 두 개로 풀어요'],
+              ['필수 · 선택', 'FK 가 not null 이면 필수 (선에 |), null 이 되면 선택 (선에 o)'],
+            ],
+          },
+          {
+            p: '**식별 관계**는 FK 가 PK 의 일부인 관계 (order_items 의 order_id) 로 실선, **비식별 관계**는 FK 가 그냥 열인 관계 (orders.customer_id) 로 점선으로 그려요 (ERDCloud 방식).',
+          },
+          { anim: 'erd-basics' },
+          {
+            code: 'erd import > company.dbml      # 있는 DB 를 ERD 로\nerd check shop.dbml            # PK 없음 · 다대다 · 빠진 관계 · 타입 다름\nerd sql shop.dbml > V1__shop.sql   # CREATE TABLE (마이그레이션 파일)\nerd apply shop.dbml            # DB 에 표 만들기',
+          },
+          {
+            tip: '실무 순서: 기획서 → 논리 ERD (무엇을 담나) → 물리 ERD (타입 · 키 · 인덱스) → DBA · 팀 리뷰 → 마이그레이션 파일 (V1__, V2__) 로 코드 리뷰 → 배포 때 적용.',
+          },
+          {
+            warn: '다대다를 "상품 id 를 쉼표로 이어 한 칸에" 담으면 검색 · 집계 · FK 가 모두 안 돼요. 한 칸에는 값 하나 (제1 정규형).',
+          },
+        ],
+        check: {
+          question: '한 예약에 직원 여러 명이 참석하고, 한 직원은 여러 예약에 참석한다. ERD 에서는?',
+          choices: [
+            'reservations 에 employee_ids 열을 두고 1,2,3 처럼 쓴다',
+            'employees 에 reservation_id 열을 둔다',
+            '중간 표 reservation_attendees (reservation_id, employee_id) 를 만들고 두 열을 합쳐 PK 로',
+            'Ref: reservations.id <> employees.id 그대로 표를 만든다',
+          ],
+          answer: 2,
+          explain:
+            '다대다는 중간 표의 1:N 두 개로 풀어요. 두 FK 를 합친 복합 키가 같은 사람이 두 번 들어가는 것도 막아 줘요.',
+        },
+      },
     ],
   },
   {
