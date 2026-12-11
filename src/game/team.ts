@@ -63,9 +63,23 @@ export const teamStepIndex = computed(() => {
   return i < 0 ? null : i
 })
 
+/** The cards added during the sprint, as board cards. */
+function extraCards(): TeamCard[] {
+  return (store.team.extra ?? []).map((x) => ({
+    id: x.id,
+    title: x.title,
+    role: x.kind === 'bug' ? '버그' : '다음 스프린트',
+    owner: null,
+    state: x.kind === 'bug' ? 'doing' : 'todo',
+    branch: x.branch,
+    pr: x.pr,
+  }))
+}
+const isBacklog = (id: string) => (store.team.extra ?? []).some((x) => x.id === id && x.kind === 'backlog')
+
 /** Where each card is now. */
 export function cardsOf(p: TeamProject): (TeamCard & { mine: boolean })[] {
-  return p.cards.map((c) => {
+  return [...p.cards, ...extraCards()].map((c) => {
     const now = store.team.cards[c.id]
     const owner = now ? now.owner : c.owner
     return {
@@ -103,7 +117,11 @@ export async function layOutTeam(ws: Workspace, p: TeamProject) {
   const runs = ws.pythonRuns
   for (let i = runs.length - 1; i >= 0; i--) if (runs[i]!.script.startsWith(`${dir}/`)) runs.splice(i, 1)
   const branches = new Set(p.cards.map((c) => c.branch))
-  for (let i = ws.pushes.length - 1; i >= 0; i--) if (branches.has(ws.pushes[i]!.branch)) ws.pushes.splice(i, 1)
+  const fixes = `fix/${cardPrefix(p)}-`
+  for (let i = ws.pushes.length - 1; i >= 0; i--) {
+    const b = ws.pushes[i]!.branch
+    if (branches.has(b) || b.startsWith(fixes)) ws.pushes.splice(i, 1)
+  }
 
   if (p.dropSql) await ws.db.exec(p.dropSql)
 
@@ -153,6 +171,7 @@ function begin(ws: Workspace, p: TeamProject) {
   store.team.demo = null
   store.team.reviews = {}
   store.team.standup = null
+  store.team.extra = []
   preparing = preparing.then(async () => {
     try {
       await layOutTeam(ws, p)
@@ -203,6 +222,7 @@ export function quitTeam() {
   store.team.demo = null
   store.team.reviews = {}
   store.team.standup = null
+  store.team.extra = []
   note(p.mentor, `팀 프로젝트 · ${p.title} 를 내려놓았어요. 포털에서 언제든 다시 할 수 있어요.`)
 }
 
@@ -264,6 +284,18 @@ async function holds(ws: Workspace, p: TeamProject, k: TeamCheck): Promise<boole
     return !!said && k.standup.mentions.every((m) => said.toLowerCase().includes(m.toLowerCase()))
   }
   if ('review' in k) return !!reviewOf(k.review.card) === k.review.open
+  if ('added' in k) {
+    const want = k.added
+    for (const c of cardsOf(p)) {
+      if (!(store.team.extra ?? []).some((x) => x.id === c.id && x.kind === want.kind)) continue
+      if (!c.title.includes(want.title)) continue
+      if (want.kind === 'backlog' ? c.owner || c.mine : !c.mine) continue
+      if (want.state && c.state !== want.state) continue
+      if (want.branched && !(await headOf(ws, dir, c.branch))) continue
+      return true
+    }
+    return false
+  }
   return passes({ ws, dir }, [k as BankCheck], p.files)
 }
 
@@ -320,6 +352,19 @@ async function happen(ws: Workspace, p: TeamProject, e: TeamEvent) {
       ? now
       : now.replace(p.changelog.after, `${p.changelog.after}${b.log}\n`)
   }
+  // Late, in a hurry: one more commit on their branch, tests not run.
+  const bug = e.merge.bug
+  if (bug && files[bug.file]) {
+    files[bug.file] = files[bug.file]!.replace(bug.find, bug.replace)
+    await commitToBranch(ws.disk, {
+      dir,
+      branch: card.branch,
+      files: { [bug.file]: files[bug.file]! },
+      message: `fix: ${card.id} 리뷰 반영 (급함)`,
+      author: author(b.by),
+      isoDate: new Date().toISOString(),
+    })
+  }
   const head = await headOf(ws, dir, card.branch)
   if (!head) return
   await commitToBranch(ws.disk, {
@@ -355,6 +400,7 @@ function cleared(p: TeamProject) {
   t.done = []
   t.reviews = {}
   t.standup = null
+  t.extra = []
   t.cleared[p.id] = store.career.day
   const prize = Math.round((p.prize * (2 + score / p.demo.length)) / 3 / 10_000) * 10_000
   earn(prize, `팀 프로젝트 · ${p.title}`)
@@ -383,6 +429,8 @@ export const BOARD_HELP = `board                 팀 보드 (카드 · 담당자
 board standup         아침 스탠드업 (팀원들의 어제 · 오늘 · 막힌 것)
 board standup "말"     내 차례 (예: board standup "어제 SPEC 읽음, 오늘 T-2, 막힌 것 없음")
 board take <카드>      카드를 내 것으로 (담당자 = 나, 진행)
+board add "제목"       다음 스프린트 카드 (할 일, 담당 없음): 스프린트 중에 온 새 요청
+board bug "제목"       버그 카드 (담당 = 나, 브랜치 fix/<카드>-hotfix)
 board pr <카드>        push 한 내 브랜치로 PR 열기 (리뷰 요청)
 board merge <카드>     리뷰 승인 · 충돌 없음이면 main 에 머지
 board spec            요구사항 문서 (SPEC.md) 보기`
@@ -438,6 +486,37 @@ function standup(io: TermIO, p: TeamProject, words: string[]) {
   return true
 }
 
+/** L for L-2: the board's card key. */
+const cardPrefix = (p: TeamProject) => p.mine.split('-')[0]!
+
+function addCard(io: TermIO, p: TeamProject, kind: 'add' | 'bug', title: string) {
+  if (!title) {
+    println(
+      io,
+      color.yellow(
+        `board: 카드 제목을 써요 (예: board ${kind} "${kind === 'add' ? '반납 연장 기능' : '통합 테스트 깨짐'}")`,
+      ),
+    )
+    return false
+  }
+  const all = cardsOf(p)
+  const n = Math.max(...all.map((c) => Number(c.id.split('-')[1]) || 0)) + 1
+  const id = `${cardPrefix(p)}-${n}`
+  const pr = Math.max(...all.map((c) => c.pr)) + 1
+  if (kind === 'bug') {
+    const branch = `fix/${id}-hotfix`
+    store.team.extra = [...(store.team.extra ?? []), { id, title, kind: 'bug', branch, pr }]
+    setCard(id, 'me', 'doing')
+    println(io, color.green(`${id} [버그] ${title} · 담당자: 나 · 진행`))
+    println(io, color.dim(`팀 규칙: 고치는 브랜치는 main 에서 ${branch}`))
+    return true
+  }
+  store.team.extra = [...(store.team.extra ?? []), { id, title, kind: 'backlog', branch: `feature/${id}`, pr }]
+  println(io, color.green(`${id} ${title} · 할 일 (다음 스프린트)`))
+  println(io, color.dim('이번 스프린트 범위는 그대로예요. 다음 스프린트 계획 때 우선순위를 정해요.'))
+  return true
+}
+
 /** Run one board command. Returns false when the input made no sense (for the app's message). */
 export async function runBoard(ws: Workspace, args: string[], io: TermIO): Promise<boolean> {
   await preparing
@@ -449,6 +528,7 @@ export async function runBoard(ws: Workspace, args: string[], io: TermIO): Promi
   const [sub, id] = args
   if (!sub || sub === 'list' || sub === 'ls') return (printBoard(io, p), true)
   if (sub === 'standup') return standup(io, p, args.slice(1))
+  if (sub === 'add' || sub === 'bug') return addCard(io, p, sub, args.slice(1).join(' ').trim())
   if (sub === 'help' || sub === '-h' || sub === '--help') return (println(io, BOARD_HELP), true)
   if (sub === 'spec') {
     const spec = `${teamFolder(p)}/SPEC.md`
@@ -466,6 +546,10 @@ export async function runBoard(ws: Workspace, args: string[], io: TermIO): Promi
   }
   if (sub === 'take') {
     if (card.mine) return (println(io, `${card.id} 는 이미 내 카드예요 (${stateName(card.state)})`), true)
+    if (isBacklog(card.id)) {
+      println(io, `board: ${card.id} 는 다음 스프린트 카드예요. 스프린트 계획 회의에서 누가 할지 정해요.`)
+      return false
+    }
     if (card.owner) {
       println(
         io,

@@ -157,6 +157,26 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     expect(store.team.reviews['L-4']).toBeUndefined()
   })
 
+  it('늦은 동료가 급하게 머지하면 main 의 통합 테스트가 깨지고, 새 요청은 다음 스프린트 카드가 된다', async () => {
+    const t = setup()
+    startTeam(t.ws, bookLending.id, 'L-2')
+    await teamReady()
+    const p = activeTeam.value!
+    t.ws.cwd = teamFolder(p)
+    const scope = p.steps.findIndex((s) => s.check.some((k) => 'added' in k && k.added.kind === 'backlog'))
+    for (const step of p.steps.slice(0, scope + 1)) for (const s of step.solve) await solve(t, p, s)
+    expect(cardsOf(p).find((c) => c.id === 'L-5')).toMatchObject({ state: 'todo', owner: null, mine: false })
+    t.output.length = 0
+    await t.shell.run('board take L-5')
+    expect(t.output.join('')).toContain('다음 스프린트')
+    await t.shell.run('git switch main')
+    t.output.length = 0
+    await t.shell.run('python3 test_integration.py')
+    expect(t.output.join('')).toContain('L-4')
+    const log = await git.log({ fs: t.ws.disk.fs, dir: teamFolder(p), ref: 'main', depth: 3 })
+    expect(log.some((c) => c.commit.author.name === '오태식')).toBe(true)
+  })
+
   it('남의 카드는 가져올 수 없고, push 없이 PR 을 열 수 없다', async () => {
     const t = setup()
     startTeam(t.ws, roomBooking.id)
