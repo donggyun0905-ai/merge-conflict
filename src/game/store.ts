@@ -437,6 +437,10 @@ export function initialProgress() {
       demo: null as number | null,
       /** The card of the role picked (projects with roles), null otherwise. */
       role: null as string | null,
+      /** Open change requests on PRs (card → who asked, what); older saves have none. */
+      reviews: {} as Record<string, { from: string; text: string }>,
+      /** What I said at this project's morning standup (null: not yet). */
+      standup: null as string | null,
       cleared: {} as Record<string, number>,
     },
     hard: {

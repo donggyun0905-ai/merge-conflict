@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { staffById } from '../../data/staff'
 import { CARD_STATES } from '../../data/team/types'
 import type { CardState } from '../../data/team/types'
-import { activeTeam, cardsOf, teamStepIndex } from '../../game/team'
+import { activeTeam, cardsOf, reviewOf, teamStepIndex } from '../../game/team'
+import { store } from '../../game/store'
 import { createShell } from '../../terminal/shell'
 import { plainText } from '../../terminal/io'
 import { mainWorkspace } from '../../game/workspaces'
@@ -46,6 +47,14 @@ async function toggleSpec() {
   spec.value = plainText(buffer).trim()
 }
 
+const said = ref('')
+async function speak() {
+  const text = said.value.trim().replace(/["\\]/g, '')
+  if (!text) return
+  await run(`board standup "${text}"`)
+  if (store.team.standup) said.value = ''
+}
+
 const owner = (c: { owner: string | null; mine: boolean }) =>
   c.mine ? '나' : c.owner ? (staffById[c.owner as keyof typeof staffById]?.name ?? c.owner) : '담당 없음'
 </script>
@@ -58,10 +67,18 @@ const owner = (c: { owner: string | null; mine: boolean }) =>
         <b>{{ p.title }}</b>
         <span class="dim">~/team/{{ p.repo }}</span>
         <button class="ghost" @click="toggleSpec">{{ specOpen ? '요구사항 닫기' : '요구사항 보기' }}</button>
+        <button class="ghost" :disabled="busy" @click="run('board standup')">스탠드업</button>
         <button class="ghost" :disabled="busy" @click="run('board')">새로 고침</button>
       </header>
       <pre v-if="specOpen" class="spec">{{ spec }}</pre>
       <p v-if="step" class="now"><b>지금 할 일</b> {{ step.label }}</p>
+      <form class="standup" @submit.prevent="speak">
+        <span v-if="store.team.standup" class="dim">스탠드업 · 나: {{ store.team.standup }}</span>
+        <template v-else>
+          <input v-model="said" placeholder="스탠드업 내 차례: 어제 … · 오늘 (카드 번호) … · 막힌 것 …" />
+          <button class="ghost" :disabled="busy || !said.trim()">말하기</button>
+        </template>
+      </form>
 
       <div class="columns">
         <section v-for="s in CARD_STATES" :key="s.id" class="col">
@@ -74,6 +91,11 @@ const owner = (c: { owner: string | null; mine: boolean }) =>
             <div class="who">{{ owner(c) }}</div>
             <code v-if="c.state !== 'todo'" class="branch">{{ c.branch }}</code>
             <div v-if="c.state === 'review' || c.state === 'done'" class="pr">PR #{{ c.pr }}</div>
+            <p v-if="reviewOf(c.id)" class="review">
+              <b>변경 요청</b> · {{ owner({ owner: reviewOf(c.id)!.from, mine: false }) }}<br />{{
+                reviewOf(c.id)!.text
+              }}
+            </p>
             <div class="acts">
               <button v-if="!c.owner && !c.mine" :disabled="busy" @click="run(`board take ${c.id}`)">
                 내가 할게요
@@ -132,6 +154,27 @@ header b {
   color: var(--text);
   font: inherit;
   cursor: pointer;
+}
+.standup {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.standup input {
+  flex: 1;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.review {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--sky-strong);
+  white-space: pre-wrap;
+  font-size: 12px;
 }
 header .ghost:first-of-type {
   margin-left: auto;

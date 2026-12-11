@@ -15,6 +15,7 @@ import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
 import { dwStarTraining } from './training/dwStar'
 import { airflowTraining } from './training/airflow'
+import { dockerTraining } from './training/docker'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
@@ -70,6 +71,7 @@ import { batchSkew } from './batchSkew'
 import { sparkJoin } from './sparkJoin'
 import { dwGradeHistory } from './dwGradeHistory'
 import { airflowSettlement } from './airflowSettlement'
+import { dockerBatchImage } from './dockerBatchImage'
 import { martBackfill } from './martBackfill'
 import { pipelineDesignDoc } from './pipelineDesignDoc'
 import { ceoOpsDashboard } from './ceoOpsDashboard'
@@ -144,6 +146,8 @@ export const missions: MissionDef[] = [
   airflowTraining,
   airflowSettlement,
   ceoOpsDashboard,
+  dockerTraining,
+  dockerBatchImage,
   redisOom,
   kafkaTraining,
   engramOutbox,

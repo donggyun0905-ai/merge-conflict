@@ -33,6 +33,10 @@ export interface RunOptions {
   /** Called once if the interpreter still has to be downloaded. */
   onLoading?: () => void
   timeoutMs?: number
+  /** Environment variables for this run only. */
+  env?: Record<string, string>
+  /** More top-level folders the run reads and writes, never written back (a container's own files). */
+  roots?: string[]
 }
 
 // ── Browser: a Web Worker, so an endless loop can be stopped. ──
@@ -143,6 +147,8 @@ async function run(disk: Disk, opts: RunOptions, cell?: { code: string; reset: b
     cwd: opts.cwd,
     files: [...files, ...(opts.extraFiles ?? [])],
     stdin: opts.stdin ?? '',
+    ...(opts.env ? { env: opts.env } : {}),
+    ...(opts.roots ? { roots: opts.roots } : {}),
     ...(cell ? { cell } : {}),
   }
   const result = typeof Worker === 'undefined' ? await inPlace(req) : await inWorker(req, opts)

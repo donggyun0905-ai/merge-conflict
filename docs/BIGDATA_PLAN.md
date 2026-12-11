@@ -15,8 +15,8 @@
 | 1b   | SW역량테스트 연습실 | 표준 입출력 문제 (구현 · 시뮬레이션 · BFS/DFS · 백트래킹), 240분 2문제 모의고사 | 끝 (#171)       |
 | 2    | Spark (PySpark)     | Pyodide 위 PySpark 흉내 API + Spark UI (스테이지 · 셔플 · 쏠림)                 | 끝 (#172, #173) |
 | 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 끝 (#174)       |
-| 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 이번 PR         |
-| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 대기            |
+| 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 끝 (#177)       |
+| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 5a 이번 PR      |
 | 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 대기            |
 | 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기            |
 | 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기            |
@@ -73,3 +73,17 @@
 - 위키 빅데이터 책 **Airflow: DAG 파일 · 실행 날짜 · clear · backfill** 장 (그림 `airflow-grid`).
 - `tools/video/training.mjs` 에 Airflow 교육 GUI 플레이 (코드 앱으로 DAG 수정, Airflow 앱 버튼으로 실행).
 - 아직 없는 것: 스케줄러 · 센서 · XCom · 실패 알림 (on_failure_callback), Jinja 의 macros.
+
+## 5a 에서 한 것 (Docker)
+
+5 는 둘로 나눴어요: 5a Docker (이번), 5b Kubernetes (kubectl · 파드 · 긴급 OOMKilled).
+
+- `docker/engine.ts`: 연습용 Docker 27.4.1. 상태는 `/var/lib/docker/mc-state.json` 한 파일 (이미지 · 컨테이너 · 빌드 캐시 · 레지스트리 · 실행 기록). 터미널 `docker` 와 바탕화면 **Docker** 앱 (시니어부터, `components/apps/DockerApp.vue`) 이 같은 `docker()` 를 불러요.
+- 빌드: 진짜 Dockerfile 을 읽어요 (FROM · WORKDIR · COPY/ADD · RUN · ENV · CMD/ENTRYPOINT, 나머지는 기록만). 한 줄이 층 하나, 층 키는 앞 층 + 명령 + 복사한 내용이라 처음 바뀐 줄부터 아래로만 다시 만들어요 (BuildKit 모양 출력의 CACHED). `.dockerignore` 로 빌드 재료에서 빼요. 크기는 `ls -l` 처럼 글자 수 × 1000.
+- 회사 PC 는 인터넷이 없어요: 베이스는 사내 미러의 python:3.12 (1.02GB) · python:3.12-slim (125MB) · ubuntu:24.04 만, `pip install` 은 사내 PyPI 미러 목록 (`PACKAGES`) 만. `--no-cache-dir` 가 없으면 pip 층이 35% 커져요. push 는 `registry.corp.local/…` 만 (docker.io 는 denied + 안내).
+- 실행: 컨테이너는 배치 작업이라 바로 끝까지 돌고 멈춰요 (서버 · 포트 없음). `python 파일` 은 브라우저 Python 으로 진짜 돌고, `ls` · `cat` · `env` · `echo` 는 이미지 파일로 답해요. `-e` · `--env-file` 은 이번 실행에만 (`PyRequest.env`), `-v 경로:/data` 에 쓴 파일만 PC 에 남고 컨테이너 안 (/app) 에 쓴 것은 사라져요. 컨테이너 안 경로는 맨 위 폴더 하나 (/app · /data) 만 (`PyRequest.roots`, 시스템 폴더는 막음).
+- 기초 교육 **edu-docker-basics** (오태식, 시니어, `docker-batch-image` 앞): images → Dockerfile CMD 채워 build → run → `-v` · `-e` 로 결과 파일을 PC 에. CMD 를 안 쓰고 빌드 · `-v` 없이 실행하면 `stuck` 으로 알려 줘요.
+- 업무 **docker-batch-image** (시니어 순번 `airflow-night-settlement` 다음, 데이터 플랫폼 일): 1GB 넘는 이미지에 data/raw 와 .env (DB 비밀번호) 가 들어 있음 → slim + `.dockerignore` 로 300MB 아래 → `COPY requirements.txt` → `RUN pip` → `COPY . .` 순서 → 비밀번호는 `--env-file` 로 넘겨 3월 9일 치 실행 → `registry.corp.local/data/visits-batch:1.4.0` 로 push (예전 빌드를 올리면 알려 줌).
+- 위키 빅데이터 책 **Docker: 이미지 · 층 · 컨테이너** 장 (그림 `docker-layers`).
+- `tools/video/training.mjs` 에 Docker 교육 GUI 플레이 (코드 앱으로 Dockerfile, Docker 앱 빌드 · 실행 버튼).
+- 아직 없는 것: 오래 도는 컨테이너 (서버 · 포트 · exec), 멀티 스테이지 빌드, docker compose, 메모리 제한 (-m 은 받기만 함, 5b 의 OOMKilled 에서).

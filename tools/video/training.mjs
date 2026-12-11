@@ -30,6 +30,7 @@ const plays = [
   ['edu-spark-basics', spark],
   ['edu-dw-star', dwStar],
   ['edu-airflow-basics', airflow],
+  ['edu-docker-basics', dockerBasics],
   ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
   ['edu-doc-diagram', docDiagram],
@@ -793,6 +794,44 @@ async function airflow(t) {
   await a.getByRole('button', { name: '백필 (Backfill)' }).click()
   await t.sleep(6000)
   await t.shot('edu-airflow-basics-grid')
+}
+
+// ── Docker: the 코드 app for the Dockerfile, the Docker app's build · run buttons ────────
+
+async function dockerBasics(t) {
+  await t.open('docker')
+  const w = t.win('Docker')
+  await w.getByRole('tab', { name: /이미지/ }).click()
+  await t.sleep(800)
+  await t.open('editor')
+  const e = t.win('코드')
+  const field = e.getByLabel('열 파일')
+  await field.fill('~/edu-docker/Dockerfile')
+  await field.press('Enter')
+  await t.sleep(600)
+  const text = await e.locator('textarea').inputValue()
+  await e
+    .locator('textarea')
+    .fill(text.replace('# TODO: 컨테이너가 시작하면 돌 명령 (CMD) 을 써요', 'CMD ["python", "hello.py"]'))
+  await e.locator('textarea').press('Control+s')
+  await t.sleep(800)
+  await t.open('docker')
+  const d = t.win('Docker')
+  await d.getByRole('tab', { name: '빌드' }).click()
+  await d.getByLabel('빌드할 폴더').fill('~/edu-docker')
+  await d.getByLabel('이미지 이름과 태그').fill('edu-hello:1.0')
+  await d.getByRole('button', { name: '빌드', exact: true }).click()
+  await t.sleep(1500)
+  await t.shot('edu-docker-basics-build')
+  await d.getByRole('tab', { name: /이미지/ }).click()
+  await d.getByRole('button', { name: 'edu-hello:1.0' }).click()
+  await d.getByRole('button', { name: '실행', exact: true }).click()
+  await t.sleep(4000)
+  await d.getByLabel('환경 변수').fill('RUN_DATE=2026-03-01')
+  await d.getByLabel('붙일 내 폴더').fill('~/edu-docker/data')
+  await d.getByRole('button', { name: '실행', exact: true }).click()
+  await t.sleep(4000)
+  await t.shot('edu-docker-basics-run')
 }
 
 // ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────

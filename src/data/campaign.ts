@@ -86,6 +86,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'dw-grade-history',
     'airflow-night-settlement',
     'ceo-ops-dashboard',
+    'docker-batch-image',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
@@ -125,6 +126,7 @@ export const dataPlatformMissions = [
   'spark-broadcast-join',
   'dw-grade-history',
   'airflow-night-settlement',
+  'docker-batch-image',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -182,5 +184,6 @@ export const trainingBefore: Record<string, string[]> = {
   // 회사 문서 3 (대시보드): before the mart job, whose output a dashboard reads.
   'mart-backfill-idempotent': ['edu-doc-dashboard'],
   'airflow-night-settlement': ['edu-airflow-basics'],
+  'docker-batch-image': ['edu-docker-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
 }
