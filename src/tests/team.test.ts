@@ -1,0 +1,150 @@
+import git from 'isomorphic-git'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { teamProjects } from '../data/team'
+import { MY_BRANCH, roomBooking } from '../data/team/roomBooking'
+import type { TeamProject, TeamSolve } from '../data/team/types'
+import {
+  activeTeam,
+  cardsOf,
+  checkTeam,
+  finishDemo,
+  quitTeam,
+  runBoard,
+  startTeam,
+  teamFolder,
+  teamReady,
+  teamState,
+  teamStepHolds,
+  teamStepIndex,
+} from '../game/team'
+import { initialProgress, store } from '../game/store'
+import { freshDisk, testWorkspace } from './helpers'
+
+beforeEach(() => {
+  Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null, examOpen: false })
+})
+
+function setup() {
+  const t = testWorkspace(freshDisk())
+  t.ws.board = (args, io) => runBoard(t.ws, args, io)
+  t.ws.afterChange = () => checkTeam(t.ws)
+  store.career.rank = 'junior'
+  return t
+}
+
+async function solve(t: ReturnType<typeof setup>, p: TeamProject, s: TeamSolve) {
+  const dir = teamFolder(p)
+  if ('sh' in s) return t.shell.run(s.sh)
+  if ('edit' in s) {
+    const path = `${dir}/${s.edit.file}`
+    const text = await t.ws.disk.readText(path)
+    expect(text, path).toContain(s.edit.find)
+    await t.ws.disk.writeText(path, text.replace(s.edit.find, s.edit.replace))
+    return t.ws.afterChange()
+  }
+  if ('write' in s) {
+    await t.ws.disk.writeText(`${dir}/${s.write.file}`, s.write.text)
+    return t.ws.afterChange()
+  }
+  if ('demo' in s)
+    return void (await finishDemo(
+      t.ws,
+      p.demo.map((q) => q.answer),
+    ))
+  throw new Error('sql 풀이는 아직 없어요')
+}
+
+describe('팀 프로젝트', { timeout: 120_000 }, () => {
+  it('주니어부터, 한 번에 하나', () => {
+    store.career.rank = 'intern'
+    expect(teamState(roomBooking)).toBe('rank')
+    store.career.rank = 'junior'
+    expect(teamState(roomBooking)).toBe('open')
+  })
+
+  it('모든 단계에 터미널 힌트 · 앱 힌트 · 가르치는 말 · 풀이가 있다', () => {
+    for (const p of teamProjects)
+      for (const s of p.steps) {
+        expect(s.hint.length, s.label).toBeGreaterThan(5)
+        expect(s.gui.length, s.label).toBeGreaterThan(5)
+        expect(s.teach.length, s.label).toBeGreaterThan(20)
+        expect(s.solve.length, s.label).toBeGreaterThan(0)
+      }
+  })
+
+  for (const p of teamProjects)
+    it(`${p.title}: 풀이대로 하면 단계가 차례로 통과하고, 처음엔 아무 단계도 통과하지 않는다`, async () => {
+      const t = setup()
+      expect(startTeam(t.ws, p.id)).toBe(true)
+      await teamReady()
+      t.ws.cwd = teamFolder(p)
+      for (let i = 0; i < p.steps.length; i++) expect(await teamStepHolds(t.ws, p, i), `처음 ${i}`).toBe(false)
+      const cash = store.wallet.cash
+
+      for (const [i, step] of p.steps.entries()) {
+        expect(teamStepIndex.value, step.label).toBe(i)
+        for (const s of step.solve) await solve(t, p, s)
+        await checkTeam(t.ws)
+        expect(
+          store.team.done[i] ?? store.team.cleared[p.id] !== undefined,
+          `${i + 1}. ${step.label}\n${t.output.join('')}`,
+        ).toBe(true)
+      }
+      expect(activeTeam.value).toBeNull()
+      expect(store.team.cleared[p.id]).toBe(store.career.day)
+      expect(store.wallet.cash).toBeGreaterThan(cash)
+    })
+
+  it('늦게 온 PR 은 충돌로 막히고, main 을 받아 풀어야 머지된다', async () => {
+    const t = setup()
+    const p = roomBooking
+    startTeam(t.ws, p.id)
+    await teamReady()
+    t.ws.cwd = teamFolder(p)
+    // Up to the first push and PR.
+    for (const step of p.steps.slice(0, 5)) for (const s of step.solve) await solve(t, p, s)
+    expect(cardsOf(p).find((c) => c.id === 'T-2')!.state).toBe('review')
+    expect(cardsOf(p).find((c) => c.id === 'T-3')!.state).toBe('done')
+
+    t.output.length = 0
+    await t.shell.run('board merge T-2')
+    expect(t.output.join('')).toContain('conflicts')
+    expect(cardsOf(p).find((c) => c.id === 'T-2')!.state).toBe('review')
+
+    // A real conflict in app.py.
+    t.output.length = 0
+    await t.shell.run('git merge main')
+    expect(t.output.join('')).toMatch(/CONFLICT|충돌/)
+    expect(await t.ws.disk.readText(`${teamFolder(p)}/app.py`)).toContain('<<<<<<<')
+  })
+
+  it('남의 카드는 가져올 수 없고, push 없이 PR 을 열 수 없다', async () => {
+    const t = setup()
+    startTeam(t.ws, roomBooking.id)
+    await teamReady()
+    t.ws.cwd = teamFolder(roomBooking)
+    await t.shell.run('board take T-3')
+    expect(t.output.join('')).toContain('김하늘')
+    await t.shell.run('board take T-2')
+    await t.shell.run(`git switch -c ${MY_BRANCH}`)
+    t.output.length = 0
+    await t.shell.run('board pr T-2')
+    expect(t.output.join('')).toContain(`git push origin ${MY_BRANCH}`)
+  })
+
+  it('동료 커밋은 동료 이름으로 남는다', async () => {
+    const t = setup()
+    startTeam(t.ws, roomBooking.id)
+    await teamReady()
+    const log = await git.log({ fs: t.ws.disk.fs, dir: teamFolder(roomBooking), ref: 'feature/T-3-report' })
+    expect(log[0]!.commit.author.name).toBe('김하늘')
+  })
+
+  it('내려놓으면 다시 시작할 수 있고, 진행 중엔 다른 프로젝트가 막힌다', async () => {
+    const t = setup()
+    startTeam(t.ws, roomBooking.id)
+    expect(teamState(roomBooking)).toBe('active')
+    quitTeam()
+    expect(teamState(roomBooking)).toBe('open')
+  })
+})

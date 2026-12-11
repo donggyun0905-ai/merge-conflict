@@ -27,6 +27,7 @@ export type AppId =
   | 'stock'
   | 'notes'
   | 'pair'
+  | 'team'
 
 export interface AppMeta {
   id: AppId
@@ -153,6 +154,17 @@ export const apps: AppMeta[] = [
     ink: '#8fcdf0',
     w: 1040,
     h: 620,
+    minRank: 'junior',
+  },
+  {
+    id: 'team',
+    name: '팀 보드',
+    glyph: '',
+    icon: 'clipboard',
+    tile: '#e4f2fb',
+    ink: '#121417',
+    w: 980,
+    h: 600,
     minRank: 'junior',
   },
   { id: 'notes', name: '개발 노트', glyph: '', icon: 'note', tile: '#ffffff', ink: '#121417', w: 980, h: 620 },

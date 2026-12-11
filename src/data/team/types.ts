@@ -1,0 +1,110 @@
+import type { BankCheck, BankStep } from '../bank/types'
+import type { RankId } from '../ranks'
+import type { StaffId } from '../staff'
+
+/**
+ * 팀 프로젝트 (docs/TEAM_PROJECT_PLAN.md): the player and three or four coworkers build one
+ * project in one repository (~/team/<repo>). Cards on the team board say who does what; the
+ * coworkers' branches are laid out at the start and merged into main as the player's steps get
+ * done, so the player meets a real team's flow: take a card, branch, PR, catch up with main,
+ * resolve the conflict, merge, integration test, staging, production, demo.
+ */
+export type CardState = 'todo' | 'doing' | 'review' | 'done'
+
+export const CARD_STATES: { id: CardState; name: string }[] = [
+  { id: 'todo', name: '할 일' },
+  { id: 'doing', name: '진행' },
+  { id: 'review', name: '리뷰' },
+  { id: 'done', name: '완료' },
+]
+
+export interface TeamCard {
+  /** Jira-style key, e.g. T-2. */
+  id: string
+  title: string
+  role: string
+  /** Who has it at the start (null: nobody yet, the player's to take). */
+  owner: StaffId | null
+  state: CardState
+  /** Branch name the team rule gives it: feature/<card>-<name>. */
+  branch: string
+  /** The pull request number when its PR is opened. */
+  pr: number
+}
+
+/** A coworker's branch: commits laid out at the start, on top of main. */
+export interface TeamBranch {
+  card: string
+  by: StaffId
+  commits: { message: string; files: Record<string, string> }[]
+}
+
+export type TeamCheck =
+  | BankCheck
+  /** A card on the board: its owner ('me' = the player) and state. */
+  | { card: { id: string; owner?: 'me'; state?: CardState } }
+  /** A file in a commit holds all of `contains` and none of `lacks`. */
+  | { gitHas: { ref: string; file: string; contains?: string[]; lacks?: string[] } }
+  /** The branch's head is what was pushed last for it. */
+  | { pushed: { branch: string } }
+  /** The branch has main's head in its history (it caught up with main). */
+  | { upToDate: { branch: string } }
+  /** A file anywhere on the PC (absolute path) contains this. */
+  | { path: { file: string; contains: string } }
+  /** The demo in front of the CEO is over. */
+  | { demo: true }
+
+export type TeamSolve = BankStep | { write: { file: string; text: string } } | { demo: true }
+
+export type TeamEvent =
+  /** A coworker's PR is merged into main (merge commit, card done). */
+  { merge: { card: string } } | { say: { from: StaffId; text: string } }
+
+export interface TeamStep {
+  label: string
+  /** How, in the terminal. */
+  hint: string
+  /** How, with the apps (팀 보드 · 소스 제어 · 코드 · 터미널 폴더 패널). */
+  gui: string
+  /** Said by the mentor when this step becomes the current one (the basics, as in training). */
+  teach: string
+  check: TeamCheck[]
+  /** One way through, run from the project folder; the tests run it. */
+  solve: TeamSolve[]
+  /** What the team does once this step is done. */
+  then?: TeamEvent[]
+}
+
+export interface DemoQuestion {
+  q: string
+  options: string[]
+  answer: number
+  /** Said after the answer, right or wrong. */
+  why: string
+}
+
+export interface TeamProject {
+  id: string
+  title: string
+  /** The first rank that may start it. */
+  rank: RankId
+  /** Who hands it over (and closes it). */
+  from: StaffId
+  /** Who teaches along the way. */
+  mentor: StaffId
+  /** The order, told at the start and kept on the card. */
+  brief: string
+  /** Folder name under ~/team. */
+  repo: string
+  /** main's first commit. */
+  files: Record<string, string>
+  cards: TeamCard[]
+  branches: TeamBranch[]
+  /** The player's card. */
+  mine: string
+  steps: TeamStep[]
+  demo: DemoQuestion[]
+  prize: number
+  /** Said by `from` when it is done. */
+  done: string
+}

@@ -1,5 +1,6 @@
 import type { Disk } from './fs'
 import type { Db } from '../sql/db'
+import type { TermIO } from './io'
 
 /** One `python3` run: which program (absolute path, or `-c`) and how it ended. */
 export interface PythonRun {
@@ -58,6 +59,8 @@ export interface Workspace {
   onSave?(): void
   /** Called when a push to the protected main branch is rejected. */
   onMainPushRejected?(): void
+  /** The team board (`board` command, game/team.ts), on the work PC only. */
+  board?(args: string[], io: TermIO): Promise<boolean>
 }
 
 const LOG_SIZE = 300
