@@ -81,6 +81,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'support-agent-graph',
     'analytics-masked-view',
     'dw-grade-history',
+    'airflow-night-settlement',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
@@ -119,6 +120,7 @@ export const dataPlatformMissions = [
   'mart-backfill-idempotent',
   'spark-broadcast-join',
   'dw-grade-history',
+  'airflow-night-settlement',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -173,5 +175,6 @@ export const trainingBefore: Record<string, string[]> = {
   'batch-skew-salting': ['edu-duckdb-window'],
   'spark-broadcast-join': ['edu-spark-basics'],
   'dw-grade-history': ['edu-dw-star'],
+  'airflow-night-settlement': ['edu-airflow-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
 }

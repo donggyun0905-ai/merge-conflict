@@ -14,6 +14,7 @@ import { mongoAggregateTraining } from './training/mongoAggregate'
 import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
 import { dwStarTraining } from './training/dwStar'
+import { airflowTraining } from './training/airflow'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
@@ -66,6 +67,7 @@ import { dataQuality } from './dataQuality'
 import { batchSkew } from './batchSkew'
 import { sparkJoin } from './sparkJoin'
 import { dwGradeHistory } from './dwGradeHistory'
+import { airflowSettlement } from './airflowSettlement'
 import { martBackfill } from './martBackfill'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
@@ -132,6 +134,8 @@ export const missions: MissionDef[] = [
   sparkJoin,
   dwStarTraining,
   dwGradeHistory,
+  airflowTraining,
+  airflowSettlement,
   redisOom,
   kafkaTraining,
   engramOutbox,

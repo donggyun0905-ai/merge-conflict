@@ -59,6 +59,7 @@ const HELP = `사내 PC 명령어
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드", python3 -m 모듈 도 가능)
   pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
   spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
+  airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
@@ -827,6 +828,12 @@ export function createShell(io: TermIO, ws: Workspace) {
         `runpy.run_path(sys.argv[0], run_name="__main__")`,
       ].join('\n')
       await pyRun(io, ['-c', boot], stdin, script)
+    },
+
+    /** airflow: the small Airflow's command line (python/airflowShim.ts), the same `main` the Airflow app calls. */
+    async airflow(args, io, stdin) {
+      const boot = ['import sys', 'from airflow.cli import main', `sys.exit(main(${JSON.stringify(args)}))`].join('\n')
+      await pyRun(io, ['-c', boot], stdin, `${HOME}/airflow`)
     },
 
     /** doccheck: the team lead's review of a document made from a company template (docs/check.ts). */

@@ -1,4 +1,5 @@
 import type { PyodideAPI } from 'pyodide'
+import { AIRFLOW_FILES } from './airflowShim'
 import { PYSPARK_FILES } from './pysparkShim'
 import { PYTEST_DIR, PYTEST_FILES } from './pytestShim'
 
@@ -230,8 +231,8 @@ let wrapped = new WeakSet<PyodideAPI>()
 export async function execute(py: PyodideAPI, req: PyRequest): Promise<PyResult> {
   if (!wrapped.has(py)) {
     py.runPython(WRAPPER)
-    // pytest and pyspark are "installed" for every run: import pytest, python3 -m pytest, import pyspark work.
-    for (const f of [...PYTEST_FILES, ...PYSPARK_FILES]) {
+    // pytest, pyspark and airflow are "installed" for every run: import pytest, python3 -m pytest, import pyspark work.
+    for (const f of [...PYTEST_FILES, ...PYSPARK_FILES, ...AIRFLOW_FILES]) {
       py.FS.mkdirTree(f.path.slice(0, f.path.lastIndexOf('/')))
       py.FS.writeFile(f.path, f.text)
     }
