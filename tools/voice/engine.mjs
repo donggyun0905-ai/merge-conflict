@@ -48,6 +48,8 @@ async function gameModules() {
     appType: 'custom',
     optimizeDeps: { noDiscovery: true, include: [] },
   })
+  // The cutscenes read the game's store, which wants localStorage: the tests' stand-ins for the browser.
+  await vite.ssrLoadModule('/src/tests/setup.ts')
   const lines = await vite.ssrLoadModule('/src/audio/voiceLines.ts')
   const cast = await vite.ssrLoadModule('/src/audio/voiceCast.ts')
   await vite.close()
@@ -312,40 +314,73 @@ export const FISH_TAG = {
 
 const csvCell = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`
 
+export const NUMBERS = join(ROOT, 'tools', 'voice', 'numbers.json')
+
+/** Each line's script number, the same every time (new lines get the next numbers). */
+function numbersFor(keys) {
+  const m = existsSync(NUMBERS) ? JSON.parse(readFileSync(NUMBERS, 'utf8')) : {}
+  let next = Math.max(0, ...Object.values(m)) + 1
+  let changed = false
+  for (const k of keys)
+    if (!(k in m)) {
+      m[k] = next++
+      changed = true
+    }
+  if (changed) writeFileSync(NUMBERS, JSON.stringify(m, null, 2) + '\n')
+  return m
+}
+
 /**
- * The lines of these scenes as a numbered script (번호 · 파일 이름 · 인물 · 감정 · 읽을 글 …),
- * saved to tools/voice/out/script.csv. `import` reads the numbers back from it.
+ * The lines of these scenes (all scenes when none are given) as a numbered script: script.csv
+ * (번호 · 인물 · 장면 · 연기 · 읽을 글 · 화면 글 · 넣음 · key) and, per person, script-<이름>.txt
+ * with the lines that have no clip yet, ready to paste into fish.audio one by one.
  */
-export async function script(sceneIds) {
+export async function script(sceneIds = []) {
   const { scenes } = await status()
   const g = await gameModules()
   const missing = sceneIds.filter((id) => !scenes.some((s) => s.id === id))
   if (missing.length) throw new Error(`없는 장면: ${missing.join(', ')} (list 로 확인)`)
-  const lines = [
-    ...new Map(
-      scenes
-        .filter((s) => sceneIds.includes(s.id))
-        .flatMap((s) => s.lines)
-        .map((l) => [l.key, l]),
-    ).values(),
-  ]
-  const rows = lines.map((l, i) => ({
-    no: String(i + 1).padStart(3, '0'),
-    key: l.key,
-    name: l.name,
-    scene: l.sceneTitle,
-    mood: g.moodDirection[l.mood] + (l.direction ? ` ${l.direction}` : ''),
-    text: `${FISH_TAG[l.mood]}${g.sayable(l.spoken)}`,
-    shown: l.shown,
-  }))
-  const head = ['번호', '파일 이름', '인물', '장면', '연기', '읽을 글 (fish.audio 에 붙여 넣기)', '화면 글', 'key']
+  const chosen = sceneIds.length ? scenes.filter((s) => sceneIds.includes(s.id)) : scenes
+  const lines = [...new Map(chosen.flatMap((s) => s.lines).map((l) => [l.key, l])).values()]
+  const numbers = numbersFor(lines.map((l) => l.key))
+  const rows = lines
+    .map((l) => ({
+      no: String(numbers[l.key]).padStart(3, '0'),
+      key: l.key,
+      name: l.name,
+      voice: g.voiceCast[l.who].about,
+      scene: l.sceneTitle,
+      mood: g.moodDirection[l.mood] + (l.direction ? ` ${l.direction}` : ''),
+      text: `${FISH_TAG[l.mood]}${g.sayable(l.spoken)}`,
+      shown: l.shown,
+      done: l.done,
+    }))
+    .sort((a, b) => a.no.localeCompare(b.no))
+  const head = ['번호', '인물', '장면', '연기', '읽을 글 (fish.audio 에 붙여 넣기)', '화면 글', '넣음', 'key']
   const body = rows.map((r) =>
-    [r.no, `${r.no}.mp3`, r.name, r.scene, r.mood, r.text, r.shown, r.key].map(csvCell).join(','),
+    [r.no, r.name, r.scene, r.mood, r.text, r.shown, r.done ? 'O' : '', r.key].map(csvCell).join(','),
   )
   mkdirSync(OUT, { recursive: true })
+  for (const f of readdirSync(OUT)) if (/^script-.*\.txt$/.test(f)) rmSync(join(OUT, f))
   // BOM so Excel opens the Korean right.
   writeFileSync(SCRIPT, '\ufeff' + [head.map(csvCell).join(','), ...body].join('\r\n') + '\r\n')
-  return { file: SCRIPT, rows }
+  const people = [...new Set(rows.map((r) => r.name))]
+  const files = []
+  for (const name of people) {
+    const todo = rows.filter((r) => r.name === name && !r.done)
+    if (!todo.length) continue
+    const file = join(OUT, `script-${name}.txt`)
+    const text = [
+      `${name} (${todo.length}줄)`,
+      rows.find((r) => r.name === name).voice,
+      '',
+      ...todo.map((r) => `${r.no}  ${r.text}`),
+      '',
+    ].join('\n')
+    writeFileSync(file, text)
+    files.push({ file, name, count: todo.length })
+  }
+  return { file: SCRIPT, rows, people: files }
 }
 
 /**
@@ -370,7 +405,7 @@ export async function importClips(path) {
   for (const f of files.sort()) {
     const base = basename(f).replace(/\.[^.]+$/, '')
     const num = /^\d+$/.test(base) ? Number(base) : null
-    const key = num ? keys[num - 1] : known.has(base) ? base : byText(g, lines, base)
+    const key = num ? keys[num] : known.has(base) ? base : byText(g, lines, base)
     if (!key || !known.has(key)) {
       skipped.push(basename(f))
       continue
@@ -403,20 +438,10 @@ export function byText(g, lines, name) {
   return best && best.score >= 0.75 ? best.key : null
 }
 
-/** Keys of the last script, in order. */
+/** Script number → key (tools/voice/numbers.json). */
 function scriptKeys() {
-  if (!existsSync(SCRIPT)) return []
-  return readFileSync(SCRIPT, 'utf8')
-    .replace(/^\ufeff/, '')
-    .split(/\r?\n/)
-    .slice(1)
-    .filter(Boolean)
-    .map((line) =>
-      line
-        .match(/"((?:[^"]|"")*)"/g)
-        .at(-1)
-        .slice(1, -1),
-    )
+  if (!existsSync(NUMBERS)) return {}
+  return Object.fromEntries(Object.entries(JSON.parse(readFileSync(NUMBERS, 'utf8'))).map(([k, n]) => [n, k]))
 }
 
 function walkFiles(dir) {

@@ -123,7 +123,11 @@ export function sayable(text: string): string {
     const particle = '(?:\\s(?=(?:에서|으로|에|를|을|가|이|는|은|로|와|과|의|도|요)(?![가-힣])))?'
     out = out.replace(new RegExp(`(?<![A-Za-z.])${esc}(?![A-Za-z]|\\.[A-Za-z])${particle}`, 'g'), said)
   }
+  // ㅋㅋ · ㅎㅎ · ㅠㅠ are written laughs and tears, not words to read.
   return out
+    .replace(/\s*[ㄱ-ㅎㅏ-ㅣ]{2,}/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
 /** The notes and the line, as sent to the voice model. */

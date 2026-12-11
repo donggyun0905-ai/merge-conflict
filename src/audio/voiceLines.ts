@@ -2,7 +2,11 @@ import type { ActorId, SceneDef, SceneStep } from '../game/scene'
 import type { Mood } from '../data/looks'
 import { praiseScene, scoldScene, scoldTexts } from '../data/discipline'
 import type { ScoldKind } from '../data/discipline'
-import { scenes } from '../data/scenes'
+import { coworkerIds } from '../data/bond'
+import { cutscenes } from '../data/cutscenes'
+import { dailyVariants, encodeArg } from '../data/cutscenes/daily'
+import { shieldLine, visits } from '../data/visits'
+import { store } from '../game/store'
 import { voiceCast } from './voiceCast'
 import { clipKey } from './voiceKey'
 
@@ -47,8 +51,24 @@ export interface VoiceScene {
 
 const scoldKinds = Object.keys(scoldTexts) as ScoldKind[]
 
-/** The scenes that have recorded voices so far. Add one here, then record it with the tool. */
+/** Stands in for the player's name while lines are collected: a line with it has no clip. */
+const NAME = '◆이름◆'
+
+/** Words that mean a line changes at play time (a name, a number put in): such lines keep the notes. */
+export const isChanging = (text: string) => /◆|\{x\}|undefined|NaN/.test(text)
+
+/** Every scene the game can play, with its lines' versions, for the voice tool. */
 export function voiceScenes(): VoiceScene[] {
+  const before = store.profile.name
+  store.profile.name = NAME
+  try {
+    return [...fixedScenes(), ...cutsceneScenes(), visitScene()]
+  } finally {
+    store.profile.name = before
+  }
+}
+
+function fixedScenes(): VoiceScene[] {
   return [
     {
       id: 'scold',
@@ -76,8 +96,49 @@ export function voiceScenes(): VoiceScene[] {
         },
       ],
     },
-    ...scenes.map((def) => ({ id: def.id, title: def.title, about: def.title, defs: [def] })),
   ]
+}
+
+/**
+ * Every cutscene (data/cutscenes), as the album plays it. Daily scenes (점심 · 카페 · 탕비실) come
+ * with any coworker, so each is collected once per coworker, long and short.
+ */
+function cutsceneScenes(): VoiceScene[] {
+  const daily = new Map(dailyVariants.map((v) => [v.id, v]))
+  return cutscenes.map((c) => {
+    const v = daily.get(c.id)
+    const args: (string | undefined)[] = [undefined]
+    if (v)
+      for (const w of coworkerIds)
+        for (const short of [false, true]) args.push(encodeArg({ ...v.sample, with: w, short }))
+    const defs: SceneDef[] = []
+    for (const arg of args) {
+      try {
+        defs.push(c.make(arg))
+      } catch {
+        // A version that needs more than an arg (it is played from elsewhere).
+      }
+    }
+    return { id: c.id, title: c.title, about: `회사 생활 게임의 장면 "${c.title}".`, defs }
+  })
+}
+
+/** The bosses' visits to the desk (data/visits): their lines, and each answer's reply. */
+function visitScene(): VoiceScene {
+  return {
+    id: 'visits',
+    title: '자리 방문',
+    about: '실장이나 팀장이 신입의 자리로 직접 찾아와 말을 거는 장면.',
+    defs: visits.map((v) => ({
+      id: v.id,
+      title: v.id,
+      steps: [
+        ...v.lines.map((text) => ({ say: v.boss, text })),
+        { choose: v.choices.map((c, i) => ({ id: String(i), label: c.text, then: [{ say: v.boss, text: c.reply }] })) },
+        { say: 'angel' as const, text: shieldLine },
+      ],
+    })),
+  }
 }
 
 type Say = Extract<SceneStep, { say: ActorId }>
@@ -95,8 +156,8 @@ export function linesOf(scene: VoiceScene): VoiceLine[] {
       else if ('say' in step) {
         const s = step as Say
         if (s.mood) moods[s.say] = s.mood
-        if (voiceCast[s.say]) {
-          const spoken = s.voice ?? s.text
+        const spoken = s.voice ?? s.text
+        if (voiceCast[s.say] && !isChanging(spoken)) {
           const key = clipKey(s.say, spoken)
           if (!out.has(key))
             out.set(key, {

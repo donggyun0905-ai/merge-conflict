@@ -28,8 +28,8 @@ const HELP = `성우 음성 도구 (tools/voice/README.md 를 읽어요)
   drop <key>                   게임에서 빼기
 
   다른 곳 (fish.audio, 사람 녹음) 에서 만들 때
-  script <장면…>               번호 붙은 대본 tools/voice/out/script.csv (감정 태그 포함)
-  import <폴더|zip>            001.mp3 처럼 대본 번호 (또는 key) 로 된 파일을 다듬어 넣기
+  script [장면…]               번호 붙은 대본 (없으면 모든 장면). script.csv + 사람마다 남은 줄 script-<이름>.txt
+  import <폴더|zip>            파일을 다듬어 넣기. 이름이 대본 번호 (007.mp3) · key · 대사 글 (fish.audio 이름) 중 하나면 돼요
 
 GUI: node tools/voice/server.mjs  →  http://localhost:5181/`
 
@@ -113,10 +113,9 @@ async function main([cmd, ...args]) {
       return
     }
     case 'script': {
-      if (!rest.length) throw new Error('script 뒤에 장면 id 를 주세요 (list 로 확인)')
       const r = await script(rest)
-      for (const row of r.rows) console.log(`${row.no}  ${row.name}  ${row.text}`)
-      console.log(`\n대본: ${r.file}`)
+      for (const p of r.people) console.log(`${p.name}: 남은 ${p.count}줄  ${p.file}`)
+      console.log(`\n대본 전체 ${r.rows.length}줄: ${r.file}`)
       return
     }
     case 'import': {

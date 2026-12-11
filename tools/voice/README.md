@@ -22,9 +22,11 @@ key 는 `<사람>-<말의 해시>` 예요 (`src/audio/voiceKey.ts`). 대사를 �
 
 ## 다른 곳에서 녹음하기 (fish.audio, 사람 녹음)
 
-1. `node tools/voice/voice.mjs script scold praise settings` → `tools/voice/out/script.csv` (번호 · 파일 이름 · 인물 · 연기 · 읽을 글). 읽을 글 앞에는 fish.audio S1 감정 태그 (`(angry)`, `(sighing)`, `(joyful)`) 가 붙어 있어요.
-2. 한 줄씩 만들어서 대본의 파일 이름 (`001.mp3`, `002.mp3` …) 으로 저장해요. mp3 · wav · m4a 모두 돼요.
-3. `node tools/voice/voice.mjs import <폴더 또는 zip>`: 번호 (또는 key) 로 줄을 찾아 앞뒤 무음을 자르고 음량을 맞춰 넣어요. 번호는 마지막으로 만든 script.csv 기준이에요.
+1. `node tools/voice/voice.mjs script` → `tools/voice/out/script.csv` (모든 대사, 넣었는지 표시) 와 사람마다 아직 없는 줄 `script-<이름>.txt`. 읽을 글 앞에는 fish.audio S1 감정 태그 (`(angry)`, `(sighing)`, `(joyful)`) 가 붙어 있어요. 번호는 `tools/voice/numbers.json` 에 있어서 늘 같아요.
+2. 한 줄씩 만들어요. 파일 이름은 대본 번호 (`007.mp3`), key, 또는 **fish.audio 가 붙여 준 이름 그대로** (대사 글이 들어 있어서 그 글로 줄을 찾아요) 모두 돼요. mp3 · wav · m4a 모두 돼요.
+3. `node tools/voice/voice.mjs import <폴더 또는 zip>`: 줄을 찾아 앞뒤 무음을 자르고 음량을 맞춰 넣어요. 못 찾은 파일은 이름을 알려 줘요.
+
+대본에 없는 줄: 주인공 대사, 주인공 이름 · 사고 대상처럼 그때그때 바뀌는 말이 든 줄, 블랙기업 루트 (말투가 바뀌어요). 이런 줄은 예전처럼 타자 소리로 나와요.
 
 ## 새 장면에 넣기
 

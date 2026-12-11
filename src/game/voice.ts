@@ -1,7 +1,8 @@
 import { playBlip, voiceOf, voiced } from '../audio/voice'
 import { clipKey } from '../audio/voiceKey'
 import voiceClips from '../data/voiceClips.json'
-import { audioOut, duckForTalk, soundSettings } from './sound'
+import type { SceneStep } from './scene'
+import { audioOut, busNode, duckForTalk, soundSettings } from './sound'
 
 /**
  * People talking. A line with a recorded voice (성우 음성, public/voice, made with tools/voice)
@@ -42,6 +43,24 @@ function load(ctx: AudioContext, key: string, ms: number): Promise<AudioBuffer |
     buffers.set(key, p)
   }
   return p
+}
+
+/**
+ * Fetch and decode every recorded line of a scene as it starts, so each voice begins with its line
+ * instead of after a download. `rewritten`: the 블랙기업 path changes the lines (no clips there).
+ */
+export function preloadClips(steps: SceneStep[], rewritten = false) {
+  const a = busNode('voice')
+  if (!a || rewritten || !soundSettings.actorVoice) return
+  const walk = (list: SceneStep[]) => {
+    for (const s of list) {
+      if ('say' in s) {
+        const clip = clipOf(s.say, s.voice ?? s.text)
+        if (clip) void load(a.ctx, clip.key, clip.ms)
+      } else if ('choose' in s) for (const c of s.choose) walk(c.then)
+    }
+  }
+  walk(steps)
 }
 
 let playing: AudioBufferSourceNode | null = null

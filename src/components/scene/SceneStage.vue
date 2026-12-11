@@ -9,7 +9,7 @@ import { spriteUrl } from '../../game/sceneArt'
 import { cast } from '../../data/blackCast'
 import type { ActorId, Spot } from '../../game/scene'
 import { store } from '../../game/store'
-import { playClip, readLine, stopClip, stopReading, voiceLetter, voiceLine } from '../../game/voice'
+import { playClip, preloadClips, readLine, stopClip, stopReading, voiceLetter, voiceLine } from '../../game/voice'
 import BossAvatar from '../BossAvatar.vue'
 import FaceAvatar from '../FaceAvatar.vue'
 import PersonFigure from './PersonFigure.vue'
@@ -39,6 +39,13 @@ const actors = computed(() =>
 )
 /** A person's standing picture on a picture backdrop (head office only), else the drawn figure. */
 const spriteOf = (id: ActorId, mood: string) => (stage.still && !cast.black ? spriteUrl(id, mood) : undefined)
+
+// Recorded voices load as the scene starts, so none waits on a download when its line comes.
+watch(
+  () => stage.scene,
+  (s) => s && preloadClips(s.steps, cast.black),
+  { immediate: true },
+)
 
 // ── The line, typed out a few letters at a time ──
 const shown = ref(0)
