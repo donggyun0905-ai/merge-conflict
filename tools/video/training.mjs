@@ -33,6 +33,7 @@ const plays = [
   ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
   ['edu-doc-diagram', docDiagram],
+  ['edu-doc-dashboard', docDashboard],
 ].filter(([id]) => !only.length || only.includes(id))
 
 await record('training', async ({ page, sleep, shot }) => {
@@ -1023,4 +1024,49 @@ async function docDiagram(t) {
     await w.getByRole('button', { name: '메시지 더하기' }).click()
   }
   await drawSave(t)
+}
+
+// ── 회사 문서 3: 문서 작업실 대시보드 탭 (패널 카드 · 저장 · 검사) ──
+
+async function docDashboard(t) {
+  await toDesk(t)
+  await t.open('docs')
+  const w = t.win('문서 작업실')
+  await w.getByRole('button', { name: '대시보드', exact: true }).click()
+  await t.sleep(500)
+  await w.getByLabel('대시보드 저장할 곳').fill('~/edu-dash/dashboard.json')
+  await w.getByRole('button', { name: '만들기' }).click()
+  await t.sleep(2500)
+  const q = {
+    yesterday: "SELECT sum(amount) AS revenue FROM 'orders.csv' WHERE ordered_on = '2026-03-14' AND status = 'paid'",
+    perDay: "SELECT ordered_on, count(*) AS orders FROM 'orders.csv' GROUP BY ordered_on ORDER BY ordered_on",
+    byCategory:
+      "SELECT category, sum(amount) AS revenue FROM 'orders.csv' WHERE status = 'paid' GROUP BY category ORDER BY revenue DESC",
+    failRate:
+      "SELECT round(100.0 * count(*) FILTER (WHERE status = 'failed') / count(*), 1) AS fail_rate FROM 'batch_runs.csv'",
+  }
+  const panel = async (i, title, type, sql, unit) => {
+    await w.getByLabel(`패널 ${i} 제목`).fill(title)
+    await w.getByLabel(`패널 ${i} 종류`).selectOption(type)
+    await w.getByLabel(`패널 ${i} SQL`).fill(sql)
+    await w.getByLabel(`패널 ${i} 단위`).fill(unit)
+  }
+  await w.getByLabel('대시보드 제목').fill('주문 일 집계 현황')
+  await panel(1, '어제 매출', 'stat', q.yesterday, '원')
+  await w.getByRole('button', { name: '저장', exact: true }).click()
+  await t.sleep(3000)
+  for (const [i, title, type, sql, unit] of [
+    [2, '일별 주문 수', 'timeseries', q.perDay, '건'],
+    [3, '분류별 매출', 'barchart', q.byCategory, '원'],
+    [4, '배치 실패율', 'stat', q.failRate, '%'],
+  ]) {
+    await w.getByRole('button', { name: '패널 더하기' }).click()
+    await panel(i, title, type, sql, unit)
+  }
+  await w.getByLabel('패널 4 기준선').fill('5')
+  await w.getByLabel('패널 4 기준선').press('Tab')
+  await w.getByRole('button', { name: '저장', exact: true }).click()
+  await t.sleep(3000)
+  await w.getByRole('button', { name: '검사 (dash check)' }).click()
+  await t.sleep(3000)
 }

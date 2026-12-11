@@ -176,6 +176,8 @@ export const trainingBefore: Record<string, string[]> = {
   'batch-skew-salting': ['edu-duckdb-window'],
   'spark-broadcast-join': ['edu-spark-basics'],
   'dw-grade-history': ['edu-dw-star'],
+  // 회사 문서 3 (대시보드): before the mart job, whose output a dashboard reads.
+  'mart-backfill-idempotent': ['edu-doc-dashboard'],
   'airflow-night-settlement': ['edu-airflow-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
 }
