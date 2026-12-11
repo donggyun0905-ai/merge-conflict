@@ -1,3 +1,4 @@
+import { standupStep } from './common'
 import type { TeamProject } from './types'
 
 /**
@@ -253,6 +254,7 @@ export const roomBooking: TeamProject = {
       check: [{ card: { id: 'T-2', owner: 'me', state: 'doing' } }],
       solve: [{ sh: 'cat SPEC.md' }, { sh: 'board' }, { sh: 'board take T-2' }],
     },
+    standupStep('T-2'),
     {
       label: `팀 규칙대로 카드 브랜치 ${MY_BRANCH} 만들기`,
       hint: `git switch -c ${MY_BRANCH}`,

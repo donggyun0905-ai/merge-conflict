@@ -1,6 +1,7 @@
 import git from 'isomorphic-git'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { teamProjects } from '../data/team'
+import { bookLending } from '../data/team/bookLending'
 import { MY_BRANCH, roomBooking } from '../data/team/roomBooking'
 import type { TeamProject, TeamSolve } from '../data/team/types'
 import {
@@ -109,7 +110,7 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     await teamReady()
     t.ws.cwd = teamFolder(p)
     // Up to the first push and PR.
-    for (const step of p.steps.slice(0, 5)) for (const s of step.solve) await solve(t, p, s)
+    for (const step of p.steps.slice(0, 6)) for (const s of step.solve) await solve(t, p, s)
     expect(cardsOf(p).find((c) => c.id === 'T-2')!.state).toBe('review')
     expect(cardsOf(p).find((c) => c.id === 'T-3')!.state).toBe('done')
 
@@ -123,6 +124,37 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     await t.shell.run('git merge main')
     expect(t.output.join('')).toMatch(/CONFLICT|충돌/)
     expect(await t.ws.disk.readText(`${teamFolder(p)}/app.py`)).toContain('<<<<<<<')
+  })
+
+  it('스탠드업은 내 카드 번호를 넣어야 하고, 동료들은 자기 카드 이야기를 한다', async () => {
+    const t = setup()
+    startTeam(t.ws, roomBooking.id)
+    await teamReady()
+    t.ws.cwd = teamFolder(roomBooking)
+    await t.shell.run('board standup')
+    expect(t.output.join('')).toContain('T-3')
+    await t.shell.run('board standup "오늘 열심히"')
+    expect(store.team.standup).toBeNull()
+    await t.shell.run('board standup "오늘 t-2 시작"')
+    expect(store.team.standup).toBe('오늘 t-2 시작')
+  })
+
+  it('리뷰 변경 요청이 열려 있으면 머지가 막히고, 고쳐서 push 하면 승인된다', async () => {
+    const t = setup()
+    const base = bookLending
+    startTeam(t.ws, base.id, 'L-4')
+    await teamReady()
+    const p = activeTeam.value!
+    t.ws.cwd = teamFolder(p)
+    const pr = p.steps.findIndex((s) => s.then?.some((e) => 'review' in e))
+    for (const step of p.steps.slice(0, pr + 1)) for (const s of step.solve) await solve(t, p, s)
+    expect(store.team.reviews['L-4']?.from).toBe('taesik')
+    t.output.length = 0
+    await t.shell.run('board merge L-4')
+    expect(t.output.join('')).toContain('변경 요청')
+    expect(cardsOf(p).find((c) => c.id === 'L-4')!.state).toBe('review')
+    for (const s of p.steps[pr + 1]!.solve) await solve(t, p, s)
+    expect(store.team.reviews['L-4']).toBeUndefined()
   })
 
   it('남의 카드는 가져올 수 없고, push 없이 PR 을 열 수 없다', async () => {
