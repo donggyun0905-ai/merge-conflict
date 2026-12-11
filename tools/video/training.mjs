@@ -29,6 +29,7 @@ const plays = [
   ['edu-kafka-offsets', kafkaOffsets],
   ['edu-spark-basics', spark],
   ['edu-dw-star', dwStar],
+  ['edu-airflow-basics', airflow],
   ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
   ['edu-doc-diagram', docDiagram],
@@ -751,6 +752,47 @@ async function dwStar(t) {
     t,
     `COPY (SELECT p.category, c.city, sum(f.amount) AS revenue FROM ${d('fact_sales.csv')} f JOIN ${d('dim_product.csv')} p USING (product_id) JOIN ${d('dim_customer.csv')} c USING (customer_id) GROUP BY ALL) TO ${d('by_category_city.csv')};`,
   )
+}
+
+// ── Airflow: the 코드 app for the DAG file, the Airflow app's buttons for runs ────────
+
+async function airflow(t) {
+  await t.open('airflow')
+  const w = t.win('Airflow')
+  await w.getByRole('button', { name: '실행 (Trigger DAG)' }).waitFor({ timeout: 30000 })
+  await w.getByLabel('실행할 날짜').fill('2026-03-01')
+  await w.getByRole('button', { name: '실행 (Trigger DAG)' }).click()
+  await t.sleep(4000)
+  await t.shot('edu-airflow-basics-first')
+  // The order, written in the 코드 app.
+  await t.open('editor')
+  const e = t.win('코드')
+  const field = e.getByLabel('열 파일')
+  await field.fill('~/airflow/dags/edu_visits.py')
+  await field.press('Enter')
+  await t.sleep(600)
+  const text = await e.locator('textarea').inputValue()
+  await e
+    .locator('textarea')
+    .fill(
+      text.replace(
+        '    # TODO: extract → transform → load 순서로 이어요',
+        '    extract_task >> transform_task >> load_task',
+      ),
+    )
+  await e.locator('textarea').press('Control+s')
+  await t.sleep(800)
+  await t.open('airflow')
+  const a = t.win('Airflow')
+  await a.getByRole('button', { name: 'extract 2026-03-01' }).click({ timeout: 30000 })
+  await a.getByLabel('뒤 작업도 (Downstream)').check()
+  await a.getByRole('button', { name: '지우고 다시 실행 (Clear)' }).click()
+  await t.sleep(4000)
+  await a.getByLabel('백필 시작').fill('2026-03-02')
+  await a.getByLabel('백필 끝').fill('2026-03-04')
+  await a.getByRole('button', { name: '백필 (Backfill)' }).click()
+  await t.sleep(6000)
+  await t.shot('edu-airflow-basics-grid')
 }
 
 // ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────
