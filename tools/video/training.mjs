@@ -30,6 +30,7 @@ const plays = [
   ['edu-spark-basics', spark],
   ['edu-dw-star', dwStar],
   ['edu-doc-plan', docPlan],
+  ['edu-doc-diagram', docDiagram],
 ].filter(([id]) => !only.length || only.includes(id))
 
 await record('training', async ({ page, sleep, shot }) => {
@@ -755,8 +756,8 @@ async function dwStar(t) {
 /** Make a document from a template in 문서 작업실, fill every section box, save, then 검토 받기. */
 async function docFill(t, kind, path, filled) {
   const w = t.win('문서 작업실')
-  await w.getByLabel('템플릿').selectOption(kind)
-  await w.getByLabel('저장할 곳').fill(path)
+  await w.getByLabel('문서 템플릿').selectOption(kind)
+  await w.getByLabel('문서 저장할 곳').fill(path)
   await w.getByRole('button', { name: '만들기' }).click()
   await t.sleep(800)
   const parts = await t.page.evaluate(async (doc) => (await window.__mod('/src/docs/check.ts')).splitDoc(doc), filled)
@@ -769,8 +770,8 @@ async function docFill(t, kind, path, filled) {
   await t.sleep(800)
 }
 
-async function docPlan(t) {
-  // A rank change opens the floor once to show the new seat: back to the desk first.
+/** A rank change opens the floor once to show the new seat: back to the desk and log in first. */
+async function toDesk(t) {
   await t.page
     .getByRole('button', { name: '내 자리로 돌아가기' })
     .click({ timeout: 2000 })
@@ -786,6 +787,10 @@ async function docPlan(t) {
     .click({ timeout: 2000 })
     .catch(() => {})
   await t.sleep(1500)
+}
+
+async function docPlan(t) {
+  await toDesk(t)
   await t.open('docs')
   const m = await t.page.evaluate(async () => {
     const d = await window.__mod('/src/missions/training/docPlan.ts')
@@ -796,4 +801,106 @@ async function docPlan(t) {
   await t.win('문서 작업실').getByRole('button', { name: 'request.txt' }).click()
   await t.sleep(400)
   await docFill(t, 'minutes', '~/edu-docs/minutes.md', m.minutes)
+}
+
+// ── 회사 문서 2: 문서 작업실 다이어그램 탭 (상자 · 화살표 · 묶음 · 참가자 · 메시지 버튼) ──
+
+async function diagramNew(t, kind, path, text) {
+  const w = t.win('문서 작업실')
+  await w.getByLabel('그림 템플릿').selectOption(kind)
+  await w.getByLabel('그림 저장할 곳').fill(path)
+  await w.getByRole('button', { name: '만들기' }).last().click()
+  await t.sleep(800)
+  await w.getByLabel('Mermaid 글').fill(text)
+  await t.sleep(300)
+}
+async function addBox(w, id, label, shape = 'rect') {
+  await w.getByLabel('상자 이름').fill(id)
+  await w.getByLabel('상자 글').fill(label)
+  await w.getByLabel('상자 모양').selectOption(shape)
+  await w.getByRole('button', { name: '상자 더하기' }).click()
+}
+async function addArrow(w, from, to, label = '') {
+  await w.getByLabel('화살표 시작').selectOption(from)
+  await w.getByLabel('화살표 끝').selectOption(to)
+  await w.getByLabel('화살표 라벨').fill(label)
+  await w.getByRole('button', { name: '화살표 더하기' }).click()
+}
+async function addGroup(w, id, title, nodes) {
+  await w.getByLabel('묶음 이름').fill(id)
+  await w.getByLabel('묶음 제목').fill(title)
+  for (const n of nodes)
+    await w
+      .locator('label.pick', { hasText: new RegExp(`^\\s*${n}\\s*$`) })
+      .locator('input')
+      .check()
+  await w.getByRole('button', { name: '묶음 더하기' }).click()
+}
+async function drawSave(t) {
+  await t.win('문서 작업실').getByRole('button', { name: '그림 저장 (mmdc)' }).click()
+  await t.sleep(900)
+}
+
+async function docDiagram(t) {
+  await toDesk(t)
+  await t.open('docs')
+  const w = t.win('문서 작업실')
+  await w.getByRole('button', { name: '다이어그램' }).click()
+  await t.sleep(500)
+
+  await diagramNew(t, 'flow', '~/edu-diagram/batch-flow.mmd', 'flowchart TD\n')
+  await addBox(w, 'start', '새벽 5시', 'stadium')
+  await addBox(w, 'read', '복제 DB 에서 어제 주문 읽기')
+  await addBox(w, 'q', '주문이 있나?', 'diamond')
+  await addBox(w, 'alert', '담당자에게 알림')
+  await addBox(w, 'agg', '매출 집계')
+  await addBox(w, 'save', 'daily_sales 저장', 'db')
+  await addBox(w, 'dash', '대시보드 새로 고침')
+  await addArrow(w, 'start', 'read')
+  await addArrow(w, 'read', 'q')
+  await addArrow(w, 'q', 'alert', '없음')
+  await addArrow(w, 'q', 'agg', '있음')
+  await addArrow(w, 'agg', 'save')
+  await addArrow(w, 'save', 'dash')
+  await drawSave(t)
+  await t.shot('edu-doc-diagram-flow')
+
+  await diagramNew(
+    t,
+    'arch',
+    '~/edu-diagram/architecture.mmd',
+    'flowchart LR\n  user([사용자]) --> web[웹 서버] --> api[주문 API] --> db[(주문 DB)]\n  db -->|복제| replica[(복제 DB)]\n  batch[배치 서버] -->|새벽 읽기| replica\n  batch --> dash[대시보드]\n',
+  )
+  await addGroup(w, 'svc', '서비스', ['web', 'api'])
+  await addGroup(w, 'data', '데이터', ['db', 'replica'])
+  await addGroup(w, 'batchArea', '배치', ['batch', 'dash'])
+  await drawSave(t)
+  await t.shot('edu-doc-diagram-arch')
+
+  await diagramNew(
+    t,
+    'seq',
+    '~/edu-diagram/login-seq.mmd',
+    'sequenceDiagram\n  actor U as 사용자\n  participant App as 앱\n',
+  )
+  for (const p of ['API', 'DB', 'Redis']) {
+    await w.getByLabel('참가자 이름').fill(p)
+    await w.getByRole('button', { name: '참가자 더하기' }).click()
+  }
+  for (const [from, to, text, reply] of [
+    ['U', 'App', '로그인 누름', false],
+    ['App', 'API', 'POST /login', false],
+    ['API', 'DB', '회원 찾기', false],
+    ['DB', 'API', '회원 정보', true],
+    ['API', 'Redis', '세션 저장', false],
+    ['API', 'App', '200 + 토큰', true],
+    ['App', 'U', '홈 화면', true],
+  ]) {
+    await w.getByLabel('보내는 쪽').selectOption(from)
+    await w.getByLabel('받는 쪽').selectOption(to)
+    await w.getByLabel('메시지 글').fill(text)
+    await w.getByLabel('응답 (점선)').setChecked(reply)
+    await w.getByRole('button', { name: '메시지 더하기' }).click()
+  }
+  await drawSave(t)
 }

@@ -6,10 +6,10 @@
 export const REPO = 'https://github.com/donggyun0905-ai/merge-conflict'
 
 export const numbers = {
-  missions: 86,
+  missions: 87,
   incidents: 10,
   books: 14,
-  chapters: 63,
+  chapters: 64,
   contestProblems: 12,
   ranks: 6,
   staff: 14,

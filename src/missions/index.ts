@@ -16,6 +16,7 @@ import { sparkTraining } from './training/spark'
 import { dwStarTraining } from './training/dwStar'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { docPlanTraining } from './training/docPlan'
+import { docDiagramTraining } from './training/docDiagram'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
 import { dbDeleteAccident } from './dbDeleteAccident'
@@ -104,6 +105,7 @@ export const missions: MissionDef[] = [
   duckTraining,
   dataQuality,
   docPlanTraining,
+  docDiagramTraining,
   serverDiskFull,
   slowPostmortem,
   pythonTraining,
