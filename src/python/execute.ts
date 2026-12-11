@@ -21,6 +21,10 @@ export interface PyRequest {
   stdin: string
   /** A notebook cell or a line typed at the interactive prompt, run in the kernel that keeps its variables. */
   cell?: { code: string; reset: boolean }
+  /** Environment variables for this run only (a container's ENV and -e). */
+  env?: Record<string, string>
+  /** More top-level folders the run reads and writes (a container's /app, its volumes). */
+  roots?: string[]
 }
 
 /** One variable in the kernel, for the notebook's variable list. */
@@ -191,6 +195,26 @@ def __mc_cell(code, reset):
 
 /** Folders mirrored from the game's disk (everything else in Python's file system is its own). */
 const ROOT_DIRS = ['/home', '/srv', '/var']
+/** Folders earlier runs added (containers): cleared before every run like the others. */
+const extraRoots = new Set<string>()
+/** Python's own folders (and the shims') are never a run's folder: they would be wiped. */
+const SYSTEM_DIRS = [
+  'bin',
+  'dev',
+  'etc',
+  'lib',
+  'lib64',
+  'opt',
+  'proc',
+  'sbin',
+  'sys',
+  'tmp',
+  'usr',
+  'home',
+  'srv',
+  'var',
+]
+export const freeRoot = (root: string) => /^\/[^/]+$/.test(root) && !SYSTEM_DIRS.includes(root.slice(1))
 
 function walk(py: PyodideAPI, dir: string, out: Map<string, string>) {
   let names: string[]
@@ -241,7 +265,8 @@ export async function execute(py: PyodideAPI, req: PyRequest): Promise<PyResult>
   }
   // Out of the previous run's folders first: a folder in use cannot be removed.
   py.FS.chdir('/')
-  for (const root of ROOT_DIRS) removeTree(py, root)
+  for (const root of req.roots ?? []) if (freeRoot(root)) extraRoots.add(root)
+  for (const root of [...ROOT_DIRS, ...extraRoots]) removeTree(py, root)
   for (const f of req.files) {
     py.FS.mkdirTree(f.path.slice(0, f.path.lastIndexOf('/')) || '/')
     py.FS.writeFile(f.path, f.text)
@@ -261,18 +286,23 @@ export async function execute(py: PyodideAPI, req: PyRequest): Promise<PyResult>
     exitCode = out.code
     cell = { result: out.result, vars: out.vars, n: out.n, fresh: out.fresh }
   } else {
+    if (req.env)
+      py.runPython(
+        `import os as __mc_os, json as __mc_json\n__mc_saved_env = dict(__mc_os.environ)\n__mc_os.environ.update(__mc_json.loads(${JSON.stringify(JSON.stringify(req.env))}))`,
+      )
     const run = py.globals.get('__mc_run') as (argv: string[], stdin: string) => number
     const argv = py.toPy(req.argv)
     try {
       exitCode = run(argv, req.stdin)
     } finally {
       argv.destroy()
+      if (req.env) py.runPython('__mc_os.environ.clear()\n__mc_os.environ.update(__mc_saved_env)')
     }
   }
 
   const before = new Map(req.files.map((f) => [f.path, f.text]))
   const after = new Map<string, string>()
-  for (const root of ROOT_DIRS) walk(py, root, after)
+  for (const root of [...ROOT_DIRS, ...(req.roots ?? []).filter(freeRoot)]) walk(py, root, after)
   const changed = [...after].filter(([p, t]) => before.get(p) !== t).map(([path, text]) => ({ path, text }))
   const removed = [...before.keys()].filter((p) => !after.has(p))
   return { stdout, stderr, exitCode, changed, removed, ...(cell ? { cell } : {}) }
