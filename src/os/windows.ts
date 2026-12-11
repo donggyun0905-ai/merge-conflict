@@ -22,6 +22,7 @@ export type AppId =
   | 'spark'
   | 'airflow'
   | 'docker'
+  | 'kube'
   | 'erd'
   | 'docs'
   | 'git'
@@ -149,6 +150,16 @@ export const apps: AppMeta[] = [
     ink: '#8fcdf0',
     w: 1120,
     h: 660,
+    minRank: 'senior',
+  },
+  {
+    id: 'kube',
+    name: 'Kubernetes',
+    glyph: 'K8',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 1180,
+    h: 680,
     minRank: 'senior',
   },
   {
