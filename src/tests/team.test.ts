@@ -1,6 +1,7 @@
 import git from 'isomorphic-git'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { teamProjects } from '../data/team'
+import { bookLending } from '../data/team/bookLending'
 import { MY_BRANCH, roomBooking } from '../data/team/roomBooking'
 import type { TeamProject, TeamSolve } from '../data/team/types'
 import {
@@ -18,6 +19,7 @@ import {
   teamStepIndex,
 } from '../game/team'
 import { initialProgress, store } from '../game/store'
+import { runSql } from '../sql/console'
 import { freshDisk, testWorkspace } from './helpers'
 
 beforeEach(() => {
@@ -51,7 +53,9 @@ async function solve(t: ReturnType<typeof setup>, p: TeamProject, s: TeamSolve) 
       t.ws,
       p.demo.map((q) => q.answer),
     ))
-  throw new Error('sql 풀이는 아직 없어요')
+  const r = await runSql(t.ws, s.sql)
+  expect(r.error ?? null, s.sql).toBeNull()
+  return t.ws.afterChange()
 }
 
 describe('팀 프로젝트', { timeout: 120_000 }, () => {
@@ -64,7 +68,7 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
 
   it('모든 단계에 터미널 힌트 · 앱 힌트 · 가르치는 말 · 풀이가 있다', () => {
     for (const p of teamProjects)
-      for (const s of p.steps) {
+      for (const s of [...p.steps, ...(p.roles ?? []).flatMap((r) => r.steps)]) {
         expect(s.hint.length, s.label).toBeGreaterThan(5)
         expect(s.gui.length, s.label).toBeGreaterThan(5)
         expect(s.teach.length, s.label).toBeGreaterThan(20)
@@ -72,11 +76,15 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
       }
   })
 
-  for (const p of teamProjects)
-    it(`${p.title}: 풀이대로 하면 단계가 차례로 통과하고, 처음엔 아무 단계도 통과하지 않는다`, async () => {
+  const plays = teamProjects.flatMap((base) =>
+    base.roles ? base.roles.map((r) => ({ base, role: r.card as string | null })) : [{ base, role: null }],
+  )
+  for (const { base, role } of plays)
+    it(`${base.title}${role ? ` (${role})` : ''}: 풀이대로 하면 단계가 차례로 통과하고, 처음엔 아무 단계도 통과하지 않는다`, async () => {
       const t = setup()
-      expect(startTeam(t.ws, p.id)).toBe(true)
+      expect(startTeam(t.ws, base.id, role)).toBe(true)
       await teamReady()
+      const p = activeTeam.value!
       t.ws.cwd = teamFolder(p)
       for (let i = 0; i < p.steps.length; i++) expect(await teamStepHolds(t.ws, p, i), `처음 ${i}`).toBe(false)
       const cash = store.wallet.cash
@@ -102,7 +110,7 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     await teamReady()
     t.ws.cwd = teamFolder(p)
     // Up to the first push and PR.
-    for (const step of p.steps.slice(0, 5)) for (const s of step.solve) await solve(t, p, s)
+    for (const step of p.steps.slice(0, 6)) for (const s of step.solve) await solve(t, p, s)
     expect(cardsOf(p).find((c) => c.id === 'T-2')!.state).toBe('review')
     expect(cardsOf(p).find((c) => c.id === 'T-3')!.state).toBe('done')
 
@@ -116,6 +124,37 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     await t.shell.run('git merge main')
     expect(t.output.join('')).toMatch(/CONFLICT|충돌/)
     expect(await t.ws.disk.readText(`${teamFolder(p)}/app.py`)).toContain('<<<<<<<')
+  })
+
+  it('스탠드업은 내 카드 번호를 넣어야 하고, 동료들은 자기 카드 이야기를 한다', async () => {
+    const t = setup()
+    startTeam(t.ws, roomBooking.id)
+    await teamReady()
+    t.ws.cwd = teamFolder(roomBooking)
+    await t.shell.run('board standup')
+    expect(t.output.join('')).toContain('T-3')
+    await t.shell.run('board standup "오늘 열심히"')
+    expect(store.team.standup).toBeNull()
+    await t.shell.run('board standup "오늘 t-2 시작"')
+    expect(store.team.standup).toBe('오늘 t-2 시작')
+  })
+
+  it('리뷰 변경 요청이 열려 있으면 머지가 막히고, 고쳐서 push 하면 승인된다', async () => {
+    const t = setup()
+    const base = bookLending
+    startTeam(t.ws, base.id, 'L-4')
+    await teamReady()
+    const p = activeTeam.value!
+    t.ws.cwd = teamFolder(p)
+    const pr = p.steps.findIndex((s) => s.then?.some((e) => 'review' in e))
+    for (const step of p.steps.slice(0, pr + 1)) for (const s of step.solve) await solve(t, p, s)
+    expect(store.team.reviews['L-4']?.from).toBe('taesik')
+    t.output.length = 0
+    await t.shell.run('board merge L-4')
+    expect(t.output.join('')).toContain('변경 요청')
+    expect(cardsOf(p).find((c) => c.id === 'L-4')!.state).toBe('review')
+    for (const s of p.steps[pr + 1]!.solve) await solve(t, p, s)
+    expect(store.team.reviews['L-4']).toBeUndefined()
   })
 
   it('남의 카드는 가져올 수 없고, push 없이 PR 을 열 수 없다', async () => {

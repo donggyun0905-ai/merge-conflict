@@ -45,7 +45,16 @@ export function teamState(p: TeamProject): TeamState {
   return 'open'
 }
 
-export const activeTeam = computed(() => (store.team.active ? (teamById[store.team.active] ?? null) : null))
+/** A project as played with a role: the role's cards, branches, card and steps. */
+export function withRole(p: TeamProject, role: string | null): TeamProject {
+  const r = p.roles?.find((x) => x.card === role)
+  return r ? { ...p, cards: r.cards, branches: r.branches, mine: r.card, steps: r.steps } : p
+}
+
+export const activeTeam = computed(() => {
+  const p = store.team.active ? teamById[store.team.active] : undefined
+  return p ? withRole(p, store.team.role) : null
+})
 export const teamBoard = computed(() => teamProjects.map((p) => ({ project: p, state: teamState(p) })))
 /** The step the player is on (null when none is running). */
 export const teamStepIndex = computed(() => {
@@ -96,6 +105,8 @@ export async function layOutTeam(ws: Workspace, p: TeamProject) {
   const branches = new Set(p.cards.map((c) => c.branch))
   for (let i = ws.pushes.length - 1; i >= 0; i--) if (branches.has(ws.pushes[i]!.branch)) ws.pushes.splice(i, 1)
 
+  if (p.dropSql) await ws.db.exec(p.dropSql)
+
   await disk.mkdirp(dir)
   await git.init({ fs, dir, defaultBranch: 'main' })
   for (const [path, text] of Object.entries(p.files)) {
@@ -140,6 +151,8 @@ function begin(ws: Workspace, p: TeamProject) {
   store.team.done = p.steps.map(() => false)
   store.team.cards = {}
   store.team.demo = null
+  store.team.reviews = {}
+  store.team.standup = null
   preparing = preparing.then(async () => {
     try {
       await layOutTeam(ws, p)
@@ -150,13 +163,21 @@ function begin(ws: Workspace, p: TeamProject) {
   return preparing
 }
 
-/** Take a project from the portal. False if it is not open. */
-export function startTeam(ws: Workspace, id: string): boolean {
-  const p = teamById[id]
-  if (!p || teamState(p) !== 'open') return false
+/** Take a project from the portal (with a role, if it has roles). False if it is not open. */
+export function startTeam(ws: Workspace, id: string, role: string | null = null): boolean {
+  const base = teamById[id]
+  if (!base || teamState(base) !== 'open') return false
+  if (base.roles && !base.roles.some((r) => r.card === role)) return false
+  const p = withRole(base, role)
   store.team.active = id
+  store.team.role = base.roles ? role : null
   void begin(ws, p)
-  say(p.from, `팀 프로젝트 · ${p.title}\n${p.brief}\n저장소: ${teamFolder(p).replace(HOME, '~')} · 팀 보드: board`)
+  const r = base.roles?.find((x) => x.card === role)
+  const mine = r ? `\n내 역할: ${r.name} (${r.card}) · ${staffById[r.helper].name} 님은 다른 일을 도와요.` : ''
+  say(
+    p.from,
+    `팀 프로젝트 · ${p.title}\n${p.brief}${mine}\n저장소: ${teamFolder(p).replace(HOME, '~')} · 팀 보드: board`,
+  )
   teach(p)
   return true
 }
@@ -176,9 +197,12 @@ export function quitTeam() {
   const p = activeTeam.value
   if (!p) return
   store.team.active = null
+  store.team.role = null
   store.team.done = []
   store.team.cards = {}
   store.team.demo = null
+  store.team.reviews = {}
+  store.team.standup = null
   note(p.mentor, `팀 프로젝트 · ${p.title} 를 내려놓았어요. 포털에서 언제든 다시 할 수 있어요.`)
 }
 
@@ -235,6 +259,11 @@ async function holds(ws: Workspace, p: TeamProject, k: TeamCheck): Promise<boole
     return (await ws.disk.readText(k.path.file)).includes(k.path.contains)
   }
   if ('demo' in k) return store.team.demo !== null
+  if ('standup' in k) {
+    const said = store.team.standup
+    return !!said && k.standup.mentions.every((m) => said.toLowerCase().includes(m.toLowerCase()))
+  }
+  if ('review' in k) return !!reviewOf(k.review.card) === k.review.open
   return passes({ ws, dir }, [k as BankCheck], p.files)
 }
 
@@ -262,12 +291,35 @@ export async function checkTeam(ws: Workspace) {
   if (moved) teach(p)
 }
 
+/** The open change request on a card (older saves have no `reviews`). */
+export const reviewOf = (card: string) => store.team.reviews?.[card] ?? null
+
 async function happen(ws: Workspace, p: TeamProject, e: TeamEvent) {
   if ('say' in e) return say(e.say.from, e.say.text)
+  if ('review' in e) {
+    store.team.reviews = { ...store.team.reviews, [e.review.card]: { from: e.review.from, text: e.review.text } }
+    const card = p.cards.find((c) => c.id === e.review.card)
+    return say(e.review.from, `PR #${card?.pr ?? ''} 리뷰 · 변경 요청 (Request changes)\n${e.review.text}`)
+  }
+  if ('approve' in e) {
+    const r = reviewOf(e.approve.card)
+    if (!r) return
+    const rest = { ...store.team.reviews }
+    delete rest[e.approve.card]
+    store.team.reviews = rest
+    return say(r.from as StaffId, '고친 거 확인했어요. 승인 (Approve) 할게요. 충돌만 없으면 머지돼요.')
+  }
   const card = p.cards.find((c) => c.id === e.merge.card)!
   const b = p.branches.find((x) => x.card === card.id)!
   const files = Object.assign({}, ...b.commits.map((c) => c.files)) as Record<string, string>
   const dir = teamFolder(p)
+  // The shared change log: their line goes in under the heading of main's log as it is now.
+  if (p.changelog && b.log) {
+    const now = (await fileAt(ws, dir, 'main', p.changelog.file)) ?? ''
+    files[p.changelog.file] = now.includes(b.log)
+      ? now
+      : now.replace(p.changelog.after, `${p.changelog.after}${b.log}\n`)
+  }
   const head = await headOf(ws, dir, card.branch)
   if (!head) return
   await commitToBranch(ws.disk, {
@@ -299,7 +351,10 @@ function cleared(p: TeamProject) {
   const t = store.team
   const score = t.demo ?? 0
   t.active = null
+  t.role = null
   t.done = []
+  t.reviews = {}
+  t.standup = null
   t.cleared[p.id] = store.career.day
   const prize = Math.round((p.prize * (2 + score / p.demo.length)) / 3 / 10_000) * 10_000
   earn(prize, `팀 프로젝트 · ${p.title}`)
@@ -325,6 +380,8 @@ export async function finishDemo(ws: Workspace, answers: number[]) {
 // ── the board: `board` in the terminal and the 팀 보드 app run these ──
 
 export const BOARD_HELP = `board                 팀 보드 (카드 · 담당자 · 상태)
+board standup         아침 스탠드업 (팀원들의 어제 · 오늘 · 막힌 것)
+board standup "말"     내 차례 (예: board standup "어제 SPEC 읽음, 오늘 T-2, 막힌 것 없음")
 board take <카드>      카드를 내 것으로 (담당자 = 나, 진행)
 board pr <카드>        push 한 내 브랜치로 PR 열기 (리뷰 요청)
 board merge <카드>     리뷰 승인 · 충돌 없음이면 main 에 머지
@@ -342,9 +399,43 @@ function printBoard(io: TermIO, p: TeamProject) {
     const cards = cardsOf(p).filter((c) => c.state === s.id)
     println(io, color.cyan(`[${s.name}]`))
     if (!cards.length) println(io, color.dim('  (없음)'))
-    for (const c of cards)
+    for (const c of cards) {
       println(io, `  ${c.id}  ${c.title}  · ${c.role} · ${ownerName(c)}${c.state === 'todo' ? '' : `  ${c.branch}`}`)
+      const r = reviewOf(c.id)
+      if (r) println(io, color.yellow(`    변경 요청 · ${staffById[r.from as StaffId].name}: ${r.text}`))
+    }
   }
+}
+
+/** What a teammate says at the standup, from where their card is. */
+function standupLine(c: TeamCard & { mine: boolean }) {
+  if (c.state === 'done') return `어제 ${c.id} 머지됐어요. 오늘은 다른 PR 리뷰할게요. 막힌 건 없어요.`
+  if (c.state === 'review') return `어제 ${c.id} PR 올렸어요. 오늘은 리뷰 받은 거 고칠게요. 막힌 건 없어요.`
+  return `어제 ${c.id} ${c.title} 시작했어요. 오늘 마무리해서 PR 올릴게요. 막힌 건 없어요.`
+}
+
+function standup(io: TermIO, p: TeamProject, words: string[]) {
+  const mine = cardsOf(p).find((c) => c.mine) ?? cardsOf(p).find((c) => c.id === p.mine)!
+  if (words.length) {
+    const text = words.join(' ').trim()
+    if (!text.toLowerCase().includes(mine.id.toLowerCase())) {
+      println(io, color.yellow(`board: 내 카드 번호 (${mine.id}) 를 넣어 말해요. 팀이 보드에서 바로 찾을 수 있게요.`))
+      println(io, color.dim(`예: board standup "어제 SPEC 읽음, 오늘 ${mine.id} 시작, 막힌 것 없음"`))
+      return false
+    }
+    store.team.standup = text
+    println(io, color.green(`나: ${text}`))
+    println(io, `${staffById[p.mentor].name}: 좋아요. 막히면 스탠드업 끝나고 바로 따로 이야기해요. 오늘도 화이팅!`)
+    return true
+  }
+  println(io, color.bold(`${p.title} · 아침 스탠드업 (15분)`))
+  println(io, `${staffById[p.mentor].name}: 한 사람씩 어제 한 일 · 오늘 할 일 · 막힌 것만 짧게요.`)
+  for (const c of cardsOf(p)) if (!c.mine && c.owner) println(io, `${staffById[c.owner].name}: ${standupLine(c)}`)
+  const helper = p.roles?.find((r) => r.card === store.team.role)?.helper
+  if (helper) println(io, `${staffById[helper].name}: 제 카드는 이번에 넘겼어요. 오늘은 PR 리뷰를 도울게요.`)
+  if (store.team.standup) println(io, color.green(`나: ${store.team.standup}`))
+  else println(io, color.cyan(`내 차례예요 → board standup "어제 … · 오늘 ${mine.id} … · 막힌 것 …"`))
+  return true
 }
 
 /** Run one board command. Returns false when the input made no sense (for the app's message). */
@@ -357,6 +448,7 @@ export async function runBoard(ws: Workspace, args: string[], io: TermIO): Promi
   }
   const [sub, id] = args
   if (!sub || sub === 'list' || sub === 'ls') return (printBoard(io, p), true)
+  if (sub === 'standup') return standup(io, p, args.slice(1))
   if (sub === 'help' || sub === '-h' || sub === '--help') return (println(io, BOARD_HELP), true)
   if (sub === 'spec') {
     const spec = `${teamFolder(p)}/SPEC.md`
@@ -391,8 +483,13 @@ export async function runBoard(ws: Workspace, args: string[], io: TermIO): Promi
     return false
   }
   const dir = teamFolder(p)
+  const asked = reviewOf(card.id)
   if (sub === 'pr') {
-    if (card.state === 'review') return (println(io, `PR #${card.pr} 은 이미 열려 있어요 (리뷰 중)`), true)
+    if (card.state === 'review') {
+      println(io, `PR #${card.pr} 은 이미 열려 있어요 (리뷰 중)`)
+      if (asked) println(io, color.yellow(`변경 요청 · ${staffById[asked.from as StaffId].name}: ${asked.text}`))
+      return true
+    }
     if (card.state !== 'doing') {
       println(io, `board: ${card.id} 는 ${stateName(card.state)} 상태예요`)
       return false
@@ -417,6 +514,12 @@ export async function runBoard(ws: Workspace, args: string[], io: TermIO): Promi
   if (card.state === 'done') return (println(io, `PR #${card.pr} 은 이미 머지됐어요`), true)
   if (card.state !== 'review') {
     println(io, color.yellow(`board: 먼저 PR 을 열어요 → board pr ${card.id}`))
+    return false
+  }
+  if (asked) {
+    println(io, color.red(`PR #${card.pr}: 변경 요청 (Changes requested) · ${staffById[asked.from as StaffId].name}`))
+    println(io, color.yellow(asked.text))
+    println(io, color.dim('고쳐서 커밋하고 push 하면 리뷰어가 다시 봐요.'))
     return false
   }
   if (!(await upToDate(ws, dir, card.branch))) {

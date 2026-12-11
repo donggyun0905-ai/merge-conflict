@@ -313,6 +313,72 @@ const dwStar: DiagramDef = {
   ],
 }
 
+const afTask = (id: string, i: number, label: string) => box(id, 16, 46 + i * 56, 170, label, { h: 36 })
+const afCell = (id: string, col: number, row: number, label: string, tone: 'sky' | 'dark' | 'muted' | 'plain') =>
+  box(id, 220 + col * 104, 46 + row * 56, 92, label, { h: 36, tone })
+
+/** A DAG's order, a grid of runs by date, a retry, clear, and backfill. */
+const airflowGrid: DiagramDef = {
+  id: 'airflow-grid',
+  title: 'Airflow 그리드: 날짜 × 작업',
+  width: 640,
+  height: 230,
+  nodes: [
+    afTask('fetch', 0, 'fetch_payments'),
+    afTask('build', 1, 'build_daily'),
+    afTask('notify', 2, 'notify_finance'),
+    edge('e-fb', 'fetch', 'build'),
+    edge('e-bn', 'build', 'notify'),
+  ],
+  steps: [
+    {
+      say: 'DAG 는 작업과 순서예요. `fetch >> build >> notify`: 앞이 성공해야 뒤가 돌아요.',
+      glow: ['fetch', 'build', 'notify'],
+    },
+    {
+      say: '날짜 (logical date, ds) 마다 실행이 하나. 그리드는 열이 날짜, 칸이 작업 하나예요.',
+      add: [
+        afCell('a6', 0, 0, '03-06 성공', 'sky'),
+        afCell('b6', 0, 1, '성공', 'sky'),
+        afCell('c6', 0, 2, '성공', 'sky'),
+        afCell('a7', 1, 0, '03-07 실패', 'dark'),
+        afCell('b7', 1, 1, '앞 실패', 'muted'),
+        afCell('c7', 1, 2, '앞 실패', 'muted'),
+      ],
+      glow: ['a7'],
+    },
+    {
+      cmd: 'default_args = {"retries": 2}',
+      say: '외부 API 처럼 가끔 끊기는 작업은 **재시도**. 두 번째 시도에 되면 성공이에요.',
+      glow: ['fetch'],
+    },
+    {
+      cmd: 'airflow tasks clear daily_settlement -s 2026-03-07 -e 2026-03-07 -y',
+      say: '고친 뒤 그 날짜를 **clear** 하면 그 칸부터 다시 돌아요.',
+      relabel: [
+        { id: 'a7', label: '03-07 성공' },
+        { id: 'b7', label: '성공' },
+        { id: 'c7', label: '성공' },
+      ],
+      tone: [
+        { id: 'a7', tone: 'sky' },
+        { id: 'b7', tone: 'sky' },
+        { id: 'c7', tone: 'sky' },
+      ],
+    },
+    {
+      cmd: 'airflow dags backfill daily_settlement -s 2026-03-08 -e 2026-03-09',
+      say: '밀린 날짜는 **backfill**. 작업이 ds 로 덮어쓰면 몇 번 돌려도 같아요.',
+      add: [
+        afCell('a8', 2, 0, '03-08 성공', 'sky'),
+        afCell('b8', 2, 1, '성공', 'sky'),
+        afCell('c8', 2, 2, '성공', 'sky'),
+      ],
+      glow: ['a8', 'b8', 'c8'],
+    },
+  ],
+}
+
 const job = (id: string, x: number, w: number): DNode => box(id, x, 110, w, id)
 
 /** A DAG of tasks; run date; retries; a failed check stops the rest; overwrite the run date's partition; backfill. */
@@ -528,12 +594,71 @@ const lakehouse: DiagramDef = {
   ],
 }
 
+const dkLayer = (id: string, row: number, label: string, tone: 'sky' | 'dark' | 'muted' | 'plain' = 'plain') =>
+  box(id, 16, 206 - row * 40, 300, label, { h: 32, tone })
+
+/** A Dockerfile as layers, the build cache, .dockerignore, a container with -v and -e, a push. */
+const dockerLayers: DiagramDef = {
+  id: 'docker-layers',
+  title: 'Docker: 층 · 캐시 · 컨테이너',
+  width: 640,
+  height: 250,
+  nodes: [
+    dkLayer('base', 0, 'FROM python:3.12-slim  125MB', 'muted'),
+    dkLayer('req', 1, 'COPY requirements.txt  1kB'),
+    dkLayer('pip', 2, 'RUN pip install  14MB'),
+    dkLayer('code', 3, 'COPY . .  (코드)  20kB'),
+    dkLayer('cmd', 4, 'CMD ["python", "batch.py"]'),
+  ],
+  steps: [
+    {
+      cmd: 'docker build -t visits-batch:1.4.0 .',
+      say: 'Dockerfile 한 줄이 **층** 하나. 아래 (베이스) 부터 쌓여 이미지가 돼요.',
+      glow: ['base', 'req', 'pip', 'code', 'cmd'],
+    },
+    {
+      say: '코드만 고쳐 다시 빌드하면 바뀐 층부터 위로만 다시 만들어요. 아래는 **CACHED**.',
+      tone: [
+        { id: 'base', tone: 'sky' },
+        { id: 'req', tone: 'sky' },
+        { id: 'pip', tone: 'sky' },
+        { id: 'code', tone: 'dark' },
+      ],
+      glow: ['code'],
+    },
+    {
+      say: '그래서 자주 바뀌는 코드는 **위로**, 드물게 바뀌는 패키지는 아래로. .dockerignore 로 data/ · .env 는 아예 빼요.',
+      add: [box('ign', 360, 46, 240, '.dockerignore: data/  .env', { h: 32, tone: 'muted' })],
+      glow: ['ign'],
+    },
+    {
+      cmd: 'docker run --rm -v ~/data:/data -e RUN_DATE=2026-03-09 visits-batch:1.4.0',
+      say: '이미지로 **컨테이너**를 하나 띄워 CMD 를 돌려요. 데이터는 -v 로 붙이고, 바뀌는 값은 -e 로.',
+      add: [
+        box('ctr', 360, 126, 240, '컨테이너: python batch.py', { h: 32, tone: 'sky' }),
+        box('vol', 360, 186, 240, '-v ~/data → /data (PC 에 남음)', { h: 32 }),
+        edge('e-cv', 'ctr', 'vol'),
+      ],
+      glow: ['ctr', 'vol'],
+    },
+    {
+      cmd: 'docker push registry.corp.local/data/visits-batch:1.4.0',
+      say: '사내 레지스트리에 **버전 태그**로 올리면 어느 서버든 같은 이미지를 받아 똑같이 돌아요.',
+      relabel: [{ id: 'ign', label: 'registry.corp.local … :1.4.0' }],
+      tone: [{ id: 'ign', tone: 'dark' }],
+      glow: ['ign'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
   shuffle,
   sparkJobs,
   orchestration,
+  airflowGrid,
+  dockerLayers,
   consumerRebalance,
   lakehouse,
   dwStar,

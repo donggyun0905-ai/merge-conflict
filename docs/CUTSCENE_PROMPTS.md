@@ -93,21 +93,22 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 `찾는 말` 이 장면 프롬프트에 들어 있으면 그 사람의 참고 그림과 설명을 같이 보내요. 그래서 장면 프롬프트에서는 이 말을 그대로 써요 (`Team lead Han`, `Director Ma`, `CTO Baek` 처럼).
 참고 그림을 다시 만들려면 `gen han` 처럼 id 를 주면 돼요 (`[SHEET]` 로 뽑아요).
 
-| id      | 이름   | 찾는 말       | 모습                                                                                                                                                                              |
-| ------- | ------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| baek    | 백도윤 | CTO Baek      | Distinguished handsome Korean man in his 50s with charisma, neatly styled silver-grey hair, thin rimless glasses, slate-grey turtleneck under a charcoal blazer, calm wise smile. |
-| ma      | 마도진 | Director Ma   | Strict handsome Korean man in his 40s, black hair slicked back with one loose strand, sharp eyebrows and sharp eyes, black suit, white shirt, black tie, stern but attractive.    |
-| han     | 한결   | Team lead Han | Warm kind beautiful Korean woman in her late 30s who looks youthful, soft brown long hair tied low at the nape, light sky-blue cardigan over a white blouse, gentle smile.        |
-| park    | 박지훈 | Park          | Friendly handsome Korean man around 30, curly dark-brown hair, white shirt with rolled sleeves, navy slacks, big confident grin.                                                  |
-| seojun  | 이서준 | Seojun        | Bright handsome Korean man in his mid 20s, intern, short light-brown hair, white hoodie, company ID lanyard, excited smile.                                                       |
-| yuna    | 최유나 | Yuna          | Composed precise beautiful Korean woman around 30, glossy black bob cut, no glasses, pale sky-blue knit sweater, navy slacks, calm faint smile.                                   |
-| sungho  | 윤성호 | Sungho        | Handsome gentle Korean man in his early 40s, neat short black hair with soft side-parted bangs, no glasses, sky-blue shirt under a navy knit vest, navy thermos, warm shy smile.  |
-| haneul  | 김하늘 | Haneul        | Cheerful beautiful Korean woman in her late 20s, light-brown high ponytail, sky-blue t-shirt under an open white shirt, bright energetic smile.                                   |
-| jaehyun | 문재현 | Jaehyun       | Calm handsome Korean man in his late 30s, soft slightly messy dark-brown hair, no glasses, gentle sleepy eyes, deep sky-blue button shirt, coffee mug, easygoing smile.           |
-| jiyoon  | 서지윤 | Jiyoon        | Quick witty beautiful Korean woman around 30, black ponytail, black hoodie, headphones around her neck, playful smirk.                                                            |
-| taesik  | 오태식 | Taesik        | Quiet rugged handsome Korean man in his 40s, short cropped black hair under a navy cap, lightly tanned skin, grey t-shirt, dark work pants, slight nod.                           |
-| bora    | 강보라 | Bora          | Sharp cool beautiful Korean woman in her 30s, long straight black hair, black jacket over a white top, holding a phone, confident cool look.                                      |
-| eunbi   | 나은비 | Eunbi         | Polite elegant beautiful Korean woman in her early 30s, long wavy brown hair, white blazer, navy skirt, holding a tablet, polite smile.                                           |
+| id      | 이름   | 찾는 말       | 모습                                                                                                                                                                                  |
+| ------- | ------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| baek    | 백도윤 | CTO Baek      | Distinguished handsome Korean man in his 50s with charisma, neatly styled silver-grey hair, thin rimless glasses, slate-grey turtleneck under a charcoal blazer, calm wise smile.     |
+| ma      | 마도진 | Director Ma   | Strict handsome Korean man in his 40s, black hair slicked back with one loose strand, sharp eyebrows and sharp eyes, black suit, white shirt, black tie, stern but attractive.        |
+| han     | 한결   | Team lead Han | Warm kind beautiful Korean woman in her late 30s who looks youthful, soft brown long hair tied low at the nape, light sky-blue cardigan over a white blouse, gentle smile.            |
+| park    | 박지훈 | Park          | Friendly handsome Korean man around 30, curly dark-brown hair, white shirt with rolled sleeves, navy slacks, big confident grin.                                                      |
+| seojun  | 이서준 | Seojun        | Bright handsome Korean man in his mid 20s, intern, short light-brown hair, white hoodie, company ID lanyard, excited smile.                                                           |
+| yuna    | 최유나 | Yuna          | Composed precise beautiful Korean woman around 30, glossy black bob cut, no glasses, pale sky-blue knit sweater, navy slacks, calm faint smile.                                       |
+| sungho  | 윤성호 | Sungho        | Handsome gentle Korean man in his early 40s, neat short black hair with soft side-parted bangs, no glasses, sky-blue shirt under a navy knit vest, navy thermos, warm shy smile.      |
+| haneul  | 김하늘 | Haneul        | Cheerful beautiful Korean woman in her late 20s, light-brown high ponytail, sky-blue t-shirt under an open white shirt, bright energetic smile.                                       |
+| jaehyun | 문재현 | Jaehyun       | Calm handsome Korean man in his late 30s, soft slightly messy dark-brown hair, no glasses, gentle sleepy eyes, deep sky-blue button shirt, coffee mug, easygoing smile.               |
+| jiyoon  | 서지윤 | Jiyoon        | Quick witty beautiful Korean woman around 30, black ponytail, black hoodie, headphones around her neck, playful smirk.                                                                |
+| taesik  | 오태식 | Taesik        | Quiet rugged handsome Korean man in his 40s, short cropped black hair under a navy cap, lightly tanned skin, grey t-shirt, dark work pants, slight nod.                               |
+| bora    | 강보라 | Bora          | Sharp cool beautiful Korean woman in her 30s, long straight black hair, black jacket over a white top, holding a phone, confident cool look.                                          |
+| eunbi   | 나은비 | Eunbi         | Polite elegant beautiful Korean woman in her early 30s, long wavy brown hair, white blazer, navy skirt, holding a tablet, polite smile.                                               |
+| jung    | 정혜원 | CEO Jung      | Confident elegant Korean woman in her late 40s, the company founder, sleek black bob haircut, black tailored blazer over a white blouse, small pearl earrings, bright decisive smile. |
 
 블랙기업 루트 사람들 (`src/data/blackCast.ts`) 은 아직 시트가 없어요. 그 루트 장면을 만들 때 같은 표에 더해요.
 

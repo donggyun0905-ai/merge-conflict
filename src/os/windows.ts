@@ -20,6 +20,8 @@ export type AppId =
   | 'python'
   | 'swtest'
   | 'spark'
+  | 'airflow'
+  | 'docker'
   | 'erd'
   | 'docs'
   | 'git'
@@ -128,6 +130,26 @@ export const apps: AppMeta[] = [
     w: 1000,
     h: 600,
     minRank: 'mid',
+  },
+  {
+    id: 'airflow',
+    name: 'Airflow',
+    glyph: 'Af',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 1080,
+    h: 620,
+    minRank: 'senior',
+  },
+  {
+    id: 'docker',
+    name: 'Docker',
+    glyph: 'Dk',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 1120,
+    h: 660,
+    minRank: 'senior',
   },
   {
     id: 'erd',

@@ -31,15 +31,25 @@ const folder = (p: TeamProject) => teamFolder(p).replace('/home/intern', '~')
 
 function stateText(p: TeamProject, s: TeamState): string {
   if (s === 'cleared') return '완료'
-  if (s === 'active') return `진행 중 ${doneSteps.value}/${p.steps.length}`
+  if (s === 'active') return `진행 중 ${doneSteps.value}/${stepsOf(p).length}`
   if (s === 'rank') return `${rankById[p.rank].name}부터`
   if (s === 'busy') return '다른 프로젝트 진행 중'
   if (s === 'founder') return '창업 중에는 없음'
   return '시작 가능'
 }
 
+/** The role picked before starting (projects with roles). */
+const role = ref<string | null>(null)
+/** Steps whose folded hints are open (projects that are not the 교육 프로젝트). */
+const hintsOpen = ref(new Set<number>())
+const showHint = (i: number) => (hintsOpen.value = new Set(hintsOpen.value).add(i))
+const hintsShown = (p: TeamProject, i: number) => p.edu !== false || hintsOpen.value.has(i)
+/** The steps as played: the active project carries the picked role's steps. */
+const stepsOf = (p: TeamProject) => (activeTeam.value?.id === p.id ? activeTeam.value.steps : p.steps)
+
 function start(id: string) {
-  if (startTeam(mainWorkspace, id)) {
+  if (startTeam(mainWorkspace, id, role.value)) {
+    hintsOpen.value = new Set()
     open.value = id
     tried.value = false
     answers.value = []
@@ -95,16 +105,19 @@ async function submitDemo() {
           <p>{{ p.brief }}</p>
           <p class="where">
             <code>cd {{ folder(p) }}</code> · <code>board</code> · {{ staffLabel(p.from) }} · 단계
-            {{ p.steps.length }}개
+            {{ stepsOf(p).length }}개{{ p.edu === false ? ' · 힌트는 접혀 있어요' : ' · 교육 프로젝트' }}
           </p>
           <ol v-if="state === 'active'" class="steps">
-            <li v-for="(s, i) in p.steps" :key="i" :class="{ done: store.team.done[i], now: teamStepIndex === i }">
+            <li v-for="(s, i) in stepsOf(p)" :key="i" :class="{ done: store.team.done[i], now: teamStepIndex === i }">
               <span class="check">{{ store.team.done[i] ? '✓' : i + 1 }}</span>
               <div class="step">
                 {{ s.label }}
                 <template v-if="teamStepIndex === i">
-                  <p class="hint"><b>터미널</b> {{ s.hint }}</p>
-                  <p class="hint"><b>앱</b> {{ s.gui }}</p>
+                  <template v-if="hintsShown(p, i)">
+                    <p class="hint"><b>터미널</b> {{ s.hint }}</p>
+                    <p class="hint"><b>앱</b> {{ s.gui }}</p>
+                  </template>
+                  <button v-else class="hint-btn" @click="showHint(i)">막히면 힌트 보기</button>
                 </template>
               </div>
             </li>
@@ -136,8 +149,27 @@ async function submitDemo() {
           </div>
           <p v-if="result !== null && state === 'cleared'" class="why">데모 {{ result }}/{{ p.demo.length }}</p>
 
+          <div v-if="state === 'open' && p.roles" class="roles">
+            <span class="label">내 역할</span>
+            <button
+              v-for="r in p.roles"
+              :key="r.card"
+              class="opt role"
+              :aria-pressed="role === r.card"
+              @click="role = r.card"
+            >
+              {{ r.name }} <small>{{ r.card }}</small>
+            </button>
+          </div>
           <div class="actions">
-            <button v-if="state === 'open'" class="solid-btn" @click="start(p.id)">시작하기</button>
+            <button
+              v-if="state === 'open'"
+              class="solid-btn"
+              :disabled="!!p.roles && !p.roles.some((r) => r.card === role)"
+              @click="start(p.id)"
+            >
+              {{ p.roles && !role ? '역할을 고르세요' : '시작하기' }}
+            </button>
             <template v-if="state === 'active'">
               <button class="ghost-btn" @click="openApp('team')">팀 보드 열기</button>
               <p v-if="tried" class="why">아직 지금 단계 결과가 맞지 않아요. 힌트를 다시 봐요.</p>
@@ -285,6 +317,35 @@ code {
   background: var(--sky-soft);
   font-size: 12.5px;
   font-weight: 400;
+}
+.hint-btn {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sky-strong);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+.roles .label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.opt.role {
+  display: inline-block;
+  width: auto;
+  margin: 0;
 }
 .demo {
   margin: 10px 0;

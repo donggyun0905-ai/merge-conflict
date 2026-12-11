@@ -29,8 +29,12 @@ const plays = [
   ['edu-kafka-offsets', kafkaOffsets],
   ['edu-spark-basics', spark],
   ['edu-dw-star', dwStar],
+  ['edu-airflow-basics', airflow],
+  ['edu-docker-basics', dockerBasics],
   ['edu-erd-basics', erd],
   ['edu-doc-plan', docPlan],
+  ['edu-doc-diagram', docDiagram],
+  ['edu-doc-dashboard', docDashboard],
 ].filter(([id]) => !only.length || only.includes(id))
 
 await record('training', async ({ page, sleep, shot }) => {
@@ -751,6 +755,85 @@ async function dwStar(t) {
   )
 }
 
+// ── Airflow: the 코드 app for the DAG file, the Airflow app's buttons for runs ────────
+
+async function airflow(t) {
+  await t.open('airflow')
+  const w = t.win('Airflow')
+  await w.getByRole('button', { name: '실행 (Trigger DAG)' }).waitFor({ timeout: 30000 })
+  await w.getByLabel('실행할 날짜').fill('2026-03-01')
+  await w.getByRole('button', { name: '실행 (Trigger DAG)' }).click()
+  await t.sleep(4000)
+  await t.shot('edu-airflow-basics-first')
+  // The order, written in the 코드 app.
+  await t.open('editor')
+  const e = t.win('코드')
+  const field = e.getByLabel('열 파일')
+  await field.fill('~/airflow/dags/edu_visits.py')
+  await field.press('Enter')
+  await t.sleep(600)
+  const text = await e.locator('textarea').inputValue()
+  await e
+    .locator('textarea')
+    .fill(
+      text.replace(
+        '    # TODO: extract → transform → load 순서로 이어요',
+        '    extract_task >> transform_task >> load_task',
+      ),
+    )
+  await e.locator('textarea').press('Control+s')
+  await t.sleep(800)
+  await t.open('airflow')
+  const a = t.win('Airflow')
+  await a.getByRole('button', { name: 'extract 2026-03-01' }).click({ timeout: 30000 })
+  await a.getByLabel('뒤 작업도 (Downstream)').check()
+  await a.getByRole('button', { name: '지우고 다시 실행 (Clear)' }).click()
+  await t.sleep(4000)
+  await a.getByLabel('백필 시작').fill('2026-03-02')
+  await a.getByLabel('백필 끝').fill('2026-03-04')
+  await a.getByRole('button', { name: '백필 (Backfill)' }).click()
+  await t.sleep(6000)
+  await t.shot('edu-airflow-basics-grid')
+}
+
+// ── Docker: the 코드 app for the Dockerfile, the Docker app's build · run buttons ────────
+
+async function dockerBasics(t) {
+  await t.open('docker')
+  const w = t.win('Docker')
+  await w.getByRole('tab', { name: /이미지/ }).click()
+  await t.sleep(800)
+  await t.open('editor')
+  const e = t.win('코드')
+  const field = e.getByLabel('열 파일')
+  await field.fill('~/edu-docker/Dockerfile')
+  await field.press('Enter')
+  await t.sleep(600)
+  const text = await e.locator('textarea').inputValue()
+  await e
+    .locator('textarea')
+    .fill(text.replace('# TODO: 컨테이너가 시작하면 돌 명령 (CMD) 을 써요', 'CMD ["python", "hello.py"]'))
+  await e.locator('textarea').press('Control+s')
+  await t.sleep(800)
+  await t.open('docker')
+  const d = t.win('Docker')
+  await d.getByRole('tab', { name: '빌드' }).click()
+  await d.getByLabel('빌드할 폴더').fill('~/edu-docker')
+  await d.getByLabel('이미지 이름과 태그').fill('edu-hello:1.0')
+  await d.getByRole('button', { name: '빌드', exact: true }).click()
+  await t.sleep(1500)
+  await t.shot('edu-docker-basics-build')
+  await d.getByRole('tab', { name: /이미지/ }).click()
+  await d.getByRole('button', { name: 'edu-hello:1.0' }).click()
+  await d.getByRole('button', { name: '실행', exact: true }).click()
+  await t.sleep(4000)
+  await d.getByLabel('환경 변수').fill('RUN_DATE=2026-03-01')
+  await d.getByLabel('붙일 내 폴더').fill('~/edu-docker/data')
+  await d.getByRole('button', { name: '실행', exact: true }).click()
+  await t.sleep(4000)
+  await t.shot('edu-docker-basics-run')
+}
+
 // ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────
 
 async function erd(t) {
@@ -833,8 +916,8 @@ async function erd(t) {
 /** Make a document from a template in 문서 작업실, fill every section box, save, then 검토 받기. */
 async function docFill(t, kind, path, filled) {
   const w = t.win('문서 작업실')
-  await w.getByLabel('템플릿').selectOption(kind)
-  await w.getByLabel('저장할 곳').fill(path)
+  await w.getByLabel('문서 템플릿').selectOption(kind)
+  await w.getByLabel('문서 저장할 곳').fill(path)
   await w.getByRole('button', { name: '만들기' }).click()
   await t.sleep(800)
   const parts = await t.page.evaluate(async (doc) => (await window.__mod('/src/docs/check.ts')).splitDoc(doc), filled)
@@ -847,8 +930,8 @@ async function docFill(t, kind, path, filled) {
   await t.sleep(800)
 }
 
-async function docPlan(t) {
-  // A rank change opens the floor once to show the new seat: back to the desk first.
+/** A rank change opens the floor once to show the new seat: back to the desk and log in first. */
+async function toDesk(t) {
   await t.page
     .getByRole('button', { name: '내 자리로 돌아가기' })
     .click({ timeout: 2000 })
@@ -864,6 +947,10 @@ async function docPlan(t) {
     .click({ timeout: 2000 })
     .catch(() => {})
   await t.sleep(1500)
+}
+
+async function docPlan(t) {
+  await toDesk(t)
   await t.open('docs')
   const m = await t.page.evaluate(async () => {
     const d = await window.__mod('/src/missions/training/docPlan.ts')
@@ -874,4 +961,151 @@ async function docPlan(t) {
   await t.win('문서 작업실').getByRole('button', { name: 'request.txt' }).click()
   await t.sleep(400)
   await docFill(t, 'minutes', '~/edu-docs/minutes.md', m.minutes)
+}
+
+// ── 회사 문서 2: 문서 작업실 다이어그램 탭 (상자 · 화살표 · 묶음 · 참가자 · 메시지 버튼) ──
+
+async function diagramNew(t, kind, path, text) {
+  const w = t.win('문서 작업실')
+  await w.getByLabel('그림 템플릿').selectOption(kind)
+  await w.getByLabel('그림 저장할 곳').fill(path)
+  await w.getByRole('button', { name: '만들기' }).last().click()
+  await t.sleep(800)
+  await w.getByLabel('Mermaid 글').fill(text)
+  await t.sleep(300)
+}
+async function addBox(w, id, label, shape = 'rect') {
+  await w.getByLabel('상자 이름').fill(id)
+  await w.getByLabel('상자 글').fill(label)
+  await w.getByLabel('상자 모양').selectOption(shape)
+  await w.getByRole('button', { name: '상자 더하기' }).click()
+}
+async function addArrow(w, from, to, label = '') {
+  await w.getByLabel('화살표 시작').selectOption(from)
+  await w.getByLabel('화살표 끝').selectOption(to)
+  await w.getByLabel('화살표 라벨').fill(label)
+  await w.getByRole('button', { name: '화살표 더하기' }).click()
+}
+async function addGroup(w, id, title, nodes) {
+  await w.getByLabel('묶음 이름').fill(id)
+  await w.getByLabel('묶음 제목').fill(title)
+  for (const n of nodes)
+    await w
+      .locator('label.pick', { hasText: new RegExp(`^\\s*${n}\\s*$`) })
+      .locator('input')
+      .check()
+  await w.getByRole('button', { name: '묶음 더하기' }).click()
+}
+async function drawSave(t) {
+  await t.win('문서 작업실').getByRole('button', { name: '그림 저장 (mmdc)' }).click()
+  await t.sleep(900)
+}
+
+async function docDiagram(t) {
+  await toDesk(t)
+  await t.open('docs')
+  const w = t.win('문서 작업실')
+  await w.getByRole('button', { name: '다이어그램' }).click()
+  await t.sleep(500)
+
+  await diagramNew(t, 'flow', '~/edu-diagram/batch-flow.mmd', 'flowchart TD\n')
+  await addBox(w, 'start', '새벽 5시', 'stadium')
+  await addBox(w, 'read', '복제 DB 에서 어제 주문 읽기')
+  await addBox(w, 'q', '주문이 있나?', 'diamond')
+  await addBox(w, 'alert', '담당자에게 알림')
+  await addBox(w, 'agg', '매출 집계')
+  await addBox(w, 'save', 'daily_sales 저장', 'db')
+  await addBox(w, 'dash', '대시보드 새로 고침')
+  await addArrow(w, 'start', 'read')
+  await addArrow(w, 'read', 'q')
+  await addArrow(w, 'q', 'alert', '없음')
+  await addArrow(w, 'q', 'agg', '있음')
+  await addArrow(w, 'agg', 'save')
+  await addArrow(w, 'save', 'dash')
+  await drawSave(t)
+  await t.shot('edu-doc-diagram-flow')
+
+  await diagramNew(
+    t,
+    'arch',
+    '~/edu-diagram/architecture.mmd',
+    'flowchart LR\n  user([사용자]) --> web[웹 서버] --> api[주문 API] --> db[(주문 DB)]\n  db -->|복제| replica[(복제 DB)]\n  batch[배치 서버] -->|새벽 읽기| replica\n  batch --> dash[대시보드]\n',
+  )
+  await addGroup(w, 'svc', '서비스', ['web', 'api'])
+  await addGroup(w, 'data', '데이터', ['db', 'replica'])
+  await addGroup(w, 'batchArea', '배치', ['batch', 'dash'])
+  await drawSave(t)
+  await t.shot('edu-doc-diagram-arch')
+
+  await diagramNew(
+    t,
+    'seq',
+    '~/edu-diagram/login-seq.mmd',
+    'sequenceDiagram\n  actor U as 사용자\n  participant App as 앱\n',
+  )
+  for (const p of ['API', 'DB', 'Redis']) {
+    await w.getByLabel('참가자 이름').fill(p)
+    await w.getByRole('button', { name: '참가자 더하기' }).click()
+  }
+  for (const [from, to, text, reply] of [
+    ['U', 'App', '로그인 누름', false],
+    ['App', 'API', 'POST /login', false],
+    ['API', 'DB', '회원 찾기', false],
+    ['DB', 'API', '회원 정보', true],
+    ['API', 'Redis', '세션 저장', false],
+    ['API', 'App', '200 + 토큰', true],
+    ['App', 'U', '홈 화면', true],
+  ]) {
+    await w.getByLabel('보내는 쪽').selectOption(from)
+    await w.getByLabel('받는 쪽').selectOption(to)
+    await w.getByLabel('메시지 글').fill(text)
+    await w.getByLabel('응답 (점선)').setChecked(reply)
+    await w.getByRole('button', { name: '메시지 더하기' }).click()
+  }
+  await drawSave(t)
+}
+
+// ── 회사 문서 3: 문서 작업실 대시보드 탭 (패널 카드 · 저장 · 검사) ──
+
+async function docDashboard(t) {
+  await toDesk(t)
+  await t.open('docs')
+  const w = t.win('문서 작업실')
+  await w.getByRole('button', { name: '대시보드', exact: true }).click()
+  await t.sleep(500)
+  await w.getByLabel('대시보드 저장할 곳').fill('~/edu-dash/dashboard.json')
+  await w.getByRole('button', { name: '만들기' }).click()
+  await t.sleep(2500)
+  const q = {
+    yesterday: "SELECT sum(amount) AS revenue FROM 'orders.csv' WHERE ordered_on = '2026-03-14' AND status = 'paid'",
+    perDay: "SELECT ordered_on, count(*) AS orders FROM 'orders.csv' GROUP BY ordered_on ORDER BY ordered_on",
+    byCategory:
+      "SELECT category, sum(amount) AS revenue FROM 'orders.csv' WHERE status = 'paid' GROUP BY category ORDER BY revenue DESC",
+    failRate:
+      "SELECT round(100.0 * count(*) FILTER (WHERE status = 'failed') / count(*), 1) AS fail_rate FROM 'batch_runs.csv'",
+  }
+  const panel = async (i, title, type, sql, unit) => {
+    await w.getByLabel(`패널 ${i} 제목`).fill(title)
+    await w.getByLabel(`패널 ${i} 종류`).selectOption(type)
+    await w.getByLabel(`패널 ${i} SQL`).fill(sql)
+    await w.getByLabel(`패널 ${i} 단위`).fill(unit)
+  }
+  await w.getByLabel('대시보드 제목').fill('주문 일 집계 현황')
+  await panel(1, '어제 매출', 'stat', q.yesterday, '원')
+  await w.getByRole('button', { name: '저장', exact: true }).click()
+  await t.sleep(3000)
+  for (const [i, title, type, sql, unit] of [
+    [2, '일별 주문 수', 'timeseries', q.perDay, '건'],
+    [3, '분류별 매출', 'barchart', q.byCategory, '원'],
+    [4, '배치 실패율', 'stat', q.failRate, '%'],
+  ]) {
+    await w.getByRole('button', { name: '패널 더하기' }).click()
+    await panel(i, title, type, sql, unit)
+  }
+  await w.getByLabel('패널 4 기준선').fill('5')
+  await w.getByLabel('패널 4 기준선').press('Tab')
+  await w.getByRole('button', { name: '저장', exact: true }).click()
+  await t.sleep(3000)
+  await w.getByRole('button', { name: '검사 (dash check)' }).click()
+  await t.sleep(3000)
 }

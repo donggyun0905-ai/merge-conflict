@@ -14,10 +14,14 @@ import { mongoAggregateTraining } from './training/mongoAggregate'
 import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
 import { dwStarTraining } from './training/dwStar'
+import { airflowTraining } from './training/airflow'
+import { dockerTraining } from './training/docker'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
 import { docPlanTraining } from './training/docPlan'
+import { docDiagramTraining } from './training/docDiagram'
+import { docDashboardTraining } from './training/docDashboard'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
 import { dbDeleteAccident } from './dbDeleteAccident'
@@ -66,6 +70,8 @@ import { dataQuality } from './dataQuality'
 import { batchSkew } from './batchSkew'
 import { sparkJoin } from './sparkJoin'
 import { dwGradeHistory } from './dwGradeHistory'
+import { airflowSettlement } from './airflowSettlement'
+import { dockerBatchImage } from './dockerBatchImage'
 import { martBackfill } from './martBackfill'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
@@ -108,6 +114,7 @@ export const missions: MissionDef[] = [
   duckTraining,
   dataQuality,
   docPlanTraining,
+  docDiagramTraining,
   serverDiskFull,
   slowPostmortem,
   pythonTraining,
@@ -127,11 +134,16 @@ export const missions: MissionDef[] = [
   memberMigration,
   duckWindowTraining,
   batchSkew,
+  docDashboardTraining,
   martBackfill,
   sparkTraining,
   sparkJoin,
   dwStarTraining,
   dwGradeHistory,
+  airflowTraining,
+  airflowSettlement,
+  dockerTraining,
+  dockerBatchImage,
   redisOom,
   kafkaTraining,
   engramOutbox,

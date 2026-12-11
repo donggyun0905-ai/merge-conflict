@@ -62,6 +62,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'orders-quality-check',
     // 회사 문서 교육 (docs/DOCS_PLAN.md): last junior work, before a mid writes design docs.
     'edu-doc-plan',
+    'edu-doc-diagram',
   ],
   mid: [
     'daily-stats-batch-crash',
@@ -81,6 +82,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'support-agent-graph',
     'analytics-masked-view',
     'dw-grade-history',
+    'airflow-night-settlement',
+    'docker-batch-image',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
@@ -119,6 +122,8 @@ export const dataPlatformMissions = [
   'mart-backfill-idempotent',
   'spark-broadcast-join',
   'dw-grade-history',
+  'airflow-night-settlement',
+  'docker-batch-image',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -173,5 +178,9 @@ export const trainingBefore: Record<string, string[]> = {
   'batch-skew-salting': ['edu-duckdb-window'],
   'spark-broadcast-join': ['edu-spark-basics'],
   'dw-grade-history': ['edu-dw-star'],
+  // 회사 문서 3 (대시보드): before the mart job, whose output a dashboard reads.
+  'mart-backfill-idempotent': ['edu-doc-dashboard'],
+  'airflow-night-settlement': ['edu-airflow-basics'],
+  'docker-batch-image': ['edu-docker-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
 }

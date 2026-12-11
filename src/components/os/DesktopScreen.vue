@@ -69,6 +69,8 @@ const DuckApp = defineAsyncComponent(() => import('../apps/DuckApp.vue'))
 const PythonApp = defineAsyncComponent(() => import('../apps/PythonApp.vue'))
 const SwTestApp = defineAsyncComponent(() => import('../apps/SwTestApp.vue'))
 const SparkApp = defineAsyncComponent(() => import('../apps/SparkApp.vue'))
+const AirflowApp = defineAsyncComponent(() => import('../apps/AirflowApp.vue'))
+const DockerApp = defineAsyncComponent(() => import('../apps/DockerApp.vue'))
 const ErdApp = defineAsyncComponent(() => import('../apps/ErdApp.vue'))
 const DocsApp = defineAsyncComponent(() => import('../apps/DocsApp.vue'))
 const GitApp = defineAsyncComponent(() => import('../apps/GitApp.vue'))
@@ -313,6 +315,8 @@ const appDesc: Record<string, string> = {
         <PythonApp v-else-if="win.app === 'python'" :active="active && focusedApp === 'python'" />
         <SwTestApp v-else-if="win.app === 'swtest'" :active="active && focusedApp === 'swtest'" />
         <SparkApp v-else-if="win.app === 'spark'" :active="active && focusedApp === 'spark'" />
+        <AirflowApp v-else-if="win.app === 'airflow'" :active="active && focusedApp === 'airflow'" />
+        <DockerApp v-else-if="win.app === 'docker'" :active="active && focusedApp === 'docker'" />
         <ErdApp v-else-if="win.app === 'erd'" :active="active && focusedApp === 'erd'" />
         <DocsApp v-else-if="win.app === 'docs'" :active="active && focusedApp === 'docs'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
