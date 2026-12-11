@@ -2409,6 +2409,56 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
           explain: '끝났는지 잴 수 있어야 목표예요. 언제까지 · 얼마나를 숫자로 써요.',
         },
       },
+      {
+        id: 'doc-diagram',
+        title: '흐름도 · 구조도 · 시퀀스 다이어그램 (Mermaid)',
+        blocks: [
+          {
+            p: '말로 10분 설명할 것을 그림 한 장이 30초에 해요. 요즘 팀은 그림을 **글로** 그려요: **Mermaid** 는 GitHub · Notion · Confluence 가 바로 그림으로 바꿔 주는 문법이라, 그림이 코드와 같이 Git 에 들어가고 PR 로 리뷰돼요 (draw.io 같은 그림 도구는 고치기는 쉽지만 무엇이 바뀌었는지 diff 가 안 보여요).',
+          },
+          {
+            table: [
+              ['흐름도 (flowchart TD)', '일의 순서와 갈림길. 배치 · 업무 절차 · 장애 대응 순서'],
+              ['구조도 (flowchart LR)', '서버 · 저장소가 어디 있고 데이터가 어디로 흐르는지. 영역은 subgraph'],
+              ['시퀀스 (sequenceDiagram)', '누가 누구를 어떤 순서로 부르는지. API 호출 · 로그인 · 결제'],
+            ],
+          },
+          {
+            code: `flowchart TD
+  start([새벽 5시]) --> read[어제 주문 읽기]
+  read --> q{주문이 있나?}
+  q -->|없음| alert[담당자에게 알림]
+  q -->|있음| agg[매출 집계] --> save[(daily_sales)]`,
+          },
+          {
+            table: [
+              ['A[글]', '할 일 (네모)'],
+              ['A([글])', '시작 · 끝'],
+              ['A{글}', '갈림길 (마름모). 나가는 화살표에 -->|라벨|'],
+              ['A[(글)]', '저장소 (DB 원통)'],
+              ['A --> B · A -.-> B', '흐름 · 점선 (비동기 · 가끔)'],
+              ['subgraph id [제목] … end', '영역 묶음 (서비스 · 데이터 · 배치)'],
+            ],
+          },
+          {
+            code: `sequenceDiagram
+  participant App as 앱
+  App->>API: POST /login
+  API-->>App: 200 + 토큰`,
+          },
+          {
+            p: '터미널에서는 `mmdc -i 그림.mmd -o 그림.svg` (mermaid-cli) 로 문법을 검사하고 그림 파일을 만들어요. 틀리면 `Parse error on line 3` 처럼 줄 번호가 나와요.',
+          },
+          { tip: '구조도는 "데이터가 흐르는 방향" 으로 화살표를 그어요. 누가 누구를 부르는지와 반대일 때도 있어요.' },
+          { anim: 'doc-diagram' },
+        ],
+        check: {
+          question: '"API 가 DB 에서 회원을 찾고, DB 가 회원 정보를 돌려준다" 를 그리기에 가장 알맞은 것은?',
+          choices: ['흐름도', '구조도', '시퀀스 다이어그램', '간트 차트'],
+          answer: 2,
+          explain: '누가 누구를 어떤 순서로 부르고 무엇이 돌아오는지는 시퀀스 다이어그램이에요.',
+        },
+      },
     ],
   },
 ]
