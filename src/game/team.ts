@@ -39,14 +39,15 @@ const SERVED = ['/srv/staging', '/srv']
 
 const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
 
-export type TeamState = 'cleared' | 'active' | 'open' | 'rank' | 'busy' | 'founder'
+/** `founder`: a company project while on the 창업 루트; `company`: a 창업 project before it. */
+export type TeamState = 'cleared' | 'active' | 'open' | 'rank' | 'busy' | 'founder' | 'company'
 
 export function teamState(p: TeamProject): TeamState {
   const t = store.team
   if (t.active === p.id) return 'active'
   if (t.cleared[p.id]) return 'cleared'
-  if (onFounder()) return 'founder'
-  if (rankIndex(store.career.rank) < rankIndex(p.rank)) return 'rank'
+  if (onFounder() !== !!p.founder) return p.founder ? 'company' : 'founder'
+  if (!p.founder && rankIndex(store.career.rank) < rankIndex(p.rank)) return 'rank'
   if (t.active) return 'busy'
   return 'open'
 }
@@ -181,6 +182,7 @@ function begin(ws: Workspace, p: TeamProject) {
   store.team.extra = []
   store.team.cut = []
   store.team.fixed = []
+  store.team.hired = []
   preparing = preparing.then(async () => {
     try {
       await layOutTeam(ws, p)
@@ -234,6 +236,7 @@ export function quitTeam() {
   store.team.extra = []
   store.team.cut = []
   store.team.fixed = []
+  store.team.hired = []
   note(p.mentor, `팀 프로젝트 · ${p.title} 를 내려놓았어요. 포털에서 언제든 다시 할 수 있어요.`)
 }
 
@@ -320,6 +323,7 @@ async function holds(ws: Workspace, p: TeamProject, k: TeamCheck): Promise<boole
   }
   if ('dagRun' in k) return (await runsOf(ws.disk, k.dagRun.id))[k.dagRun.date]?.state === 'success'
   if ('cut' in k) return (store.team.cut ?? []).includes(k.cut.card)
+  if ('hired' in k) return k.hired.anyOf.some((id) => (store.team.hired ?? []).includes(id))
   if ('doc' in k) {
     const file = `${dir}/${k.doc.file}`
     if (!(await ws.disk.exists(file))) return false
@@ -471,14 +475,17 @@ function cleared(p: TeamProject) {
   t.extra = []
   t.cut = []
   t.fixed = []
+  t.hired = []
   t.cleared[p.id] = store.career.day
   const prize = Math.round((p.prize * (2 + score / p.demo.length)) / 3 / 10_000) * 10_000
-  earn(prize, `팀 프로젝트 · ${p.title}`)
+  // 창업 팀: the prize is seed money into the fund, not pay.
+  if (p.founder) store.founder.fund += prize
+  else earn(prize, `팀 프로젝트 · ${p.title}`)
   addMastery('git', 4)
   for (const b of p.branches) addBond(b.by as Parameters<typeof addBond>[0], 2, false)
   note(
     p.from,
-    `팀 프로젝트 완료 · ${p.title} · 데모 ${score}/${p.demo.length} · +${won(prize)} · 팀원 호감도 +2 · Git +4`,
+    `팀 프로젝트 완료 · ${p.title} · 데모 ${score}/${p.demo.length} · ${p.founder ? '창업 자금 ' : ''}+${won(prize)} · 팀원 호감도 +2 · Git +4`,
   )
   say(p.from, p.done)
 }
@@ -507,6 +514,9 @@ board cut <카드>             이번 스프린트에서 빼기 (다음 스프�
 board review <카드>          동료 PR 의 바뀐 줄 · CI 보기
 board approve <카드>         승인하고 머지 (CI 통과한 PR 만)
 board request <카드> "말"    변경 요청 (고쳐 달라고)
+창업 팀 프로젝트:
+board hire                   채용 후보 · 인건비 · 창업 자금
+board hire <사람>            창업 자금으로 채용 (뽑은 사람에게만 카드를 맡겨요)
 board pr <카드>        push 한 내 브랜치로 PR 열기 (리뷰 요청)
 board merge <카드>     리뷰 승인 · 충돌 없음이면 main 에 머지
 board spec            요구사항 문서 (SPEC.md) 보기`
@@ -572,9 +582,13 @@ const cardPrefix = (p: TeamProject) => (p.mine || p.cards[0]!.id).split('-')[0]!
 const ciRed = (p: TeamProject, card: string) =>
   !!p.branches.find((b) => b.card === card)?.ci && !(store.team.fixed ?? []).includes(card)
 
+/** Who may be given a card: the people the cards are for, or in a 창업 project the candidates. */
+export const teamPeople = (p: TeamProject): StaffId[] =>
+  p.founder ? p.founder.candidates.map((c) => c.id) : [...new Set(p.cards.flatMap((c) => c.fit ?? []))]
+
 function personOf(p: TeamProject, who: string | undefined): StaffId | null {
   if (!who) return null
-  const team = new Set(p.cards.flatMap((c) => c.fit ?? []))
+  const team = new Set(teamPeople(p))
   for (const id of team) if (id === who || staffById[id].name === who) return id
   return null
 }
@@ -602,6 +616,39 @@ async function printReview(ws: Workspace, io: TermIO, p: TeamProject, card: Team
   else println(io, color.green('CI: 통과'))
 }
 
+/** 창업 팀: `board hire` lists the candidates; `board hire <사람>` pays them out of the fund. */
+function hire(io: TermIO, p: TeamProject, who: string) {
+  if (!p.founder) {
+    println(io, 'board: hire 는 창업 팀 프로젝트에서 써요 (회사에서는 인사팀이 뽑아요)')
+    return false
+  }
+  const hired = store.team.hired ?? []
+  if (!who) {
+    println(io, color.bold(`채용 후보 · 창업 자금 ${won(store.founder.fund)}`))
+    for (const c of p.founder.candidates) {
+      const s = staffById[c.id]
+      const mark = hired.includes(c.id) ? color.green('  (채용함)') : ''
+      println(io, `  ${s.name} · ${s.skills.join(' · ')} · 인건비 ${won(c.cost)}${mark}`)
+    }
+    println(io, color.dim('카드 (board) 에 필요한 사람만 뽑아요 → board hire <사람>'))
+    return true
+  }
+  const c = p.founder.candidates.find((x) => x.id === who || staffById[x.id].name === who)
+  if (!c) {
+    println(io, `board: '${who}' 님은 후보에 없어요 (후보: ${names(p.founder.candidates.map((x) => x.id))})`)
+    return false
+  }
+  const name = staffById[c.id].name
+  if (hired.includes(c.id)) return (println(io, `${name} 님은 이미 우리 팀이에요`), true)
+  store.team.hired = [...hired, c.id]
+  store.founder.fund = Math.max(0, store.founder.fund - c.cost)
+  println(io, color.green(`${name} 님 채용 · 인건비 ${won(c.cost)} · 남은 창업 자금 ${won(store.founder.fund)}`))
+  if (!p.cards.some((x) => x.fit?.includes(c.id)))
+    println(io, color.yellow(`${staffById[p.mentor].name}: 이번 카드에는 ${name} 님 일이 없어요. 인건비만 나가요.`))
+  say(c.id, c.pitch)
+  return true
+}
+
 async function runPm(ws: Workspace, io: TermIO, p: TeamProject, sub: string, card: TeamCard, rest: string[]) {
   if (sub === 'assign') {
     if (card.state === 'review' || card.state === 'done') {
@@ -610,8 +657,17 @@ async function runPm(ws: Workspace, io: TermIO, p: TeamProject, sub: string, car
     }
     const who = personOf(p, rest[0])
     if (!who) {
-      println(io, `board: 누구에게 줄지 써요 (팀: ${names([...new Set(p.cards.flatMap((c) => c.fit ?? []))])})`)
+      println(io, `board: 누구에게 줄지 써요 (팀: ${names(teamPeople(p))})`)
       println(io, color.dim(`예: board assign ${card.id} ${staffById[card.fit?.[0] ?? p.mentor].name}`))
+      return false
+    }
+    if (p.founder && !(store.team.hired ?? []).includes(who)) {
+      println(
+        io,
+        color.yellow(
+          `board: ${staffById[who].name} 님은 아직 우리 팀이 아니에요. 먼저 board hire ${staffById[who].name}`,
+        ),
+      )
       return false
     }
     setCard(card.id, who, 'doing')
@@ -717,6 +773,7 @@ export async function runBoard(ws: Workspace, args: string[], io: TermIO): Promi
     if (await ws.disk.exists(spec)) println(io, await ws.disk.readText(spec))
     return true
   }
+  if (sub === 'hire') return hire(io, p, args.slice(1).join(' ').trim())
   const card = cardsOf(p).find((c) => c.id.toLowerCase() === (id ?? '').toLowerCase())
   const pmSubs = ['assign', 'cut', 'review', 'approve', 'request']
   if (p.pm && ['take', 'pr', 'merge'].includes(sub)) {

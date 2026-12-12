@@ -102,6 +102,8 @@ export type TeamCheck =
    * with `branched`, its branch exists.
    */
   | { added: { kind: 'backlog' | 'bug'; title: string; state?: CardState; branched?: boolean } }
+  /** 창업 팀 (TP-6c): someone of these is hired (`board hire`). */
+  | { hired: { anyOf: StaffId[] } }
 
 export type TeamSolve = BankStep | { write: { file: string; text: string } } | { demo: true }
 
@@ -186,6 +188,18 @@ export interface TeamProject {
    * scope changes (`board cut`), review coworkers' PRs (`board review` · `approve` · `request`).
    */
   pm?: boolean
+  /**
+   * 창업 루트 only (TP-6c): the founder hires the team out of the startup fund (`board hire`) and
+   * may only assign cards to people hired. The prize goes into the fund (seed money).
+   */
+  founder?: { candidates: TeamHire[] }
   /** The change log every card writes a line in (a coworker's line goes under `after`). */
   changelog?: { file: string; after: string }
+}
+
+/** Someone the founder may hire (전 직장 동료), what it costs the fund, and what they say. */
+export interface TeamHire {
+  id: StaffId
+  cost: number
+  pitch: string
 }

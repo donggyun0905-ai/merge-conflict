@@ -1,3 +1,4 @@
+import type { Disk } from '../../terminal/fs'
 import type { StaffId } from '../staff'
 import type { TeamCard, TeamCheck, TeamRole, TeamStep } from './types'
 
@@ -136,4 +137,12 @@ export function relayRoles(o: {
       })),
     cards: o.all.map((w) => ({ ...w.card, owner: w === mine ? null : w.by, state: w === mine ? 'todo' : 'doing' })),
   }))
+}
+
+/** Remove a file or a folder and everything in it (nothing if it is not there). */
+export async function removeTree(disk: Disk, path: string) {
+  if (!(await disk.exists(path))) return
+  if (!(await disk.isDir(path))) return disk.pfs.unlink(path)
+  for (const name of await disk.pfs.readdir(path)) await removeTree(disk, `${path}/${name}`)
+  await disk.pfs.rmdir(path)
 }

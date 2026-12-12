@@ -452,6 +452,8 @@ export function initialProgress() {
       /** PM: cards cut from the sprint, and red-CI PRs fixed after a change request. */
       cut: [] as string[],
       fixed: [] as string[],
+      /** 창업 팀: who the founder hired for this project (older saves have none). */
+      hired: [] as string[],
       cleared: {} as Record<string, number>,
     },
     hard: {

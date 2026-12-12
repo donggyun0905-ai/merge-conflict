@@ -2,6 +2,7 @@ import git from 'isomorphic-git'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { teamProjects } from '../data/team'
 import { bookLending } from '../data/team/bookLending'
+import { founderTeam } from '../data/team/founderTeam'
 import { menuVote } from '../data/team/menuVote'
 import { MY_BRANCH, roomBooking } from '../data/team/roomBooking'
 import type { TeamProject, TeamSolve } from '../data/team/types'
@@ -84,12 +85,17 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     it(`${base.title}${role ? ` (${role})` : ''}: 풀이대로 하면 단계가 차례로 통과하고, 처음엔 아무 단계도 통과하지 않는다`, async () => {
       const t = setup()
       store.career.rank = base.rank
+      if (base.founder) {
+        store.path = { id: 'founder', since: 1, how: 'resign' }
+        store.founder.fund = 22_000_000
+      }
       expect(startTeam(t.ws, base.id, role)).toBe(true)
       await teamReady()
       const p = activeTeam.value!
       t.ws.cwd = teamFolder(p)
       for (let i = 0; i < p.steps.length; i++) expect(await teamStepHolds(t.ws, p, i), `처음 ${i}`).toBe(false)
       const cash = store.wallet.cash
+      const fund = store.founder.fund
 
       for (const [i, step] of p.steps.entries()) {
         expect(teamStepIndex.value, step.label).toBe(i)
@@ -102,7 +108,9 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
       }
       expect(activeTeam.value).toBeNull()
       expect(store.team.cleared[p.id]).toBe(store.career.day)
-      expect(store.wallet.cash).toBeGreaterThan(cash)
+      // 창업 팀의 상금은 월급이 아니라 창업 자금 (시드 투자) 으로 들어가요 (채용비를 빼고도 늘어요).
+      if (base.founder) expect(store.founder.fund).toBeGreaterThan(fund - 10_500_000)
+      else expect(store.wallet.cash).toBeGreaterThan(cash)
     })
 
   it('늦게 온 PR 은 충돌로 막히고, main 을 받아 풀어야 머지된다', async () => {
@@ -203,6 +211,35 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     expect(cardsOf(p).find((c) => c.id === 'M-2')!.state).toBe('review')
     await t.shell.run('board take M-1')
     expect(t.output.join('')).toContain('PM')
+  })
+
+  it('창업 팀: 창업 루트에서만 열리고, 채용은 창업 자금에서 나가고, 뽑은 사람에게만 맡긴다', async () => {
+    const t = setup()
+    store.career.rank = 'lead'
+    expect(teamState(founderTeam)).toBe('company')
+    expect(teamState(menuVote)).toBe('open')
+    store.path = { id: 'founder', since: 1, how: 'resign' }
+    store.founder.fund = 22_000_000
+    expect(teamState(menuVote)).toBe('founder')
+    expect(teamState(founderTeam)).toBe('open')
+    expect(startTeam(t.ws, founderTeam.id)).toBe(true)
+    await teamReady()
+    const p = activeTeam.value!
+    t.ws.cwd = teamFolder(p)
+    for (const s of p.steps[0]!.solve) await solve(t, p, s)
+    await t.shell.run('board hire 박지훈')
+    expect(store.founder.fund).toBe(22_000_000 - 4_500_000)
+    await t.shell.run('board assign F-2 이서준')
+    expect(t.output.join('')).toContain('아직 우리 팀이 아니에요')
+    expect(cardsOf(p).find((c) => c.id === 'F-2')!.owner).toBeNull()
+    await t.shell.run('board hire 김하늘')
+    expect(t.output.join('')).toContain('인건비만 나가요')
+    await checkTeam(t.ws)
+    expect(teamStepIndex.value).toBe(1)
+    for (const s of p.steps[1]!.solve) await solve(t, p, s)
+    await checkTeam(t.ws)
+    expect(teamStepIndex.value).toBe(2)
+    expect(store.founder.fund).toBe(22_000_000 - 4_500_000 - 4_000_000 - 2_500_000 - 3_500_000)
   })
 
   it('kafka-console-consumer 의 Processed 줄은 화면에만 나오고 > 파일에는 들어가지 않는다 (stderr)', async () => {

@@ -3,7 +3,8 @@ import { computed, reactive, ref } from 'vue'
 import { staffById } from '../../data/staff'
 import { CARD_STATES } from '../../data/team/types'
 import type { CardState } from '../../data/team/types'
-import { activeTeam, cardsOf, reviewOf, teamStepIndex } from '../../game/team'
+import { activeTeam, cardsOf, reviewOf, teamPeople, teamStepIndex } from '../../game/team'
+import { won } from '../../game/wallet'
 import { store } from '../../game/store'
 import { createShell } from '../../terminal/shell'
 import { plainText } from '../../terminal/io'
@@ -63,8 +64,9 @@ async function addCard(kind: 'add' | 'bug') {
   newTitle.value = ''
 }
 
-// PM: who may be picked for a card (everyone the cards are for), and the pick per card.
-const team = computed(() => [...new Set((p.value?.cards ?? []).flatMap((c) => c.fit ?? []))])
+// PM: who may be picked for a card (everyone the cards are for; in a 창업 project, who is hired).
+const team = computed(() => (!p.value ? [] : p.value.founder ? (store.team.hired ?? []) : teamPeople(p.value)))
+const hired = (id: string) => (store.team.hired ?? []).includes(id)
 const pick = reactive<Record<string, string>>({})
 
 const owner = (c: { owner: string | null; mine: boolean }) =>
@@ -98,6 +100,17 @@ const owner = (c: { owner: string | null; mine: boolean }) =>
           버그 카드
         </button>
       </form>
+
+      <section v-if="p.founder" class="hire">
+        <h3>
+          채용 <small>창업 자금 {{ won(store.founder.fund) }}</small>
+        </h3>
+        <div v-for="c in p.founder.candidates" :key="c.id" class="who-row">
+          <span>{{ staffById[c.id].name }} · {{ staffById[c.id].skills.join(' · ') }} · {{ won(c.cost) }}</span>
+          <span v-if="hired(c.id)" class="dim">우리 팀</span>
+          <button v-else class="ghost" :disabled="busy" @click="run(`board hire ${staffById[c.id].name}`)">채용</button>
+        </div>
+      </section>
 
       <div class="columns">
         <section v-for="s in CARD_STATES" :key="s.id" class="col">
@@ -192,6 +205,28 @@ header b {
   color: var(--text);
   font: inherit;
   cursor: pointer;
+}
+.hire {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.hire h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.hire small {
+  font-weight: normal;
+  color: var(--muted);
+}
+.who-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
 }
 .standup {
   display: flex;
