@@ -55,6 +55,9 @@ export async function startIncident(id: string): Promise<boolean> {
     done: mission.steps.map(() => false),
   }
   store.lastIncidentDay = store.career.day
+  // Monitoring sees it first: the Alertmanager page lands in the on-call person's room before anyone writes.
+  if (def.alert)
+    say('taesik', `[FIRING:1] ${def.alert.name} (severity=page)\n${def.alert.detail}\nAlertmanager → oncall-pager`)
   if (store.incidentLog[id] === 'failed') {
     post({
       from: 'angel',
