@@ -62,6 +62,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'signup-dedupe',
     'report-station-index',
     'erd-meeting-rooms',
+    // CI 기초 (docs/GAPS_PLAN.md G-3b): push, a red run, its log, green, before review-bound fixes.
+    'edu-ci-basics',
     'api-timeout-logs',
     // HTTP · API 기초 (docs/GAPS_PLAN.md G-1b): calling the team's own service with curl.
     'edu-http-basics',

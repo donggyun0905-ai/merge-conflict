@@ -7,10 +7,11 @@ import type { Workspace } from '../../terminal/workspace'
 /**
  * Actions: the CI runs of the repositories on this PC (ci/engine.ts), as GitHub's Actions tab shows
  * them. A run on the left, its jobs and steps on the right, a step's log under it. "다시 실행" runs
- * `gh run rerun` in the shell, so it is the same as typing it.
+ * `gh run rerun` in the shell, so it is the same as typing it. Showing a failed run counts as reading its
+ * failed log (`viewed`), for lessons that ask for it.
  */
 const props = defineProps<{ ws: Workspace; tick: number }>()
-const emit = defineEmits<{ rerun: [id: number] }>()
+const emit = defineEmits<{ rerun: [id: number]; viewed: [id: number] }>()
 
 const runs = ref<CiRun[]>([])
 const picked = ref<number | null>(null)
@@ -24,6 +25,13 @@ onMounted(load)
 watch(() => props.tick, load)
 
 const run = computed(() => runs.value.find((r) => r.id === picked.value) ?? null)
+// A failed run shows its failing step's log at once: that is reading `gh run view N --log-failed`.
+watch(
+  () => (run.value?.status === 'failure' ? run.value.id : null),
+  (id) => {
+    if (id !== null) emit('viewed', id)
+  },
+)
 const word = (c: Conclusion) => (c === 'success' ? '통과' : c === 'failure' ? '실패' : '건너뜀')
 function toggle(key: string) {
   openStep.value = openStep.value === key ? null : key

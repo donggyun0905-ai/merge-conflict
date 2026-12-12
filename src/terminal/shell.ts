@@ -805,7 +805,9 @@ export function createShell(io: TermIO, ws: Workspace) {
 
     /** gh: the GitHub CLI's `run` commands, over the runs ci/engine.ts keeps. */
     async gh(args, io) {
-      const [area, sub, idText] = args
+      const [area, sub] = args
+      // `gh run view --log-failed` with no number means the latest run.
+      const idText = args.slice(2).find((a) => /^\d+$/.test(a))
       if (area !== 'run') {
         println(screen, '사용법: gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>')
         status = area ? 1 : 0
