@@ -13,7 +13,8 @@ export const AWS_CLI_VERSION = '2.22.35'
 export const STATE_FILE = '/var/lib/mc/cloud.json'
 export const ACCOUNT = '123456789012'
 export const REGION = 'ap-northeast-2'
-export const ME = 'intern'
+/** My IAM user: the same login as the terminal prompt (`dev@dativus`), whatever my rank. */
+export const ME = 'dev'
 export const GiB = 1024 ** 3
 export const DAY = 86_400_000
 /** The longest a presigned URL may live (SigV4): 7 days. */
@@ -155,7 +156,7 @@ export function freshState(now = Date.now()): CloudState {
   return {
     buckets: { 'mc-data-lake': lake },
     users: {
-      intern: { created: now - 20 * DAY, policies: {}, managed: ['AdministratorAccess'] },
+      [ME]: { created: now - 20 * DAY, policies: {}, managed: ['AdministratorAccess'] },
       analyst: { created: now - 200 * DAY, policies: { 'mart-read-only': readOnlyMart }, managed: [] },
       'etl-batch': { created: now - 300 * DAY, policies: { 'lake-etl': etlPolicy }, managed: [] },
     },
@@ -166,7 +167,13 @@ export function freshState(now = Date.now()): CloudState {
 
 export async function readState(disk: Disk): Promise<CloudState> {
   try {
-    return JSON.parse(await disk.readText(STATE_FILE)) as CloudState
+    const s = JSON.parse(await disk.readText(STATE_FILE)) as CloudState
+    // Saves from before my IAM user was renamed (intern → dev).
+    if (s.users?.intern && !s.users[ME]) {
+      s.users[ME] = s.users.intern
+      delete s.users.intern
+    }
+    return s
   } catch {
     return freshState()
   }
@@ -729,7 +736,7 @@ function presign(c: Ctx, pos: string[], opt: Record<string, string>) {
   c.s.presigned.push({ bucket: name, key, expires, at: c.now })
   c.dirty = true
   c.out.push(
-    `https://${name}.s3.${REGION}.amazonaws.com/${key}?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA4MCINTERN7EXAMPLE%2F${d.slice(0, 8)}%2F${REGION}%2Fs3%2Faws4_request&X-Amz-Date=${d}&X-Amz-Expires=${expires}&X-Amz-SignedHeaders=host&X-Amz-Signature=${sig}`,
+    `https://${name}.s3.${REGION}.amazonaws.com/${key}?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA4MCDEVXX7EXAMPLE%2F${d.slice(0, 8)}%2F${REGION}%2Fs3%2Faws4_request&X-Amz-Date=${d}&X-Amz-Expires=${expires}&X-Amz-SignedHeaders=host&X-Amz-Signature=${sig}`,
   )
 }
 
@@ -1351,7 +1358,7 @@ export async function aws(
       break
     case 'sts':
       if (rest[0] === 'get-caller-identity')
-        c.out.push(json({ UserId: 'AIDAINTERNXEXAMPLE', Account: ACCOUNT, Arn: userArn(ME) }))
+        c.out.push(json({ UserId: 'AIDADEVXXXXEXAMPLE', Account: ACCOUNT, Arn: userArn(ME) }))
       else usage(c, 'argument operation: Invalid choice. 연습용 sts 는 get-caller-identity 만 알아요.')
       break
     case '--version':

@@ -288,7 +288,8 @@ export const incidents: IncidentDef[] = [
     // 클라우드 교육 (edu-cloud-basics) comes before cloud-log-lifecycle, the first S3 work.
     after: 'cloud-log-lifecycle',
     startAt: 9 * 60 + 25,
-    limitMinutes: 60,
+    // Close, share, tag, then read two days of access logs and fill the breach report.
+    limitMinutes: 90,
     reward: 700_000,
     success: { devil: 10, angel: 3 },
     failure: { devil: -15 },

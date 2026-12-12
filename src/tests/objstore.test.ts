@@ -6,7 +6,7 @@ import { BUDGET, BUCKET as LOGS, HOT_DAYS, KEEP_TMP, cloudLifecycle as life } fr
 import { BUCKET as SHARE, KEY, cloudPublicBucket as pub, recoverCloudPublic } from '../missions/cloudPublicBucket'
 import { EDU_BUCKET, EDU_KEY, cloudTraining as edu } from '../missions/training/cloud'
 import type { MissionDef } from '../missions/types'
-import { DAY, GiB, PRICE, aws, forecastTotal, readState, saveState, seedObject } from '../objstore/engine'
+import { DAY, GiB, ME, PRICE, aws, forecastTotal, readState, saveState, seedObject } from '../objstore/engine'
 import { appsFor } from '../os/windows'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
@@ -130,6 +130,20 @@ describe('연습용 S3', () => {
   })
 })
 
+describe('내 IAM 사용자', () => {
+  it('직급과 상관없이 터미널 로그인과 같은 dev, 예전 세이브의 intern 은 dev 로 바뀐다', async () => {
+    expect(ME).toBe('dev')
+    const disk = freshDisk()
+    const s = await readState(disk)
+    expect(Object.keys(s.users)).toContain('dev')
+    expect(Object.keys(s.users)).not.toContain('intern')
+    const old = { ...s, users: { intern: s.users.dev!, analyst: s.users.analyst! } }
+    await saveState(disk, old)
+    const back = await readState(disk)
+    expect(Object.keys(back.users).sort()).toEqual(['analyst', 'dev'])
+  })
+})
+
 describe('클라우드 교육', () => {
   it('풀이대로 하면 네 단계를 지난다', async () => {
     const t = await ready(edu)
@@ -218,12 +232,38 @@ describe('공개 버킷 긴급', () => {
       `aws s3api put-bucket-tagging --bucket ${SHARE} --tagging 'TagSet=[{Key=team,Value=marketing},{Key=data-class,Value=personal}]'`,
     )
     expect(await passedSteps(pub, t.ws)).toBe(3)
+
+    // Who took the list while it was open: two days of server access logs, the agency is not a stranger.
+    const L = `s3://mc-s3-access-logs/${SHARE}/`
+    expect((await t.run(`aws s3 ls ${L}`)).split('\n').filter((l) => l.includes('access.log'))).toHaveLength(2)
+    await t.run(`aws s3 cp ${L} ~/oncall/cloud/logs/ --recursive`)
+    const took = await t.run('grep REST.GET.OBJECT ~/oncall/cloud/logs/* | grep winners.csv | grep -v 203.0.113.10')
+    expect(took).toContain('198.51.100.23')
+    expect(took).toContain('192.0.2.77')
+    expect(took).not.toContain('198.18.')
+    const R = '~/oncall/cloud/report.md'
+    await t.run(`echo '- 명단을 받아 간 곳: 198.51.100.23' >> ${R}`)
+    expect(await pub.steps[3]!.stuck!(t.ws)).toContain('하나 더')
+    await t.run(`echo '- 명단을 받아 간 곳: 198.51.100.23, 192.0.2.77' >> ${R}`)
+    expect(await passedSteps(pub, t.ws)).toBe(4)
+
+    expect((await t.run(`aws s3 cp s3://${SHARE}/${KEY} - | wc -l`)).trim()).toBe('13')
+    await t.run(`echo '- 영향 받은 사람 수: 13명' >> ${R}`)
+    expect(await pub.steps[4]!.stuck!(t.ws)).toContain('머리 줄')
+    await t.run(`echo '- 영향 받은 사람 수: 12명' >> ${R}`)
+    await t.run(`echo '- 정보주체 통지: 당첨자에게 72시간 안에' >> ${R}`)
+    await t.run(`echo '- 개인정보보호위원회 신고: 1천 명 아래라 안 해도 됨' >> ${R}`)
+    expect(await pub.steps[4]!.stuck!(t.ws)).toContain('불법 접근')
+    await t.run(`echo '- 개인정보보호위원회 신고: 해야 함, 30일 안에' >> ${R}`)
+    expect(await pub.steps[4]!.stuck!(t.ws)).toContain('72시간')
+    await t.run(`echo '- 개인정보보호위원회 신고: 해야 함 (외부 불법 접근), 72시간 안에' >> ${R}`)
+    expect(await passedSteps(pub, t.ws)).toBe(5)
   })
 
   it('시간이 지나면 강보라 선임이 대신 끝낸다', async () => {
     const t = await ready(pub)
     await recoverCloudPublic(t.ws.disk)
-    expect(await passedSteps(pub, t.ws)).toBe(3)
+    expect(await passedSteps(pub, t.ws)).toBe(pub.steps.length)
   })
 
   it('업무 순서: 교육 → 비용 업무 → 긴급', () => {
