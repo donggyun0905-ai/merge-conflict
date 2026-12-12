@@ -417,7 +417,7 @@ export function linuxCommands(ctx: LinuxContext): Record<string, Command> {
       const fmt = a.find((x) => x.startsWith('+'))
       println(io, strftime(new Date(), fmt ? fmt.slice(1) : '%a %b %d %T %Z %Y'))
     },
-    hostname: (_, io) => println(io, HOST),
+    hostname: (_, io) => println(io, ws.host?.name ?? HOST),
     uname: (a, io) => println(io, a.includes('-a') ? UNAME_A : a.includes('-r') ? '6.8.0-45-generic' : 'Linux'),
     which: (a, io) => {
       const known = new Set(ctx.names())

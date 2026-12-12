@@ -13,6 +13,7 @@ import { LOG_MOUNT } from '../../terminal/server'
 import { logCommand } from '../../terminal/workspace'
 import type { Workspace } from '../../terminal/workspace'
 import { shellWord } from '../../terminal/gitView'
+import { serverList } from '../../net/ssh'
 import DbModeTabs from './DbModeTabs.vue'
 import TextTools from './TextTools.vue'
 
@@ -28,6 +29,7 @@ const MODES = [
   { id: 'procs', label: '프로세스', hint: 'ps · top · kill' },
   { id: 'logs', label: '로그', hint: 'journalctl' },
   { id: 'files', label: '파일', hint: 'ls · du · rm' },
+  { id: 'hosts', label: '서버 목록', hint: 'ssh · 키 등록 · 접속' },
   { id: 'cli', label: '터미널', hint: '명령으로 직접' },
 ]
 const mode = ref('overview')
@@ -63,6 +65,33 @@ async function run(line: string): Promise<string> {
 }
 const cmd = (...words: string[]) => run(words.map(shellWord).join(' '))
 
+// ---- servers (net/ssh.ts) ----
+
+type ServerRow = Awaited<ReturnType<typeof serverList>>[number]
+const servers = ref<ServerRow[]>([])
+/** The machine the console's next line runs on (after `ssh`, a server). */
+const here = ref<string | null>(null)
+async function readServers() {
+  servers.value = await serverList(ws)
+  here.value = shell.where()
+}
+/** How the PC gets to a server: the bastion directly, the rest through it. */
+const via = (s: ServerRow) => (s.public ? [] : ['-J', 'bastion'])
+async function makeKey() {
+  await cmd('ssh-keygen', '-t', 'ed25519', '-N', '')
+  await readServers()
+}
+async function addKey(s: ServerRow) {
+  await cmd('ssh-copy-id', ...via(s), s.name)
+  await readServers()
+}
+/** Log in, then show the console: its next lines run on that server until `exit`. */
+async function login(s: ServerRow) {
+  await cmd('ssh', ...via(s), s.name)
+  await readServers()
+  mode.value = 'cli'
+}
+
 // ---- data ----
 
 type Overview = Awaited<ReturnType<typeof overview>>
@@ -82,6 +111,7 @@ async function refresh() {
   }
   if (mode.value === 'logs') await readLogs()
   if (mode.value === 'files') await openFolder(folder.value, false)
+  await readServers()
 }
 
 let timer: ReturnType<typeof setInterval> | null = null
@@ -451,6 +481,48 @@ defineExpose({ command, mode, refresh, openFolder, pick, files })
         </section>
       </div>
 
+      <!-- servers -->
+      <div v-else-if="mode === 'hosts'" class="hosts">
+        <header class="tools">
+          <span class="dim">
+            PC 에서는 bastion 만 열려요. 나머지는 bastion 을 거쳐 들어가요 (<code>ssh -J bastion 서버</code>). 서버
+            계정도 PC 와 같은 계정이에요.
+          </span>
+          <button v-if="servers[0] && !servers[0].hasKey" :disabled="busy" @click="makeKey">내 키 만들기</button>
+        </header>
+        <div class="table">
+          <table>
+            <thead>
+              <tr>
+                <th>서버</th>
+                <th>IP</th>
+                <th>역할</th>
+                <th>열린 포트</th>
+                <th>내 키</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="s in servers" :key="s.name" :class="{ mine: s.keyed }">
+                <td>
+                  <code>{{ s.name }}</code>
+                </td>
+                <td>
+                  <code>{{ s.ip }}</code>
+                </td>
+                <td>{{ s.role }}</td>
+                <td>22 (ssh){{ s.public ? ' · PC 에서 바로' : ' · bastion 에서만' }}</td>
+                <td>{{ s.keyed ? '등록됨' : s.hasKey ? '없음' : '키 먼저' }}</td>
+                <td class="acts">
+                  <button v-if="s.hasKey && !s.keyed" :disabled="busy" @click="addKey(s)">키 등록</button>
+                  <button :disabled="busy" @click="login(s)">접속</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- terminal -->
       <div v-else-if="mode === 'cli'" class="console">
         <div ref="consoleBox" class="log">
@@ -463,7 +535,7 @@ defineExpose({ command, mode, refresh, openFolder, pick, files })
           </div>
         </div>
         <form class="prompt" @submit.prevent="submit">
-          <span class="ps">intern@dativus-dev $</span>
+          <span class="ps">{{ here ? `dev@${here}` : 'intern@dativus-dev' }} $</span>
           <input
             ref="field"
             v-model="input"
@@ -711,6 +783,7 @@ select {
 
 /* processes */
 .procs,
+.hosts,
 .logs {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);

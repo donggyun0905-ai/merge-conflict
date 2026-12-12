@@ -61,6 +61,8 @@ export interface Workspace {
   onMainPushRejected?(): void
   /** HTTP requests sent from here (curl · the API client app), oldest first, in memory only. */
   httpLog?: HttpRecord[]
+  /** A server reached with ssh (net/ssh.ts): its name, and the PC's whole disk under it. */
+  host?: { name: string; base: Disk }
   /** The team board (`board` command, game/team.ts), on the work PC only. */
   board?(args: string[], io: TermIO): Promise<boolean>
 }
