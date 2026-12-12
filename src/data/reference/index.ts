@@ -7,6 +7,7 @@ import { mongoEntries } from './mongo'
 import { kafkaEntries } from './kafka'
 import { duckEntries } from './duck'
 import { pipelineEntries } from './pipeline'
+import { docsEntries } from './docs'
 import type { RefBook, RefBookId, RefEntry } from './types'
 
 export type { RefBook, RefBookId, RefEntry, RefExample, RefStep } from './types'
@@ -83,6 +84,14 @@ export const refBooks: RefBook[] = [
     color: '#121417',
     ink: '#8fcdf0',
     entries: pipelineEntries,
+  },
+  {
+    id: 'docs',
+    title: '회사 문서',
+    subtitle: '템플릿 검토 · 그림 · 대시보드',
+    color: '#8fcdf0',
+    ink: '#121417',
+    entries: docsEntries,
   },
 ]
 

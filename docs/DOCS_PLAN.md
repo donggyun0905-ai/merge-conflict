@@ -48,7 +48,7 @@
 | D-1 | 문서 작업실 앱 + 문서 탭 + `doccheck` + 교육 `edu-doc-plan`             | 끝   |
 | D-2 | 다이어그램 탭 + Mermaid 파서 · 그리기 + `mmdc` + 교육 `edu-doc-diagram` | 끝   |
 | D-3 | 대시보드 탭 + `dash` + 교육 `edu-doc-dashboard`                         | 끝   |
-| D-4 | 업무 2개 + 위키 장 + 레퍼런스                                           | 대기 |
+| D-4 | 업무 2개 + 위키 장 + 레퍼런스                                           | 끝   |
 
 ## D-1 에서 한 것
 
@@ -69,3 +69,11 @@
 - SQL 은 그 파일이 있는 폴더에서 DuckDB 로 실행해요 (`read_csv_auto('orders.csv')` 처럼). 엔진 `docs/dashboard.ts` · `docs/dashRun.ts`, 터미널 `dash check <파일>` · `dash show <파일>`.
 - 차트 고르기 검사: 숫자 패널은 한 줄 한 값, 선 그래프는 첫 칸이 날짜이고 두 줄 이상, 날짜를 막대로 그리면 "선 그래프로" 라고 알려 줘요.
 - 교육 `edu-doc-dashboard` 는 미들 `mart-backfill-idempotent` 앞 (`trainingBefore`). 미들 순번 길이는 그대로예요. 어제 매출 숫자 → 일별 주문 선 + 분류별 매출 막대 → 배치 실패율 (%) 에 기준선 5 와 `dash check`.
+
+## D-4 에서 한 것
+
+- 업무 **`pipeline-design-doc`** (`missions/pipelineDesignDoc.ts`, 미들 순번 마지막, 한결 팀장 · 리뷰 윤성호): 요청 → 구조도 (주문 API → Kafka → 원본 → Spark → DW → 대시보드, 영역 2개 이상, 저장소는 원통, 그림 저장) → 설계 문서 (목표에 숫자, 설계 칸에 구조도 링크, doccheck) → 리뷰 코멘트 반영 (위험과 대응에 재처리 · 실패 알림). 계획의 "제출 → 리뷰 코멘트 → 고쳐서 다시" 를 3단계로 만들었어요.
+- 업무 **`ceo-ops-dashboard`** (`missions/ceoOpsDashboard.ts`, 시니어 순번 `airflow-night-settlement` 다음, 실장 · 대표 정혜원): `~/ops/platform.json` 에 배치 성공률 (기준선 95, 밑이면 경고: `above: false`) → 일별 처리 건수 (선) · 작업별 평균 소요 시간 (막대) · 품질 검사 실패 (숫자) + `dash check` → 주간 보고 (지표에 대시보드 숫자 그대로).
+- 미들 순번이 11개가 됐어요 (`careerGaps.test` 도 11, 61~71일에 리뷰 · 대회 · 캡스톤 없음).
+- 위키 장은 새로 만들지 않았어요. 회사 문서 책의 세 장 (doc-plan · doc-diagram · doc-dashboard) 이 이미 흐름을 다 다뤄요.
+- 레퍼런스 책 **회사 문서** (`data/reference/docs.ts`, 책장 마지막 칸 "문서"): `doccheck` · `mmdc` · `dash`. 예시는 `~/templates` 가 깔린 홈에서 실행해요 (`prepareExample`).
