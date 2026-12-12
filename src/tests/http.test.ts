@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest'
+import { curl } from '../http/curl'
+import { jq } from '../http/jq'
+import { MY_TOKEN, readState } from '../http/server'
+import { HOME } from '../terminal/fs'
+import { plainText } from '../terminal/io'
+import { stopService } from '../terminal/server'
+import { freshDisk, testWorkspace } from './helpers'
+
+async function ready() {
+  const t = testWorkspace(freshDisk())
+  await t.ws.disk.mkdirp(HOME)
+  const run = async (line: string) => {
+    t.output.length = 0
+    await t.shell.run(line)
+    return plainText(t.output.join('')).replace(/\r/g, '')
+  }
+  return { ...t, run }
+}
+
+const noFiles = () => null
+
+describe('연습용 jq', () => {
+  const data =
+    '{"station":"1","arrivals":[{"route":"7770","minutes":4},{"route":"3000","minutes":9},{"route":"1007","minutes":15}]}'
+
+  it('경로 · 반복 · 길이 · 키', () => {
+    expect(jq(['.arrivals[0].route'], data, noFiles).out).toBe('"7770"')
+    expect(jq(['-r', '.arrivals[].route'], data, noFiles).out).toBe('7770\n3000\n1007')
+    expect(jq(['.arrivals | length'], data, noFiles).out).toBe('3')
+    expect(jq(['-c', 'keys'], data, noFiles).out).toBe('["arrivals","station"]')
+    expect(jq(['.arrivals[-1].minutes'], data, noFiles).out).toBe('15')
+    expect(jq(['.nope'], data, noFiles).out).toBe('null')
+  })
+
+  it('select · map · 객체 만들기 · sort_by · 들여쓰기', () => {
+    expect(jq(['-c', '[.arrivals[] | select(.minutes < 10) | .route]'], data, noFiles).out).toBe('["7770","3000"]')
+    expect(jq(['-c', '.arrivals | map(.minutes) | add'], data, noFiles).out).toBe('28')
+    expect(jq(['-c', '.arrivals | sort_by(-.minutes) | .[0] | {route, "분": .minutes}'], data, noFiles).out).toBe(
+      '{"route":"1007","분":15}',
+    )
+    expect(jq(['.arrivals[0]'], data, noFiles).out).toBe('{\n  "route": "7770",\n  "minutes": 4\n}')
+  })
+
+  it('진짜 jq 와 같은 오류', () => {
+    expect(jq(['.arrivals.route'], data, noFiles)).toMatchObject({
+      code: 5,
+      err: expect.stringContaining('Cannot index array with "route"'),
+    })
+    expect(jq(['.'], 'hello', noFiles)).toMatchObject({ code: 2, err: expect.stringContaining('parse error') })
+    expect(jq(['.arrivals['], data, noFiles)).toMatchObject({ code: 3, err: expect.stringContaining('compile error') })
+    expect(jq(['-e', '.nope'], data, noFiles).code).toBe(1)
+  })
+})
+
+describe('연습용 curl', () => {
+  it('헬스 체크 · -i 헤더 · 파이프면 진행 표시는 stderr', async () => {
+    const t = await ready()
+    expect(await t.run('curl localhost:8080/actuator/health')).toContain('"status":"UP"')
+    const head = await t.run('curl -i http://localhost:8080/actuator/health')
+    expect(head).toMatch(/^HTTP\/1\.1 200 \n/)
+    expect(head).toContain('Content-Type: application/vnd.spring-boot.actuator.v3+json')
+    // Piped: the meter goes to the screen, the body to jq.
+    const piped = await t.run('curl localhost:8080/actuator/health | jq -r .status')
+    expect(piped).toContain('% Total')
+    expect(piped.trim().endsWith('UP')).toBe(true)
+    expect((await t.run('curl -s localhost:8080/actuator/health | jq -r .status')).trim()).toBe('UP')
+  })
+
+  it('쿼리 · 400 · 404 · -f · -w', async () => {
+    const t = await ready()
+    expect(await t.run("curl -s 'localhost:8080/api/bus?station=228000710' | jq -r '.arrivals[0].route'")).toBe(
+      '7770\n',
+    )
+    expect(await t.run('curl -s localhost:8080/api/bus')).toContain('MISSING_PARAM')
+    expect(await t.run("curl -s -o /dev/null -w '%{http_code}' 'localhost:8080/api/bus?station=1'")).toBe('404\n')
+    expect(await t.run('curl -sf localhost:8080/nope')).toBe('')
+    expect(await t.run('curl -sSf localhost:8080/nope')).toContain('curl: (22) The requested URL returned error: 404')
+    expect(t.ws.httpLog?.map((r) => r.status)).toEqual([200, 400, 404, 404, 404])
+  })
+
+  it('POST: -d 만 쓰면 415, JSON 헤더를 붙이면 201, 다시 하면 409, DELETE 204', async () => {
+    const t = await ready()
+    expect(await t.run(`curl -s -d '{"station":"228000710"}' localhost:8080/api/favorites`)).toContain(
+      'UNSUPPORTED_MEDIA_TYPE',
+    )
+    const made = await t.run(
+      `curl -si -X POST -H 'Content-Type: application/json' -d '{"station":"228000710"}' localhost:8080/api/favorites`,
+    )
+    expect(made).toMatch(/^HTTP\/1\.1 201/)
+    expect(made).toContain('Location: /api/favorites/1')
+    expect(await t.run(`curl -s --json '{"station":"228000710"}' localhost:8080/api/favorites`)).toContain(
+      'ALREADY_EXISTS',
+    )
+    expect((await readState(t.ws.disk)).favorites).toHaveLength(1)
+    expect(await t.run(`curl -s -o /dev/null -w '%{http_code}' -X DELETE localhost:8080/api/favorites/1`)).toBe('204\n')
+    expect(await t.run(`curl -s -X PUT localhost:8080/api/favorites`)).toContain('METHOD_NOT_ALLOWED')
+  })
+
+  it('사내 API: 토큰 없으면 401, 토큰 파일로 200, 쓰기는 403, http 는 301 · -L', async () => {
+    const t = await ready()
+    expect(await t.run('curl -s https://api.dativus.internal/v1/me')).toContain('unauthorized')
+    expect(
+      await t.run(`curl -s -H "Authorization: Bearer $(cat ~/.dativus/token)" https://api.dativus.internal/v1/me`),
+    ).toContain('"login":"dev"')
+    expect(await t.run(`curl -s -H 'Authorization: Bearer x' https://api.dativus.internal/v1/me`)).toContain(
+      'invalid_token',
+    )
+    const bearer = `-H 'Authorization: Bearer ${MY_TOKEN}'`
+    expect(await t.run(`curl -si -X POST ${bearer} https://api.dativus.internal/v1/notices`)).toMatch(/^HTTP\/2 403/)
+    expect(await t.run(`curl -sI http://api.dativus.internal/v1/me`)).toContain(
+      'location: https://api.dativus.internal/v1/me'.replace('location', 'Location'),
+    )
+    expect(await t.run(`curl -sL ${bearer} http://api.dativus.internal/v1/staff?team=데이터팀 | jq .count`)).toBe('2\n')
+  })
+
+  it('-v 는 보낸 헤더 > 받은 헤더 <, 없는 호스트 6, 서비스가 멈추면 7', async () => {
+    const t = await ready()
+    const v = await t.run('curl -v localhost:8080/actuator/health')
+    expect(v).toContain('> GET /actuator/health HTTP/1.1')
+    expect(v).toContain('> Host: localhost:8080')
+    expect(v).toContain('< HTTP/1.1 200')
+    expect(await t.run('curl -s -S http://nope.example/')).toContain('curl: (6) Could not resolve host: nope.example')
+    await stopService(t.ws.disk)
+    expect(await t.run('curl localhost:8080/actuator/health')).toContain(
+      "curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server",
+    )
+    expect(await t.run('curl')).toContain('curl: no URL specified')
+  })
+
+  it('-o 파일로 저장, --data @파일', async () => {
+    const t = await ready()
+    await t.ws.disk.writeText(`${HOME}/fav.json`, '{"station":"206000123"}\n')
+    await t.run(`curl -s --json @fav.json localhost:8080/api/favorites`)
+    await t.run('curl -s -o favs.json localhost:8080/api/favorites')
+    expect(JSON.parse(await t.ws.disk.readText(`${HOME}/favs.json`))).toMatchObject([{ stationName: '판교역' }])
+    const r = await curl(t.ws.disk, ['-s', 'localhost:8080/api/favorites/9'], HOME, true)
+    expect(r.exchanges[0]?.res?.status).toBe(404)
+  })
+})

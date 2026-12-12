@@ -146,4 +146,95 @@ const linuxDisk: DiagramDef = {
   ],
 }
 
-export const linuxDiagrams: DiagramDef[] = [linuxLogs, linuxDisk]
+/** One request and its answer: what curl sends (method, path, headers, body) and the status that comes back. */
+const httpRequest: DiagramDef = {
+  id: 'http-request',
+  title: '요청 하나, 응답 하나',
+  width: 640,
+  height: 260,
+  nodes: [
+    { id: 'cli', kind: 'box', x: 20, y: 30, w: 150, h: 44, label: 'curl (내 PC)' },
+    { id: 'srv', kind: 'box', x: 470, y: 30, w: 150, h: 44, label: 'commute-api :8080' },
+    { id: 'go', kind: 'edge', from: 'cli', to: 'srv' },
+  ],
+  steps: [
+    {
+      cmd: 'curl localhost:8080/actuator/health',
+      say: '주소는 **호스트:포트** + **경로**. 메서드를 안 쓰면 `GET` (읽기) 이에요.',
+      add: [
+        {
+          id: 'req',
+          kind: 'code',
+          x: 20,
+          y: 100,
+          lines: ['GET /actuator/health HTTP/1.1', 'Host: localhost:8080', 'Accept: */*'],
+        },
+      ],
+      token: { along: ['cli', 'srv'], label: 'GET' },
+      glow: ['srv'],
+    },
+    {
+      cmd: 'curl -i localhost:8080/actuator/health',
+      say: '응답의 첫 줄은 **상태 코드**. 2xx 성공, 4xx 내 요청이 틀림, 5xx 서버 문제.',
+      add: [
+        {
+          id: 'res',
+          kind: 'code',
+          x: 340,
+          y: 100,
+          lines: ['HTTP/1.1 200', 'Content-Type: application/json', '', '{"status":"UP"}'],
+        },
+        { id: 'back', kind: 'edge', from: 'srv', to: 'cli', dashed: true, label: '200' },
+      ],
+      token: { along: ['srv', 'cli'], label: '200' },
+      tone: [{ id: 'srv', tone: 'sky' }],
+    },
+    {
+      cmd: "curl 'localhost:8080/api/bus?station=1'",
+      say: '`?` 뒤는 **쿼리 파라미터**. 없는 정류장이면 서버가 `404` 로 답해요.',
+      relabel: [{ id: 'back', label: '404' }],
+      token: { along: ['cli', 'srv', 'cli'], label: '404' },
+      tone: [{ id: 'srv', tone: 'warn' }],
+    },
+    {
+      cmd: `curl --json '{"station":"228000710"}' localhost:8080/api/favorites`,
+      say: '`POST` 는 만들기. 본문이 JSON 이면 `Content-Type: application/json` 헤더가 필요해요.',
+      remove: ['req'],
+      add: [
+        {
+          id: 'post',
+          kind: 'code',
+          x: 20,
+          y: 100,
+          lines: ['POST /api/favorites HTTP/1.1', 'Content-Type: application/json', '', '{"station":"228000710"}'],
+        },
+      ],
+      relabel: [{ id: 'back', label: '201' }],
+      token: { along: ['cli', 'srv', 'cli'], label: 'POST' },
+      tone: [{ id: 'srv', tone: 'sky' }],
+    },
+    {
+      cmd: 'curl -s https://api.dativus.internal/v1/me',
+      say: '사내 API 는 `Authorization: Bearer 토큰` 이 없으면 `401` (누구인지 모름).',
+      relabel: [
+        { id: 'srv', label: 'api.dativus.internal' },
+        { id: 'back', label: '401' },
+      ],
+      token: { along: ['cli', 'srv', 'cli'], label: '401' },
+      tone: [{ id: 'srv', tone: 'warn' }],
+    },
+    {
+      cmd: "curl -s … | jq '.arrivals[0].route'",
+      say: '`-s` 로 진행 표시를 끄고 `jq` 로 JSON 에서 필요한 값만 꺼내요.',
+      relabel: [
+        { id: 'srv', label: 'commute-api :8080' },
+        { id: 'back', label: '200' },
+      ],
+      tone: [{ id: 'srv', tone: 'sky' }],
+      add: [{ id: 'jq', kind: 'box', x: 20, y: 210, w: 150, h: 32, label: '"7770"', tone: 'sky' }],
+      glow: ['jq'],
+    },
+  ],
+}
+
+export const linuxDiagrams: DiagramDef[] = [linuxLogs, linuxDisk, httpRequest]

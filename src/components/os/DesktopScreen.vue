@@ -74,6 +74,7 @@ const DockerApp = defineAsyncComponent(() => import('../apps/DockerApp.vue'))
 const KubeApp = defineAsyncComponent(() => import('../apps/KubeApp.vue'))
 const SpcApp = defineAsyncComponent(() => import('../apps/SpcApp.vue'))
 const HdfsApp = defineAsyncComponent(() => import('../apps/HdfsApp.vue'))
+const ApiApp = defineAsyncComponent(() => import('../apps/ApiApp.vue'))
 const CloudConsoleApp = defineAsyncComponent(() => import('../apps/CloudConsoleApp.vue'))
 const ErdApp = defineAsyncComponent(() => import('../apps/ErdApp.vue'))
 const DocsApp = defineAsyncComponent(() => import('../apps/DocsApp.vue'))
@@ -328,6 +329,7 @@ const appDesc: Record<string, string> = {
         <CloudConsoleApp v-else-if="win.app === 'console'" :active="active && focusedApp === 'console'" />
         <ErdApp v-else-if="win.app === 'erd'" :active="active && focusedApp === 'erd'" />
         <DocsApp v-else-if="win.app === 'docs'" :active="active && focusedApp === 'docs'" />
+        <ApiApp v-else-if="win.app === 'api'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
         <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
         <TeamApp v-else-if="win.app === 'team'" />
