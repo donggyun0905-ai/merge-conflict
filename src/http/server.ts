@@ -212,7 +212,10 @@ async function commuteApi(disk: Disk, req: HttpRequest, now: number): Promise<An
     if (!id) return apiError(400, 'MISSING_PARAM', 'station 파라미터가 필요해요 (예: /api/bus?station=228000710)')
     const st = STATIONS.find((s) => s.id === id)
     if (!st) return apiError(404, 'STATION_NOT_FOUND', `없는 정류장이에요: ${id}`, 40)
-    return json(200, { station: st.id, stationName: st.name, updatedAt: stamp(now), arrivals: st.arrivals }, 120)
+    // The list's JSON name is whatever the running build calls it (api-contract-break renames it).
+    const body: Record<string, unknown> = { station: st.id, stationName: st.name, updatedAt: stamp(now) }
+    for (const f of (await readService(disk)).busFields ?? ['arrivals']) body[f] = st.arrivals
+    return json(200, body, 120)
   }
   if (path === '/api/stations') {
     if (!read) return notAllowed(['GET'])

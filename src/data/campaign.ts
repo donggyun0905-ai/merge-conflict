@@ -59,6 +59,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'api-timeout-logs',
     // HTTP · API 기초 (docs/GAPS_PLAN.md G-1b): calling the team's own service with curl.
     'edu-http-basics',
+    'api-contract-break',
     'cache-ttl-stale',
     'mongo-chat-index',
     'orders-quality-check',

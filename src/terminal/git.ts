@@ -131,7 +131,7 @@ const HELP = `사용 가능한 git 명령:
   git restore <파일>           변경 되돌리기
   git rm [--cached] <파일>     파일 지우고 스테이징 (--cached: 내 PC엔 남기고 저장소에서만 빼기)
   git commit -m "메시지"       커밋 (--amend: 마지막 커밋 메시지 · 내용 고치기)
-  git log [--oneline] [--graph] [--all] [-n 숫자] [브랜치|A..B] [-- 파일]  커밋 기록
+  git log [--oneline] [--graph] [--all] [-n 숫자] [-S 글자] [브랜치|A..B] [-- 파일]  커밋 기록
       --stat · -p (변경 내용) · --author=이름 · --grep=글 · --decorate
   git shortlog -sn             사람마다 커밋 수
   git reflog                   HEAD 가 움직인 기록 (reset 으로 잃은 커밋 찾기: git reset --hard HEAD@{1})
@@ -877,6 +877,7 @@ export function createGit(ws: Workspace) {
     let decorate = false
     let author = ''
     let grep = ''
+    let pickaxe: string | null = null
     let max = 200
     let ref: string | undefined
     const paths: string[] = []
@@ -895,6 +896,9 @@ export function createGit(ws: Workspace) {
       else if (a === '--author') author = args[++i] ?? ''
       else if (a.startsWith('--grep=')) grep = a.slice(7)
       else if (a === '--grep') grep = args[++i] ?? ''
+      // -S 글자: commits that change how many times the text appears (added or removed it).
+      else if (a === '-S') pickaxe = args[++i] ?? ''
+      else if (a.startsWith('-S') && a.length > 2) pickaxe = a.slice(2)
       else if (a === '-n' || a === '--max-count') max = Number(args[++i])
       else if (/^-\d+$/.test(a)) max = Number(a.slice(1))
       else if (/^--max-count=\d+$/.test(a)) max = Number(a.split('=')[1])
@@ -935,6 +939,16 @@ export function createGit(ws: Workspace) {
         `${c.commit.author.name} <${c.commit.author.email}>`.toLowerCase().includes(author.toLowerCase()),
       )
     if (grep) history = history.filter((c) => c.commit.message.toLowerCase().includes(grep.toLowerCase()))
+    if (pickaxe !== null) {
+      if (!pickaxe) return println(io, 'fatal: -S 뒤에 찾을 글자를 적어요. 예) git log -S arrivalList --oneline')
+      const count = (t: string | null) => (t ? t.split(pickaxe!).length - 1 : 0)
+      const kept = []
+      for (const c of history) {
+        const pairs = await commitPairs(dir, c.oid, c.commit.parent)
+        if (pairs.some((p) => count(p.before) !== count(p.after))) kept.push(c)
+      }
+      history = kept
+    }
     if (paths.length) {
       const kept = []
       for (const c of history) {
