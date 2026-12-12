@@ -52,6 +52,8 @@ export interface Workspace {
   onCommand?(input: string, kind: CommandKind): void
   /** Commands run here lately, oldest first (kept in memory only; checks for commands that change nothing). */
   commandLog?: CommandRecord[]
+  /** The company DB is closed to this workspace for now (no DB 권한 yet): psql refuses to connect. */
+  dbLocked?(): boolean
   /** Called around each SQL batch run in the console (the work PC watches for accidents). */
   beforeSql?(): Promise<void>
   afterSql?(): Promise<void>

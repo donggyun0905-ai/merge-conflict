@@ -137,7 +137,10 @@ describe('갤러리 수집', () => {
     const c1 = collection()
     expect(c1.found.missions).toBe(1)
     expect(c1.found.people).toBe(1)
-    expect(c1.percent).toBeGreaterThan(c0.percent)
+    // The percent is floored, so one more item may not move it; it never goes down.
+    const sum = (c: typeof c0) => Object.values(c.found).reduce((n, v) => n + v, 0)
+    expect(sum(c1)).toBeGreaterThan(sum(c0))
+    expect(c1.percent).toBeGreaterThanOrEqual(c0.percent)
   })
 
   it('갤러리는 따로 저장되어 다시 읽어도 남는다', () => {

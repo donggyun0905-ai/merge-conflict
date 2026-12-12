@@ -217,4 +217,6 @@ export const trainingBefore: Record<string, string[]> = {
   'hdfs-small-files': ['edu-hdfs-basics'],
   'cloud-log-lifecycle': ['edu-cloud-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
+  // psql (docs/GAPS_PLAN.md G-7b): the same DB from the terminal, \d shows the index the job adds.
+  'report-station-index': ['edu-psql-basics'],
 }

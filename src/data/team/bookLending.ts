@@ -358,7 +358,7 @@ const WORK: CardWork[] = [
       {
         label:
           'schema.sql 의 TODO 두 곳 (lend_loans 표 · lend_open 뷰) 을 채우고, DB 클라이언트에서 schema.sql → seed.sql 실행',
-        hint: 'code schema.sql 로 채우기 (book_id 는 REFERENCES lend_books(id), 뷰는 WHERE back_day IS NULL) → 파일 내용을 DB 클라이언트에 붙여 실행 → seed.sql 도 → SELECT * FROM lend_open',
+        hint: 'code schema.sql 로 채우기 (book_id 는 REFERENCES lend_books(id), 뷰는 WHERE back_day IS NULL) → 파일 내용을 DB 클라이언트에 붙여 실행 (터미널이면 psql -f schema.sql) → seed.sql 도 → SELECT * FROM lend_open',
         gui: 'DB 클라이언트 앱 → 쿼리 창에 schema.sql 내용 → 실행 → seed.sql 내용 → 실행 → 표 목록에서 lend_open 확인',
         teach:
           'DB 담당은 표를 설계하고 실제 DB 에 만들어 보는 사람이에요. 다른 표를 가리키는 칸은 REFERENCES 로 묶어야 없는 책을 빌리는 일이 막혀요. 뷰는 자주 쓰는 조회에 이름을 붙인 거예요.',
@@ -404,7 +404,7 @@ const WORK: CardWork[] = [
     review: {
       text: '반납일이 빌린 날보다 앞인 대여도 들어갈 수 있어요. lend_loans 에 CHECK (out_day < due_day) 를 걸어 주세요. schema.sql 에도, 지금 DB 에도요 (ALTER TABLE).',
       label: '리뷰 반영: lend_loans 에 CHECK (out_day < due_day) 를 schema.sql 과 DB 에 걸고, 커밋 · push',
-      hint: 'code schema.sql 에서 back_day INT 뒤에 , CHECK (out_day < due_day) → DB 클라이언트에서 ALTER TABLE lend_loans ADD CHECK (out_day < due_day) → git add schema.sql → git commit -m "fix: …" → git push',
+      hint: 'code schema.sql 에서 back_day INT 뒤에 , CHECK (out_day < due_day) → DB 클라이언트 (또는 psql) 에서 ALTER TABLE lend_loans ADD CHECK (out_day < due_day) → git add schema.sql → git commit -m "fix: …" → git push',
       gui: '코드 앱에서 schema.sql 고치고 저장 → DB 클라이언트에서 ALTER TABLE 실행 → 소스 제어 앱에서 커밋 · push',
       check: (b) => [
         { gitHas: { ref: b, file: 'schema.sql', contains: ['CHECK (out_day < due_day)'] } },
