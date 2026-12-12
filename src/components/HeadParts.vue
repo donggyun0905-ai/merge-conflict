@@ -21,6 +21,12 @@ const brow = computed(() => shade(l.value.hairColor, 0.3))
     <ellipse v-if="mark === 'halo'" cx="32" cy="8.5" rx="11" ry="3" fill="none" stroke="#2f8fd0" stroke-width="2" />
     <path v-if="l.hair === 'long'" d="M17 30 Q17 13 32 13 Q47 13 47 30 L49 54 Q32 58 15 54 Z" :fill="l.hairColor" />
     <path v-else-if="l.hair === 'bob'" d="M17 30 Q17 14 32 14 Q47 14 47 30 L47 42 Q32 45 17 42 Z" :fill="l.hairColor" />
+    <g v-else-if="l.hair === 'updo'" :fill="l.hairColor">
+      <!-- Low chignon peeking out behind the head, a loose strand down the left side -->
+      <path d="M18 31 Q17 14 32 14 Q47 14 46 31 L45 36 Q32 33 19 36 Z" />
+      <circle cx="46.2" cy="35.5" r="4.6" />
+      <path d="M18.4 30 Q16.2 37 18.6 43.5 Q19.8 38 20.4 31 Z" />
+    </g>
     <g v-else-if="l.hair === 'ponytail'">
       <ellipse cx="47.5" cy="34" rx="4.5" ry="10" :fill="l.hairColor" transform="rotate(18 47.5 34)" />
       <circle cx="45" cy="24.5" r="2.4" fill="#2f8fd0" />
@@ -64,6 +70,12 @@ const brow = computed(() => shade(l.value.hairColor, 0.3))
     <path
       v-else-if="l.hair === 'ponytail'"
       d="M19 28 Q19 14 32 14 Q45 14 45 28 Q40 19 32 19 Q24 19 19 28 Z"
+      :fill="l.hairColor"
+    />
+    <!-- Updo: long bangs swept from the left over to the right temple -->
+    <path
+      v-else-if="l.hair === 'updo'"
+      d="M18.6 31 Q17.5 14 32 14 Q46.5 14 45.4 29 Q44 23 38.5 21.2 Q33 24.5 26.5 24.2 Q21.5 25.5 20.2 31 Z"
       :fill="l.hairColor"
     />
     <g v-if="mark === 'horns'" fill="#ff6b5e">
