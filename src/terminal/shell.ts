@@ -95,6 +95,8 @@ const HELP = `사내 PC 명령어
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
+  beeline -u jdbc:hive2://hive:10000 -e "SQL"   Hive (HDFS 위 표 · 파티션 · MSCK REPAIR TABLE)
+  trino --catalog hive --schema default --execute "SQL"   같은 표를 Trino 로
   psql · psql -c "SQL" · psql -f 파일.sql   회사 DB 를 터미널에서 (\\dt 표 목록 · \\d 표 구조 · \\q 나가기)
   erd check|sql|apply <파일.dbml> · erd import   ERD 검사 · SQL 만들기 · DB 에 적용 · DB 에서 가져오기 (erd help)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
@@ -1507,6 +1509,201 @@ else:
       },
       bye: null,
     }
+  }
+
+  /** A Hive / Trino session at a prompt (hive/cli.ts), like psql's: lines go to it until it quits. */
+  function openRepl(tag: string, repl: { line(t: string): Promise<boolean>; prompt(): string }) {
+    session = {
+      host: tag,
+      shell: {
+        interact: (line) => repl.line(line),
+        prompt: async () => repl.prompt(),
+        complete: async () => ({ insert: '', options: [] }),
+        where: () => ws.host?.name ?? null,
+        tag: () => tag,
+      },
+      bye: null,
+    }
+  }
+
+  /** Where the data clients run: this PC only (servers have no Hadoop client). */
+  const noClientHere = (name: string) => {
+    if (!ws.host) return false
+    println(screen, `bash: ${name}: command not found`)
+    status = 127
+    return true
+  }
+
+  /**
+   * beeline: Hive's shell on the game's HDFS (hive/engine.ts). `-u jdbc:hive2://hive:10000` with
+   * `-e "SQL"` or `-f file` runs and returns; with neither, a session at the `0: jdbc:hive2://…>` prompt.
+   */
+  commands.beeline = async (args, io, stdin) => {
+    if (noClientHere('beeline')) return
+    const [{ HiveRepl, BEELINE_BANNER, BEELINE_VERSION }, { HIVE_URL }] = await Promise.all([
+      import('../hive/cli'),
+      import('../hive/engine'),
+    ])
+    let url: string | null = null
+    const jobs: { e?: string; f?: string }[] = []
+    let format: 'table' | 'csv2' | 'tsv2' = 'table'
+    let header = true
+    let silent = false
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!
+      const eq = /^--(\w+)=(.*)$/.exec(a)
+      if (a === '-u') url = args[++i] ?? null
+      else if (a === '-e') jobs.push({ e: args[++i] ?? '' })
+      else if (a === '-f') jobs.push({ f: args[++i] ?? '' })
+      else if (a === '-n' || a === '-p') {
+        if (a === '-p')
+          println(screen, color.dim('(비밀번호를 명령줄에 쓰면 셸 기록에 남아요. 연습 Hive 는 비밀번호가 없어요)'))
+        i++
+      } else if (a === '--version') return println(io, BEELINE_VERSION)
+      else if (eq && eq[1] === 'outputformat') {
+        if (!['table', 'csv2', 'tsv2'].includes(eq[2]!)) {
+          status = 1
+          return println(screen, `beeline: 출력 모양은 table · csv2 · tsv2 만 돼요: ${eq[2]}`)
+        }
+        format = eq[2] as typeof format
+      } else if (eq && eq[1] === 'showHeader') header = eq[2] !== 'false'
+      else if (eq && eq[1] === 'silent') silent = eq[2] === 'true'
+      else {
+        status = 1
+        return println(
+          screen,
+          `beeline: 모르는 옵션이에요: ${a} (-u · -e · -f · --outputformat · --showHeader · --silent)`,
+        )
+      }
+    }
+    if (url !== null && !/^jdbc:hive2:\/\/(hive|localhost|127\.0\.0\.1):10000(\/\w*)?$/.test(url)) {
+      status = 2
+      return println(
+        screen,
+        `Error: Could not open client transport with JDBC Uri: ${url}: java.net.UnknownHostException (state=08S01,code=0)\r\n${color.dim(`(회사 Hive 주소는 ${HIVE_URL} 예요)`)}`,
+      )
+    }
+    const repl = new HiveRepl({
+      engine: 'hive',
+      disk: ws.disk,
+      out: (l) => println(io, l),
+      err: (l) => println(screen, silent ? l : color.dim(l)),
+      beelineFormat: format,
+      header,
+      silent,
+      connected: url !== null,
+    })
+    const piped = !jobs.length && stdin && stdin.trim() ? stdin : null
+    if (jobs.length || piped) {
+      if (url === null) {
+        status = 1
+        return println(
+          screen,
+          'No current connection\r\n' + color.dim(`(beeline -u ${HIVE_URL} -e "…" 처럼 -u 로 붙어요)`),
+        )
+      }
+      if (!silent) for (const l of BEELINE_BANNER) println(screen, color.dim(l))
+      for (const j of jobs) {
+        if (j.f !== undefined) {
+          const path = resolvePath(j.f, ws.cwd)
+          if (!(await exists(path)) || (await isDir(path))) {
+            status = 2
+            return println(screen, `${j.f} (No such file or directory)`)
+          }
+          await repl.script(await readText(path))
+        } else await repl.script(j.e!)
+      }
+      if (piped) await repl.script(piped)
+      if (!silent) println(screen, color.dim(`Closing: 0: ${url}`))
+      if (repl.failed) status = 2
+      return
+    }
+    if (!toScreen.has(io)) return
+    if (url !== null) for (const l of BEELINE_BANNER) println(screen, l)
+    println(screen, BEELINE_VERSION)
+    if (url === null) println(screen, color.dim(`(!connect ${HIVE_URL} 로 붙고, !quit 로 나가요)`))
+    else println(screen, color.dim('(SQL 은 ; 로 끝내고, !quit 로 나가요)'))
+    openRepl('beeline', repl)
+  }
+
+  /** trino: the Trino CLI on the same tables (catalog hive). `--execute` prints quoted CSV, like the real one. */
+  commands.trino = async (args, io, stdin) => {
+    if (noClientHere('trino')) return
+    const { HiveRepl, TRINO_VERSION_LINE } = await import('../hive/cli')
+    let server = 'localhost:8080'
+    let catalog: string | null = null
+    let schema: string | null = null
+    const jobs: { e?: string; f?: string }[] = []
+    let format: string | null = null
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!
+      const eq = /^(--[\w-]+)=(.*)$/.exec(a)
+      const [flag, inline] = eq ? [eq[1]!, eq[2]] : [a, undefined]
+      const take = () => inline ?? args[++i] ?? ''
+      if (flag === '--server') server = take().replace(/^https?:\/\//, '')
+      else if (flag === '--catalog') catalog = take()
+      else if (flag === '--schema') schema = take()
+      else if (flag === '--execute') jobs.push({ e: take() })
+      else if (flag === '-f' || flag === '--file') jobs.push({ f: take() })
+      else if (flag === '--output-format') format = take().toUpperCase()
+      else if (flag === '--user') take()
+      else if (flag === '--version') return println(io, TRINO_VERSION_LINE)
+      else {
+        status = 1
+        return println(
+          screen,
+          `trino: 모르는 옵션이에요: ${a} (--server · --catalog · --schema · --execute · -f · --output-format)`,
+        )
+      }
+    }
+    if (!/^(localhost|trino|127\.0\.0\.1):8080$/.test(server)) {
+      status = 1
+      return println(
+        screen,
+        `Error running command: java.net.UnknownHostException: ${server.split(':')[0]}\r\n${color.dim('(회사 Trino 는 trino:8080 이에요)')}`,
+      )
+    }
+    if (catalog !== null && catalog !== 'hive') {
+      status = 1
+      return println(
+        screen,
+        `Query failed: Catalog '${catalog}' does not exist\r\n${color.dim('(이 연습의 카탈로그는 hive 하나예요)')}`,
+      )
+    }
+    const FORMATS = ['ALIGNED', 'CSV', 'CSV_HEADER', 'CSV_UNQUOTED', 'TSV', 'TSV_HEADER']
+    if (format && !FORMATS.includes(format)) {
+      status = 1
+      return println(screen, `trino: --output-format 은 ${FORMATS.join(' · ')} 중 하나예요`)
+    }
+    const piped = !jobs.length && stdin && stdin.trim() ? stdin : null
+    const interactive = !jobs.length && !piped
+    const repl = new HiveRepl({
+      engine: 'trino',
+      disk: ws.disk,
+      out: (l) => println(io, l),
+      err: (l) => println(screen, color.dim(l)),
+      interactive,
+      schema: catalog && schema ? schema : null,
+      ...(format ? { trinoFormat: format as 'CSV' } : {}),
+    })
+    if (!interactive) {
+      for (const j of jobs) {
+        if (j.f !== undefined) {
+          const path = resolvePath(j.f, ws.cwd)
+          if (!(await exists(path)) || (await isDir(path))) {
+            status = 1
+            return println(screen, `Error: ${j.f} (No such file or directory)`)
+          }
+          await repl.script(await readText(path))
+        } else await repl.script(j.e!)
+      }
+      if (piped) await repl.script(piped)
+      if (repl.failed) status = 1
+      return
+    }
+    if (!toScreen.has(io)) return
+    println(screen, color.dim('(SQL 은 ; 로 끝내고, quit 로 나가요)'))
+    openRepl('trino', repl)
   }
 
   /** dash: a dashboard file's panels run in DuckDB, checked (check) or printed as text (show). docs/dashboard.ts */

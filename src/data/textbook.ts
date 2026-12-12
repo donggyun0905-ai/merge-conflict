@@ -2164,6 +2164,64 @@ hdfs dfsadmin -report                # 살아 있는 · 죽은 데이터노드`,
         },
       },
       {
+        id: 'hive-partitions',
+        title: 'Hive · Trino: HDFS 위의 표 · 파티션',
+        blocks: [
+          {
+            p: 'HDFS 에는 파일만 있어요. **Hive** 는 "이 폴더의 CSV 는 이런 열을 가진 표" 라는 설명 (스키마) 을 **메타스토어** 에 적어 두고, 그 위에서 SQL 을 돌려요. 데이터는 그대로 두고 설명만 붙이는 표가 **외부 표 (EXTERNAL TABLE)** 예요. 같은 메타스토어를 **Trino** 도 읽어서, 같은 표를 더 빠른 엔진으로 조회해요 (Hive 는 큰 배치, Trino 는 대화형 분석).',
+          },
+          {
+            code: `beeline -u jdbc:hive2://hive:10000
+CREATE EXTERNAL TABLE app_events (user_id INT, event STRING, station STRING, ts TIMESTAMP)
+PARTITIONED BY (dt STRING)
+ROW FORMAT DELIMITED FIELDS TERMINATED BY ','
+LOCATION 'hdfs:///warehouse/app_events'
+TBLPROPERTIES ('skip.header.line.count'='1');
+MSCK REPAIR TABLE app_events;     -- dt=… 폴더를 파티션으로 등록
+SHOW PARTITIONS app_events;
+SELECT event, count(*) FROM app_events WHERE dt = '2026-03-06' GROUP BY event;
+EXPLAIN SELECT * FROM app_events WHERE dt = '2026-03-06';
+
+trino --catalog hive --schema default --execute "SELECT count(*) FROM app_events"`,
+          },
+          {
+            table: [
+              [
+                '파티션',
+                '`dt=2026-03-06/` 처럼 열 값마다 나눈 폴더. `dt` 는 파일 안이 아니라 폴더 이름에 있는 열이에요',
+              ],
+              [
+                'MSCK REPAIR TABLE',
+                '폴더는 있는데 메타스토어가 모르는 파티션을 찾아 등록 (Trino 는 `CALL system.sync_partition_metadata`)',
+              ],
+              ['파티션 가지치기', "`WHERE dt = '…'` 이면 그 폴더만 읽어요. 조건이 없으면 모든 날짜를 읽어요"],
+              ['EXPLAIN', '실행 전에 몇 개 파티션 · 파일 · 얼마나 읽을지 보기'],
+              ['외부 표 DROP', '메타스토어의 설명만 지워요. HDFS 의 파일은 그대로예요'],
+            ],
+          },
+          {
+            p: "새 날짜 폴더가 생겨도 **등록하기 전에는 조회에 안 나와요.** 매일 적재하는 배치가 끝에 `MSCK REPAIR` 나 `ALTER TABLE … ADD PARTITION (dt='…')` 을 하는 이유예요.",
+          },
+          {
+            warn: "파티션 열에 함수를 씌우면 (`substr(dt, 1, 7) = '2026-03'`, `to_date(dt) = …`) 가지치기가 안 돼서 전부 읽어요. `dt BETWEEN '2026-03-01' AND '2026-03-31'` 처럼 열을 그대로 비교해요. OR 로 다른 열과 섞어도 마찬가지예요.",
+          },
+          { anim: 'hive-partitions' },
+        ],
+        check: {
+          question:
+            "1년치 파티션이 있는 표에 `SELECT count(*) FROM logs WHERE substr(dt, 1, 7) = '2026-03'` 을 돌렸더니 너무 오래 걸린다. 어떻게 고칠까?",
+          choices: [
+            '인덱스를 만든다',
+            "`WHERE dt BETWEEN '2026-03-01' AND '2026-03-31'` 로 바꾼다",
+            'MSCK REPAIR TABLE 을 다시 돌린다',
+            'Trino 대신 Hive 로 돌린다',
+          ],
+          answer: 1,
+          explain:
+            'dt 에 함수를 씌우면 어떤 폴더가 맞는지 미리 알 수 없어서 365개를 다 읽어요. 열을 그대로 비교하면 3월 폴더만 읽어요.',
+        },
+      },
+      {
         id: 'cloud-governance',
         title: '클라우드 · 거버넌스: S3 · IAM · 비용 · 개인정보 등급',
         blocks: [

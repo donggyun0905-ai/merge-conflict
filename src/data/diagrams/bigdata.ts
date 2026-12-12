@@ -860,6 +860,51 @@ const cloudLifecycle: DiagramDef = {
   ],
 }
 
+/** Hive external table over HDFS folders (docs/GAPS_PLAN.md G-6a): metastore, MSCK, pruning. */
+const hivePartitions: DiagramDef = {
+  id: 'hive-partitions',
+  title: '외부 표 · 파티션 · 가지치기',
+  width: 640,
+  height: 280,
+  nodes: [
+    { id: 'meta', kind: 'box', x: 20, y: 30, w: 180, h: 44, label: '메타스토어' },
+    { id: 'p2', kind: 'box', x: 420, y: 20, w: 200, h: 34, label: 'dt=2026-03-02/', tone: 'plain' },
+    { id: 'p3', kind: 'box', x: 420, y: 64, w: 200, h: 34, label: 'dt=2026-03-03/', tone: 'plain' },
+    { id: 'p4', kind: 'box', x: 420, y: 108, w: 200, h: 34, label: 'dt=2026-03-04/', tone: 'plain' },
+    { id: 'p5', kind: 'box', x: 420, y: 152, w: 200, h: 34, label: 'dt=2026-03-05/', tone: 'plain' },
+    { id: 'p6', kind: 'box', x: 420, y: 196, w: 200, h: 34, label: 'dt=2026-03-06/', tone: 'plain' },
+  ],
+  steps: [
+    {
+      cmd: 'CREATE EXTERNAL TABLE app_events … LOCATION …',
+      say: '외부 표는 메타스토어에 "이 폴더는 이런 열" 이라는 설명만 적어요. HDFS 의 파일은 그대로예요.',
+      add: [{ id: 'm1', kind: 'code', x: 20, y: 90, lines: ['app_events', '  열 4개 + dt', '  파티션: 0개'] }],
+      glow: ['meta'],
+    },
+    {
+      cmd: 'MSCK REPAIR TABLE app_events',
+      say: 'dt=… 폴더를 찾아 파티션으로 등록해요. 등록하기 전에는 조회해도 0 줄이에요.',
+      add: [{ id: 'm2', kind: 'code', x: 20, y: 160, lines: ['파티션: 5개', 'dt=2026-03-02 …'] }],
+      tone: ['p2', 'p3', 'p4', 'p5', 'p6'].map((id) => ({ id, tone: 'sky' as const })),
+    },
+    {
+      cmd: "SELECT … WHERE dt = '2026-03-04'",
+      say: '파티션 열을 그대로 비교하면 그 폴더만 읽어요. 이게 파티션 가지치기예요.',
+      tone: [
+        ...['p2', 'p3', 'p5', 'p6'].map((id) => ({ id, tone: 'muted' as const })),
+        { id: 'p4', tone: 'sky' as const },
+      ],
+      glow: ['p4'],
+    },
+    {
+      cmd: "SELECT … WHERE substr(dt, 1, 7) = '2026-03'",
+      say: '열에 함수를 씌우면 어느 폴더가 맞는지 미리 알 수 없어서 전부 읽어요.',
+      tone: ['p2', 'p3', 'p4', 'p5', 'p6'].map((id) => ({ id, tone: 'warn' as const })),
+      glow: ['p2', 'p3', 'p4', 'p5', 'p6'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
@@ -871,6 +916,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   k8sPods,
   spcChart,
   hdfsBlocks,
+  hivePartitions,
   cloudLifecycle,
   consumerRebalance,
   lakehouse,
