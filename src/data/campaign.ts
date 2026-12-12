@@ -202,7 +202,8 @@ export const trainingBefore: Record<string, string[]> = {
   'orders-quality-check': ['edu-duckdb-basics'],
   'daily-stats-batch-crash': ['edu-python-basics'],
   'engram-outbox': ['edu-kafka-basics'],
-  'slow-endpoint-report': ['edu-linux-pipes'],
+  // 지표 (docs/GAPS_PLAN.md G-5a): the p95 before the slow-endpoint report from the logs.
+  'slow-endpoint-report': ['edu-linux-pipes', 'edu-metrics-basics'],
   'rebalance-storm': ['edu-kafka-offsets'],
   // 권한 신청 2 (docs/GAPS_PLAN.md G-2b): the first job that deletes rows on the live DB.
   'orphan-reports-join': ['edu-sql-join', 'edu-prod-write'],

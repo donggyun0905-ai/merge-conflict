@@ -827,4 +827,49 @@ export const linuxEntries: RefEntry[] = [
     seeAlso: ['ssh'],
     anim: 'sql-psql',
   },
+  {
+    id: 'promtool',
+    name: 'promtool',
+    summary: 'Prometheus 지표를 PromQL 로 조회',
+    syntax: [
+      'promtool query labels http://prometheus:9090 __name__',
+      "promtool query instant http://prometheus:9090 'PromQL'",
+      "promtool query range --start=now-15m --end=now http://prometheus:9090 'PromQL'",
+    ],
+    body: 'Prometheus 와 같이 오는 도구예요. 회사 Prometheus (`http://prometheus:9090`) 에 PromQL 을 보내 결과를 `시계열 => 값 @[시각]` 줄로 보여 줘요. 카운터 (`_total`) 는 `rate(x[5m])` 로 초당 값으로, `sum by (라벨) (…)` 로 묶고, 응답 시간은 `histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))` 로 p95 를 봐요. 문서 작업실 `탐색` 탭이 같은 엔진이에요.',
+    options: [
+      ['query labels 서버 라벨', '라벨 값 목록 (`__name__` 이면 지표 이름)'],
+      ['query instant 서버 식', '지금 시각의 값 (`--time=` 으로 다른 시각)'],
+      ['query range --start --end --step 서버 식', '시간에 따른 값 (연습용은 최근 1시간)'],
+      ["query series --match='선택자' 서버", '맞는 시계열 이름만'],
+    ],
+    examples: [
+      {
+        title: '무엇이 있나',
+        steps: [
+          { cmd: 'promtool query labels http://prometheus:9090 job', out: 'commute-api\nkafka\nnode' },
+          {
+            cmd: 'promtool query labels http://prometheus:9090 __name__ | grep http',
+            out: 'http_request_duration_seconds_bucket\nhttp_request_duration_seconds_count\nhttp_request_duration_seconds_sum\nhttp_requests_total',
+          },
+        ],
+      },
+      {
+        title: '살아 있는 대상 세기',
+        steps: [
+          {
+            cmd: "promtool query instant http://prometheus:9090 'count by (job) (up == 1)' | cut -d' ' -f1-3",
+            out: '{job="commute-api"} => 1\n{job="node"} => 3\n{job="kafka"} => 1',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '카운터를 rate 없이 보면 "켜진 뒤 몇 번" 인 큰 수예요. rate(x[5m]) 로 감싸요.',
+      'rate(sum(x)) 가 아니라 sum(rate(x)) 예요.',
+      'histogram_quantile 은 le 라벨로 버킷을 맞춰요. sum by 에 le 를 남겨요.',
+    ],
+    chapters: ['incident-metrics'],
+    seeAlso: ['curl'],
+  },
 ]
