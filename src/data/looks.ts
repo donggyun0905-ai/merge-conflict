@@ -126,7 +126,7 @@ const headOfficeLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
   ceo: {
     skin: '#f3d2b8',
     hair: 'bob',
-    hairColor: '#231c1c',
+    hairColor: '#e8a9bd',
     outfit: 'blazer',
     outfitColor: '#121417',
     accessory: 'none',
