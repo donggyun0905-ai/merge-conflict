@@ -19,12 +19,17 @@ import {
 import type { TeamState } from '../../game/team'
 import { won } from '../../game/wallet'
 import { mainWorkspace } from '../../game/workspaces'
+import { onFounder } from '../../game/founder'
 
 /** 팀 프로젝트 on the portal: start one, follow its steps (terminal and app hints), and the demo. */
 const open = ref<string | null>(store.team.active)
 const busy = ref(false)
 const tried = ref(false)
 const confirmQuit = ref(false)
+
+// On the 창업 루트 only the 창업 projects show; in the company only the company ones.
+const listed = computed(() => teamBoard.value.filter((x) => x.state !== 'founder' && x.state !== 'company'))
+const founderView = computed(() => onFounder())
 
 const doneSteps = computed(() => store.team.done.filter(Boolean).length)
 const folder = (p: TeamProject) => teamFolder(p).replace('/home/intern', '~')
@@ -35,6 +40,7 @@ function stateText(p: TeamProject, s: TeamState): string {
   if (s === 'rank') return `${rankById[p.rank].name}부터`
   if (s === 'busy') return '다른 프로젝트 진행 중'
   if (s === 'founder') return '창업 중에는 없음'
+  if (s === 'company') return '창업하면 열려요'
   return '시작 가능'
 }
 
@@ -92,10 +98,11 @@ async function submitDemo() {
   <section class="card team">
     <div class="head">
       <h2>팀 프로젝트</h2>
-      <span class="sub">대표님이 맡긴 일을 팀이 나눠서 · 이번 주 순번 업무는 쉼</span>
+      <span v-if="founderView" class="sub">창업 자금으로 팀을 꾸려서 · 투자 심사역에게 보여 줘요</span>
+      <span v-else class="sub">대표님이 맡긴 일을 팀이 나눠서 · 이번 주 순번 업무는 쉼</span>
     </div>
     <ul>
-      <li v-for="{ project: p, state } in teamBoard" :key="p.id" :class="[state]">
+      <li v-for="{ project: p, state } in listed" :key="p.id" :class="[state]">
         <button class="row" :aria-expanded="open === p.id" @click="open = open === p.id ? null : p.id">
           <span class="title">{{ p.title }}</span>
           <span class="meta">{{ rankById[p.rank].name }}부터 · 팀 {{ p.cards.length }}명 · {{ won(p.prize) }}</span>

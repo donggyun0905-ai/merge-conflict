@@ -22,6 +22,7 @@ import type { FounderCheck } from '../../data/founder'
 import { won } from '../../game/wallet'
 import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
+import TeamCard from './TeamCard.vue'
 
 /** 창업자 루트의 포털: 주제 고르기, 여섯 단계, 점검, 데모데이. */
 
@@ -163,6 +164,7 @@ async function present() {
           <button v-if="founderDone()" class="primary-btn" @click="finishFounder()">엔딩 다시 보기</button>
         </section>
       </div>
+      <TeamCard class="founder-team" />
     </template>
   </div>
 </template>
@@ -335,6 +337,9 @@ h1 {
   white-space: nowrap;
 }
 
+.founder-team {
+  margin-top: 14px;
+}
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
