@@ -997,6 +997,58 @@ scp -r ./conf web-01:/tmp/conf                                  # 폴더를 서�
           explain: '종료 코드는 다른 프로그램이 읽는 신호예요. 0 은 정상, 그 밖은 "문제 있음".',
         },
       },
+      {
+        id: 'incident-metrics',
+        title: '모니터링: 지표 · PromQL',
+        blocks: [
+          {
+            p: '**Prometheus** 는 서비스마다 15초에 한 번 숫자를 모아 **시계열** 로 쌓아요. 시계열 하나는 지표 이름 + 라벨 묶음이에요: `http_requests_total{route="/api/bus", status="504"}`. 그 위에서 **PromQL** 로 묻고, Grafana 같은 대시보드 · 알림이 같은 식을 써요. 회사 Prometheus 는 `http://prometheus:9090`, 문서 작업실의 `탐색` 탭이나 터미널 `promtool` 로 봐요.',
+          },
+          {
+            code: `promtool query labels http://prometheus:9090 __name__        # 지표 이름 목록
+promtool query instant http://prometheus:9090 'up'              # 지금 값 (1 = 살아 있음)
+promtool query instant http://prometheus:9090 'rate(http_requests_total{route="/api/bus"}[5m])'
+promtool query instant http://prometheus:9090 'sum by (route) (rate(http_requests_total[5m]))'
+promtool query instant http://prometheus:9090 \
+  'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))'`,
+          },
+          {
+            table: [
+              [
+                '카운터 (`_total`)',
+                '계속 늘기만 하는 수 (요청 수 · 오류 수). 값 자체보다 **얼마나 빨리 느는지** 를 봐요',
+              ],
+              ['게이지', '오르내리는 지금 값 (`up` · 남은 디스크 · Kafka lag)'],
+              ['`rate(x[5m])`', '최근 5분 동안 초당 몇씩 늘었나. 카운터에는 거의 늘 이걸 씌워요'],
+              ['`sum by (route) (…)`', '라벨 route 별로 더하기. by 에 없는 라벨은 사라져요'],
+              ['`{status=~"5.."}`', '정규식으로 라벨 고르기 (`=` · `!=` · `=~` · `!~`)'],
+              [
+                '`histogram_quantile(0.95, …)`',
+                '응답 시간 버킷 (`_bucket`, 라벨 `le`) 에서 p95 구하기. sum by 에 `le` 를 꼭 남겨요',
+              ],
+            ],
+          },
+          {
+            p: '오류 비율은 **오류 rate ÷ 전체 rate** 예요: `sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))`. 평균 응답 시간 대신 **p95 · p99** 를 보는 이유는, 평균은 느린 소수를 숨기기 때문이에요.',
+          },
+          {
+            warn: '카운터를 rate 없이 그래프로 그리면 그냥 오르는 선이라 아무것도 안 보여요. 그리고 `rate(sum(x))` 가 아니라 `sum(rate(x))` 예요. 더한 다음에는 서버가 재시작한 (카운터가 0 으로 돌아간) 걸 알 수 없어요.',
+          },
+          { anim: 'incident-metrics' },
+        ],
+        check: {
+          question: '`/api/bus` 의 느린 요청을 보려고 한다. 가장 알맞은 식은?',
+          choices: [
+            'http_request_duration_seconds_sum{route="/api/bus"}',
+            'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route="/api/bus"}[5m])))',
+            'rate(http_requests_total{route="/api/bus"}[5m])',
+            'max(http_request_duration_seconds_bucket{route="/api/bus"})',
+          ],
+          answer: 1,
+          explain:
+            '응답 시간 버킷을 rate 로 바꾸고 le 별로 더한 다음 p95 를 구해요. _sum 은 누적 합이라 계속 오르기만 하고, 요청 수 rate 는 느린지 알려 주지 않아요.',
+        },
+      },
     ],
   },
   {
