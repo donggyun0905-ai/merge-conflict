@@ -11,6 +11,7 @@ import { hivePartitionScan } from './hivePartitionScan'
 import { streamingTraining } from './training/streaming'
 import { lateEventsWatermark } from './lateEvents'
 import { metricsTraining } from './training/metrics'
+import { alertsTraining } from './training/alerts'
 import { apiContract } from './apiContract'
 import { api5xx } from './api5xx'
 import { linuxPipesTraining } from './training/linuxPipes'
@@ -146,6 +147,7 @@ export const missions: MissionDef[] = [
   streamingTraining,
   lateEventsWatermark,
   metricsTraining,
+  alertsTraining,
   apiContract,
   api5xx,
   apiTimeoutLogs,
