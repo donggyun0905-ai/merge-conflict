@@ -585,6 +585,39 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         },
       },
       {
+        id: 'sql-psql',
+        title: '터미널에서 DB: psql',
+        blocks: [
+          {
+            p: '**psql** 은 PostgreSQL 의 터미널 클라이언트예요. 서버 작업 · 스크립트 · 장애 대응에서는 DB 클라이언트 앱보다 psql 을 더 자주 써요. `psql` 만 치면 `postgres=#` 프롬프트가 나오고, SQL 은 `;` 로 끝내야 실행돼요. `;` 없이 Enter 를 치면 프롬프트가 `postgres-#` 로 바뀌며 다음 줄을 기다려요.',
+          },
+          {
+            code: "psql\npostgres=# \\dt\npostgres=# \\d commute_reports\npostgres=# \\x\npostgres=# SELECT * FROM members WHERE id = 10;\npostgres=# \\q\n\npsql -c 'SELECT count(*) FROM members'\npsql -At -c 'SELECT id FROM members LIMIT 3' > ids.txt\npsql -f migration.sql",
+          },
+          {
+            table: [
+              ['`\\dt` · `\\d 표`', '표 목록 · 표 하나의 열 · 인덱스 · 외래키'],
+              ['`\\x`', '세로로 보기 (열이 많은 한 줄)'],
+              ['`\\timing`', '쿼리마다 걸린 시간'],
+              ['`\\i 파일` · `psql -f 파일`', '파일의 SQL 실행'],
+              ['`psql -c "…"` · `-At`', '한 번만 실행 · 머리줄 없이 `a|b` 로 (스크립트용)'],
+              ['`\\?` · `\\q`', 'psql 명령 도움말 · 나가기'],
+            ],
+          },
+          {
+            tip: '`\\` 로 시작하는 줄은 SQL 이 아니라 psql 이 직접 처리해요. 그래서 `;` 를 붙이지 않아요. 프롬프트가 `-#` 인데 결과가 안 나오면 `;` 를 빠뜨린 거예요.',
+          },
+          { anim: 'sql-psql' },
+        ],
+        check: {
+          question:
+            '`postgres=#` 에서 `SELECT count(*) FROM members` 를 치고 Enter 를 눌렀더니 프롬프트가 `postgres-#` 로 바뀌고 아무것도 안 나온다. 왜?',
+          choices: ['DB 가 멈췄다', '; 가 없어서 다음 줄을 기다린다', '권한이 없다', 'members 표가 비었다'],
+          answer: 1,
+          explain: 'psql 은 ; 를 만나야 실행해요. 다음 줄에 ; 만 쳐도 돼요.',
+        },
+      },
+      {
         id: 'sql-join',
         title: '두 테이블 잇기: JOIN',
         blocks: [

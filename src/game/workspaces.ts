@@ -44,6 +44,7 @@ export const mainWorkspace: Workspace = {
     return store.pushes
   },
   openFile: openInEditor,
+  dbLocked: () => !store.flags.dbAccess,
   commandLog: [] as CommandRecord[],
   onCommand(input, kind) {
     logCommand(mainWorkspace, input, kind)

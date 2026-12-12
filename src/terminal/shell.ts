@@ -95,6 +95,7 @@ const HELP = `사내 PC 명령어
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
+  psql · psql -c "SQL" · psql -f 파일.sql   회사 DB 를 터미널에서 (\\dt 표 목록 · \\d 표 구조 · \\q 나가기)
   erd check|sql|apply <파일.dbml> · erd import   ERD 검사 · SQL 만들기 · DB 에 적용 · DB 에서 가져오기 (erd help)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
   tr a-z A-Z · tr -d 글자 · tee [-a] 파일 · nl · rev · seq 1 10   글 바꾸기 · 저장하며 넘기기
@@ -119,6 +120,8 @@ interface RemoteShell {
   prompt(): Promise<string>
   complete(line: string): Promise<{ insert: string; options: string[] }>
   where(): string | null
+  /** The name a typed line is logged under (`[web-01] ls`, `[psql] \\dt`); default: where(). */
+  tag?(): string | null
 }
 
 export function createShell(io: TermIO, ws: Workspace) {
@@ -1393,6 +1396,119 @@ else:
     await ws.afterChange()
   }
 
+  /**
+   * psql on the company database (sql/psql.ts): `-c` · `-f` · piped SQL run and return; with none of
+   * them, a session at the `postgres=#` prompt until `\\q`. Only on this PC (servers have no client).
+   */
+  commands.psql = async (args, io, stdin) => {
+    const { Psql, PSQL_DB } = await import('../sql/psql')
+    const serverVersion = async () =>
+      (await ws.db.query<{ server_version: string }>('SHOW server_version'))[0]?.server_version ?? '16'
+    const fail = (text: string, code = 2) => {
+      println(screen, text)
+      status = code
+    }
+    if (ws.host)
+      return fail(
+        `bash: psql: command not found\r\n${color.dim('(서버에는 DB 클라이언트가 없어요. exit 로 내 PC 에 돌아와서 psql)')}`,
+        127,
+      )
+    const jobs: { c?: string; f?: string }[] = []
+    let host = 'localhost'
+    let db: string | null = null
+    const format = { expanded: false, tuplesOnly: false, unaligned: false, quiet: false }
+    const value = (i: number, a: string) => {
+      const v = args[i]
+      if (v === undefined) fail(`psql: error: option requires an argument -- '${a.replace(/^-+/, '')}'`, 1)
+      return v
+    }
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!
+      const long = /^--(\w[\w-]*)=(.*)$/.exec(a)
+      const [flag, inline] = long ? [`--${long[1]}`, long[2]] : [a, undefined]
+      const take = () => inline ?? value(++i, flag)
+      if (flag === '-V' || flag === '--version') return println(io, `psql (PostgreSQL) ${await serverVersion()}`)
+      if (flag === '-c' || flag === '--command') {
+        const v = take()
+        if (v === undefined) return
+        jobs.push({ c: v })
+      } else if (flag === '-f' || flag === '--file') {
+        const v = take()
+        if (v === undefined) return
+        jobs.push({ f: v })
+      } else if (flag === '-h' || flag === '--host') {
+        const v = take()
+        if (v === undefined) return
+        host = v
+      } else if (flag === '-d' || flag === '--dbname') {
+        const v = take()
+        if (v === undefined) return
+        db = v
+      } else if (['-U', '--username', '-p', '--port'].includes(flag)) {
+        if (take() === undefined) return
+      } else if (/^-[AtxqX]+$/.test(flag)) {
+        if (flag.includes('A')) format.unaligned = true
+        if (flag.includes('t')) format.tuplesOnly = true
+        if (flag.includes('x')) format.expanded = true
+        if (flag.includes('q')) format.quiet = true
+      } else if (['--no-align', '--tuples-only', '--expanded', '--quiet', '--no-psqlrc'].includes(flag)) {
+        if (flag === '--no-align') format.unaligned = true
+        if (flag === '--tuples-only') format.tuplesOnly = true
+        if (flag === '--expanded') format.expanded = true
+      } else if (a.startsWith('-'))
+        return fail(`psql: error: 지원하지 않는 옵션이에요: ${a} (psql --help 대신 \\? 를 보세요)`, 1)
+      else if (db === null) db = a
+    }
+    if (!['localhost', '127.0.0.1', 'db-01', 'db-01.dativus.internal', '10.20.3.31'].includes(host))
+      return fail(`psql: error: could not translate host name "${host}" to address: Name or service not known`)
+    if (db !== null && db !== PSQL_DB)
+      return fail(
+        `psql: error: connection to server at "${host}", port 5432 failed: FATAL:  database "${db}" does not exist\r\n${color.dim(`(회사 DB 이름은 ${PSQL_DB} 예요)`)}`,
+      )
+    if (ws.dbLocked?.())
+      return fail(
+        `psql: error: connection to server at "${host}", port 5432 failed: FATAL:  permission denied for database "${PSQL_DB}"\r\n${color.dim('(DB 권한이 아직 없어요. 그룹웨어 권한 신청에서 받아요)')}`,
+      )
+    const psql = new Psql(
+      ws,
+      (l) => println(io, l),
+      (l) => println(screen, color.red(l)),
+    )
+    Object.assign(psql.format, format)
+    if (jobs.length || (stdin && stdin.trim())) {
+      for (const j of jobs) {
+        if (j.c !== undefined) {
+          // -c runs one string: a backslash command, or SQL (the last part need not end with ;).
+          if (j.c.trim().startsWith('\\')) await psql.meta(j.c)
+          else await psql.script(j.c)
+        } else if (j.f !== undefined) {
+          const path = resolvePath(j.f, ws.cwd)
+          if (!(await exists(path)) || (await isDir(path)))
+            return fail(`psql: error: ${j.f}: No such file or directory`, 1)
+          await psql.script(await readText(path))
+        }
+      }
+      if (!jobs.length) await psql.script(stdin!)
+      if (psql.failed && jobs.some((j) => j.c !== undefined)) status = 1
+      return
+    }
+    if (!toScreen.has(io)) return
+    println(screen, `psql (${await serverVersion()})`)
+    println(screen, 'Type "help" for help.')
+    println(screen, '')
+    session = {
+      host: 'psql',
+      shell: {
+        interact: (line) => psql.line(line),
+        prompt: async () => psql.prompt(),
+        complete: async () => ({ insert: '', options: [] }),
+        where: () => ws.host?.name ?? null,
+        tag: () => 'psql',
+      },
+      bye: null,
+    }
+  }
+
   /** dash: a dashboard file's panels run in DuckDB, checked (check) or printed as text (show). docs/dashboard.ts */
   commands.dash = async (args, io) => {
     const [sub, file] = args
@@ -1667,7 +1783,7 @@ else:
   }
 
   /** An ssh session opened from here: lines go to the server's shell until it exits. */
-  let session: { host: string; shell: RemoteShell } | null = null
+  let session: { host: string; shell: RemoteShell; bye?: string | null } | null = null
 
   /** The server the next line runs on (null: this machine). */
   function where(): string | null {
@@ -1678,7 +1794,7 @@ else:
   async function interact(line: string): Promise<boolean> {
     if (session) {
       if (await session.shell.interact(line)) {
-        println(screen, `logout\r\nConnection to ${session.host} closed.`)
+        if (session.bye !== null) println(screen, session.bye ?? `logout\r\nConnection to ${session.host} closed.`)
         session = null
       }
       return false
@@ -1688,8 +1804,13 @@ else:
     return exited && !!ws.host
   }
 
+  /** The name the next typed line is logged under (null: a plain line on this machine). */
+  function tag(): string | null {
+    return session ? (session.shell.tag?.() ?? session.shell.where()) : (ws.host?.name ?? null)
+  }
+
   async function run(line: string) {
-    const host = where()
+    const host = tag()
     await interact(line)
     // A line typed on a server is logged with its name: "[web-01] hostname".
     ws.onCommand?.(host ? `[${host}] ${line}` : line, 'shell')
@@ -1918,5 +2039,5 @@ else:
 
   const setEnv = (k: string, v: string) => env.set(k, v)
 
-  return { run, prompt, complete, exec, setEnv, interact, where }
+  return { run, prompt, complete, exec, setEnv, interact, where, tag }
 }

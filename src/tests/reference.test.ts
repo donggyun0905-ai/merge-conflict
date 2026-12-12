@@ -18,7 +18,7 @@ const normalize = (s: string) =>
 describe('레퍼런스 책 구성', () => {
   it('기초 네 권은 15개씩, 데이터 플랫폼 책은 9~12개씩', () => {
     expect(refBooks.map((b) => [b.id, b.entries.length, !!b.soon])).toEqual([
-      ['linux', 23, false],
+      ['linux', 24, false],
       ['git', 20, false],
       ['sql', 15, false],
       ['python', 17, false],
@@ -60,7 +60,7 @@ describe('레퍼런스 책 구성', () => {
   it('검색은 이름 · 한 줄 설명 · 본문에서', () => {
     expect(searchEntries('linux', '정렬').map((e) => e.id)).toContain('sort')
     expect(searchEntries('git', 'STASH').map((e) => e.id)).toEqual(['git-stash'])
-    expect(searchEntries('linux', '').length).toBe(23)
+    expect(searchEntries('linux', '').length).toBe(24)
     expect(searchEntries('sql', 'having').map((e) => e.id)).toEqual(['sql-having'])
     expect(searchEntries('python', '파일').map((e) => e.id)).toContain('py-open-read')
     expect(searchEntries('redis', '락').map((e) => e.id)).toContain('redis-set')

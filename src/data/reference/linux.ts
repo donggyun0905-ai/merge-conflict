@@ -782,4 +782,49 @@ export const linuxEntries: RefEntry[] = [
     chapters: ['linux-ssh'],
     seeAlso: ['ssh'],
   },
+  {
+    id: 'psql',
+    name: 'psql',
+    summary: '터미널에서 PostgreSQL 쓰기',
+    syntax: ['psql', "psql -c 'SQL'", 'psql -f 파일.sql', "psql -At -c 'SQL'"],
+    body: 'PostgreSQL 의 터미널 클라이언트예요. 그냥 치면 `postgres=#` 프롬프트에서 SQL 을 치고 (`;` 로 끝), `\\` 로 시작하는 psql 명령 (`\\dt` 표 목록 · `\\d 표` 구조 · `\\x` 세로 보기 · `\\q` 나가기) 을 써요. `-c` 는 한 번 실행하고 끝나서 스크립트에 좋아요.',
+    options: [
+      ['-c SQL', '한 번 실행하고 끝 (`\\dt` 같은 psql 명령도 돼요)'],
+      ['-f 파일', '파일의 SQL 을 차례로 실행'],
+      ['-A · -t', '칸 맞춤 없이 `a|b` · 머리줄과 (N rows) 없이 (`-At` 로 같이)'],
+      ['-x', '세로로 보기 (`\\x` 와 같아요)'],
+      ['\\dt · \\d 표 · \\x · \\timing · \\q', '표 목록 · 표 구조 · 세로 보기 · 걸린 시간 · 나가기'],
+    ],
+    examples: [
+      {
+        title: '한 번 실행하기',
+        steps: [
+          { cmd: "psql -c 'SELECT count(*) FROM members'", out: ' count\n-------\n   120\n(1 row)' },
+          { cmd: "psql -At -c 'SELECT id, grade FROM members WHERE id IN (9, 10)'", out: '9|BASIC\n10|VIP' },
+        ],
+      },
+      {
+        title: '파일로 실행하기',
+        setup: [
+          "echo 'CREATE TABLE memo (id int);' > memo.sql",
+          "echo 'INSERT INTO memo VALUES (1), (2);' >> memo.sql",
+        ],
+        steps: [
+          { cmd: 'psql -f memo.sql', out: 'CREATE TABLE\nINSERT 0 2' },
+          {
+            cmd: "psql -c '\\dt memo'",
+            out: '        List of relations\n Schema | Name | Type  |  Owner\n--------+------+-------+----------\n public | memo | table | postgres\n(1 row)',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '프롬프트가 `postgres-#` 이면 `;` 를 빠뜨려서 다음 줄을 기다리는 중이에요. `;` 만 치면 실행돼요.',
+      '회사 DB 는 DB 클라이언트 앱과 같아요. 바꾸는 SQL 은 앱에서처럼 BEGIN 부터.',
+      '서버에는 psql 이 없어요. 내 PC 의 터미널에서 써요.',
+    ],
+    chapters: ['sql-psql'],
+    seeAlso: ['ssh'],
+    anim: 'sql-psql',
+  },
 ]

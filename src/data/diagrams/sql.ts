@@ -121,4 +121,60 @@ const sqlIndexTree: DiagramDef = {
   ],
 }
 
-export const sqlDiagrams: DiagramDef[] = [sqlIndexSeq, sqlIndexTree]
+/** psql (docs/GAPS_PLAN.md G-7b): the terminal client, its `\` commands and a one-shot `-c`. */
+const sqlPsql: DiagramDef = {
+  id: 'sql-psql',
+  title: '터미널에서 DB 로: psql',
+  width: 640,
+  height: 260,
+  nodes: [
+    { id: 'term', kind: 'box', x: 20, y: 40, w: 160, h: 44, label: '터미널' },
+    { id: 'psql', kind: 'box', x: 240, y: 40, w: 160, h: 44, label: 'psql' },
+    { id: 'db', kind: 'box', x: 460, y: 40, w: 160, h: 44, label: '회사 DB (PostgreSQL)' },
+    { id: 'a', kind: 'edge', from: 'term', to: 'psql' },
+    { id: 'b', kind: 'edge', from: 'psql', to: 'db' },
+  ],
+  steps: [
+    {
+      cmd: 'psql',
+      say: '`psql` 을 치면 프롬프트가 `postgres=#` 로 바뀌어요. 이제 치는 줄은 셸이 아니라 psql 이 받아요.',
+      token: { along: ['term', 'psql'], label: 'psql' },
+      tone: [{ id: 'psql', tone: 'sky' }],
+    },
+    {
+      cmd: '\\d commute_reports',
+      say: '`\\` 로 시작하면 psql 명령이에요. DB 에 표 구조를 물어 열 · 인덱스를 보여 줘요. `;` 는 없어요.',
+      token: { along: ['psql', 'db'], label: '\\d' },
+      add: [
+        {
+          id: 'desc',
+          kind: 'code',
+          x: 20,
+          y: 110,
+          lines: [
+            'Table "public.commute_reports"',
+            ' station | text | not null',
+            'Indexes:',
+            '  "commute_reports_pkey" …',
+          ],
+        },
+      ],
+    },
+    {
+      cmd: 'SELECT count(*) FROM members;',
+      say: 'SQL 은 `;` 를 만나야 DB 로 가요. 빠뜨리면 프롬프트가 `postgres-#` 로 바뀌고 다음 줄을 기다려요.',
+      token: { along: ['psql', 'db'], label: 'SQL' },
+      tone: [{ id: 'db', tone: 'sky' }],
+      add: [{ id: 'res', kind: 'code', x: 460, y: 110, lines: [' count', '-------', '   120', '(1 row)'] }],
+    },
+    {
+      cmd: "psql -At -c 'SELECT count(*) FROM members' > n.txt",
+      say: '`-c` 는 한 번만 실행하고 끝나요. `-At` 를 붙이면 숫자만 남아 파일이나 스크립트에 그대로 써요.',
+      token: { along: ['term', 'psql', 'db'], label: '-c' },
+      add: [{ id: 'file', kind: 'code', x: 460, y: 214, lines: ['n.txt: 120'] }],
+      glow: ['term'],
+    },
+  ],
+}
+
+export const sqlDiagrams: DiagramDef[] = [sqlIndexSeq, sqlIndexTree, sqlPsql]
