@@ -18,10 +18,10 @@ import { runSql } from '../sql/console'
 import { MEMBER_COUNT, countRows } from '../sql/seed'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 import { balance } from '../config/balance'
-import { stackExpert } from '../data/bond'
+import { isCoworker, stackExpert } from '../data/bond'
 import { cast } from '../data/blackCast'
 import { blackCast } from '../data/blackCast'
-import { headOfficeStaff } from '../data/staff'
+import { expertFor, headOfficeStaff } from '../data/staff'
 import { voiced } from '../game/store'
 import { bondOf, expertOfMission } from '../game/bond'
 import { emit } from '../game/events'
@@ -176,7 +176,9 @@ describe('2차 T2-1: 담당 동료가 가르친다', () => {
     expect(edu.length).toBeGreaterThanOrEqual(9)
     for (const m of edu) {
       const teacher = expertOfMission(m.id)
-      expect(teacher, m.id).toBe(stackExpert[missionStacks(m)[0]!])
+      // The colleague the skill names (HTTP · API → 박지훈) teaches, else the main stack's expert.
+      const named = expertFor(m.skill).id
+      expect(teacher, m.id).toBe(isCoworker(named) ? named : stackExpert[missionStacks(m)[0]!])
       const story = m.story!
       const lines = [...story.assign, ...Object.values(story.steps ?? {}).flat(), ...(story.complete ?? [])]
       const boss = lines.filter((l) => l.from === 'angel')

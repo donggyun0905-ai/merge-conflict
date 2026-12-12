@@ -16,6 +16,7 @@ const plays = [
   ['edu-sql-write', sqlWrite],
   ['edu-sql-join', sqlJoin],
   ['edu-linux-logs', linux],
+  ['edu-http-basics', http],
   ['edu-linux-pipes', linuxPipes],
   ['edu-redis-basics', redis],
   ['edu-redis-types', redisTypes],
@@ -329,6 +330,37 @@ async function linux(t) {
   await tools.getByLabel('화면 대신 파일로 저장 (>)').check()
   await tools.getByLabel('저장할 파일').fill('~/edu-linux/errors.txt')
   await runTools(t, tools)
+}
+
+async function http(t) {
+  await t.open('api')
+  await t.sleep(800)
+  const w = t.win('API 클라이언트')
+  const send = async () => {
+    await w.getByRole('button', { name: '보내기' }).click()
+    await t.sleep(700)
+  }
+  await w.getByRole('button', { name: /헬스 체크/ }).click()
+  await send()
+  await w.getByRole('button', { name: /버스 도착/ }).click()
+  await w.getByLabel('파라미터 값').first().fill('1')
+  await w.getByLabel('파라미터 값').first().blur()
+  await send()
+  await w.getByRole('button', { name: /버스 도착/ }).click()
+  await send()
+  await w.getByLabel('jq 필터').fill('.arrivals[0]')
+  await w.getByRole('button', { name: 'jq 필터 적용' }).click()
+  await t.sleep(500)
+  await w.getByRole('button', { name: /즐겨찾기 추가/ }).click()
+  await w.getByLabel('본문').fill('{"station":"206000123"}')
+  await send()
+  await t.shot('edu-http-basics-post')
+  await w.getByRole('button', { name: /내 정보/ }).click()
+  await send()
+  await w.getByRole('button', { name: '인증' }).click()
+  await w.getByRole('button', { name: /내 토큰 넣기/ }).click()
+  await t.sleep(300)
+  await send()
 }
 
 async function linuxPipes(t) {

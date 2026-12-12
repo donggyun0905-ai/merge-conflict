@@ -344,6 +344,8 @@ export const staffLabel = (id: StaffId) => {
 export function expertFor(skill: string): StaffMember {
   const order: [RegExp, StaffId][] = [
     [/보안/, 'bora'],
+    // HTTP · API: the backend developer who built most of the commute API.
+    [/HTTP|API/, 'park'],
     [/Redis|Mongo|캐시/, 'jaehyun'],
     [/Kafka|스트리밍|DuckDB/, 'jiyoon'],
     [/Python/, 'haneul'],

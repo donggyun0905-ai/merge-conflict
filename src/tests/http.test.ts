@@ -5,7 +5,12 @@ import { MY_TOKEN, readState } from '../http/server'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
 import { stopService } from '../terminal/server'
-import { freshDisk, testWorkspace } from './helpers'
+import { rankTrack } from '../data/campaign'
+import { expertOfMission } from '../game/bond'
+import { isTraining } from '../missions/onboarding'
+import { EDU_STATION, httpTraining } from '../missions/training/http'
+import { logCommand, noteHttp } from '../terminal/workspace'
+import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
 async function ready() {
   const t = testWorkspace(freshDisk())
@@ -136,5 +141,66 @@ describe('연습용 curl', () => {
     expect(JSON.parse(await t.ws.disk.readText(`${HOME}/favs.json`))).toMatchObject([{ stationName: '판교역' }])
     const r = await curl(t.ws.disk, ['-s', 'localhost:8080/api/favorites/9'], HOME, true)
     expect(r.exchanges[0]?.res?.status).toBe(404)
+  })
+})
+
+describe('기초 교육: API 직접 불러 보기 (edu-http-basics)', () => {
+  it('주니어 순번에서 서버 로그 업무 다음에 온다', () => {
+    const track = rankTrack.junior!
+    expect(track.indexOf(httpTraining.id)).toBe(track.indexOf('api-timeout-logs') + 1)
+    expect(isTraining(httpTraining.id)).toBe(true)
+    expect(expertOfMission(httpTraining.id)).toBe('park')
+  })
+
+  it('풀이를 터미널에서 치면 다섯 단계 모두 통과', async () => {
+    const t = await ready()
+    await httpTraining.setup(t.ws.disk)
+    for (const s of httpTraining.solution) for (const c of s.commands ?? []) await t.run(c)
+    expect(await passedSteps(httpTraining, t.ws)).toBe(httpTraining.steps.length)
+  })
+
+  it('-d 만 쓰면 415 이고 막힘 안내가 Content-Type 을 알려 준다', async () => {
+    const t = await ready()
+    await httpTraining.setup(t.ws.disk)
+    await t.run(`curl -s -d '{"station":"${EDU_STATION}"}' localhost:8080/api/favorites`)
+    const post = httpTraining.steps.find((s) => s.id === 'post')!
+    expect(await post.check(t.ws)).toBe(false)
+    expect(await post.stuck!(t.ws)).toContain('Content-Type')
+  })
+
+  it('토큰을 넣은 200 만으로는 안 되고, 401 을 먼저 봐야 한다', async () => {
+    const t = await ready()
+    await httpTraining.setup(t.ws.disk)
+    const auth = httpTraining.steps.find((s) => s.id === 'auth')!
+    await t.run('curl -s -H "Authorization: Bearer $(cat ~/.dativus/token)" https://api.dativus.internal/v1/me')
+    expect(await auth.check(t.ws)).toBe(false)
+    expect(await auth.stuck!(t.ws)).toContain('토큰 없이')
+    await t.run('curl -s https://api.dativus.internal/v1/me')
+    await t.run('curl -s -H "Authorization: Bearer $(cat ~/.dativus/token)" https://api.dativus.internal/v1/me')
+    expect(await auth.check(t.ws)).toBe(true)
+  })
+
+  it('API 클라이언트 앱이 남기는 것 (같은 curl 엔진 + 명령 줄) 으로도 통과', async () => {
+    const t = await ready()
+    await httpTraining.setup(t.ws.disk)
+    const app = async (args: string[], jqFilter?: string) => {
+      const r = await curl(t.ws.disk, ['-s', ...args], HOME, true)
+      noteHttp(t.ws, r.exchanges)
+      const line = `curl -s ${args.join(' ')}`
+      logCommand(t.ws, jqFilter ? `${line} | jq '${jqFilter}'` : line, 'shell')
+    }
+    await app(['-H', 'Accept: application/json', 'http://localhost:8080/actuator/health'])
+    await app(['-H', 'Accept: application/json', 'http://localhost:8080/api/bus?station=1'])
+    await app(['-H', 'Accept: application/json', 'http://localhost:8080/api/bus?station=228000710'], '.arrivals[0]')
+    await app([
+      '-H',
+      'Content-Type: application/json',
+      '-d',
+      `{"station":"${EDU_STATION}"}`,
+      'http://localhost:8080/api/favorites',
+    ])
+    await app(['https://api.dativus.internal/v1/me'])
+    await app(['-H', `Authorization: Bearer ${MY_TOKEN}`, 'https://api.dativus.internal/v1/me'])
+    expect(await passedSteps(httpTraining, t.ws)).toBe(httpTraining.steps.length)
   })
 })
