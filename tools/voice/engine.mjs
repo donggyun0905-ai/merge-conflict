@@ -436,7 +436,9 @@ export function byText(g, lines, name) {
     .replace(/\(?[a-z ]+\)/g, '')
     .replace(/-/g, ' ')
   const heard = bare(g, words)
-  if (heard.length < 4) return null
+  if (!heard) return null
+  // A short line ("…물.") only by its exact words: too few letters to guess from.
+  if (heard.length < 4) return lines.find((l) => bare(g, l.spoken) === heard)?.key ?? null
   let best = null
   for (const l of lines) {
     const full = bare(g, l.spoken)
