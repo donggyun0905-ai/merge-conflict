@@ -1,6 +1,7 @@
 import type { BankCheck, BankStep } from '../bank/types'
 import type { RankId } from '../ranks'
 import type { StaffId } from '../staff'
+import type { Workspace } from '../../terminal/workspace'
 
 /**
  * 팀 프로젝트 (docs/TEAM_PROJECT_PLAN.md): the player and three or four coworkers build one
@@ -79,6 +80,14 @@ export type TeamCheck =
   | { path: { file: string; contains: string } }
   /** The demo in front of the CEO is over. */
   | { demo: true }
+  /** A Kafka topic: its partitions, at least `min` messages, and (with `group`) the group has read them all. */
+  | { stream: { topic: string; partitions: number; min: number; group?: string } }
+  /** A folder Spark wrote (CSV with a header): in `files` part files, each `key` → `value` exactly as given. */
+  | { sparkOut: { dir: string; key: string; value: string; equals: Record<string, string>; files?: number } }
+  /** A DAG in ~/airflow/dags that imports, with each [up, down] task edge. */
+  | { dag: { id: string; edges: [string, string][] } }
+  /** A DAG run for this logical date that succeeded. */
+  | { dagRun: { id: string; date: string } }
   /** An ERD (DBML) file with no errors in `erd check`, holding these tables and at least `refs` relations. */
   | { erd: { file: string; tables: string[]; refs: number } }
   /** A Mermaid flowchart where each pair [a, b] has a path a → b (labels, as in the 문서 작업실 checks). */
@@ -168,6 +177,8 @@ export interface TeamProject {
   edu?: boolean
   /** Roles to pick from; when there are some, cards · branches · mine · steps come from the role. */
   roles?: TeamRole[]
+  /** Clears what the project left outside its folder (topics, DAGs, served files) before laying out. */
+  reset?: (ws: Workspace) => Promise<void>
   /** SQL that removes the project's tables from the company database (laying out again). */
   dropSql?: string
   /**

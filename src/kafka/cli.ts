@@ -25,6 +25,8 @@ export function toolName(cmd: string): KafkaTool | null {
 
 export interface ToolResult {
   lines: string[]
+  /** What the real tool writes to stderr (the consumer's "Processed a total of N messages"): the screen, not a file. */
+  err?: string[]
   /** kafka-console-producer with nothing piped in: the caller reads lines at a `>` prompt. */
   producer?: ProducerSpec
 }
@@ -724,7 +726,10 @@ export async function runKafkaTool(
       'kafka-console-consumer': consumer,
       'kafka-consumer-groups': groups,
     }[tool]
-    return { lines: await withKafka(disk, (k) => fn(k, argv), now) }
+    const lines = await withKafka(disk, (k) => fn(k, argv), now)
+    if (tool !== 'kafka-console-consumer') return { lines }
+    const status = (l: string) => l.startsWith('Processed a total of ') || l.startsWith('(실제 컨슈머는')
+    return { lines: lines.filter((l) => !status(l)), err: lines.filter(status) }
   } catch (e) {
     if (e instanceof Usage) return { lines: [e.message, `(${tool}.sh --help 로 옵션을 볼 수 있어요)`] }
     if (e instanceof KafkaError) return { lines: [`Error: ${e.message}`] }

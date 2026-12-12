@@ -205,6 +205,19 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     expect(t.output.join('')).toContain('PM')
   })
 
+  it('kafka-console-consumer 의 Processed 줄은 화면에만 나오고 > 파일에는 들어가지 않는다 (stderr)', async () => {
+    const t = setup()
+    await t.ws.disk.mkdirp(t.ws.cwd)
+    await t.shell.run('kafka-topics.sh --bootstrap-server localhost:9092 --create --topic tp-x --partitions 1')
+    await t.shell.run('echo hi | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic tp-x')
+    t.output.length = 0
+    await t.shell.run(
+      'kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic tp-x --from-beginning > got.txt',
+    )
+    expect(t.output.join('')).toContain('Processed a total of 1 messages')
+    expect(await t.ws.disk.readText(`${t.ws.cwd}/got.txt`)).toBe('hi\n')
+  })
+
   it('남의 카드는 가져올 수 없고, push 없이 PR 을 열 수 없다', async () => {
     const t = setup()
     startTeam(t.ws, roomBooking.id)

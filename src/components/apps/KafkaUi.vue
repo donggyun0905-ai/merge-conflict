@@ -246,7 +246,8 @@ async function consumeAsGroup() {
     (consume.fromBeginning ? ' --from-beginning' : '') +
     ' --property print.key=true --property print.partition=true'
   const [, ...args] = splitArgs(cmd)
-  const { lines } = await runKafkaTool(props.ws.disk, 'kafka-console-consumer', args, null)
+  const result = await runKafkaTool(props.ws.disk, 'kafka-console-consumer', args, null)
+  const lines = [...result.lines, ...(result.err ?? [])]
   consume.out = lines.join('\n')
   const bad = lines.some((l) => /^(Error|WARN)\b/.test(l))
   const total = lines.at(-1) ?? ''
