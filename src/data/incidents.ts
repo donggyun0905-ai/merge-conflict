@@ -10,12 +10,15 @@ import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
 import { recoverCloudPublic } from '../missions/cloudPublicBucket'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
+import type { AppId } from '../os/windows'
 
 /** An emergency at work: a mission with a deadline that interrupts whatever the player is doing. */
 export interface IncidentDef {
   id: string
   /** The mission that fixes it (its story is told as usual). */
   missionId: string
+  /** The app the portal's emergency card opens (the tool the fix is done in). */
+  app: AppId
   /** First day it can happen. */
   minDay: number
   /** Only from this rank up (the work it needs comes with the rank). */
@@ -40,6 +43,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'db-delete',
     missionId: 'db-delete-accident',
+    app: 'sql',
     // Day 4 has no planned work: the first emergency fills it, after three days of Git on their own.
     minDay: 4,
     startAt: 10 * 60 + 30,
@@ -58,6 +62,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'broken-release',
     missionId: 'broken-release',
+    app: 'git',
     minDay: 6,
     startAt: 14 * 60,
     limitMinutes: 120,
@@ -75,6 +80,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'secret-leak',
     missionId: 'secret-leak',
+    app: 'git',
     minDay: 9,
     startAt: 11 * 60,
     limitMinutes: 90,
@@ -92,6 +98,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'grade-accident',
     missionId: 'grade-update-accident',
+    app: 'sql',
     minDay: 12,
     startAt: 15 * 60,
     limitMinutes: 120,
@@ -106,6 +113,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'server-down',
     missionId: 'server-disk-full',
+    app: 'server',
     minDay: 1,
     minRank: 'junior',
     startAt: 10 * 60 + 15,
@@ -125,6 +133,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'login-attack',
     missionId: 'login-brute-force',
+    app: 'server',
     minDay: 1,
     minRank: 'mid',
     startAt: 9 * 60 + 40,
@@ -144,6 +153,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'consumer-lag',
     missionId: 'engram-consumer-lag',
+    app: 'kafka',
     minDay: 13,
     minRank: 'senior',
     // Kafka 교육 (edu-kafka-basics) comes before engram-outbox.
@@ -165,6 +175,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'redis-oom',
     missionId: 'redis-oom-sessions',
+    app: 'redis',
     minDay: 30,
     minRank: 'mid',
     startAt: 9 * 60 + 20,
@@ -184,6 +195,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'kafka-disk',
     missionId: 'kafka-disk-retention',
+    app: 'kafka',
     minDay: 20,
     minRank: 'senior',
     after: 'engram-outbox',
@@ -204,6 +216,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'k8s-oom',
     missionId: 'k8s-oom-batch',
+    app: 'kube',
     minDay: 22,
     minRank: 'senior',
     // Kubernetes 교육 (edu-k8s-basics) comes before k8s-cronjob-deploy, the batch this emergency is about.
@@ -225,6 +238,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'cvd-drift',
     missionId: 'spc-cvd-drift',
+    app: 'spc',
     minDay: 26,
     minRank: 'senior',
     // 통계 교육 (edu-spc-basics) comes before spc-yield-rootcause, the first 한빛반도체 work.
@@ -246,6 +260,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'datanode-down',
     missionId: 'hdfs-datanode-down',
+    app: 'hdfs',
     minDay: 28,
     minRank: 'senior',
     // HDFS 교육 (edu-hdfs-basics) comes before hdfs-small-files, the first HDFS work.
@@ -267,6 +282,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'public-bucket',
     missionId: 'cloud-public-bucket',
+    app: 'console',
     minDay: 29,
     minRank: 'senior',
     // 클라우드 교육 (edu-cloud-basics) comes before cloud-log-lifecycle, the first S3 work.
@@ -288,6 +304,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'lead-command',
     missionId: 'lead-incident-command',
+    app: 'terminal',
     minDay: 14,
     minRank: 'lead',
     startAt: 10 * 60 + 7,

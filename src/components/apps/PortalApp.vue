@@ -13,7 +13,7 @@ import { balance } from '../../config/balance'
 import { store } from '../../game/store'
 import { moodOf } from '../../game/replies'
 import type { BossId } from '../../data/messages'
-import { openApp } from '../../os/windows'
+import { appMeta, openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
 import StepHint from './StepHint.vue'
 import NamingNote from './NamingNote.vue'
@@ -117,7 +117,9 @@ const services = computed(() => [
         <span class="requester devil"
           ><GameIcon name="alert" /> 긴급 · {{ Math.floor(minutesLeft / 60) }}시간 {{ minutesLeft % 60 }}분 남음</span
         >
-        <button class="ghost-btn" @click="openApp('sql')">DB 클라이언트 열기</button>
+        <button class="ghost-btn" @click="openApp(activeIncident.def.app)">
+          {{ appMeta[activeIncident.def.app].name }} 열기
+        </button>
       </div>
       <h3>{{ activeIncident.mission.title }}</h3>
       <p class="incident-summary">{{ activeIncident.mission.summary }}</p>
