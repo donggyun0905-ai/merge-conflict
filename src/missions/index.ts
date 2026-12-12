@@ -17,6 +17,9 @@ import { dwStarTraining } from './training/dwStar'
 import { airflowTraining } from './training/airflow'
 import { dockerTraining } from './training/docker'
 import { k8sTraining } from './training/k8s'
+import { spcTraining } from './training/spc'
+import { hdfsTraining } from './training/hdfs'
+import { cloudTraining } from './training/cloud'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
@@ -75,6 +78,12 @@ import { airflowSettlement } from './airflowSettlement'
 import { dockerBatchImage } from './dockerBatchImage'
 import { k8sCronJob } from './k8sCronJob'
 import { k8sOom } from './k8sOom'
+import { spcYield } from './spcYield'
+import { spcDrift } from './spcDrift'
+import { hdfsSmallFiles } from './hdfsSmallFiles'
+import { hdfsDatanode } from './hdfsDatanode'
+import { cloudLifecycle } from './cloudLifecycle'
+import { cloudPublicBucket } from './cloudPublicBucket'
 import { martBackfill } from './martBackfill'
 import { pipelineDesignDoc } from './pipelineDesignDoc'
 import { ceoOpsDashboard } from './ceoOpsDashboard'
@@ -154,6 +163,15 @@ export const missions: MissionDef[] = [
   k8sTraining,
   k8sCronJob,
   k8sOom,
+  spcTraining,
+  spcYield,
+  spcDrift,
+  hdfsTraining,
+  hdfsSmallFiles,
+  hdfsDatanode,
+  cloudTraining,
+  cloudLifecycle,
+  cloudPublicBucket,
   redisOom,
   kafkaTraining,
   engramOutbox,

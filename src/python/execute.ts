@@ -1,5 +1,6 @@
 import type { PyodideAPI } from 'pyodide'
 import { AIRFLOW_FILES } from './airflowShim'
+import { PANDAS_FILES } from './pandasShim'
 import { PYSPARK_FILES } from './pysparkShim'
 import { PYTEST_DIR, PYTEST_FILES } from './pytestShim'
 
@@ -18,6 +19,8 @@ export interface PyRequest {
   cwd: string
   /** Text files copied into Python's file system before the run. */
   files: PyFile[]
+  /** Empty folders to make too (a script may write into an output folder that has no files yet). */
+  dirs?: string[]
   stdin: string
   /** A notebook cell or a line typed at the interactive prompt, run in the kernel that keeps its variables. */
   cell?: { code: string; reset: boolean }
@@ -255,8 +258,8 @@ let wrapped = new WeakSet<PyodideAPI>()
 export async function execute(py: PyodideAPI, req: PyRequest): Promise<PyResult> {
   if (!wrapped.has(py)) {
     py.runPython(WRAPPER)
-    // pytest, pyspark and airflow are "installed" for every run: import pytest, python3 -m pytest, import pyspark work.
-    for (const f of [...PYTEST_FILES, ...PYSPARK_FILES, ...AIRFLOW_FILES]) {
+    // pytest, pyspark, airflow and pandas are "installed" for every run: import pytest, python3 -m pytest, import pyspark work.
+    for (const f of [...PYTEST_FILES, ...PYSPARK_FILES, ...AIRFLOW_FILES, ...PANDAS_FILES]) {
       py.FS.mkdirTree(f.path.slice(0, f.path.lastIndexOf('/')))
       py.FS.writeFile(f.path, f.text)
     }
@@ -267,6 +270,7 @@ export async function execute(py: PyodideAPI, req: PyRequest): Promise<PyResult>
   py.FS.chdir('/')
   for (const root of req.roots ?? []) if (freeRoot(root)) extraRoots.add(root)
   for (const root of [...ROOT_DIRS, ...extraRoots]) removeTree(py, root)
+  for (const d of req.dirs ?? []) py.FS.mkdirTree(d)
   for (const f of req.files) {
     py.FS.mkdirTree(f.path.slice(0, f.path.lastIndexOf('/')) || '/')
     py.FS.writeFile(f.path, f.text)

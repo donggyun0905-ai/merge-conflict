@@ -23,6 +23,9 @@ export type AppId =
   | 'airflow'
   | 'docker'
   | 'kube'
+  | 'spc'
+  | 'hdfs'
+  | 'console'
   | 'erd'
   | 'docs'
   | 'git'
@@ -160,6 +163,36 @@ export const apps: AppMeta[] = [
     ink: '#8fcdf0',
     w: 1180,
     h: 680,
+    minRank: 'senior',
+  },
+  {
+    id: 'spc',
+    name: '공정 관리도',
+    glyph: 'SPC',
+    tile: '#eaf6fd',
+    ink: '#111418',
+    w: 1000,
+    h: 680,
+    minRank: 'senior',
+  },
+  {
+    id: 'hdfs',
+    name: 'HDFS',
+    glyph: 'HD',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 1180,
+    h: 700,
+    minRank: 'senior',
+  },
+  {
+    id: 'console',
+    name: '클라우드 콘솔',
+    glyph: 'S3',
+    tile: '#e6f4fc',
+    ink: '#121417',
+    w: 1180,
+    h: 720,
     minRank: 'senior',
   },
   {

@@ -5,6 +5,9 @@ import { recoverConsumerLag } from '../missions/consumerLag'
 import { recoverRedisOom } from '../missions/redisOom'
 import { recoverKafkaDisk } from '../missions/kafkaDisk'
 import { recoverK8sOom } from '../missions/k8sOom'
+import { recoverSpcDrift } from '../missions/spcDrift'
+import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
+import { recoverCloudPublic } from '../missions/cloudPublicBucket'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 
@@ -218,6 +221,69 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'OOMKilled 는 kubectl describe pod 의 Last State 에 남아요. 다음엔 꼭 같이 해요.' },
     ],
     recover: recoverK8sOom,
+  },
+  {
+    id: 'cvd-drift',
+    missionId: 'spc-cvd-drift',
+    minDay: 26,
+    minRank: 'senior',
+    // 통계 교육 (edu-spc-basics) comes before spc-yield-rootcause, the first 한빛반도체 work.
+    after: 'spc-yield-rootcause',
+    startAt: 9 * 60 + 5,
+    limitMinutes: 90,
+    reward: 700_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 김하늘 선임이 목록 보냈어. 고객사 회의는 우리 답 없이 시작했다. 첫 고객한테 이러면 안 돼.',
+      },
+      { from: 'haneul', text: '장비마다 관리도를 나눠 그리고, 패턴의 시작부터 멈춰요. 다음엔 같이 봐요.' },
+    ],
+    recover: recoverSpcDrift,
+  },
+  {
+    id: 'datanode-down',
+    missionId: 'hdfs-datanode-down',
+    minDay: 28,
+    minRank: 'senior',
+    // HDFS 교육 (edu-hdfs-basics) comes before hdfs-small-files, the first HDFS work.
+    after: 'hdfs-small-files',
+    startAt: 9 * 60 + 35,
+    limitMinutes: 90,
+    reward: 750_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 주문 파일 다시 올렸어. 매출 리포트는 점심 지나서야 나갔다.',
+      },
+      { from: 'angel', text: 'hdfs fsck 가 어떤 파일이 블록을 잃었는지 알려 줘요. 다음엔 같이 봐요.' },
+    ],
+    recover: recoverHdfsDatanode,
+  },
+  {
+    id: 'public-bucket',
+    missionId: 'cloud-public-bucket',
+    minDay: 29,
+    minRank: 'senior',
+    // 클라우드 교육 (edu-cloud-basics) comes before cloud-log-lifecycle, the first S3 work.
+    after: 'cloud-log-lifecycle',
+    startAt: 9 * 60 + 25,
+    limitMinutes: 60,
+    reward: 700_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 강보라 선임이 버킷을 닫았어. 그 사이 명단이 몇 번 받아졌는지 지금 접근 기록 보는 중이다.',
+      },
+      { from: 'angel', text: '공개된 버킷은 공개 차단부터 켜면 돼요. 다음엔 같이 해요.' },
+    ],
+    recover: recoverCloudPublic,
   },
   {
     id: 'lead-command',

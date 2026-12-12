@@ -1835,6 +1835,170 @@ CMD ["python", "batch.py"]            # 컨테이너가 시작하면 도는 명�
         },
       },
       {
+        id: 'spc-stats',
+        title: '통계 · 공정 데이터: pandas · 관리도 · 회귀',
+        blocks: [
+          {
+            p: '반도체 같은 공장 데이터는 장비 · 챔버마다 센서 값 (온도 · 압력 · 두께) 과 검사 결과 (불량) 가 로트마다 쌓여요. 데이터 엔지니어는 이걸 모아 표로 만들고, **묶어 보고 (pandas)**, **시간 순서로 보고 (관리도)**, **같이 움직이는 것을 찾는 (상관 · 회귀)** 일을 해요.',
+          },
+          {
+            code: `import pandas as pd
+df = pd.read_csv("etch_lots.csv")
+df.describe()                                   # 개수 · 평균 · 표준편차 · 사분위
+df.groupby(["tool", "chamber"])["defects"].mean()  # 장비 · 챔버별 평균
+bad = df[(df.tool == "ETCH-03") & (df.chamber == "B")]  # 조건은 & | 와 괄호
+bad["defects"].corr(bad["temp"])                # 상관계수 r (-1 ~ 1)
+bad["defects"].cov(bad["temp"]) / bad["temp"].var()  # 회귀 기울기`,
+          },
+          {
+            table: [
+              ['평균 · 표준편차', '가운데와 퍼짐. 평균이 같아도 한 챔버만 퍼지거나 흐를 수 있어요'],
+              ['관리도 (I-MR)', '시간 순서대로 점을 찍고 중심선 ± 3σ 와 비교. σ 는 이웃한 두 점 차이의 평균 / 1.128'],
+              ['기준 구간', '공정이 괜찮던 때의 점들로 한계를 정해요. 문제 구간까지 넣으면 한계가 넓어져 못 잡아요'],
+              ['규칙 1 · 2 · 3', '3σ 밖 · 9개 연속 한쪽 · 6개 연속 오르거나 내림. 2 · 3 이 1 보다 먼저 흐름을 잡아요'],
+              ['상관 r', '두 값이 같이 움직이는 정도. 원인이 아니라 단서예요'],
+              ['회귀 기울기', '"x 가 1 오르면 y 가 얼마" (최소제곱: cov(x, y) / var(x))'],
+            ],
+          },
+          {
+            p: '조심할 것: 장비마다 설정이 다른데 다 섞어서 상관을 보면 **섞여서 생긴 상관**에 속아요 (RF 가 높은 장비가 원래 조금 지저분하면, 전체로는 RF 와 불량이 같이 움직여 보여요). 장비 · 챔버를 먼저 나누고 그 안에서 봐요. 그리고 "언제부터" (관리도) 와 "그때 무엇이 바뀌었나" (점검 · 레시피 변경) 를 같이 봐야 원인이라고 말할 수 있어요.',
+          },
+          {
+            tip: '규칙이 울리면 영향받은 범위는 알람이 난 점이 아니라 **패턴이 시작된 점**부터예요. 공장에서는 그 범위의 로트를 출하하지 않고 멈춰 (hold) 다시 검사해요. 너무 적게 멈추면 불량이 고객에게 가고, 너무 많이 멈추면 멀쩡한 웨이퍼를 버려요.',
+          },
+          {
+            warn: '이 게임의 pandas 는 회사 PC 용 연습판이에요 (NumPy 없이 같은 이름 · 같은 출력). 그림 (plot) 은 그리지 않아서 관리도는 터미널 `spc` 나 **공정 관리도** 앱으로 봐요. 진짜 현장에서는 X̄-R 관리도 · Cpk (공정 능력) · 다변량 분석 · 머신러닝도 써요.',
+          },
+          { anim: 'spc-chart' },
+        ],
+        check: {
+          question:
+            'CVD 두께가 3σ 를 넘은 로트가 나왔다. 그 장비의 관리도를 보니 그보다 8로트 앞에서 "9개 연속 중심선 위" 패턴이 시작됐다. 멈출 로트는?',
+          choices: [
+            '3σ 를 넘은 로트 하나',
+            '3σ 를 넘은 로트부터 그 뒤 전부',
+            '패턴이 시작된 로트부터 그 뒤 전부 (그 장비 것만)',
+            '그날 모든 장비의 로트 전부',
+          ],
+          answer: 2,
+          explain:
+            '두께는 패턴이 시작된 때부터 이미 한쪽으로 흐르고 있었어요. 3σ 는 마지막 경보일 뿐이에요. 다른 장비는 관리 상태라면 멈출 필요가 없어요.',
+        },
+      },
+      {
+        id: 'hdfs-blocks',
+        title: 'HDFS: 블록 · 복제 · NameNode',
+        blocks: [
+          {
+            p: 'HDFS (하둡 분산 파일 시스템) 는 서버 여러 대의 디스크를 하나의 큰 파일 시스템처럼 써요. **NameNode** 한 대가 "어떤 파일이 어떤 블록이고 블록이 어느 서버에 있는지" 를 메모리에 들고 있고, **DataNode** 들이 블록을 디스크에 저장해요. 지금은 S3 같은 오브젝트 스토리지로 많이 옮겼지만, 공장 · 통신 · 금융처럼 데이터가 사내에 있어야 하는 곳은 여전히 하둡을 써요.',
+          },
+          {
+            code: `hdfs dfs -ls -h /data/raw            # 두 번째 칸 = 복제 수
+hdfs dfs -put orders.csv /data/raw/  # 올리기 (-f 덮어쓰기, - 는 표준 입력)
+hdfs dfs -cat /data/logs/web/2026-03-01/* | hdfs dfs -put - /data/logs/web/2026-03-01.log
+hdfs dfs -du -h /data                # 크기 · 복제까지 합친 실제 사용량
+hdfs dfs -rm -r -skipTrash /tmp/old  # 휴지통 없이 지우기
+hdfs dfs -setrep -w 3 /data/raw      # 복제 수 바꾸기
+hdfs fsck /data -files -blocks -locations
+hdfs dfsadmin -report                # 살아 있는 · 죽은 데이터노드`,
+          },
+          {
+            table: [
+              ['블록 (128MB)', '파일을 자르는 단위. 큰 파일은 여러 블록, 작은 파일도 블록 하나를 차지해요'],
+              ['복제 (기본 3)', '블록마다 3벌. 한 벌은 한 랙, 두 벌은 다른 랙에 (랙 전체가 꺼져도 남게)'],
+              ['NameNode', '파일 · 폴더 · 블록 하나하나를 메모리 객체 (약 150바이트) 로 들고 있어요'],
+              ['DataNode 고장', '10분 30초 연락이 없으면 죽은 것으로 보고, 남은 복제본에서 다시 복제해요'],
+              ['fsck', 'HEALTHY / CORRUPT, 잃은 블록 (MISSING), 복제가 모자란 블록을 보여 줘요'],
+              ['휴지통', '-rm 은 /user/나/.Trash 로 옮길 뿐. 휴지통도 디스크와 NameNode 메모리를 써요'],
+            ],
+          },
+          {
+            p: '**작은 파일 문제**: 데이터 양은 같아도 파일 수가 많으면 NameNode 메모리가 차서 클러스터 전체가 멈춰요. 수집기는 파일을 모아서 크게 쓰고 (하루 한 파일, Parquet), Spark 는 coalesce 로 파일 수를 줄여요.',
+          },
+          {
+            tip: '복제 수를 1 로 낮추는 건 "이 파일은 잃어도 된다" 는 뜻이에요. 다시 만들 수 있는 임시 파일에만 써요. 장애 때는 dfsadmin -report (죽은 노드) → fsck (깨진 파일) → 원천에서 다시 올리기 순서로 봐요.',
+          },
+          {
+            warn: '이 게임의 HDFS 는 NameNode 1대 · DataNode 6대짜리 흉내예요. 글자 1개를 1MB 로 쳐서 블록이 생기고, 다시 복제는 노드가 죽은 것으로 판정되는 순간 바로 끝나요. 권한 · 쿼터 · 스냅숏 · HA (NameNode 2대) 는 없어요.',
+          },
+          { anim: 'hdfs-blocks' },
+        ],
+        check: {
+          question:
+            '데이터노드 하나가 고장 났다. fsck 는 복제 3 인 파일은 모두 HEALTHY 인데, 어젯밤 복제 1 로 올린 파일 하나가 CORRUPT 라고 한다. 할 일은?',
+          choices: [
+            '고장 난 노드의 디스크가 교체될 때까지 기다린다',
+            '그 파일을 원천에서 다시 올리고, 복제 1 인 파일들을 3 으로 올린다',
+            'hdfs fsck -delete 로 깨진 파일을 지우고 끝낸다',
+            '복제 3 인 파일들의 복제를 1 로 낮춰 공간을 만든다',
+          ],
+          answer: 1,
+          explain:
+            '복제 1 의 유일한 복사본이 그 노드에 있었으니 HDFS 는 되살릴 수 없어요. 원천 (주문 DB 등) 에서 다시 올리고, 같은 일이 없게 복제 수를 3 으로 올려요. 지우기만 하면 리포트가 읽을 데이터가 없어요.',
+        },
+      },
+      {
+        id: 'cloud-governance',
+        title: '클라우드 · 거버넌스: S3 · IAM · 비용 · 개인정보 등급',
+        blocks: [
+          {
+            p: '회사 데이터의 많은 부분은 클라우드의 **오브젝트 스토리지** (AWS S3, Azure Blob, GCS) 에 있어요. 파일 시스템이 아니라 **버킷 + 키 → 내용** 이고, 쓴 만큼 돈을 내요. 데이터 엔지니어는 데이터를 옮기는 것만이 아니라 **누가 볼 수 있는지 (IAM)**, **얼마가 드는지 (비용)**, **무엇이 들었는지 (데이터 등급)** 까지 책임져요. 이것을 묶어 데이터 거버넌스라고 해요.',
+          },
+          {
+            code: `aws s3 ls s3://mc-data-lake/ --recursive --human-readable --summarize
+aws s3 cp sales.csv s3://mc-edu-intern/reports/2026-03/
+aws s3 cp s3://mc-edu-intern/reports/2026-03/sales.csv - | head   # 내용 보기
+aws s3 presign s3://버킷/키 --expires-in 86400                    # 하루짜리 서명된 주소
+aws s3api put-public-access-block --bucket 버킷 --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-lifecycle-configuration --bucket 버킷 --lifecycle-configuration file://lifecycle.json
+aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::123456789012:user/analyst --action-names s3:GetObject --resource-arns arn:aws:s3:::mc-data-lake/mart/x
+aws ce get-cost-and-usage --group-by Type=TAG,Key=team`,
+          },
+          {
+            table: [
+              ['키 · 접두사', '폴더는 없어요. reports/2026-03/ 는 키의 앞부분. 데이터 레이크는 dt=날짜/ 로 나눠요'],
+              ['IAM 정책', 'Allow 한 것만 돼요 (나머지는 implicitDeny). Deny 문장은 무엇보다 먼저 (explicitDeny)'],
+              ['최소 권한', '사람 · 배치마다 일에 필요한 동작 · 리소스만. 분석가는 mart 읽기만'],
+              ['공개 차단', 'Block Public Access 네 가지. 켜 두면 Principal "*" 정책을 넣어도 막혀요'],
+              ['서명된 주소', '버킷을 열지 않고 한 객체를 정해진 시간 (최대 7일) 만 받게'],
+              [
+                '저장 등급',
+                'STANDARD → STANDARD_IA → GLACIER_IR → GLACIER → DEEP_ARCHIVE. 쌀수록 꺼내기가 느리거나 비싸요',
+              ],
+              ['수명 주기', '접두사마다 "며칠 뒤 어느 등급으로, 며칠 뒤 지우기". put 은 규칙 전체를 바꿔요'],
+              ['Object Lock', '보관 기간이 정해진 데이터 (접속 기록 등) 는 기간 안에 아무도 못 지우게'],
+              [
+                '태그',
+                'team 으로 비용을 나누고, data-class 로 무엇이 들었는지 (public · internal · confidential · personal)',
+              ],
+            ],
+          },
+          {
+            p: '**비용은 대부분 쌓인 데이터**예요. 넣을 때 "언제 옮기고 언제 지울지" 를 같이 정해요. 임시 결과는 며칠 뒤 지우고, 오래 보관해야 하는 기록은 덜 읽는 만큼 싼 등급으로 옮겨요. 개인정보 처리 시스템의 접속 기록은 법 (개인정보의 안전성 확보조치 기준) 으로 최소 1년, 정보주체가 5만 명 이상이면 2년 보관해요.',
+          },
+          {
+            tip: '개인정보가 든 버킷: 공개 차단 켜기, 접근은 역할별 최소 권한, 밖에 줄 때는 서명된 주소나 가명 처리한 사본, data-class=personal 태그. 사고가 나면 먼저 닫고, 그다음 접근 기록으로 누가 받았는지 봐요.',
+          },
+          {
+            warn: '이 게임의 클라우드는 S3 · IAM · Cost Explorer 를 흉내 낸 연습용이에요. 수명 주기 규칙은 바로 돌고 (실제는 하루 한 번), 단가는 서울 리전 근사치예요. 버전 관리 · 복원 (restore-object) · KMS · CloudTrail 은 없어요.',
+          },
+          { anim: 'cloud-lifecycle' },
+        ],
+        check: {
+          question:
+            '마케팅팀이 경품 대행사에 당첨자 명단 (이름 · 전화) 을 주려고 버킷 정책에 Principal "*" 를 넣었다. 대행사는 내일까지만 받으면 된다. 가장 알맞은 것은?',
+          choices: [
+            '대행사가 받을 때까지 그대로 두고 내일 정책을 지운다',
+            '공개 차단을 켜고 정책을 지운 뒤, 하루짜리 서명된 주소를 대행사에 준다',
+            '버킷 이름을 아무도 모르게 길게 바꾼다',
+            '명단을 GLACIER 로 옮겨 아무도 못 받게 한다',
+          ],
+          answer: 1,
+          explain:
+            'Principal "*" 는 인터넷의 모든 사람이에요. 이름을 숨겨도 공개는 공개예요. 먼저 닫고, 필요한 사람에게 필요한 동안만 받게 하는 것이 서명된 주소예요.',
+        },
+      },
+      {
         id: 'consumer-rebalance',
         title: '컨슈머 그룹 리밸런스',
         blocks: [

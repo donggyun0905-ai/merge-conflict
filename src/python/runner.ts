@@ -8,12 +8,14 @@ import type { PyFile, PyResult } from './execute'
 const MOUNTS = [HOME, '/srv', '/var/log']
 const MAX_FILE = 1_000_000
 
-async function collect(disk: Disk, dir: string, out: PyFile[]) {
+async function collect(disk: Disk, dir: string, out: PyFile[], dirs: string[]) {
   if (!(await disk.isDir(dir))) return
-  for (const name of await disk.pfs.readdir(dir)) {
+  const names = await disk.pfs.readdir(dir)
+  if (!names.length) dirs.push(dir)
+  for (const name of names) {
     if (name === '.git' || name === 'node_modules') continue
     const path = `${dir}/${name}`
-    if (await disk.isDir(path)) await collect(disk, path, out)
+    if (await disk.isDir(path)) await collect(disk, path, out, dirs)
     else if ((await disk.pfs.stat(path)).size <= MAX_FILE) {
       // A file whose contents can't be read (the browser disk can lose them) is left out rather than failing the run.
       const text: unknown = await disk.readText(path).catch(() => null)
@@ -141,11 +143,13 @@ export function runProgram(req: { code: string; stdin: string; timeoutMs?: numbe
 
 async function run(disk: Disk, opts: RunOptions, cell?: { code: string; reset: boolean }): Promise<PyResult> {
   const files: PyFile[] = []
-  for (const m of MOUNTS) await collect(disk, m, files)
+  const dirs: string[] = []
+  for (const m of MOUNTS) await collect(disk, m, files, dirs)
   const req = {
     argv: opts.argv,
     cwd: opts.cwd,
     files: [...files, ...(opts.extraFiles ?? [])],
+    dirs,
     stdin: opts.stdin ?? '',
     ...(opts.env ? { env: opts.env } : {}),
     ...(opts.roots ? { roots: opts.roots } : {}),
