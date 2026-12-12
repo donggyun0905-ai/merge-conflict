@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { DUST_TOPIC, seedDust } from '../kafka/dust'
 import { withKafka } from '../kafka/engine'
+import { APP as LIVE_APP, CHK_V1, JOBS, lateEventsWatermark as job } from '../missions/lateEvents'
+import { streamingTraining } from '../missions/training/streaming'
+import { trainingBefore, rankTrack } from '../data/campaign'
+import { readStreamRuns } from '../spark/streams'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
 import { freshDisk, testWorkspace } from './helpers'
@@ -124,5 +128,31 @@ df.count()
     const all = (await disk.pfs.readdir(`${HOME}/stream/out`)).filter((f) => f.endsWith('.csv'))
     const text2 = (await Promise.all(all.map((f) => disk.readText(`${HOME}/stream/out/${f}`)))).join('')
     expect(text2).toContain('2026-03-06 09:20:00,jongno,10,')
+  })
+
+  it('업무 late-events-watermark: 같은 체크포인트 · 너무 긴 워터마크는 stuck 이 알려 줘요', async () => {
+    const disk = freshDisk()
+    await job.setup(disk)
+    const t = testWorkspace(disk)
+    t.ws.cwd = JOBS
+    await t.shell.run('spark-submit dust_live.py')
+    expect(plainText(t.output.join(''))).toMatch(/dropped by watermark [1-9]/)
+    const fix = job.steps.find((st) => st.id === 'fix')!
+    const text = await disk.readText(LIVE_APP)
+    await disk.writeText(LIVE_APP, text.replace('"5 minutes"', '"25 minutes"'))
+    await t.shell.run('spark-submit dust_live.py')
+    const runs = await readStreamRuns(disk)
+    expect(runs[0]!.checkpoint).toBe(CHK_V1)
+    expect(runs[0]!.resumed).not.toBeNull()
+    expect(await fix.check(t.ws)).toBe(false)
+    expect(await fix.stuck!(t.ws)).toContain('체크포인트가 이어져서')
+    await disk.writeText(LIVE_APP, text.replace('"5 minutes"', '"3 hours"').replace(/dust_live"\)/g, 'dust_live_v3")'))
+    await t.shell.run('spark-submit dust_live.py')
+    expect(await fix.stuck!(t.ws)).toContain('너무 길어요')
+  })
+
+  it('교육은 시니어 업무 아침에 오고, 업무는 시니어 순번에 있어요', () => {
+    expect(rankTrack.senior).toContain(job.id)
+    expect(trainingBefore[job.id]).toEqual([streamingTraining.id])
   })
 })

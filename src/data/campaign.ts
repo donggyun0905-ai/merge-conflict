@@ -108,6 +108,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'cloud-log-lifecycle',
     'coupon-redis-lock',
     'payment-exactly-once',
+    // 스트리밍 (docs/GAPS_PLAN.md G-6b): a watermark too short for a station that sends late.
+    'late-events-watermark',
     'rebalance-storm',
   ],
   lead: ['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt', 'lead-realtime-dashboard'],
@@ -222,4 +224,5 @@ export const trainingBefore: Record<string, string[]> = {
   // psql (docs/GAPS_PLAN.md G-7b): the same DB from the terminal, \d shows the index the job adds.
   'report-station-index': ['edu-psql-basics'],
   'hive-partition-scan': ['edu-hive-basics'],
+  'late-events-watermark': ['edu-streaming-basics'],
 }
