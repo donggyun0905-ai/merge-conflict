@@ -5,7 +5,7 @@ import { blackCast, cast } from './blackCast'
 
 /** How a person looks: drawn from these parts by FaceAvatar (and the player's back view at the desk). */
 
-export type HairStyle = 'short' | 'buzz' | 'curly' | 'bob' | 'long' | 'ponytail'
+export type HairStyle = 'short' | 'buzz' | 'curly' | 'bob' | 'long' | 'ponytail' | 'updo'
 export type Outfit =
   'hoodie' | 'tee' | 'shirt' | 'knit' | 'jacket' | 'blazer' | 'turtleneck' | 'zipup' | 'vest' | 'cardigan' | 'padding'
 export type Accessory = 'none' | 'glasses' | 'headphones' | 'cap' | 'beanie' | 'earphones' | 'scarf'
@@ -28,6 +28,7 @@ export const hairStyles: { id: HairStyle; name: string }[] = [
   { id: 'bob', name: '단발' },
   { id: 'long', name: '긴 머리' },
   { id: 'ponytail', name: '묶은 머리' },
+  { id: 'updo', name: '올림머리' },
 ]
 
 export const hairColors = ['#121417', '#3b2a20', '#7a4a2a', '#c99a5b', '#9aa4ae', '#2f8fd0']
@@ -125,7 +126,7 @@ export function validLook(
 const headOfficeLooks: Record<Exclude<StaffId, 'devil' | 'angel'>, Look> = {
   ceo: {
     skin: '#f3d2b8',
-    hair: 'bob',
+    hair: 'updo',
     hairColor: '#e8a9bd',
     outfit: 'blazer',
     outfitColor: '#121417',

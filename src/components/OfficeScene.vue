@@ -768,6 +768,9 @@ const buildings = [
           <ellipse cx="605" cy="424" rx="6" ry="9" :fill="playerLook.skin" />
           <ellipse cx="675" cy="424" rx="6" ry="9" :fill="playerLook.skin" />
           <circle cx="640" cy="416" r="34" :fill="playerLook.hairColor" />
+          <g v-if="playerLook.hair === 'updo'" :fill="shade(playerLook.hairColor, 0.12)">
+            <ellipse cx="640" cy="440" rx="15" ry="11" />
+          </g>
           <g v-if="playerLook.hair === 'curly'" :fill="playerLook.hairColor">
             <circle cx="612" cy="398" r="12" />
             <circle cx="640" cy="384" r="13" />
