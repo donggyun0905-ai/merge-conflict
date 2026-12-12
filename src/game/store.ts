@@ -77,6 +77,8 @@ export interface ReviewRecord {
   /** Final salary change in %, after negotiating. */
   raise: number
   salaryAfter: number
+  /** 법정 의무교육 (game/legal.ts) done this year by the review; missing in older records. */
+  legal?: boolean
 }
 
 /** An emergency in progress. */
@@ -171,6 +173,8 @@ export function initialProgress() {
     pythonRuns: [] as PythonRun[], // python3 runs at work, oldest first
     clock: DAY_START, // in-game minutes since midnight
     flags: { warnedMain: false, dbAccess: false },
+    /** 법정 의무교육 (game/legal.ts): courses passed, by game year. */
+    legal: { done: {} as Record<string, string[]> },
     /**
      * Accidents at work (game/accidents.ts): what happened, keys already reacted to, broken tables or
      * files waiting for recovery, and when each mission was handed out (to notice work left untouched).

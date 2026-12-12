@@ -271,6 +271,7 @@ const services = computed(() => [
                 >{{ store.review.history.at(-1)!.raise > 0 ? '+' : '' }}{{ store.review.history.at(-1)!.raise }}% · Day
                 {{ store.review.history.at(-1)!.day }}</small
               >
+              <small v-if="store.review.history.at(-1)!.legal === false"> · 의무교육 미이수</small>
             </dd>
             <dd v-else>
               아직 없음

@@ -14,6 +14,7 @@ import { intelligence } from './mastery'
 import { certPoints } from './shop'
 import { notesReviewPoints } from './notes'
 import { takeDevilRaise } from './bondScenes'
+import { legalDone } from './legal'
 
 const R = balance.review
 
@@ -222,6 +223,7 @@ function applyReview(result: ReviewResult, raise: number) {
     grade: result.grade,
     raise,
     salaryAfter: after,
+    legal: legalDone(),
   }
   store.review.history.push(record)
   store.review.due = false
@@ -236,6 +238,11 @@ function applyReview(result: ReviewResult, raise: number) {
   }
   const sign = raise > 0 ? `+${raise}` : `${raise}`
   post({ from: 'angel', text: `분기 평가 결과: ${result.grade}등급 · 연봉 ${sign}% → ${won(after)}` })
+  if (!record.legal)
+    post({
+      from: 'angel',
+      text: '올해 법정 의무교육은 "미이수" 로 기록됐어요. 그룹웨어 `의무교육` 탭에서 언제든 마칠 수 있어요.',
+    })
   // Two D grades in a row: the devil wants a word.
   const last = store.review.history.slice(-2)
   if (last.length === 2 && last.every((r) => r.grade === 'D')) {
