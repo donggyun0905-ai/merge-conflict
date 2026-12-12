@@ -194,4 +194,54 @@ const incidentRunbook: DiagramDef = {
   ],
 }
 
-export const incidentDiagrams: DiagramDef[] = [incidentOrder, incidentPostmortem, incidentRunbook]
+/** Prometheus (docs/GAPS_PLAN.md G-5a): scrape, a counter, rate, sum by, the p95. */
+const incidentMetrics: DiagramDef = {
+  id: 'incident-metrics',
+  title: '지표 모으기 · rate · p95',
+  width: 640,
+  height: 280,
+  nodes: [
+    { id: 'api', kind: 'box', x: 20, y: 30, w: 170, h: 44, label: 'commute-api /metrics' },
+    { id: 'prom', kind: 'box', x: 250, y: 30, w: 150, h: 44, label: 'Prometheus', tone: 'dark' },
+    { id: 'graf', kind: 'box', x: 460, y: 30, w: 160, h: 44, label: '탐색 · 대시보드' },
+    { id: 'e1', kind: 'edge', from: 'api', to: 'prom', label: '15초마다' },
+    { id: 'e2', kind: 'edge', from: 'prom', to: 'graf', label: 'PromQL' },
+  ],
+  steps: [
+    {
+      say: 'Prometheus 가 15초마다 서비스의 숫자를 모아 시계열로 쌓아요.',
+      token: { along: ['api', 'prom'] },
+      glow: ['prom'],
+    },
+    {
+      cmd: 'http_requests_total{route="/api/bus"}',
+      say: '카운터는 늘기만 해요. 값 자체는 "서버가 켜진 뒤 몇 번" 이라 별 뜻이 없어요.',
+      add: [
+        { id: 'c1', kind: 'code', x: 20, y: 110, lines: ['09:00  1,203,400', '09:05  1,207,000', '09:10  1,210,600'] },
+      ],
+    },
+    {
+      cmd: 'rate(http_requests_total[5m])',
+      say: '5분 동안 3,600 늘었으면 초당 12. 카운터에는 rate 를 씌워 속도로 봐요.',
+      add: [
+        {
+          id: 'c2',
+          kind: 'code',
+          x: 250,
+          y: 110,
+          lines: ['/api/bus       12 /초', '/api/dust       6 /초', '/api/stations   2 /초'],
+        },
+      ],
+      glow: ['c2'],
+    },
+    {
+      cmd: 'histogram_quantile(0.95, sum by (le) (rate(…_bucket[5m])))',
+      say: '응답 시간은 버킷 (0.1초 이하 · 0.25초 이하 …) 으로 세요. 95% 가 들어가는 지점이 p95 예요.',
+      add: [{ id: 'c3', kind: 'code', x: 250, y: 200, lines: ['p95 = 0.47초 (평소)', 'p95 = 4.7초 (공공 API 느림)'] }],
+      tone: [{ id: 'graf', tone: 'sky' }],
+      token: { along: ['prom', 'graf'] },
+    },
+  ],
+}
+
+export const incidentDiagrams: DiagramDef[] = [incidentOrder, incidentPostmortem, incidentRunbook, incidentMetrics]
