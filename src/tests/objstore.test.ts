@@ -6,7 +6,7 @@ import { BUDGET, BUCKET as LOGS, HOT_DAYS, KEEP_TMP, cloudLifecycle as life } fr
 import { BUCKET as SHARE, KEY, cloudPublicBucket as pub, recoverCloudPublic } from '../missions/cloudPublicBucket'
 import { EDU_BUCKET, EDU_KEY, cloudTraining as edu } from '../missions/training/cloud'
 import type { MissionDef } from '../missions/types'
-import { DAY, GiB, aws, forecastTotal, readState, saveState, seedObject } from '../objstore/engine'
+import { DAY, GiB, PRICE, aws, forecastTotal, readState, saveState, seedObject } from '../objstore/engine'
 import { appsFor } from '../os/windows'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
@@ -112,6 +112,16 @@ describe('연습용 S3', () => {
       HOME,
     )
     expect(etl.out).toContain('explicitDeny')
+  })
+
+  it('단가는 서울 리전 AWS 가격표 (2026-12-10 게시) 와 같다', () => {
+    expect(PRICE).toEqual({
+      STANDARD: 0.025,
+      STANDARD_IA: 0.0138,
+      GLACIER_IR: 0.005,
+      GLACIER: 0.0045,
+      DEEP_ARCHIVE: 0.002,
+    })
   })
 
   it('클라우드 콘솔 앱은 시니어부터', () => {
