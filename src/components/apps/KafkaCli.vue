@@ -72,7 +72,8 @@ async function runLine(text: string) {
   const tool = toolName(name ?? '')
   if (!tool) return push('out', `bash: ${name}: command not found`)
   const result = await runKafkaTool(props.ws.disk, tool, args, stdin)
-  if (result.lines.length) push('out', result.lines.join('\n'))
+  const shown = [...result.lines, ...(result.err ?? [])]
+  if (shown.length) push('out', shown.join('\n'))
   props.ws.onCommand?.(line, 'kafka')
   if (result.producer) {
     producer.value = result.producer

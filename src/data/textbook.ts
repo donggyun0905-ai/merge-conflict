@@ -1980,7 +1980,7 @@ aws ce get-cost-and-usage --group-by Type=TAG,Key=team`,
             tip: '개인정보가 든 버킷: 공개 차단 켜기, 접근은 역할별 최소 권한, 밖에 줄 때는 서명된 주소나 가명 처리한 사본, data-class=personal 태그. 사고가 나면 먼저 닫고, 그다음 접근 기록으로 누가 받았는지 봐요.',
           },
           {
-            warn: '이 게임의 클라우드는 S3 · IAM · Cost Explorer 를 흉내 낸 연습용이에요. 수명 주기 규칙은 바로 돌고 (실제는 하루 한 번), 단가는 서울 리전 근사치예요. 버전 관리 · 복원 (restore-object) · KMS · CloudTrail 은 없어요.',
+            warn: '이 게임의 클라우드는 S3 · IAM · Cost Explorer 를 흉내 낸 연습용이에요. 수명 주기 규칙은 바로 돌고 (실제는 하루 한 번), 단가는 서울 리전 AWS 가격표 (2026-12) 의 저장 요금이고 요청 · 전송 요금은 없어요. 버전 관리 · 복원 (restore-object) · KMS · CloudTrail 은 없어요.',
           },
           { anim: 'cloud-lifecycle' },
         ],

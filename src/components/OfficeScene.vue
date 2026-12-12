@@ -222,7 +222,7 @@ const lit = computed(() => tod.value !== 'morning' && tod.value !== 'day')
 /** Sun (day) or moon (night) moves across the window over the day. */
 const sunX = computed(() => 180 + Math.min(1, Math.max(0, (store.clock - 7 * 60) / (13 * 60))) * 380)
 
-/** The first nine spines are the reference books (they open on click); the last one is just a book. */
+/** Every spine is a reference book (it opens on click). */
 const books: { x: number; h: number; c: string; ref?: RefBookId; label?: string; ink?: string }[] = [
   { x: 788, h: 70, c: '#121417', ref: 'linux', label: 'Linux', ink: '#8fcdf0' },
   { x: 808, h: 60, c: '#8fcdf0', ref: 'sql', label: 'SQL', ink: '#121417' },
@@ -233,7 +233,7 @@ const books: { x: number; h: number; c: string; ref?: RefBookId; label?: string;
   { x: 908, h: 64, c: '#2f8fd0', ref: 'kafka', label: 'Kafka', ink: '#121417' },
   { x: 928, h: 74, c: '#ffffff', ref: 'duck', label: '분석', ink: '#2f8fd0' },
   { x: 948, h: 66, c: '#121417', ref: 'pipeline', label: 'ETL', ink: '#8fcdf0' },
-  { x: 972, h: 58, c: '#8fcdf0' },
+  { x: 968, h: 58, c: '#8fcdf0', ref: 'docs', label: '문서', ink: '#121417' },
 ]
 // ── The season outside the window: blossoms, leaves or snow (fixed spots, no motion) ──
 const blossoms = [

@@ -4,7 +4,7 @@
  * must print exactly what the book shows, so a wrong example cannot reach the book.
  */
 
-export type RefBookId = 'linux' | 'git' | 'sql' | 'python' | 'redis' | 'mongo' | 'kafka' | 'duck' | 'pipeline'
+export type RefBookId = 'linux' | 'git' | 'sql' | 'python' | 'redis' | 'mongo' | 'kafka' | 'duck' | 'pipeline' | 'docs'
 
 export interface RefStep {
   /** What is typed at the prompt (in the SQL book: one statement run in the SQL console). */

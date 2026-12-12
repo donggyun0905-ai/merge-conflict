@@ -21,7 +21,11 @@ export const PRESIGN_MAX = 604_800
 
 export const CLASSES = ['STANDARD', 'STANDARD_IA', 'GLACIER_IR', 'GLACIER', 'DEEP_ARCHIVE'] as const
 export type StorageClass = (typeof CLASSES)[number]
-/** USD per GB-month, close to the Seoul region list price (practice numbers). */
+/**
+ * USD per GB-month in Asia Pacific (Seoul), from the AWS Price List API (AmazonS3 and
+ * AmazonS3GlacierDeepArchive offers for ap-northeast-2, published 2026-12-10). STANDARD is the first
+ * 50 TB tier (0.024 for the next 450 TB, 0.023 above 500 TB); the game's buckets stay under 50 TB.
+ */
 export const PRICE: Record<StorageClass, number> = {
   STANDARD: 0.025,
   STANDARD_IA: 0.0138,

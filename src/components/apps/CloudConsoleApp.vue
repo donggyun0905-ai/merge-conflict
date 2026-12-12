@@ -638,7 +638,7 @@ onUnmounted(() => clearInterval(timer))
                 </tr>
               </tbody>
             </table>
-            <h4>단가 (GB-월, 연습용)</h4>
+            <h4>단가 (GB-월, 서울 리전 가격표 2026-12)</h4>
             <table aria-label="단가">
               <tbody>
                 <tr v-for="c in CLASSES" :key="c">
