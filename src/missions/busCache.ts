@@ -1,4 +1,5 @@
-import { HOME } from '../terminal/fs'
+import { prFor, readPrs } from '../pr/engine'
+import { HOME, REPO_DIR } from '../terminal/fs'
 import { seedCommuteApp } from '../terminal/seed'
 import { DUST_GRADE_PATH } from '../terminal/seed'
 import type { Workspace } from '../terminal/workspace'
@@ -6,7 +7,18 @@ import { aheadOfMain, fileAt, pushedFile, workBranch, workingFile } from './help
 import type { MissionDef } from './types'
 
 const BUS = 'src/BusService.java'
-const fixed = (src: string | null) => !!src && /new Cache<>\(\s*10\s*\)/.test(src)
+/** 10 seconds: `new Cache<>(10)`, or a named constant that is 10 (what the review asks for). */
+function fixed(src: string | null): boolean {
+  const arg = src && /new Cache<>\(\s*(\w+)\s*\)/.exec(src)?.[1]
+  if (!arg) return false
+  return arg === '10' || new RegExp(`\\b${arg}\\s*=\\s*10\\s*;`).test(src)
+}
+const named = (src: string | null) => fixed(src) && !/new Cache<>\(\s*\d+\s*\)/.test(src!)
+/** The PR of today's branch (pr/engine.ts). */
+async function myPr(ws: Workspace) {
+  const b = await freshBranch(ws)
+  return b ? (prFor(await readPrs(ws.disk), REPO_DIR, b) ?? null) : null
+}
 /** `fix: …` (a space after the colon is the convention, but `fix:…` is accepted too). */
 const CONVENTION = /^(fix|perf)(\([^)]*\))?:\s*\S/i
 
@@ -21,14 +33,15 @@ async function freshBranch(ws: Workspace): Promise<string | null> {
 export const busCache: MissionDef = {
   id: 'bus-cache-timeout',
   title: '버스 도착 시간이 늦게 바뀌는 문제',
-  summary: '버스 도착 정보 캐시를 30초에서 10초로 줄이고, 규칙에 맞는 커밋 메시지로 올린다.',
+  summary:
+    '버스 도착 정보 캐시를 30초에서 10초로 줄이고, 규칙에 맞는 커밋 메시지로 올린 뒤 PR 을 만들어 박지훈 선임의 리뷰 (매직 넘버를 상수로) 를 반영해 승인받는다.',
   rank: '인턴',
   skill: 'Git',
   service: '맑은 출근길',
   from: 'angel',
   chapter: 'collab-message',
-  parSeconds: 200,
-  parCommands: 9,
+  parSeconds: 320,
+  parCommands: 14,
 
   async setup(disk) {
     await disk.mkdirp(HOME)
@@ -88,6 +101,25 @@ export const busCache: MissionDef = {
       hint: '`git push origin <브랜치 이름>`',
       check: async (ws) => pushedFile(ws, BUS, (t) => fixed(t)),
     },
+    {
+      id: 'pr',
+      label: 'PR 만들기 (gh pr create)',
+      hint: '`gh pr create --title "fix: 버스 도착 캐시 10초로 단축" --body "버스 도착 정보가 30초 늦게 바뀌던 문제"`. push 한 브랜치에서 만들어요.',
+      check: async (ws) => !!(await myPr(ws)),
+    },
+    {
+      id: 'review',
+      label: '리뷰 반영하고 승인 받기',
+      hint: '`gh pr view --comments` 로 코멘트를 보고, `private static final int CACHE_SECONDS = 10;` 을 만들어 `new Cache<>(CACHE_SECONDS)` 로 바꿔요. 커밋하고 같은 브랜치에 push 하면 다시 리뷰해요.',
+      check: async (ws) => (await myPr(ws))?.state === 'approved' && (await pushedFile(ws, BUS, named)),
+      async stuck(ws) {
+        const pr = await myPr(ws)
+        if (!pr || pr.state === 'approved') return null
+        if (named(await workingFile(ws, BUS)) && !named(await fileAt(ws, pr.branch, BUS)))
+          return '상수로 고친 건 아직 커밋 전이에요. `git commit -am "refactor: 캐시 시간을 상수로"` 하고 push 해요.'
+        return null
+      },
+    },
   ],
 
   solution: [
@@ -119,7 +151,26 @@ export const busCache: MissionDef = {
     {
       title: 'push',
       commands: ['git push origin fix/bus-cache'],
-      text: 'PR 제목도 커밋 메시지 규칙을 따라요.',
+      text: 'push 만으로는 main 에 들어가지 않아요. PR 을 만들어 리뷰를 받아야 해요.',
+    },
+    {
+      title: 'PR 만들기',
+      commands: [
+        'gh pr create --title "fix: 버스 도착 캐시 10초로 단축" --body "버스 도착 정보가 30초 늦게 바뀌던 문제"',
+        'gh pr view --comments',
+      ],
+      edit: {
+        file: '/home/intern/commute-app/src/BusService.java',
+        find: '    private final Cache<String, BusArrival> cache = new Cache<>(10); // seconds',
+        replace:
+          '    private static final int CACHE_SECONDS = 10;\n\n    private final Cache<String, BusArrival> cache = new Cache<>(CACHE_SECONDS);',
+      },
+      text: 'PR 제목도 커밋 메시지 규칙을 따라요. 리뷰어는 바뀐 줄을 보고 줄 번호에 코멘트를 남겨요. "10" 만 있으면 다음 사람은 10초인지 10개인지 몰라요. 이름 있는 상수로.',
+    },
+    {
+      title: '리뷰 반영',
+      commands: ['git commit -am "refactor: 버스 캐시 시간을 상수로"', 'git push origin fix/bus-cache', 'gh pr view'],
+      text: '같은 브랜치에 push 하면 PR 이 그 커밋까지 따라가요. 새 PR 을 만들지 않아요. 고친 코멘트는 해결되고 리뷰어가 승인해요.',
     },
   ],
 
@@ -140,9 +191,21 @@ export const busCache: MissionDef = {
     steps: {
       branch: [{ from: 'angel', text: '새 업무 = 새 브랜치, 잘했어요' }],
       commit: [{ from: 'devil', text: '커밋 메시지 봤어. 규칙 지켰네. 이제 올려.' }],
+      push: [
+        {
+          from: 'angel',
+          text: 'push 했으면 PR 을 만들어요. `gh pr create --title "…" --body "…"`, 아니면 소스 제어 앱 `PR` 탭. 리뷰는 {{park}} 님이 봐 줄 거예요.',
+        },
+      ],
+      pr: [
+        {
+          from: 'park',
+          text: '박지훈입니다. 리뷰 남겼어요. 숫자 하나지만 이름은 있어야 해요. `gh pr view --comments` 로 봐 주세요.',
+        },
+      ],
     },
     complete: [
-      { from: 'devil', text: 'PR 머지했어. 버스 민원 줄었다. 커밋 메시지는 계속 그렇게 써.' },
+      { from: 'devil', text: '승인 났길래 PR 머지했어. 버스 민원 줄었다. 커밋 메시지는 계속 그렇게 써.' },
       {
         from: 'angel',
         text: '두 번째 PR까지 완료! 이제 브랜치 → 수정 → 커밋 → push 흐름은 익숙해졌죠?',

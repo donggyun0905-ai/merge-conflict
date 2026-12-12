@@ -79,7 +79,7 @@ export const workPrepared = (): Promise<void> => running
 /** Mark step `i` of the current mission done (and tell everyone). */
 export function markStep(i: number) {
   const def = currentMission.value
-  if (!def || store.work.done[i]) return
+  if (!def || !def.steps[i] || store.work.done[i]) return
   store.work.done[i] = true
   emit('mission.step', { missionId: def.id, stepId: def.steps[i].id })
 }
@@ -87,7 +87,8 @@ export function markStep(i: number) {
 /** If every step is done, close the mission and move on to the next queued one. */
 export function finishIfDone() {
   const def = currentMission.value
-  if (!def || store.work.completed || !store.work.done.every(Boolean)) return
+  // By the mission's steps: a save from before a mission got more steps has a shorter list.
+  if (!def || store.work.completed || !def.steps.every((_, i) => store.work.done[i])) return
   store.work.completed = true
   emit('mission.completed', { missionId: def.id })
   const next = store.work.queue.shift()

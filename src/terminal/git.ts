@@ -722,7 +722,9 @@ export function createGit(ws: Workspace) {
     for (let i = 0; i < args.length; i++) {
       const a = args[i]
       if (a === '--amend') amend = true
-      else if (a === '-m' || a === '--message') message = args[++i] ?? ''
+      // Like git, a second -m is a new paragraph (the body).
+      else if (a === '-m' || a === '--message')
+        message = message ? `${message}\n\n${args[++i] ?? ''}` : (args[++i] ?? '')
       else if (a === '-a' || a === '--all') stageAll = true
       else if (a === '-am') {
         stageAll = true
