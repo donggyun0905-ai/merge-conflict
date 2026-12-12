@@ -46,7 +46,7 @@ export const ROUTES = [
 export const BUCKETS = ['0.1', '0.25', '0.5', '1', '2.5', '5', '+Inf']
 /** The share of a route's requests at or under each bucket bound. */
 const LATENCY: Record<string, number[]> = {
-  '/api/bus': [0.3, 0.8, 0.95, 0.99, 1, 1, 1],
+  '/api/bus': [0.3, 0.8, 0.97, 0.99, 1, 1, 1],
   '/api/dust': [0.7, 0.95, 0.99, 1, 1, 1, 1],
   '/api/stations': [0.98, 1, 1, 1, 1, 1, 1],
   // The public bus API takes 9 s: the 5 s timeout answers 504, a few come from the cache first.

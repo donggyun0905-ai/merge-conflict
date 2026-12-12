@@ -237,7 +237,7 @@ const incidentMetrics: DiagramDef = {
     {
       cmd: 'histogram_quantile(0.95, sum by (le) (rate(…_bucket[5m])))',
       say: '응답 시간은 버킷 (0.1초 이하 · 0.25초 이하 …) 으로 세요. 95% 가 들어가는 지점이 p95 예요.',
-      add: [{ id: 'c3', kind: 'code', x: 250, y: 200, lines: ['p95 = 0.43초 (평소)', 'p95 = 4.7초 (공공 API 느림)'] }],
+      add: [{ id: 'c3', kind: 'code', x: 250, y: 200, lines: ['p95 = 0.47초 (평소)', 'p95 = 4.7초 (공공 API 느림)'] }],
       tone: [{ id: 'graf', tone: 'sky' }],
       token: { along: ['prom', 'graf'] },
     },
