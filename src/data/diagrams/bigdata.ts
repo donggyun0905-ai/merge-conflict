@@ -905,11 +905,68 @@ const hivePartitions: DiagramDef = {
   ],
 }
 
+/** Structured Streaming (docs/GAPS_PLAN.md G-6b): micro-batches, event-time windows, the watermark. */
+const sparkStreaming: DiagramDef = {
+  id: 'spark-streaming',
+  title: '마이크로 배치 · 창 · 워터마크',
+  width: 640,
+  height: 280,
+  nodes: [
+    box('topic', 16, 20, 150, 'dust-readings', { h: 40 }),
+    box('w0', 220, 20, 120, '09:00–09:10', { h: 34, tone: 'plain' }),
+    box('w1', 360, 20, 120, '09:10–09:20', { h: 34, tone: 'plain' }),
+    box('w2', 500, 20, 120, '09:20–09:30', { h: 34, tone: 'plain' }),
+    box('late', 16, 200, 150, '08:47 늦게 도착', { h: 34, tone: 'muted' }),
+  ],
+  steps: [
+    {
+      cmd: 'spark.readStream.format("kafka")…load()',
+      say: '토픽을 끝없는 표처럼 읽어요. 새로 온 줄만 다음 **마이크로 배치** 가 처리해요.',
+      glow: ['topic'],
+    },
+    {
+      cmd: 'groupBy(window("ts", "10 minutes"), "station")',
+      say: '이벤트 시각 (ts) 으로 10분 창에 나눠 세요. 세던 값은 배치 사이에 **상태** 로 남아요.',
+      tone: ['w0', 'w1', 'w2'].map((id) => ({ id, tone: 'sky' as const })),
+    },
+    {
+      cmd: 'withWatermark("ts", "10 minutes")',
+      say: '본 것 중 가장 늦은 09:29 − 10분 = 워터마크 09:19. 그 전에 끝난 창은 확정돼서 상태에서 빠지고 append 로 한 번 써요.',
+      add: [box('wm', 220, 80, 260, '워터마크 09:19', { h: 30, tone: 'dark' })],
+      tone: [
+        { id: 'w0', tone: 'dark' as const },
+        { id: 'w1', tone: 'dark' as const },
+      ],
+      glow: ['wm'],
+    },
+    {
+      say: '워터마크보다 이른 08:47 데이터는 버려요 (numRowsDroppedByWatermark). 더 기다려 주려면 지연을 늘려요.',
+      tone: [{ id: 'late', tone: 'warn' as const }],
+      glow: ['late'],
+    },
+    {
+      cmd: '.option("checkpointLocation", "chk/dust")',
+      say: '어디까지 읽었는지 (offsets) · 끝난 배치 (commits) · 상태를 체크포인트에 적어요. 다시 켜면 이어서 해요.',
+      add: [
+        {
+          id: 'cp',
+          kind: 'code',
+          x: 220,
+          y: 140,
+          lines: ['chk/dust/offsets/0 1 2 3', 'chk/dust/commits/0 1 2 3', 'chk/dust/state/0/…'],
+        },
+      ],
+      glow: ['cp'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
   shuffle,
   sparkJobs,
+  sparkStreaming,
   orchestration,
   airflowGrid,
   dockerLayers,

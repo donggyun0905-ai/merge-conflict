@@ -181,11 +181,19 @@ export function createShell(io: TermIO, ws: Workspace) {
   }
 
   /** One python run: output to the pipe, errors to the screen, the run remembered for missions. */
-  async function pyRun(io: TermIO, argv: string[], stdin: string | null | undefined, script: string, cwd = ws.cwd) {
+  async function pyRun(
+    io: TermIO,
+    argv: string[],
+    stdin: string | null | undefined,
+    script: string,
+    cwd = ws.cwd,
+    extraFiles?: { path: string; text: string }[],
+  ) {
     const result = await runPython(ws.disk, {
       argv,
       cwd,
       stdin: stdin ?? '',
+      ...(extraFiles ? { extraFiles } : {}),
       onLoading: () => println(screen, color.dim('Python 불러오는 중… (처음 한 번만 조금 걸려요)')),
     })
     if (result.stdout) io.write(result.stdout.replace(/\r?\n/g, '\r\n'))
@@ -193,6 +201,19 @@ export function createShell(io: TermIO, ws: Workspace) {
     if (result.stderr) println(screen, color.red(result.stderr.replace(/\n$/, '')))
     notePythonRun(ws, script, result.exitCode, result.stdout + result.stderr)
     return result
+  }
+
+  /** The Kafka topics as Spark's Kafka source reads them (python/pysparkStreaming.ts). */
+  async function kafkaSnapshot() {
+    const { withKafka } = await import('../kafka/engine')
+    const topics = await withKafka(ws.disk, (k) =>
+      Object.fromEntries(
+        Object.entries(k.d.topics)
+          .filter(([name]) => !name.startsWith('__'))
+          .map(([name, t]) => [name, { parts: t.parts.map((p) => ({ start: p.start, recs: p.recs })) }]),
+      ),
+    )
+    return { path: '/tmp/kafka/topics.json', text: JSON.stringify({ topics }) }
   }
 
   /** pyRun as a command (commands return nothing). */
@@ -1035,7 +1056,10 @@ export function createShell(io: TermIO, ws: Workspace) {
         `sys.argv = ${JSON.stringify([script, ...args.slice(1)])}`,
         `runpy.run_path(sys.argv[0], run_name="__main__")`,
       ].join('\n')
-      await pyRun(io, ['-c', boot], stdin, script)
+      // Structured Streaming reads the company Kafka: a snapshot of its topics, seen only by this run.
+      const app = await readText(script)
+      const extra = /\breadStream\b/.test(app) ? [await kafkaSnapshot()] : undefined
+      await pyRun(io, ['-c', boot], stdin, script, ws.cwd, extra)
     },
 
     /** airflow: the small Airflow's command line (python/airflowShim.ts), the same `main` the Airflow app calls. */
