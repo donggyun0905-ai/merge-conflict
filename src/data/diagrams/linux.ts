@@ -237,4 +237,59 @@ const httpRequest: DiagramDef = {
   ],
 }
 
-export const linuxDiagrams: DiagramDef[] = [linuxLogs, linuxDisk, httpRequest]
+/** ssh through the bastion (docs/GAPS_PLAN.md G-4a): keys, the jump, a session, scp. */
+const sshBastion: DiagramDef = {
+  id: 'ssh-bastion',
+  title: 'bastion 을 거쳐 서버로',
+  width: 640,
+  height: 260,
+  nodes: [
+    { id: 'pc', kind: 'box', x: 20, y: 40, w: 140, h: 44, label: '내 PC' },
+    { id: 'bastion', kind: 'box', x: 250, y: 40, w: 140, h: 44, label: 'bastion' },
+    { id: 'web', kind: 'box', x: 480, y: 40, w: 140, h: 44, label: 'web-01' },
+    { id: 'a', kind: 'edge', from: 'pc', to: 'bastion' },
+    { id: 'b', kind: 'edge', from: 'bastion', to: 'web' },
+  ],
+  steps: [
+    {
+      cmd: 'ssh-keygen -t ed25519',
+      say: '키는 한 쌍. **개인 키** 는 내 PC 에만, **공개 키** (`.pub`) 는 서버에 둬요.',
+      add: [
+        { id: 'key', kind: 'code', x: 20, y: 110, lines: ['id_ed25519      (개인, 600)', 'id_ed25519.pub  (공개)'] },
+      ],
+      glow: ['pc'],
+    },
+    {
+      cmd: 'ssh-copy-id bastion',
+      say: '공개 키를 서버의 `~/.ssh/authorized_keys` 에 넣어요. 이제 비밀번호 없이 키로 들어가요.',
+      add: [
+        { id: 'auth', kind: 'code', x: 250, y: 110, lines: ['authorized_keys', 'ssh-ed25519 AAAA… dev@dativus-pc'] },
+      ],
+      token: { along: ['pc', 'bastion'], label: '.pub' },
+      tone: [{ id: 'bastion', tone: 'sky' }],
+    },
+    {
+      cmd: 'ssh web-01',
+      say: '안쪽 서버는 PC 에서 바로 안 열려요 (방화벽). **bastion** 만 밖을 향한 문이에요.',
+      token: { along: ['pc', 'bastion'], label: 'timeout' },
+      tone: [{ id: 'web', tone: 'warn' }],
+    },
+    {
+      cmd: 'ssh -J bastion web-01',
+      say: '`-J` (ProxyJump) 는 bastion 을 거쳐 web-01 까지 한 번에 가요. 키는 여전히 내 PC 의 것을 써요.',
+      token: { along: ['pc', 'bastion', 'web'], label: 'ssh' },
+      tone: [{ id: 'web', tone: 'sky' }],
+      add: [
+        { id: 'ps', kind: 'code', x: 330, y: 190, lines: ['dev@web-01:~$ hostname', 'web-01', 'dev@web-01:~$ exit'] },
+      ],
+    },
+    {
+      cmd: 'scp -J bastion web-01:/var/log/nginx/access.log .',
+      say: '`scp 서버:경로 .` 은 서버 파일을 내 PC 로 복사해요. 거꾸로 쓰면 올리기.',
+      token: { along: ['web', 'bastion', 'pc'], label: 'access.log' },
+      glow: ['pc'],
+    },
+  ],
+}
+
+export const linuxDiagrams: DiagramDef[] = [linuxLogs, linuxDisk, httpRequest, sshBastion]

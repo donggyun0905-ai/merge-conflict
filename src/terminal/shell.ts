@@ -29,6 +29,7 @@ import { onPush, readRuns, rerun, runList, runView } from '../ci/engine'
 import type { Exec } from '../ci/engine'
 import { createPr, onPrPush, prChecks, prFor, prList, prView, readPrs } from '../pr/engine'
 import type { Pr } from '../pr/engine'
+import { connect, copyId, keygen, parseSsh, scp, serverWorkspace } from '../net/ssh'
 import { jq } from '../http/jq'
 import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
@@ -81,6 +82,7 @@ const HELP = `사내 PC 명령어
   curl [-i -s -X 메서드 -H '이름: 값' -d 본문 --json 본문 -o 파일 -w '%{http_code}'] <주소>   HTTP 요청 (API 부르기)
   jq [-r -c] '<필터>' [파일]   JSON 걸러 보기 (예: curl -s … | jq '.arrivals[0]')
   gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>   CI 실행 결과 (push 하면 .github/workflows 가 돌아요)
+  ssh-keygen -t ed25519 · ssh-copy-id <서버> · ssh [-J bastion] <서버> [명령] · scp <원본> <서버>:<경로>   서버 접속 (exit 로 나와요)
   gh pr create --title <제목> [--body <본문>] [--fill] · gh pr list · gh pr view [번호] [--comments] · gh pr checks [번호]   PR 과 리뷰
   gw login · passwd · status · pledge   그룹웨어 (내 계정 · 정보보안 서약, gw help)
   vpn status · connect -u <사번> --password-stdin · disconnect   사내망 VPN
@@ -110,6 +112,14 @@ const HELP = `사내 PC 명령어
 Tip: Tab 키로 파일 이름 자동완성, ↑/↓ 키로 이전 명령 불러오기`
 
 /** A shell bound to one workspace: its disk, current folder and editor. */
+/** What a shell needs of the shell on a server it opened a session to. */
+interface RemoteShell {
+  interact(line: string): Promise<boolean>
+  prompt(): Promise<string>
+  complete(line: string): Promise<{ insert: string; options: string[] }>
+  where(): string | null
+}
+
 export function createShell(io: TermIO, ws: Workspace) {
   const { fs, pfs, exists, isDir, readText } = ws.disk
   const runGit = createGit(ws)
@@ -858,6 +868,46 @@ export function createShell(io: TermIO, ws: Workspace) {
       status = Number(args[0] ?? 0) || 0
       exited = true
     },
+    logout() {
+      exited = true
+    },
+
+    /** ssh: log in to a server (net/ssh.ts); with a command, run just that there. */
+    async ssh(args, io) {
+      const t = parseSsh(args)
+      if (!t) {
+        println(screen, 'usage: ssh [-i identity_file] [-J destination] [-p port] destination [command]')
+        status = 255
+        return
+      }
+      const got = await connect(ws, t, screen)
+      if ('code' in got) {
+        status = got.code
+        return
+      }
+      const there = serverWorkspace(ws, got.host)
+      if (t.command.length) {
+        const r = await createShell(io, there).exec(t.command.join(' '))
+        status = r.code
+        return
+      }
+      try {
+        println(screen, (await there.disk.readText('/etc/motd')).trimEnd())
+      } catch {
+        /* no message of the day */
+      }
+      println(screen, color.dim(`Last login: Mon Mar  2 08:51:07 2026 from 10.20.0.10  (나올 때는 exit)`))
+      session = { host: got.host.name, shell: createShell(screen, there) }
+    },
+    async 'ssh-keygen'(args, io) {
+      status = await keygen(ws, args, io)
+    },
+    async 'ssh-copy-id'(args, io) {
+      status = await copyId(ws, args, io)
+    },
+    async scp(args, io) {
+      status = await scp(ws, args, io)
+    },
     true() {
       status = 0
     },
@@ -1564,9 +1614,33 @@ else:
     return status === 0
   }
 
-  async function run(line: string) {
+  /** An ssh session opened from here: lines go to the server's shell until it exits. */
+  let session: { host: string; shell: RemoteShell } | null = null
+
+  /** The server the next line runs on (null: this machine). */
+  function where(): string | null {
+    return session ? session.shell.where() : (ws.host?.name ?? null)
+  }
+
+  /** Run a typed line here or in the open session; true when this (server) shell has just closed. */
+  async function interact(line: string): Promise<boolean> {
+    if (session) {
+      if (await session.shell.interact(line)) {
+        println(screen, `logout\r\nConnection to ${session.host} closed.`)
+        session = null
+      }
+      return false
+    }
+    exited = false
     await runChain(line, io)
-    ws.onCommand?.(line, 'shell')
+    return exited && !!ws.host
+  }
+
+  async function run(line: string) {
+    const host = where()
+    await interact(line)
+    // A line typed on a server is logged with its name: "[web-01] hostname".
+    ws.onCommand?.(host ? `[${host}] ${line}` : line, 'shell')
     await ws.afterChange()
   }
 
@@ -1662,6 +1736,7 @@ else:
   }
 
   async function prompt(): Promise<string> {
+    if (session) return session.shell.prompt()
     let branch = ''
     try {
       const dir = await git.findRoot({ fs, filepath: ws.cwd })
@@ -1669,11 +1744,12 @@ else:
     } catch {
       /* not inside a repository */
     }
-    return `${color.green(`${PLAYER.user}@${PLAYER.host}`)}:${color.blue(displayPath(ws.cwd))}${branch}$ `
+    return `${color.green(`${PLAYER.user}@${ws.host?.name ?? PLAYER.host}`)}:${color.blue(displayPath(ws.cwd))}${branch}$ `
   }
 
   /** Complete the last word of the line against file names. */
   async function complete(line: string): Promise<{ insert: string; options: string[] }> {
+    if (session) return session.shell.complete(line)
     const word = line.split(' ').pop() ?? ''
     const slash = word.lastIndexOf('/')
     const dirPart = slash >= 0 ? word.slice(0, slash + 1) : ''
@@ -1790,5 +1866,5 @@ else:
 
   const setEnv = (k: string, v: string) => env.set(k, v)
 
-  return { run, prompt, complete, exec, setEnv }
+  return { run, prompt, complete, exec, setEnv, interact, where }
 }

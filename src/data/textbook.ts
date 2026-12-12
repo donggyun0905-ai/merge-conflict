@@ -785,6 +785,68 @@ curl -v localhost:8080/actuator/health              # > 보낸 것, < 받은 것
             '415 Unsupported Media Type 은 본문 형식을 안 받는다는 뜻이에요. -d 의 기본 Content-Type 은 폼이라, JSON 이라고 알려 줘야 해요. 토큰 문제면 401, 서버 문제면 5xx 예요.',
         },
       },
+      {
+        id: 'linux-ssh',
+        title: '서버 접속: ssh · 키 · bastion · scp',
+        blocks: [
+          {
+            p: '서비스는 내 PC 가 아니라 **서버** 에서 돌아요. 서버에 들어가는 문이 `ssh` 예요. 회사 서버는 비밀번호 대신 **키** 로 들어가요. 키는 한 쌍이에요. **개인 키** 는 내 PC 에만 두고 (권한 600, 아무에게도 보내지 않음), **공개 키** (`.pub`) 를 서버의 `~/.ssh/authorized_keys` 에 넣어요.',
+          },
+          {
+            code: `ssh-keygen -t ed25519                 # ~/.ssh/id_ed25519 (개인) · id_ed25519.pub (공개)
+ssh-copy-id bastion                   # 공개 키를 bastion 에 등록
+ssh bastion                           # 들어가기 (프롬프트가 dev@bastion 으로 바뀜, exit 로 나옴)
+ssh -J bastion web-01                 # bastion 을 거쳐 안쪽 서버로 (ProxyJump)
+ssh -J bastion web-01 'tail -n 5 /var/log/nginx/access.log'   # 명령 하나만 실행하고 나오기
+scp -J bastion web-01:/var/log/commute-api/app.log .           # 서버 파일을 내 PC 로
+scp -r ./conf web-01:/tmp/conf                                  # 폴더를 서버로 (-r)`,
+          },
+          {
+            table: [
+              [
+                '`bastion`',
+                '밖 (PC) 에서 들어오는 유일한 서버. 안쪽 서버 (web-01 · batch-01 · db-01) 는 여기서만 열려요',
+              ],
+              [
+                '`~/.ssh/config`',
+                '`Host web` · `HostName web-01` · `ProxyJump bastion` 처럼 적어 두면 `ssh web` 한 마디로 가요',
+              ],
+              [
+                '`~/.ssh/known_hosts`',
+                '처음 들어간 서버의 키를 기억해요. 다음에 키가 바뀌면 경고 (중간에 누가 끼었을 수도)',
+              ],
+              [
+                '`Permission denied (publickey)`',
+                '서버에 내 공개 키가 없거나, 계정 이름이 틀렸거나, 개인 키 권한이 너무 열려 있어요',
+              ],
+              [
+                '`Connection timed out`',
+                '길이 막혔어요 (방화벽 · bastion 을 안 거침). `Connection refused` 는 서버는 있는데 그 포트에 아무도 안 들어요',
+              ],
+            ],
+          },
+          {
+            warn: '개인 키 (`id_ed25519`, 확장자 없음) 는 메신저 · 메일 · 저장소에 절대 올리지 않아요. 등록할 때 보내는 것은 언제나 `.pub` 예요.',
+          },
+          {
+            tip: '서버에서 친 명령은 그 서버에서 돌아요. `exit` 로 나오기 전까지 프롬프트의 `dev@서버이름` 을 꼭 확인해요. 운영 서버에서 `rm` 을 치기 전에 특히.',
+          },
+          { anim: 'ssh-bastion' },
+        ],
+        check: {
+          question:
+            'PC 에서 `ssh web-01` 을 쳤더니 `Connection timed out` 이 났다. bastion 에는 키를 등록해 두었다. 가장 먼저 해 볼 것은?',
+          choices: [
+            '개인 키를 web-01 담당자에게 보낸다',
+            '`ssh -J bastion web-01` 처럼 bastion 을 거쳐 간다',
+            '`ssh-keygen` 으로 키를 새로 만든다',
+            'web-01 을 재시작해 달라고 한다',
+          ],
+          answer: 1,
+          explain:
+            'timed out 은 길이 막혔다는 뜻이에요. 안쪽 서버는 bastion 에서만 열리니 -J bastion 으로 거쳐 가요. 키 문제였다면 Permission denied (publickey) 가 나와요. 개인 키는 누구에게도 보내지 않아요.',
+        },
+      },
     ],
   },
   {
