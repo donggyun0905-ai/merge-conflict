@@ -6,7 +6,7 @@ import { PYSPARK_VERSION } from '../python/pysparkShim'
 import { PYTEST_VERSION } from '../python/pytestShim'
 import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
-import { notePythonRun } from './workspace'
+import { noteHttp, notePythonRun } from './workspace'
 import { checkDoc, docTemplates, reviewLines } from '../docs/check'
 import { diagramTemplates, installTemplates, templatePath } from '../docs/files'
 import { render as renderMermaid } from '../docs/mermaid'
@@ -19,6 +19,14 @@ import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
 import { docker } from '../docker/engine'
+import { kubectl } from '../k8s/engine'
+import { spc } from '../spc/engine'
+import { hdfs } from '../hdfs/engine'
+import { aws } from '../objstore/engine'
+import { curl } from '../http/curl'
+import { gwCommand, vpnCommand } from '../groupware/groupware'
+import { jq } from '../http/jq'
+import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
 import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
 import {
@@ -63,6 +71,14 @@ const HELP = `사내 PC 명령어
   spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
   airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
   docker build -t 이름:태그 . · docker run --rm [-e 키=값] [-v 경로:/data] 이미지 · docker images · ps -a   연습용 Docker
+  kubectl get pods [-n data] · describe pod · logs · apply -f 파일.yaml · scale · rollout · top   연습용 Kubernetes
+  spc 파일.csv 열 [--where 열=값] [--base N]   관리도 (I-MR): 중심선 · ±3σ · 이상 규칙
+  hdfs dfs -ls · -mkdir -p · -put · -cat · -rm [-skipTrash] · -setrep · hdfs fsck 경로 -files -blocks · hdfs dfsadmin -report   연습용 HDFS
+  curl [-i -s -X 메서드 -H '이름: 값' -d 본문 --json 본문 -o 파일 -w '%{http_code}'] <주소>   HTTP 요청 (API 부르기)
+  jq [-r -c] '<필터>' [파일]   JSON 걸러 보기 (예: curl -s … | jq '.arrivals[0]')
+  gw login · passwd · status · pledge   그룹웨어 (내 계정 · 정보보안 서약, gw help)
+  vpn status · connect -u <사번> --password-stdin · disconnect   사내망 VPN
+  aws s3 ls · cp · rm · presign · aws s3api … · aws iam simulate-principal-policy · aws ce get-cost-and-usage   연습용 클라우드 (S3 · IAM · 비용)
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
   dash check|show <대시보드.json>  대시보드 패널 검사 · 값 보기 (패널마다 SQL 실행)
@@ -848,6 +864,83 @@ export function createShell(io: TermIO, ws: Workspace) {
       if (r.code) status = r.code
     },
 
+    /** kubectl: the small Kubernetes (k8s/engine.ts), the same engine the Kubernetes app calls. */
+    async kubectl(args, io) {
+      const r = await kubectl(ws.disk, args, ws.cwd)
+      if (r.out) println(io, r.out)
+      if (r.code) status = r.code
+    },
+
+    /** spc: a control chart over one CSV column (spc/engine.ts), the same engine the 공정 관리도 app calls. */
+    async spc(args, io) {
+      const r = await spc(ws.disk, args, ws.cwd)
+      if (r.out) println(io, r.out)
+      if (r.code) status = r.code
+    },
+
+    /** hdfs: the small HDFS (hdfs/engine.ts), the same engine the HDFS app calls. Errors go to the screen. */
+    async hdfs(args, io, stdin) {
+      const r = await hdfs(ws.disk, args, ws.cwd, Date.now(), stdin)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** hadoop fs …: the older name for hdfs dfs …. */
+    async hadoop(args, io, stdin) {
+      const r = await hdfs(ws.disk, args[0] === 'fs' ? ['dfs', ...args.slice(1)] : args, ws.cwd, Date.now(), stdin)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** aws: the small cloud account (objstore/engine.ts), the same engine the cloud console app calls. */
+    async aws(args, io, stdin) {
+      const r = await aws(ws.disk, args, ws.cwd, Date.now(), stdin)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** curl: HTTP requests to the PC's servers (http/curl.ts), the same engine the API client app calls. */
+    async curl(args, io, stdin) {
+      await ensureToken(ws.disk)
+      const r = await curl(ws.disk, args, ws.cwd, toScreen.has(io), stdin)
+      noteHttp(ws, r.exchanges)
+      if (r.out) io.write(r.out.replace(/\r?\n/g, '\r\n') + (toScreen.has(io) && !r.out.endsWith('\n') ? '\r\n' : ''))
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** gw: the groupware from the terminal (groupware/groupware.ts), the same state as the app. */
+    async gw(args, io, stdin) {
+      const r = await gwCommand(ws.disk, args, stdin)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** vpn: the company network, like the groupware app's VPN tab. */
+    async vpn(args, io, stdin) {
+      const r = await vpnCommand(ws.disk, args, stdin)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** jq: filter JSON from a pipe or files (http/jq.ts). */
+    async jq(args, io, stdin) {
+      const texts = new Map<string, string | null>()
+      for (const a of args.filter((x) => !x.startsWith('-')).slice(1)) {
+        const path = resolvePath(a, ws.cwd)
+        texts.set(a, (await exists(path)) && !(await isDir(path)) ? await readText(path) : null)
+      }
+      const r = jq(args, stdin, (name) => texts.get(name) ?? null)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
     /** doccheck: the team lead's review of a document made from a company template (docs/check.ts). */
     async doccheck(args, io) {
       if (args[0] === '--templates' || args[0] === '-t') {
@@ -1066,6 +1159,8 @@ else:
     const run: Command = async (args, io, stdin) => {
       const result = await runKafkaTool(ws.disk, tool, args, stdin)
       for (const l of result.lines) println(io, l)
+      // Like the real consumer's stderr: shown, but not saved by `> 파일` or passed down a pipe.
+      for (const l of result.err ?? []) println(screen, l)
       if (result.producer)
         println(
           io,
@@ -1447,7 +1542,10 @@ else:
         failed = true
       } else {
         try {
+          // A tool that sets its own exit status (curl · jq · aws …) fails the stage like in bash.
+          status = 0
           await cmd(args, out, stdin)
+          if (status !== 0) failed = true
         } catch (e) {
           if (!(e instanceof ToolError)) throw e
           println(io, `${name}: ${e.message}`)

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { staffById } from '../../data/staff'
 import { CARD_STATES } from '../../data/team/types'
 import type { CardState } from '../../data/team/types'
-import { activeTeam, cardsOf, reviewOf, teamStepIndex } from '../../game/team'
+import { activeTeam, cardsOf, reviewOf, teamPeople, teamStepIndex } from '../../game/team'
+import { won } from '../../game/wallet'
 import { store } from '../../game/store'
 import { createShell } from '../../terminal/shell'
 import { plainText } from '../../terminal/io'
@@ -55,6 +56,19 @@ async function speak() {
   if (store.team.standup) said.value = ''
 }
 
+const newTitle = ref('')
+async function addCard(kind: 'add' | 'bug') {
+  const text = newTitle.value.trim().replace(/["\\]/g, '')
+  if (!text) return
+  await run(`board ${kind} "${text}"`)
+  newTitle.value = ''
+}
+
+// PM: who may be picked for a card (everyone the cards are for; in a 창업 project, who is hired).
+const team = computed(() => (!p.value ? [] : p.value.founder ? (store.team.hired ?? []) : teamPeople(p.value)))
+const hired = (id: string) => (store.team.hired ?? []).includes(id)
+const pick = reactive<Record<string, string>>({})
+
 const owner = (c: { owner: string | null; mine: boolean }) =>
   c.mine ? '나' : c.owner ? (staffById[c.owner as keyof typeof staffById]?.name ?? c.owner) : '담당 없음'
 </script>
@@ -79,6 +93,24 @@ const owner = (c: { owner: string | null; mine: boolean }) =>
           <button class="ghost" :disabled="busy || !said.trim()">말하기</button>
         </template>
       </form>
+      <form class="standup" @submit.prevent="addCard('add')">
+        <input v-model="newTitle" placeholder="새 카드 제목 (스프린트 중 새 요청 · 버그)" />
+        <button class="ghost" :disabled="busy || !newTitle.trim()">다음 스프린트로</button>
+        <button type="button" class="ghost" :disabled="busy || !newTitle.trim()" @click="addCard('bug')">
+          버그 카드
+        </button>
+      </form>
+
+      <section v-if="p.founder" class="hire">
+        <h3>
+          채용 <small>창업 자금 {{ won(store.founder.fund) }}</small>
+        </h3>
+        <div v-for="c in p.founder.candidates" :key="c.id" class="who-row">
+          <span>{{ staffById[c.id].name }} · {{ staffById[c.id].skills.join(' · ') }} · {{ won(c.cost) }}</span>
+          <span v-if="hired(c.id)" class="dim">우리 팀</span>
+          <button v-else class="ghost" :disabled="busy" @click="run(`board hire ${staffById[c.id].name}`)">채용</button>
+        </div>
+      </section>
 
       <div class="columns">
         <section v-for="s in CARD_STATES" :key="s.id" class="col">
@@ -96,7 +128,26 @@ const owner = (c: { owner: string | null; mine: boolean }) =>
                 reviewOf(c.id)!.text
               }}
             </p>
-            <div class="acts">
+            <div v-if="p.pm" class="acts">
+              <template v-if="c.state === 'todo' || c.state === 'doing'">
+                <select v-model="pick[c.id]" :disabled="busy">
+                  <option value="">맡길 사람</option>
+                  <option v-for="id in team" :key="id" :value="id">{{ owner({ owner: id, mine: false }) }}</option>
+                </select>
+                <button :disabled="busy || !pick[c.id]" @click="run(`board assign ${c.id} ${pick[c.id]}`)">
+                  맡기기
+                </button>
+                <button :disabled="busy" @click="run(`board cut ${c.id}`)">이번 스프린트에서 빼기</button>
+              </template>
+              <template v-if="c.state === 'review'">
+                <button :disabled="busy" @click="run(`board review ${c.id}`)">리뷰 보기</button>
+                <button :disabled="busy" @click="run(`board approve ${c.id}`)">승인</button>
+                <button :disabled="busy" @click="run(`board request ${c.id} &quot;테스트가 실패해요&quot;`)">
+                  변경 요청
+                </button>
+              </template>
+            </div>
+            <div v-else class="acts">
               <button v-if="!c.owner && !c.mine" :disabled="busy" @click="run(`board take ${c.id}`)">
                 내가 할게요
               </button>
@@ -154,6 +205,28 @@ header b {
   color: var(--text);
   font: inherit;
   cursor: pointer;
+}
+.hire {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.hire h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.hire small {
+  font-weight: normal;
+  color: var(--muted);
+}
+.who-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
 }
 .standup {
   display: flex;
@@ -257,6 +330,15 @@ header .ghost:first-of-type {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+.acts select {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
 }
 .acts button:disabled {
   opacity: 0.5;

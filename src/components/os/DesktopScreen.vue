@@ -71,6 +71,12 @@ const SwTestApp = defineAsyncComponent(() => import('../apps/SwTestApp.vue'))
 const SparkApp = defineAsyncComponent(() => import('../apps/SparkApp.vue'))
 const AirflowApp = defineAsyncComponent(() => import('../apps/AirflowApp.vue'))
 const DockerApp = defineAsyncComponent(() => import('../apps/DockerApp.vue'))
+const KubeApp = defineAsyncComponent(() => import('../apps/KubeApp.vue'))
+const SpcApp = defineAsyncComponent(() => import('../apps/SpcApp.vue'))
+const HdfsApp = defineAsyncComponent(() => import('../apps/HdfsApp.vue'))
+const ApiApp = defineAsyncComponent(() => import('../apps/ApiApp.vue'))
+const GroupwareApp = defineAsyncComponent(() => import('../apps/GroupwareApp.vue'))
+const CloudConsoleApp = defineAsyncComponent(() => import('../apps/CloudConsoleApp.vue'))
 const ErdApp = defineAsyncComponent(() => import('../apps/ErdApp.vue'))
 const DocsApp = defineAsyncComponent(() => import('../apps/DocsApp.vue'))
 const GitApp = defineAsyncComponent(() => import('../apps/GitApp.vue'))
@@ -264,6 +270,7 @@ const appDesc: Record<string, string> = {
   mongo: '문서 DB 컬렉션 둘러보기 · mongosh',
   duck: '파일째 SQL 로 분석하기 (DuckDB)',
   pair: '내 프로젝트에 대해 AI 에게 묻기 · AI 키 설정',
+  console: 'S3 버킷 · IAM 권한 · 비용 (aws 명령과 같은 엔진)',
 }
 </script>
 
@@ -317,8 +324,14 @@ const appDesc: Record<string, string> = {
         <SparkApp v-else-if="win.app === 'spark'" :active="active && focusedApp === 'spark'" />
         <AirflowApp v-else-if="win.app === 'airflow'" :active="active && focusedApp === 'airflow'" />
         <DockerApp v-else-if="win.app === 'docker'" :active="active && focusedApp === 'docker'" />
+        <KubeApp v-else-if="win.app === 'kube'" :active="active && focusedApp === 'kube'" />
+        <SpcApp v-else-if="win.app === 'spc'" :active="active && focusedApp === 'spc'" />
+        <HdfsApp v-else-if="win.app === 'hdfs'" :active="active && focusedApp === 'hdfs'" />
+        <CloudConsoleApp v-else-if="win.app === 'console'" :active="active && focusedApp === 'console'" />
         <ErdApp v-else-if="win.app === 'erd'" :active="active && focusedApp === 'erd'" />
         <DocsApp v-else-if="win.app === 'docs'" :active="active && focusedApp === 'docs'" />
+        <ApiApp v-else-if="win.app === 'api'" />
+        <GroupwareApp v-else-if="win.app === 'groupware'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
         <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
         <TeamApp v-else-if="win.app === 'team'" />

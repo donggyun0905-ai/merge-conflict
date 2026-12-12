@@ -666,6 +666,66 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           explain: '`*` 는 "아무 글자 여러 개"예요. `app.log.` 뒤에 글자가 있어야 하니 현재 로그 app.log 는 남아요.',
         },
       },
+      {
+        id: 'linux-http',
+        title: 'HTTP · API: curl · 상태 코드 · JSON · jq',
+        blocks: [
+          {
+            p: '서비스끼리, 앱과 서버는 **HTTP** 로 이야기해요. 요청 하나는 **메서드** (GET 읽기 · POST 만들기 · PUT/PATCH 고치기 · DELETE 지우기) + **주소** (호스트:포트 + 경로 + `?` 쿼리) + **헤더** + (있으면) **본문**. 응답은 **상태 코드** + 헤더 + 본문이에요. 브라우저 없이 터미널에서 직접 불러 보는 도구가 `curl`, JSON 에서 값을 꺼내는 도구가 `jq` 예요.',
+          },
+          {
+            code: `curl localhost:8080/actuator/health                 # GET (기본)
+curl -i localhost:8080/actuator/health              # 응답 헤더까지
+curl -s 'localhost:8080/api/bus?station=228000710' | jq '.arrivals[0]'
+curl -s -o /dev/null -w '%{http_code}\\n' localhost:8080/api/bus   # 상태 코드만
+curl --json '{"station":"228000710"}' localhost:8080/api/favorites   # POST + JSON 헤더
+curl -X DELETE localhost:8080/api/favorites/1
+curl -H "Authorization: Bearer $(cat ~/.dativus/token)" https://api.dativus.internal/v1/me
+curl -v localhost:8080/actuator/health              # > 보낸 것, < 받은 것`,
+          },
+          {
+            table: [
+              ['200 · 201 · 204', '성공 · 만들어짐 (Location 헤더에 새 주소) · 성공인데 본문 없음'],
+              ['301 · 302', '다른 주소로 가요 (Location). `-L` 이면 curl 이 따라가요'],
+              ['400', '요청이 틀림 (파라미터 빠짐 · JSON 문법). 본문의 메시지를 읽어요'],
+              ['401 · 403', '401: 누구인지 모름 (토큰 없음 · 틀림). 403: 누구인지는 아는데 권한이 없음'],
+              ['404 · 405', '없는 주소 · 그 주소에서 안 받는 메서드 (Allow 헤더에 받는 것)'],
+              ['409 · 415', '이미 있음 (충돌) · 본문 형식을 안 받음 (Content-Type 확인)'],
+              ['500 · 502 · 503 · 504', '서버 오류 · 뒤쪽 서버가 이상함 · 잠깐 못 받음 · 뒤쪽이 시간 안에 안 옴'],
+            ],
+          },
+          {
+            table: [
+              ['`.`', '전체를 보기 좋게'],
+              ['`.arrivals[0].route`', '경로로 값 하나'],
+              ['`.arrivals[]`', '배열의 원소를 하나씩'],
+              ['`.arrivals | length`', '개수'],
+              ['`[.arrivals[] | select(.minutes < 10) | .route]`', '조건에 맞는 것만 모아 배열로'],
+              ['`-r`', '문자열을 따옴표 없이 (다음 명령에 넘길 때)'],
+            ],
+          },
+          {
+            tip: "`-d` 만 쓰면 curl 은 POST 로 보내지만 Content-Type 을 **폼** (`application/x-www-form-urlencoded`) 으로 붙여요. JSON API 는 `415` 로 거절해요. `-H 'Content-Type: application/json'` 을 붙이거나 `--json` 을 써요.",
+          },
+          {
+            warn: '토큰은 비밀번호예요. 명령에 그대로 쓰면 셸 기록에 남으니 파일에서 읽어요 (`$(cat ~/.dativus/token)`). 채팅 · 문서 · 커밋에 붙이지 않아요.',
+          },
+          { anim: 'http-request' },
+        ],
+        check: {
+          question:
+            '즐겨찾기를 만들려고 `curl -d \'{"station":"228000710"}\' localhost:8080/api/favorites` 를 쳤더니 415 가 왔다. 무엇을 고쳐야 할까?',
+          choices: [
+            '메서드를 GET 으로 바꾼다',
+            "`-H 'Content-Type: application/json'` 을 붙인다 (또는 --json)",
+            '토큰을 넣는다',
+            '서버를 재시작한다',
+          ],
+          answer: 1,
+          explain:
+            '415 Unsupported Media Type 은 본문 형식을 안 받는다는 뜻이에요. -d 의 기본 Content-Type 은 폼이라, JSON 이라고 알려 줘야 해요. 토큰 문제면 401, 서버 문제면 5xx 예요.',
+        },
+      },
     ],
   },
   {
@@ -1782,6 +1842,220 @@ CMD ["python", "batch.py"]            # 컨테이너가 시작하면 도는 명�
           answer: 1,
           explain:
             '캐시는 처음 바뀐 층부터 아래로 다시 만들어요. 코드 전체를 먼저 복사하면 코드가 바뀔 때마다 그 뒤의 pip 층도 다시 돌아요. requirements.txt 만 먼저 복사하고 설치한 뒤 코드를 복사해요.',
+        },
+      },
+      {
+        id: 'k8s-pods',
+        title: 'Kubernetes: 파드 · Deployment · Job · 메모리',
+        blocks: [
+          {
+            p: 'Docker 가 "이미지로 컨테이너 하나를 한 번" 이라면, Kubernetes (k8s) 는 "이 이미지로 파드 몇 개를 서버 여러 대에서 계속" 이에요. YAML 에 **원하는 상태**를 적어 `kubectl apply` 하면, 클러스터가 그 상태를 맞추려고 파드를 만들고 노드에 앉히고 죽으면 다시 띄워요.',
+          },
+          {
+            table: [
+              ['파드 (Pod)', '컨테이너가 도는 가장 작은 단위. 언제든 죽고 새 이름으로 다시 떠요'],
+              ['Deployment', '"이 파드를 N개 계속" (웹 서버 · API). 지우면 다시 만들고, scale 로 개수를 바꿔요'],
+              ['Job · CronJob', '"한 번 끝까지" 도는 배치. CronJob 은 시간표대로 Job 을 만들어요'],
+              ['Secret · ConfigMap', '비밀번호 · 설정을 이미지 · YAML 밖에. 파드가 뜰 때 환경 변수로 넣어요'],
+              ['노드 (Node)', '파드가 도는 서버. 파드에게 줄 수 있는 메모리 (Allocatable) 가 정해져 있어요'],
+            ],
+          },
+          {
+            code: `resources:
+  requests:
+    memory: 384Mi   # 자리 잡을 때 보는 값: 이만큼 비어 있는 노드에 앉힘
+  limits:
+    memory: 512Mi   # 넘으면 OOMKilled (Exit Code 137)`,
+          },
+          {
+            p: '**requests** 가 노드가 줄 수 있는 것보다 크면 어디에도 못 앉아 `Pending`. **limits** 를 넘게 쓰면 커널이 컨테이너를 죽여요: `OOMKilled`, Exit Code 137. 서버 (Deployment) 는 재시작을 반복하다 `CrashLoopBackOff`, 배치 (Job) 는 backoffLimit 만큼 다시 해 보고 `BackoffLimitExceeded` 로 멈춰요.',
+          },
+          {
+            p: '장애 때 순서: `kubectl get pods` (STATUS · RESTARTS) → `kubectl describe pod 이름` (State · **Last State** · Events) → `kubectl logs 이름 --previous` (죽기 전 출력) → 고쳐서 apply. Job 은 만든 뒤 고칠 수 없어서 (field is immutable) 지우고 다시 만들어요.',
+          },
+          {
+            tip: '회사에서는 YAML 을 Git 에 두고 리뷰를 받아요. 리뷰에서 늘 보는 것: 이미지는 버전 태그로, 비밀번호는 Secret 으로, requests · limits 는 꼭. 손으로 `kubectl set` 한 것은 YAML 에도 남겨야 다음 apply 때 되돌아가지 않아요.',
+          },
+          {
+            warn: '이 게임의 클러스터는 노드 3대짜리 흉내예요. 파드가 하는 일은 이미지마다 정한 모양 (메모리 · 로그) 이고, 서비스 · 네트워크 · 롤링 업데이트의 단계는 없어요. 성공하는 Job 은 바로 끝나고, 죽는 파드는 몇 초 뒤에 죽어요 (재시작 간격은 진짜처럼 10초 · 20초 · 40초 … 로 늘어요).',
+          },
+          { anim: 'k8s-pods' },
+        ],
+        check: {
+          question: '배치 Job 의 파드가 `OOMKilled`, Exit Code 137 로 세 번 죽고 Job 이 멈췄다. 가장 먼저 할 일은?',
+          choices: [
+            'requests 를 노드 메모리보다 크게 올린다',
+            'describe 로 limits 와 실제 사용량을 보고, limits 를 사용량보다 여유 있게 올려 Job 을 다시 만든다',
+            '같은 Job 을 한 번 더 돌려 본다',
+            '노드를 한 대 더 사 달라고 한다',
+          ],
+          answer: 1,
+          explain:
+            'OOMKilled 는 limits 를 넘었다는 뜻이에요. 한도를 사용량에 맞게 올리고 (requests 는 노드에 앉을 수 있을 만큼), Job 은 고칠 수 없으니 지우고 다시 만들어요. 근본 해결은 데이터를 나눠 읽게 코드를 고치는 거예요.',
+        },
+      },
+      {
+        id: 'spc-stats',
+        title: '통계 · 공정 데이터: pandas · 관리도 · 회귀',
+        blocks: [
+          {
+            p: '반도체 같은 공장 데이터는 장비 · 챔버마다 센서 값 (온도 · 압력 · 두께) 과 검사 결과 (불량) 가 로트마다 쌓여요. 데이터 엔지니어는 이걸 모아 표로 만들고, **묶어 보고 (pandas)**, **시간 순서로 보고 (관리도)**, **같이 움직이는 것을 찾는 (상관 · 회귀)** 일을 해요.',
+          },
+          {
+            code: `import pandas as pd
+df = pd.read_csv("etch_lots.csv")
+df.describe()                                   # 개수 · 평균 · 표준편차 · 사분위
+df.groupby(["tool", "chamber"])["defects"].mean()  # 장비 · 챔버별 평균
+bad = df[(df.tool == "ETCH-03") & (df.chamber == "B")]  # 조건은 & | 와 괄호
+bad["defects"].corr(bad["temp"])                # 상관계수 r (-1 ~ 1)
+bad["defects"].cov(bad["temp"]) / bad["temp"].var()  # 회귀 기울기`,
+          },
+          {
+            table: [
+              ['평균 · 표준편차', '가운데와 퍼짐. 평균이 같아도 한 챔버만 퍼지거나 흐를 수 있어요'],
+              ['관리도 (I-MR)', '시간 순서대로 점을 찍고 중심선 ± 3σ 와 비교. σ 는 이웃한 두 점 차이의 평균 / 1.128'],
+              ['기준 구간', '공정이 괜찮던 때의 점들로 한계를 정해요. 문제 구간까지 넣으면 한계가 넓어져 못 잡아요'],
+              ['규칙 1 · 2 · 3', '3σ 밖 · 9개 연속 한쪽 · 6개 연속 오르거나 내림. 2 · 3 이 1 보다 먼저 흐름을 잡아요'],
+              ['상관 r', '두 값이 같이 움직이는 정도. 원인이 아니라 단서예요'],
+              ['회귀 기울기', '"x 가 1 오르면 y 가 얼마" (최소제곱: cov(x, y) / var(x))'],
+            ],
+          },
+          {
+            p: '조심할 것: 장비마다 설정이 다른데 다 섞어서 상관을 보면 **섞여서 생긴 상관**에 속아요 (RF 가 높은 장비가 원래 조금 지저분하면, 전체로는 RF 와 불량이 같이 움직여 보여요). 장비 · 챔버를 먼저 나누고 그 안에서 봐요. 그리고 "언제부터" (관리도) 와 "그때 무엇이 바뀌었나" (점검 · 레시피 변경) 를 같이 봐야 원인이라고 말할 수 있어요.',
+          },
+          {
+            tip: '규칙이 울리면 영향받은 범위는 알람이 난 점이 아니라 **패턴이 시작된 점**부터예요. 공장에서는 그 범위의 로트를 출하하지 않고 멈춰 (hold) 다시 검사해요. 너무 적게 멈추면 불량이 고객에게 가고, 너무 많이 멈추면 멀쩡한 웨이퍼를 버려요.',
+          },
+          {
+            warn: '이 게임의 pandas 는 회사 PC 용 연습판이에요 (NumPy 없이 같은 이름 · 같은 출력). 그림 (plot) 은 그리지 않아서 관리도는 터미널 `spc` 나 **공정 관리도** 앱으로 봐요. 진짜 현장에서는 X̄-R 관리도 · Cpk (공정 능력) · 다변량 분석 · 머신러닝도 써요.',
+          },
+          { anim: 'spc-chart' },
+        ],
+        check: {
+          question:
+            'CVD 두께가 3σ 를 넘은 로트가 나왔다. 그 장비의 관리도를 보니 그보다 8로트 앞에서 "9개 연속 중심선 위" 패턴이 시작됐다. 멈출 로트는?',
+          choices: [
+            '3σ 를 넘은 로트 하나',
+            '3σ 를 넘은 로트부터 그 뒤 전부',
+            '패턴이 시작된 로트부터 그 뒤 전부 (그 장비 것만)',
+            '그날 모든 장비의 로트 전부',
+          ],
+          answer: 2,
+          explain:
+            '두께는 패턴이 시작된 때부터 이미 한쪽으로 흐르고 있었어요. 3σ 는 마지막 경보일 뿐이에요. 다른 장비는 관리 상태라면 멈출 필요가 없어요.',
+        },
+      },
+      {
+        id: 'hdfs-blocks',
+        title: 'HDFS: 블록 · 복제 · NameNode',
+        blocks: [
+          {
+            p: 'HDFS (하둡 분산 파일 시스템) 는 서버 여러 대의 디스크를 하나의 큰 파일 시스템처럼 써요. **NameNode** 한 대가 "어떤 파일이 어떤 블록이고 블록이 어느 서버에 있는지" 를 메모리에 들고 있고, **DataNode** 들이 블록을 디스크에 저장해요. 지금은 S3 같은 오브젝트 스토리지로 많이 옮겼지만, 공장 · 통신 · 금융처럼 데이터가 사내에 있어야 하는 곳은 여전히 하둡을 써요.',
+          },
+          {
+            code: `hdfs dfs -ls -h /data/raw            # 두 번째 칸 = 복제 수
+hdfs dfs -put orders.csv /data/raw/  # 올리기 (-f 덮어쓰기, - 는 표준 입력)
+hdfs dfs -cat /data/logs/web/2026-03-01/* | hdfs dfs -put - /data/logs/web/2026-03-01.log
+hdfs dfs -du -h /data                # 크기 · 복제까지 합친 실제 사용량
+hdfs dfs -rm -r -skipTrash /tmp/old  # 휴지통 없이 지우기
+hdfs dfs -setrep -w 3 /data/raw      # 복제 수 바꾸기
+hdfs fsck /data -files -blocks -locations
+hdfs dfsadmin -report                # 살아 있는 · 죽은 데이터노드`,
+          },
+          {
+            table: [
+              ['블록 (128MB)', '파일을 자르는 단위. 큰 파일은 여러 블록, 작은 파일도 블록 하나를 차지해요'],
+              ['복제 (기본 3)', '블록마다 3벌. 한 벌은 한 랙, 두 벌은 다른 랙에 (랙 전체가 꺼져도 남게)'],
+              ['NameNode', '파일 · 폴더 · 블록 하나하나를 메모리 객체 (약 150바이트) 로 들고 있어요'],
+              ['DataNode 고장', '10분 30초 연락이 없으면 죽은 것으로 보고, 남은 복제본에서 다시 복제해요'],
+              ['fsck', 'HEALTHY / CORRUPT, 잃은 블록 (MISSING), 복제가 모자란 블록을 보여 줘요'],
+              ['휴지통', '-rm 은 /user/나/.Trash 로 옮길 뿐. 휴지통도 디스크와 NameNode 메모리를 써요'],
+            ],
+          },
+          {
+            p: '**작은 파일 문제**: 데이터 양은 같아도 파일 수가 많으면 NameNode 메모리가 차서 클러스터 전체가 멈춰요. 수집기는 파일을 모아서 크게 쓰고 (하루 한 파일, Parquet), Spark 는 coalesce 로 파일 수를 줄여요.',
+          },
+          {
+            tip: '복제 수를 1 로 낮추는 건 "이 파일은 잃어도 된다" 는 뜻이에요. 다시 만들 수 있는 임시 파일에만 써요. 장애 때는 dfsadmin -report (죽은 노드) → fsck (깨진 파일) → 원천에서 다시 올리기 순서로 봐요.',
+          },
+          {
+            warn: '이 게임의 HDFS 는 NameNode 1대 · DataNode 6대짜리 흉내예요. 글자 1개를 1MB 로 쳐서 블록이 생기고, 다시 복제는 노드가 죽은 것으로 판정되는 순간 바로 끝나요. 권한 · 쿼터 · 스냅숏 · HA (NameNode 2대) 는 없어요.',
+          },
+          { anim: 'hdfs-blocks' },
+        ],
+        check: {
+          question:
+            '데이터노드 하나가 고장 났다. fsck 는 복제 3 인 파일은 모두 HEALTHY 인데, 어젯밤 복제 1 로 올린 파일 하나가 CORRUPT 라고 한다. 할 일은?',
+          choices: [
+            '고장 난 노드의 디스크가 교체될 때까지 기다린다',
+            '그 파일을 원천에서 다시 올리고, 복제 1 인 파일들을 3 으로 올린다',
+            'hdfs fsck -delete 로 깨진 파일을 지우고 끝낸다',
+            '복제 3 인 파일들의 복제를 1 로 낮춰 공간을 만든다',
+          ],
+          answer: 1,
+          explain:
+            '복제 1 의 유일한 복사본이 그 노드에 있었으니 HDFS 는 되살릴 수 없어요. 원천 (주문 DB 등) 에서 다시 올리고, 같은 일이 없게 복제 수를 3 으로 올려요. 지우기만 하면 리포트가 읽을 데이터가 없어요.',
+        },
+      },
+      {
+        id: 'cloud-governance',
+        title: '클라우드 · 거버넌스: S3 · IAM · 비용 · 개인정보 등급',
+        blocks: [
+          {
+            p: '회사 데이터의 많은 부분은 클라우드의 **오브젝트 스토리지** (AWS S3, Azure Blob, GCS) 에 있어요. 파일 시스템이 아니라 **버킷 + 키 → 내용** 이고, 쓴 만큼 돈을 내요. 데이터 엔지니어는 데이터를 옮기는 것만이 아니라 **누가 볼 수 있는지 (IAM)**, **얼마가 드는지 (비용)**, **무엇이 들었는지 (데이터 등급)** 까지 책임져요. 이것을 묶어 데이터 거버넌스라고 해요.',
+          },
+          {
+            code: `aws s3 ls s3://mc-data-lake/ --recursive --human-readable --summarize
+aws s3 cp sales.csv s3://mc-edu-intern/reports/2026-03/
+aws s3 cp s3://mc-edu-intern/reports/2026-03/sales.csv - | head   # 내용 보기
+aws s3 presign s3://버킷/키 --expires-in 86400                    # 하루짜리 서명된 주소
+aws s3api put-public-access-block --bucket 버킷 --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-lifecycle-configuration --bucket 버킷 --lifecycle-configuration file://lifecycle.json
+aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::123456789012:user/analyst --action-names s3:GetObject --resource-arns arn:aws:s3:::mc-data-lake/mart/x
+aws ce get-cost-and-usage --group-by Type=TAG,Key=team`,
+          },
+          {
+            table: [
+              ['키 · 접두사', '폴더는 없어요. reports/2026-03/ 는 키의 앞부분. 데이터 레이크는 dt=날짜/ 로 나눠요'],
+              ['IAM 정책', 'Allow 한 것만 돼요 (나머지는 implicitDeny). Deny 문장은 무엇보다 먼저 (explicitDeny)'],
+              ['최소 권한', '사람 · 배치마다 일에 필요한 동작 · 리소스만. 분석가는 mart 읽기만'],
+              ['공개 차단', 'Block Public Access 네 가지. 켜 두면 Principal "*" 정책을 넣어도 막혀요'],
+              ['서명된 주소', '버킷을 열지 않고 한 객체를 정해진 시간 (최대 7일) 만 받게'],
+              [
+                '저장 등급',
+                'STANDARD → STANDARD_IA → GLACIER_IR → GLACIER → DEEP_ARCHIVE. 쌀수록 꺼내기가 느리거나 비싸요',
+              ],
+              ['수명 주기', '접두사마다 "며칠 뒤 어느 등급으로, 며칠 뒤 지우기". put 은 규칙 전체를 바꿔요'],
+              ['Object Lock', '보관 기간이 정해진 데이터 (접속 기록 등) 는 기간 안에 아무도 못 지우게'],
+              [
+                '태그',
+                'team 으로 비용을 나누고, data-class 로 무엇이 들었는지 (public · internal · confidential · personal)',
+              ],
+            ],
+          },
+          {
+            p: '**비용은 대부분 쌓인 데이터**예요. 넣을 때 "언제 옮기고 언제 지울지" 를 같이 정해요. 임시 결과는 며칠 뒤 지우고, 오래 보관해야 하는 기록은 덜 읽는 만큼 싼 등급으로 옮겨요. 개인정보 처리 시스템의 접속 기록은 법 (개인정보의 안전성 확보조치 기준) 으로 최소 1년, 정보주체가 5만 명 이상이면 2년 보관해요.',
+          },
+          {
+            tip: '개인정보가 든 버킷: 공개 차단 켜기, 접근은 역할별 최소 권한, 밖에 줄 때는 서명된 주소나 가명 처리한 사본, data-class=personal 태그. 사고가 나면 먼저 닫고, 그다음 접근 기록으로 누가 받았는지 봐요.',
+          },
+          {
+            warn: '이 게임의 클라우드는 S3 · IAM · Cost Explorer 를 흉내 낸 연습용이에요. 수명 주기 규칙은 바로 돌고 (실제는 하루 한 번), 단가는 서울 리전 AWS 가격표 (2026-12) 의 저장 요금이고 요청 · 전송 요금은 없어요. 버전 관리 · 복원 (restore-object) · KMS · CloudTrail 은 없어요.',
+          },
+          { anim: 'cloud-lifecycle' },
+        ],
+        check: {
+          question:
+            '마케팅팀이 경품 대행사에 당첨자 명단 (이름 · 전화) 을 주려고 버킷 정책에 Principal "*" 를 넣었다. 대행사는 내일까지만 받으면 된다. 가장 알맞은 것은?',
+          choices: [
+            '대행사가 받을 때까지 그대로 두고 내일 정책을 지운다',
+            '공개 차단을 켜고 정책을 지운 뒤, 하루짜리 서명된 주소를 대행사에 준다',
+            '버킷 이름을 아무도 모르게 길게 바꾼다',
+            '명단을 GLACIER 로 옮겨 아무도 못 받게 한다',
+          ],
+          answer: 1,
+          explain:
+            'Principal "*" 는 인터넷의 모든 사람이에요. 이름을 숨겨도 공개는 공개예요. 먼저 닫고, 필요한 사람에게 필요한 동안만 받게 하는 것이 서명된 주소예요.',
         },
       },
       {

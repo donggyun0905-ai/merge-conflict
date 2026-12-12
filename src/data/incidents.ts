@@ -4,14 +4,22 @@ import { recoverLoginAttack } from '../missions/loginAttack'
 import { recoverConsumerLag } from '../missions/consumerLag'
 import { recoverRedisOom } from '../missions/redisOom'
 import { recoverKafkaDisk } from '../missions/kafkaDisk'
+import { recoverK8sOom } from '../missions/k8sOom'
+import { recoverSpcDrift } from '../missions/spcDrift'
+import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
+import { recoverCloudPublic } from '../missions/cloudPublicBucket'
+import { recover5xx } from '../missions/api5xx'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
+import type { AppId } from '../os/windows'
 
 /** An emergency at work: a mission with a deadline that interrupts whatever the player is doing. */
 export interface IncidentDef {
   id: string
   /** The mission that fixes it (its story is told as usual). */
   missionId: string
+  /** The app the portal's emergency card opens (the tool the fix is done in). */
+  app: AppId
   /** First day it can happen. */
   minDay: number
   /** Only from this rank up (the work it needs comes with the rank). */
@@ -36,6 +44,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'db-delete',
     missionId: 'db-delete-accident',
+    app: 'sql',
     // Day 4 has no planned work: the first emergency fills it, after three days of Git on their own.
     minDay: 4,
     startAt: 10 * 60 + 30,
@@ -54,6 +63,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'broken-release',
     missionId: 'broken-release',
+    app: 'git',
     minDay: 6,
     startAt: 14 * 60,
     limitMinutes: 120,
@@ -71,6 +81,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'secret-leak',
     missionId: 'secret-leak',
+    app: 'git',
     minDay: 9,
     startAt: 11 * 60,
     limitMinutes: 90,
@@ -88,6 +99,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'grade-accident',
     missionId: 'grade-update-accident',
+    app: 'sql',
     minDay: 12,
     startAt: 15 * 60,
     limitMinutes: 120,
@@ -102,6 +114,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'server-down',
     missionId: 'server-disk-full',
+    app: 'server',
     minDay: 1,
     minRank: 'junior',
     startAt: 10 * 60 + 15,
@@ -121,6 +134,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'login-attack',
     missionId: 'login-brute-force',
+    app: 'server',
     minDay: 1,
     minRank: 'mid',
     startAt: 9 * 60 + 40,
@@ -140,6 +154,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'consumer-lag',
     missionId: 'engram-consumer-lag',
+    app: 'kafka',
     minDay: 13,
     minRank: 'senior',
     // Kafka 교육 (edu-kafka-basics) comes before engram-outbox.
@@ -161,6 +176,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'redis-oom',
     missionId: 'redis-oom-sessions',
+    app: 'redis',
     minDay: 30,
     minRank: 'mid',
     startAt: 9 * 60 + 20,
@@ -180,6 +196,7 @@ export const incidents: IncidentDef[] = [
   {
     id: 'kafka-disk',
     missionId: 'kafka-disk-retention',
+    app: 'kafka',
     minDay: 20,
     minRank: 'senior',
     after: 'engram-outbox',
@@ -198,8 +215,121 @@ export const incidents: IncidentDef[] = [
     recover: recoverKafkaDisk,
   },
   {
+    id: 'k8s-oom',
+    missionId: 'k8s-oom-batch',
+    app: 'kube',
+    minDay: 22,
+    minRank: 'senior',
+    // Kubernetes 교육 (edu-k8s-basics) comes before k8s-cronjob-deploy, the batch this emergency is about.
+    after: 'k8s-cronjob-deploy',
+    startAt: 9 * 60 + 25,
+    limitMinutes: 100,
+    reward: 800_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 메모리 올려서 다시 돌렸어. 마케팅은 세일 보고를 숫자 없이 들어갔다. 자기 배치가 죽었는데 남이 살리면 안 되지.',
+      },
+      { from: 'angel', text: 'OOMKilled 는 kubectl describe pod 의 Last State 에 남아요. 다음엔 꼭 같이 해요.' },
+    ],
+    recover: recoverK8sOom,
+  },
+  {
+    id: 'cvd-drift',
+    missionId: 'spc-cvd-drift',
+    app: 'spc',
+    minDay: 26,
+    minRank: 'senior',
+    // 통계 교육 (edu-spc-basics) comes before spc-yield-rootcause, the first 한빛반도체 work.
+    after: 'spc-yield-rootcause',
+    startAt: 9 * 60 + 5,
+    limitMinutes: 90,
+    reward: 700_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 김하늘 선임이 목록 보냈어. 고객사 회의는 우리 답 없이 시작했다. 첫 고객한테 이러면 안 돼.',
+      },
+      { from: 'haneul', text: '장비마다 관리도를 나눠 그리고, 패턴의 시작부터 멈춰요. 다음엔 같이 봐요.' },
+    ],
+    recover: recoverSpcDrift,
+  },
+  {
+    id: 'datanode-down',
+    missionId: 'hdfs-datanode-down',
+    app: 'hdfs',
+    minDay: 28,
+    minRank: 'senior',
+    // HDFS 교육 (edu-hdfs-basics) comes before hdfs-small-files, the first HDFS work.
+    after: 'hdfs-small-files',
+    startAt: 9 * 60 + 35,
+    limitMinutes: 90,
+    reward: 750_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 주문 파일 다시 올렸어. 매출 리포트는 점심 지나서야 나갔다.',
+      },
+      { from: 'angel', text: 'hdfs fsck 가 어떤 파일이 블록을 잃었는지 알려 줘요. 다음엔 같이 봐요.' },
+    ],
+    recover: recoverHdfsDatanode,
+  },
+  {
+    id: 'public-bucket',
+    missionId: 'cloud-public-bucket',
+    app: 'console',
+    minDay: 29,
+    minRank: 'senior',
+    // 클라우드 교육 (edu-cloud-basics) comes before cloud-log-lifecycle, the first S3 work.
+    after: 'cloud-log-lifecycle',
+    startAt: 9 * 60 + 25,
+    // Close, share, tag, then read two days of access logs and fill the breach report.
+    limitMinutes: 90,
+    reward: 700_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 강보라 선임이 버킷을 닫았어. 그 사이 명단이 몇 번 받아졌는지 지금 접근 기록 보는 중이다.',
+      },
+      { from: 'angel', text: '공개된 버킷은 공개 차단부터 켜면 돼요. 다음엔 같이 해요.' },
+    ],
+    recover: recoverCloudPublic,
+  },
+  {
+    id: 'api-5xx',
+    missionId: 'api-5xx-spike',
+    app: 'api',
+    minDay: 1,
+    minRank: 'mid',
+    // HTTP 교육 (edu-http-basics) and the first API job come before it (junior track).
+    after: 'api-contract-break',
+    // The morning peak: just after the player sits down.
+    startAt: 9 * 60 + 15,
+    limitMinutes: 90,
+    reward: 450_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -12 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 캐시로 응답하게 돌려놨어. 그동안 고객센터는 한 시간 넘게 사과 전화만 받았고. 미들이면 외부 장애에도 버틸 방법을 알아야지.',
+      },
+      { from: 'angel', text: '어느 경로가 아픈지 curl 로 좁히는 것부터예요. 기록실에서 다시 해 봐요.' },
+    ],
+    recover: recover5xx,
+  },
+  {
     id: 'lead-command',
     missionId: 'lead-incident-command',
+    app: 'terminal',
     minDay: 14,
     minRank: 'lead',
     startAt: 10 * 60 + 7,

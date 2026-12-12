@@ -13,7 +13,7 @@ import { balance } from '../../config/balance'
 import { store } from '../../game/store'
 import { moodOf } from '../../game/replies'
 import type { BossId } from '../../data/messages'
-import { openApp } from '../../os/windows'
+import { appMeta, openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
 import StepHint from './StepHint.vue'
 import NamingNote from './NamingNote.vue'
@@ -117,7 +117,9 @@ const services = computed(() => [
         <span class="requester devil"
           ><GameIcon name="alert" /> 긴급 · {{ Math.floor(minutesLeft / 60) }}시간 {{ minutesLeft % 60 }}분 남음</span
         >
-        <button class="ghost-btn" @click="openApp('sql')">DB 클라이언트 열기</button>
+        <button class="ghost-btn" @click="openApp(activeIncident.def.app)">
+          {{ appMeta[activeIncident.def.app].name }} 열기
+        </button>
       </div>
       <h3>{{ activeIncident.mission.title }}</h3>
       <p class="incident-summary">{{ activeIncident.mission.summary }}</p>
@@ -269,10 +271,16 @@ const services = computed(() => [
                 >{{ store.review.history.at(-1)!.raise > 0 ? '+' : '' }}{{ store.review.history.at(-1)!.raise }}% · Day
                 {{ store.review.history.at(-1)!.day }}</small
               >
+              <small v-if="store.review.history.at(-1)!.legal === false"> · 의무교육 미이수</small>
             </dd>
             <dd v-else>
               아직 없음
-              <small>Day {{ Math.ceil(store.career.day / balance.review.everyDays) * balance.review.everyDays }}</small>
+              <small
+                >Day
+                {{
+                  Math.max(1, Math.ceil(store.career.day / balance.review.everyDays)) * balance.review.everyDays
+                }}</small
+              >
             </dd>
             <dt>컨디션</dt>
             <dd>

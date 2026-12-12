@@ -1,6 +1,6 @@
 import { staffById } from '../staff'
 import { standupStep } from './common'
-import type { TeamBranch, TeamCard, TeamCheck, TeamProject, TeamRole, TeamSolve, TeamStep } from './types'
+import type { TeamBug, TeamBranch, TeamCard, TeamCheck, TeamProject, TeamRole, TeamSolve, TeamStep } from './types'
 
 /**
  * The second team project (TP-2): a book-lending service for the company library. The player
@@ -33,6 +33,7 @@ const SPEC = `# 사내 도서 대여 서비스 (팀 프로젝트 2)
 
 ## 팀 규칙
 - feature/<카드>-<이름> 브랜치 → push → PR → 리뷰 → 머지. 커밋은 feat: · fix: · docs:.
+- 코드 전에 설계: 카드마다 docs/ 에 그림이 있어요 (L-1 erd.dbml · L-2 borrow.mmd · L-3 report.mmd · L-4 deploy.mmd).
 - 카드가 끝나면 CHANGELOG.md 의 "0.1.0" 아래에 한 줄을 써요.
 - 테스트 파일은 고치지 않아요. 통합 테스트는 모든 카드가 main 에 모이면 통과해요.
 `
@@ -200,16 +201,89 @@ const TEST_INTEGRATION = `"""통합 테스트: 네 카드가 모두 main 에 모
 from lending import can_borrow, due_day
 from report import popular
 
-assert due_day(3) == 17, 'L-2 (대여 규칙) 가 아직 없어요'
+assert due_day(3) == 17, 'L-2 (대여 규칙) 가 없거나 틀려요'
 assert not can_borrow([{'member': 'a', 'due_day': 1, 'back_day': None}], 'a', 2), 'L-2 연체'
-assert popular([{'title': 'x'}, {'title': 'y'}, {'title': 'y'}]) == ['y', 'x'], 'L-3 (리포트) 가 아직 없어요'
+assert popular([{'title': 'x'}, {'title': 'y'}, {'title': 'y'}]) == ['y', 'x'], 'L-3 (리포트) 가 없거나 틀려요'
 with open('schema.sql', encoding='utf-8') as f:
     schema = f.read()
-assert 'REFERENCES lend_books' in schema and 'CREATE VIEW lend_open' in schema, 'L-1 (DB 표) 가 아직 없어요'
+assert 'REFERENCES lend_books' in schema and 'CREATE VIEW lend_open' in schema, 'L-1 (DB 표) 가 없거나 틀려요'
 with open('deploy/staging.sh', encoding='utf-8') as f:
-    assert 'cp lending.py' in f.read(), 'L-4 (배포 스크립트) 가 아직 없어요'
+    assert 'cp lending.py' in f.read(), 'L-4 (배포 스크립트) 가 없거나 틀려요'
 print('OK — 통합 테스트')
 `
+
+// ── 설계 (TP-4): each role draws its part before coding, with the ERD 편집기 or the 문서 작업실 ──
+
+const ERD_HEAD = `// L-1 설계: 도서 대여 ERD (DBML). ERD 편집기나 erd check 로 확인해요.
+Table lend_books {
+  id text [pk]
+  title text [not null]
+}
+`
+const ERD_TODO =
+  '\n// TODO: lend_loans 표 (id · book_id · member · out_day · due_day · back_day) 와 lend_books 로 가는 관계 (Ref)\n'
+const ERD_LOANS = `
+Table lend_loans {
+  id integer [pk]
+  book_id text [not null]
+  member text [not null]
+  out_day integer [not null]
+  due_day integer [not null]
+  back_day integer
+}
+
+Ref: lend_loans.book_id > lend_books.id
+`
+const FLOW_TODO = '  %% TODO: 화살표로 잇기\n'
+const flowFile = (title: string, dir: string, boxes: string) => `%% ${title}\nflowchart ${dir}\n${boxes}${FLOW_TODO}`
+const BORROW_BOXES = `  A[대여 요청]
+  B{안 돌려준 책 3권?}
+  C{연체 있음?}
+  OK[대여]
+  NO[거절]
+`
+const BORROW_LINKS = `  A --> B
+  B -->|예| NO
+  B -->|아니요| C
+  C -->|예| NO
+  C -->|아니요| OK
+`
+const REPORT_BOXES = `  CSV[(loans.csv)]
+  PY[report.py]
+  TXT[popular.txt]
+  DEMO([대표 데모])
+`
+const REPORT_LINKS = '  CSV --> PY --> TXT --> DEMO\n'
+const DEPLOY_BOXES = `  M[main 에 머지]
+  T[통합 테스트]
+  S[staging 배포]
+  P[prod 배포]
+  X[멈추고 고치기]
+`
+const DEPLOY_LINKS = `  M --> T
+  T -->|통과| S
+  T -->|실패| X
+  S --> P
+`
+const DESIGN_FILES = {
+  'docs/erd.dbml': ERD_HEAD + ERD_TODO,
+  'docs/borrow.mmd': flowFile('L-2 설계: 대여 규칙 흐름도', 'TD', BORROW_BOXES),
+  'docs/report.mmd': flowFile('L-3 설계: 인기 도서 리포트 데이터 흐름', 'LR', REPORT_BOXES),
+  'docs/deploy.mmd': flowFile('L-4 설계: 배포 흐름', 'TD', DEPLOY_BOXES),
+}
+
+/** A role's design step: fill the TODO of its drawing (a flowchart, made into a picture with mmdc). */
+function flowStep(file: string, what: string, links: string, reach: [string, string][], teach: string): TeamStep {
+  const svg = file.replace(/\.mmd$/, '.svg')
+  return {
+    label: `설계: ${file} 의 ${what} 을 화살표로 잇고, mmdc 로 그림 (${svg}) 만들기`,
+    hint: `code ${file} 에서 TODO 자리에 화살표 (A --> B, 갈림길은 B -->|예| C) → mmdc -i ${file} -o ${svg}`,
+    gui: `바탕화면 문서 작업실 → 다이어그램 탭 → 열기에 ${DIR}/${file} → 아래 "화살표 더하기" 로 잇기 → "그림 저장 (mmdc)"`,
+    teach,
+    check: [{ flow: { file, reaches: reach } }, { file: svg, contains: '<svg' }],
+    solve: [{ edit: { file, find: FLOW_TODO, replace: links } }, { sh: `mmdc -i ${file} -o ${svg}` }],
+  }
+}
 
 // ── PR review: what the reviewer asks to change (TP-3) ──
 
@@ -249,6 +323,10 @@ interface CardWork {
   add: string[]
   /** What the commit must hold. */
   committed: (branch: string) => TeamCheck[]
+  /** The design before the code (TP-4): its file goes into the card's commit. */
+  design: TeamStep
+  /** The mistake in their hurried commit when they are the late one (TP-3b). */
+  bug: TeamBug
   /** The change the reviewer (the coworker who would have had the card) asks for on the PR. */
   review: {
     text: string
@@ -306,10 +384,23 @@ const WORK: CardWork[] = [
         ],
       },
     ],
-    add: ['schema.sql'],
+    add: ['schema.sql', 'docs/erd.dbml'],
     committed: (b) => [
       { gitHas: { ref: b, file: 'schema.sql', contains: ['REFERENCES lend_books', 'CREATE VIEW lend_open'] } },
     ],
+    design: {
+      label: '설계: docs/erd.dbml 에 lend_loans 표와 lend_books 로 가는 관계를 그리고, erd check 로 오류 없음 확인',
+      hint: 'code docs/erd.dbml 의 TODO 자리에 Table lend_loans { id integer [pk] · book_id text [not null] · … } 와 Ref: lend_loans.book_id > lend_books.id → erd check docs/erd.dbml',
+      gui: `바탕화면 ERD 편집기 → 열기에 ${DIR}/docs/erd.dbml → 표 더하기 (lend_loans) · 열 더하기 → 관계 잇기 (book_id → lend_books.id) → 저장`,
+      teach:
+        '회사에서는 표를 만들기 전에 ERD 부터 그려서 팀이 같이 봐요. 백엔드는 이 그림을 보고 코드를 짜고, 데이터 담당은 어떤 표를 조인할지 알아요. 그림이 맞으면 SQL 은 그대로 옮기면 돼요 (erd sql 로 만들어 볼 수도 있어요).',
+      check: [{ erd: { file: 'docs/erd.dbml', tables: ['lend_books', 'lend_loans'], refs: 1 } }],
+      solve: [
+        { edit: { file: 'docs/erd.dbml', find: ERD_TODO, replace: ERD_LOANS } },
+        { sh: 'erd check docs/erd.dbml' },
+      ],
+    },
+    bug: { file: 'schema.sql', find: 'REFERENCES lend_books(id)', replace: 'REFERENCES lend_book(id)' },
     review: {
       text: '반납일이 빌린 날보다 앞인 대여도 들어갈 수 있어요. lend_loans 에 CHECK (out_day < due_day) 를 걸어 주세요. schema.sql 에도, 지금 DB 에도요 (ALTER TABLE).',
       label: '리뷰 반영: lend_loans 에 CHECK (out_day < due_day) 를 schema.sql 과 DB 에 걸고, 커밋 · push',
@@ -352,8 +443,21 @@ const WORK: CardWork[] = [
         ],
       },
     ],
-    add: ['lending.py'],
+    add: ['lending.py', 'docs/borrow.mmd', 'docs/borrow.svg'],
     committed: (b) => [{ gitHas: { ref: b, file: 'lending.py', lacks: ['# TODO'] } }],
+    design: flowStep(
+      'docs/borrow.mmd',
+      '대여 규칙 갈림길',
+      BORROW_LINKS,
+      [
+        ['요청', '3권'],
+        ['3권', '연체'],
+        ['연체', '대여'],
+        ['3권', '거절'],
+      ],
+      '코드를 짜기 전에 규칙을 흐름도로 그려 팀과 맞춰 봐요. 마름모 (갈림길) 하나가 코드의 if 하나예요. 그림이 맞으면 코드는 그림을 위에서부터 옮기면 돼요.',
+    ),
+    bug: { file: 'lending.py', find: '    return out_day + DAYS\n', replace: '    return out_day + DAYS - 1\n' },
     review: {
       text: "로그인 안 한 사람 (member 가 빈 문자열) 도 빌릴 수 있게 돼 있어요. 테스트를 붙여 드릴게요. test_lending_review.py 로 만들어서 통과시켜 주세요:\nfrom lending import can_borrow\nassert not can_borrow([], '', 1), '이름 없는 사람은 빌릴 수 없어요'\nassert can_borrow([], '나', 1)\nprint('OK — review')",
       label: '리뷰 반영: 리뷰어가 준 test_lending_review.py 를 만들고, 빈 이름을 막아 통과시킨 뒤 커밋 · push',
@@ -402,11 +506,23 @@ const WORK: CardWork[] = [
         solve: [{ sh: 'python3 report.py > popular.txt' }, { sh: 'cat popular.txt' }],
       },
     ],
-    add: ['report.py', 'popular.txt'],
+    add: ['report.py', 'popular.txt', 'docs/report.mmd', 'docs/report.svg'],
     committed: (b) => [
       { gitHas: { ref: b, file: 'report.py', lacks: ['# TODO'] } },
       { gitHas: { ref: b, file: 'popular.txt', contains: POPULAR } },
     ],
+    design: flowStep(
+      'docs/report.mmd',
+      '데이터 흐름',
+      REPORT_LINKS,
+      [
+        ['loans.csv', 'report.py'],
+        ['report.py', 'popular.txt'],
+        ['popular.txt', '데모'],
+      ],
+      '데이터 일은 "어디서 읽어서, 무엇으로 바꿔, 어디에 남기는지" 부터 그려요. 원천 (loans.csv) → 처리 (report.py) → 결과 (popular.txt) → 쓰는 사람 (대표 데모). 원통 모양은 저장소예요.',
+    ),
+    bug: { file: 'report.py', find: 'key=lambda t: (-count[t], t)', replace: 'key=lambda t: (count[t], t)' },
     review: {
       text: "loans.csv 는 사람이 손으로 쓰는 거라 제목이 빈 줄이 섞여 들어와요. 빈 제목이 1등이 되면 안 되니 건너뛰어 주세요. 테스트는 test_report_review.py 로:\nfrom report import popular\nr = lambda t: {'title': t}\nassert popular([r(''), r(' '), r('a')]) == ['a'], '빈 제목은 세지 않아요'\nprint('OK — review')",
       label: '리뷰 반영: test_report_review.py 를 만들고, 빈 제목을 건너뛰게 고쳐 통과시킨 뒤 커밋 · push',
@@ -449,11 +565,24 @@ const WORK: CardWork[] = [
         ],
       },
     ],
-    add: ['deploy/staging.sh', 'deploy/prod.sh'],
+    add: ['deploy/staging.sh', 'deploy/prod.sh', 'docs/deploy.mmd', 'docs/deploy.svg'],
     committed: (b) => [
       { gitHas: { ref: b, file: 'deploy/staging.sh', lacks: ['# TODO'], contains: ['cp lending.py'] } },
       { gitHas: { ref: b, file: 'deploy/prod.sh', lacks: ['# TODO'] } },
     ],
+    design: flowStep(
+      'docs/deploy.mmd',
+      '배포 순서',
+      DEPLOY_LINKS,
+      [
+        ['main', '통합'],
+        ['통합', 'staging'],
+        ['staging', 'prod'],
+        ['통합', '멈추고'],
+      ],
+      '배포 스크립트를 쓰기 전에 순서를 그림으로 남겨요. 통합 테스트가 실패하면 어디로 가는지 (멈추고 고치기) 까지 그려야 새벽에 장애가 나도 누구나 같은 순서로 움직여요.',
+    ),
+    bug: { file: 'deploy/staging.sh', find: 'cp lending.py /srv/staging', replace: 'cp lendng.py /srv/staging' },
     review: {
       text: '스테이징에 무엇이 올라갔는지 배포 기록에 안 남아요. staging.sh 에서 DEPLOYED 쓰기 바로 앞에 ls /srv/staging/book-lending 한 줄 넣어 주세요 (마지막 줄은 그대로 DEPLOYED 쓰기).',
       label: '리뷰 반영: staging.sh 의 마지막 줄 바로 앞에 ls /srv/staging/book-lending 넣고, 커밋 · push',
@@ -489,6 +618,9 @@ function roleSteps(mine: CardWork): TeamStep[] {
   const others = WORK.filter((w) => w !== mine)
   const first = others[0]!
   const rest = others.slice(1)
+  // The last of them is late, and merges in a hurry with a mistake (TP-3b).
+  const late = rest[rest.length - 1]!
+  const onTime = rest.slice(0, -1)
   const b = mine.card.branch
   const id = mine.card.id
   const both = withLines(first.log, mine.log)
@@ -510,6 +642,7 @@ function roleSteps(mine: CardWork): TeamStep[] {
       check: [{ gitRef: { ref: b } }],
       solve: [{ sh: `git switch -c ${b}` }],
     },
+    mine.design,
     ...mine.work,
     {
       label: 'CHANGELOG.md 의 0.1.0 아래에 내 카드 한 줄을 쓰고, feat: 로 커밋',
@@ -518,6 +651,9 @@ function roleSteps(mine: CardWork): TeamStep[] {
       teach: '변경 기록은 팀 모두가 같이 쓰는 파일이에요. 각자 다른 파일을 맡아도 이런 공용 파일에서는 겹칠 수 있어요.',
       check: [
         ...mine.committed(b),
+        ...mine.add
+          .filter((f) => f.startsWith('docs/') && !f.endsWith('.svg'))
+          .map((file) => ({ gitHas: { ref: b, file, lacks: ['TODO'] } })),
         { gitHas: { ref: b, file: 'CHANGELOG.md', contains: [mine.log] } },
         { gitRef: { ref: b, contains: 'feat' } },
       ],
@@ -579,13 +715,75 @@ function roleSteps(mine: CardWork): TeamStep[] {
       check: [{ card: { id, state: 'done' } }, { gitHas: { ref: 'main', file: 'CHANGELOG.md', contains: [mine.log] } }],
       solve: [{ sh: `board merge ${id}` }],
       then: [
-        ...rest.map((w) => ({ merge: { card: w.card.id } })),
+        ...onTime.map((w) => ({ merge: { card: w.card.id } })),
+        {
+          say: {
+            from: late.by,
+            text: `죄송해요, ${late.card.id} 는 테스트 하나가 안 풀려서 조금 늦어요. 오후 안에 올릴게요.`,
+          },
+        },
+        {
+          say: {
+            from: 'ceo',
+            text: '데모 전에 하나만 더요. 책을 한 번 연장할 수 있게 해 주세요. 이번 주에 같이 넣을 수 있죠?',
+          },
+        },
+      ],
+    },
+    {
+      label: '범위 변경: 대표님의 새 요청 (반납 연장) 을 다음 스프린트 카드로 남기기',
+      hint: 'board add "반납 연장 기능" → board (할 일 칸에 새 카드)',
+      gui: '팀 보드 앱 → 새 카드 칸에 반납 연장 기능 → "다음 스프린트로"',
+      teach: `스프린트 중에 새 요청이 오면 바로 만들지 않아요. 약속한 범위가 흔들리면 지금 일도 늦어져요. 카드로 남기고 다음 스프린트 계획 때 우선순위를 정해요. 대표님께는 "다음 스프린트 카드로 올렸어요" 라고 말하면 돼요. 그동안 ${late.card.id} 는 ${staffById[late.by].name} 님이 마무리 중이에요.`,
+      check: [{ added: { kind: 'backlog', title: '연장' } }],
+      solve: [{ sh: 'board add "반납 연장 기능"' }],
+      then: [
+        { merge: { card: late.card.id, bug: late.bug } },
+        {
+          say: {
+            from: late.by,
+            text: `${late.card.id} 급하게 머지했어요! 테스트는 나중에 돌려 볼게요.`,
+          },
+        },
         {
           say: {
             from: 'angel',
-            text: `${rest.map((w) => w.card.id).join(' · ')} 도 머지됐어요. 이제 main 에 네 카드가 다 모였어요.`,
+            text: 'main 에서 통합 테스트가 깨졌다는 알림이 왔어요. 누구 탓인지보다 무엇이 바뀌었는지부터 찾아요.',
           },
         },
+      ],
+    },
+    {
+      label: '깨진 원인 찾기: main 에서 통합 테스트를 돌려 보고, 버그 카드를 만들어 fix 브랜치로',
+      hint: 'git switch main → python3 test_integration.py (어느 카드인지) → git log --oneline → git show (마지막 커밋) → board bug "통합 테스트 깨짐" → git switch -c fix/L-6-hotfix (카드 번호는 board 로 확인)',
+      gui: '소스 제어 앱 → main 이동 → 기록 탭에서 마지막 커밋의 바뀐 줄 보기 → 팀 보드 앱 "버그 카드" → 소스 제어 앱 브랜치 탭에서 fix/카드번호-hotfix 만들기',
+      teach:
+        '통합 테스트의 에러 메시지가 어느 카드인지 알려 줘요. git log 로 최근 커밋을 보고, git show 로 그 커밋이 바꾼 줄을 봐요. 고치는 일도 카드로 남기고 (버그 카드), main 에서 fix/ 브랜치를 따서 고쳐요. main 에 바로 고치지 않는 건 여기서도 같아요.',
+      check: [{ added: { kind: 'bug', title: '', state: 'doing', branched: true } }],
+      solve: [
+        { sh: 'git switch main' },
+        { sh: 'python3 test_integration.py' },
+        { sh: 'git log --oneline' },
+        { sh: 'board bug "통합 테스트 깨짐"' },
+        { sh: 'git switch -c fix/L-6-hotfix' },
+      ],
+    },
+    {
+      label: `${late.bug.file} 의 실수를 고쳐 fix: 로 커밋 · push · PR · 머지`,
+      hint: `code ${late.bug.file} 에서 ${late.bug.replace.trim()} → ${late.bug.find.trim()} → git add ${late.bug.file} → git commit -m "fix: …" → git push origin fix/L-6-hotfix → board pr L-6 → board merge L-6`,
+      gui: '코드 앱에서 고치고 저장 → 소스 제어 앱에서 커밋 · push → 팀 보드 앱 버그 카드 "PR 열기" → "머지"',
+      teach: `한 글자 실수도 운영에서는 장애예요. 고친 뒤에는 PR 로 올려 머지해요. ${staffById[late.by].name} 님께는 "급해도 테스트 한 번" 을 다음 회고 (KPT) 에서 같이 이야기하면 돼요. 사람이 아니라 과정을 고쳐요.`,
+      check: [
+        { added: { kind: 'bug', title: '', state: 'done' } },
+        { gitHas: { ref: 'main', file: late.bug.file, contains: [late.bug.find], lacks: [late.bug.replace] } },
+      ],
+      solve: [
+        { edit: { file: late.bug.file, find: late.bug.replace, replace: late.bug.find } },
+        { sh: `git add ${late.bug.file}` },
+        { sh: `git commit -m "fix: ${late.card.id} 실수 고치기 (통합 테스트)"` },
+        { sh: 'git push origin fix/L-6-hotfix' },
+        { sh: 'board pr L-6' },
+        { sh: 'board merge L-6' },
       ],
     },
     {
@@ -665,6 +863,7 @@ export const bookLending: TeamProject = {
     'deploy/prod.sh': PROD,
     'test_deploy.py': TEST_DEPLOY,
     'test_integration.py': TEST_INTEGRATION,
+    ...DESIGN_FILES,
     '.gitignore': '__pycache__/\n',
   },
   dropSql: DROP_SQL,

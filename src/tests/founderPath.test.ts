@@ -21,6 +21,7 @@ import {
   projectExport,
   resignBlockers,
   startFounder,
+  whoLabel,
 } from '../game/founder'
 import { collect, gallery } from '../game/gallery'
 import { pathId } from '../game/path'
@@ -130,6 +131,11 @@ describe('창업자 루트로 가는 길', () => {
     expect(pathId()).toBe('cto')
   })
 
+  it('회사에 있을 때는 개발본부 마도진 실장', () => {
+    ready()
+    expect(whoLabel('devil')).toBe('개발본부 마도진 실장')
+  })
+
   it('두 번 확정하면 그 슬롯은 창업자 루트: 업무 · 월급이 끊기고 자금과 첫 데모데이가 잡힌다', async () => {
     ready()
     store.shop.owned['startup-team'] = 1
@@ -140,6 +146,10 @@ describe('창업자 루트로 가는 길', () => {
     expect(store.path).toEqual({ id: 'founder', since: 120, how: 'resign' })
     expect(store.wallet.salary).toBe(0)
     expect(store.work.current).toBe(null)
+    // Not 개발본부 bosses any more: the team project card and the messenger say who they are now.
+    expect(whoLabel('devil')).toBe('투자 심사역 마도진')
+    expect(whoLabel('angel')).toBe('멘토 한결')
+    expect(whoLabel('park')).not.toContain('투자')
     expect(store.founder.fund).toBe(52_000_000)
     expect(store.founder.demoLeft).toBe(balance.founder.demos + 1) // the team item adds one
     expect(store.founder.nextDemo).toBe(120 + balance.founder.firstDemo)

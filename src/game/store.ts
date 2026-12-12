@@ -77,6 +77,8 @@ export interface ReviewRecord {
   /** Final salary change in %, after negotiating. */
   raise: number
   salaryAfter: number
+  /** 법정 의무교육 (game/legal.ts) done this year by the review; missing in older records. */
+  legal?: boolean
 }
 
 /** An emergency in progress. */
@@ -171,6 +173,8 @@ export function initialProgress() {
     pythonRuns: [] as PythonRun[], // python3 runs at work, oldest first
     clock: DAY_START, // in-game minutes since midnight
     flags: { warnedMain: false, dbAccess: false },
+    /** 법정 의무교육 (game/legal.ts): courses passed, by game year. */
+    legal: { done: {} as Record<string, string[]> },
     /**
      * Accidents at work (game/accidents.ts): what happened, keys already reacted to, broken tables or
      * files waiting for recovery, and when each mission was handed out (to notice work left untouched).
@@ -441,6 +445,19 @@ export function initialProgress() {
       reviews: {} as Record<string, { from: string; text: string }>,
       /** What I said at this project's morning standup (null: not yet). */
       standup: null as string | null,
+      /** Cards added during the sprint (`board add` · `board bug`); older saves have none. */
+      extra: [] as {
+        id: string
+        title: string
+        kind: 'backlog' | 'bug'
+        branch: string
+        pr: number
+      }[],
+      /** PM: cards cut from the sprint, and red-CI PRs fixed after a change request. */
+      cut: [] as string[],
+      fixed: [] as string[],
+      /** 창업 팀: who the founder hired for this project (older saves have none). */
+      hired: [] as string[],
       cleared: {} as Record<string, number>,
     },
     hard: {

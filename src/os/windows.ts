@@ -22,8 +22,14 @@ export type AppId =
   | 'spark'
   | 'airflow'
   | 'docker'
+  | 'kube'
+  | 'spc'
+  | 'hdfs'
+  | 'console'
   | 'erd'
   | 'docs'
+  | 'api'
+  | 'groupware'
   | 'git'
   | 'server'
   | 'cloud'
@@ -57,6 +63,15 @@ export const apps: AppMeta[] = [
   { id: 'editor', name: '코드', glyph: '</>', tile: '#2f8fd0', ink: '#ffffff', w: 780, h: 540 },
   { id: 'wiki', name: '사내 위키', glyph: '', icon: 'book', tile: '#ffffff', ink: '#121417', w: 900, h: 620 },
   { id: 'archive', name: '업무 기록실', glyph: '', icon: 'folder', tile: '#fbf1d6', ink: '#121417', w: 940, h: 600 },
+  {
+    id: 'groupware',
+    name: '그룹웨어',
+    glyph: 'GW',
+    tile: '#e6f4fc',
+    ink: '#121417',
+    w: 860,
+    h: 560,
+  },
   {
     id: 'directory',
     name: '사내 주소록',
@@ -152,6 +167,46 @@ export const apps: AppMeta[] = [
     minRank: 'senior',
   },
   {
+    id: 'kube',
+    name: 'Kubernetes',
+    glyph: 'K8',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 1180,
+    h: 680,
+    minRank: 'senior',
+  },
+  {
+    id: 'spc',
+    name: '공정 관리도',
+    glyph: 'SPC',
+    tile: '#eaf6fd',
+    ink: '#111418',
+    w: 1000,
+    h: 680,
+    minRank: 'senior',
+  },
+  {
+    id: 'hdfs',
+    name: 'HDFS',
+    glyph: 'HD',
+    tile: '#121417',
+    ink: '#8fcdf0',
+    w: 1180,
+    h: 700,
+    minRank: 'senior',
+  },
+  {
+    id: 'console',
+    name: '클라우드 콘솔',
+    glyph: 'S3',
+    tile: '#e6f4fc',
+    ink: '#121417',
+    w: 1180,
+    h: 720,
+    minRank: 'senior',
+  },
+  {
     id: 'erd',
     name: 'ERD 편집기',
     glyph: 'ERD',
@@ -169,6 +224,16 @@ export const apps: AppMeta[] = [
     ink: '#1d6fa5',
     w: 1100,
     h: 640,
+    minRank: 'junior',
+  },
+  {
+    id: 'api',
+    name: 'API 클라이언트',
+    glyph: 'API',
+    tile: '#e6f4fc',
+    ink: '#121417',
+    w: 1100,
+    h: 660,
     minRank: 'junior',
   },
   {

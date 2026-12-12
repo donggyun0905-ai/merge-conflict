@@ -651,6 +651,215 @@ const dockerLayers: DiagramDef = {
   ],
 }
 
+const k8sNode = (id: string, col: number, label: string) =>
+  box(id, 16 + col * 206, 84, 190, label, { h: 30, tone: 'muted' })
+const k8sPod = (
+  id: string,
+  col: number,
+  row: number,
+  label: string,
+  tone: 'sky' | 'dark' | 'muted' | 'plain' = 'sky',
+) => box(id, 16 + col * 206, 130 + row * 38, 190, label, { h: 30, tone })
+
+/** A Deployment's pods on nodes, scheduling by requests, self-healing, OOMKilled at the limit. */
+const k8sPods: DiagramDef = {
+  id: 'k8s-pods',
+  title: 'Kubernetes: 파드 · 노드 · 메모리',
+  width: 640,
+  height: 250,
+  nodes: [
+    box('yaml', 16, 20, 300, 'Deployment edu-web: replicas 3', { h: 36, tone: 'dark' }),
+    k8sNode('n1', 0, 'worker-1 (7Gi)'),
+    k8sNode('n2', 1, 'worker-2 (7Gi)'),
+    k8sNode('n3', 2, 'worker-3 (7Gi)'),
+  ],
+  steps: [
+    {
+      cmd: 'kubectl apply -f web.yaml',
+      say: 'YAML 에 **원하는 상태**를 적어 apply 하면, 클러스터가 파드를 만들어 노드에 앉혀요.',
+      add: [
+        k8sPod('p1', 0, 0, 'edu-web-…-qx2k9'),
+        k8sPod('p2', 1, 0, 'edu-web-…-b7mtz'),
+        k8sPod('p3', 2, 0, 'edu-web-…-d4hnc'),
+      ],
+      glow: ['yaml', 'p1', 'p2', 'p3'],
+    },
+    {
+      cmd: 'kubectl delete pod edu-web-…-b7mtz',
+      say: '파드가 죽거나 지워지면 Deployment 가 **새 이름으로 다시** 띄워 3개를 지켜요.',
+      relabel: [{ id: 'p2', label: 'edu-web-…-r9wfp (새로)' }],
+      glow: ['p2'],
+    },
+    {
+      say: '노드에 앉힐 때는 **requests** 를 봐요. 7Gi 노드에 16Gi 를 요청하면 어디에도 못 앉아 Pending.',
+      add: [box('pend', 340, 20, 280, 'batch: requests 16Gi → Pending', { h: 36, tone: 'muted' })],
+      glow: ['pend'],
+    },
+    {
+      say: '**limits** 를 넘게 쓰면 커널이 죽여요: OOMKilled, Exit Code 137.',
+      relabel: [{ id: 'pend', label: 'batch: 1.4Gi 사용 > limit 512Mi → OOMKilled' }],
+      tone: [{ id: 'pend', tone: 'dark' }],
+      glow: ['pend'],
+    },
+    {
+      cmd: 'kubectl describe pod … → Last State: OOMKilled (137)',
+      say: 'describe 로 이유를 보고, requests 는 실제 사용량, limits 는 조금 여유 있게 고쳐 다시 돌려요.',
+      relabel: [{ id: 'pend', label: 'requests 1.5Gi · limits 2Gi → Completed' }],
+      tone: [{ id: 'pend', tone: 'sky' }],
+      glow: ['pend'],
+    },
+  ],
+}
+
+const spcPt = (i: number, label: string) => box(`p${i}`, 16 + i * 68, 110, 60, label, { h: 30, tone: 'sky' })
+
+/** A control chart: limits from a base period, a run rule before 3σ, hold from where the run began, then why. */
+const spcChart: DiagramDef = {
+  id: 'spc-chart',
+  title: '관리도: 기준 구간 · 3σ · 규칙 · 원인',
+  width: 640,
+  height: 226,
+  nodes: [
+    box('base', 16, 20, 290, '기준 구간 25점 → CL · σ', { h: 36, tone: 'dark' }),
+    box('limits', 330, 20, 294, 'UCL = CL + 3σ · LCL = CL − 3σ', { h: 36, tone: 'muted' }),
+  ],
+  steps: [
+    {
+      cmd: 'spc thickness.csv thickness --where chamber=B',
+      say: '처음 (괜찮던) 구간으로 중심선 CL 과 σ 를 정하고, ±3σ 를 관리 한계로 그어요.',
+      glow: ['base', 'limits'],
+    },
+    {
+      say: '그다음 점이 9개 연속 중심선 위에 있으면 규칙 2. 3σ 안이어도 이상이에요.',
+      add: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => spcPt(i, `+${(0.3 + i * 0.25).toFixed(1)}σ`)),
+      glow: ['p8'],
+    },
+    {
+      say: '3σ 를 넘는 점 (규칙 1) 은 마지막 경보예요. 그때는 이미 여러 개가 두꺼워요.',
+      add: [box('r1', 16, 170, 290, '규칙 1: 3σ 밖 → 늦은 경보', { h: 36, tone: 'muted' })],
+      glow: ['r1'],
+    },
+    {
+      say: '멈출 범위는 규칙이 울린 점이 아니라 패턴이 시작된 점부터예요.',
+      tone: [{ id: 'p0', tone: 'dark' }],
+      relabel: [{ id: 'p0', label: '시작' }],
+      glow: ['p0'],
+    },
+    {
+      cmd: "bad['defects'].cov(bad['temp']) / bad['temp'].var()",
+      say: '원인은 그 챔버 안에서 corr 로 찾고, 기울기 (cov / var) 로 크기를 말해요.',
+      add: [box('reg', 330, 170, 294, '불량 ≈ a + 1.7 × 온도 (r 0.96)', { h: 36, tone: 'sky' })],
+      glow: ['reg'],
+    },
+  ],
+}
+
+const hdfsBlock = (id: string, x: number, y: number, label: string, tone: 'sky' | 'dark' | 'muted' | 'plain' = 'sky') =>
+  box(id, x, y, 92, label, { h: 26, tone })
+
+/** A file cut into blocks, three copies across racks, a DataNode dying, re-replication and the replication-1 file that is lost. */
+const hdfsBlocks: DiagramDef = {
+  id: 'hdfs-blocks',
+  title: 'HDFS: 블록 · 복제 · 데이터노드 고장',
+  width: 640,
+  height: 250,
+  nodes: [
+    box('file', 16, 16, 290, 'orders.csv 300MB → 블록 3개 (128MB)', { h: 34, tone: 'dark' }),
+    box('ra', 16, 70, 296, 'rack-a: dn1 · dn2 · dn3', { h: 30, tone: 'muted' }),
+    box('rb', 328, 70, 296, 'rack-b: dn4 · dn5 · dn6', { h: 30, tone: 'muted' }),
+  ],
+  steps: [
+    {
+      cmd: 'hdfs dfs -put orders.csv /data/raw/',
+      say: '파일은 128MB 블록으로 잘려요. 블록마다 3벌: 한 벌은 한 랙, 두 벌은 다른 랙에.',
+      add: [
+        hdfsBlock('a1', 16, 112, 'blk1 dn1'),
+        hdfsBlock('a2', 116, 112, 'blk2 dn2'),
+        hdfsBlock('a3', 216, 112, 'blk3 dn3'),
+        hdfsBlock('b1', 328, 112, 'blk1 dn4'),
+        hdfsBlock('b2', 428, 112, 'blk2 dn5'),
+        hdfsBlock('b3', 528, 112, 'blk3 dn6'),
+        hdfsBlock('c1', 328, 146, 'blk1 dn5'),
+        hdfsBlock('c2', 428, 146, 'blk2 dn6'),
+        hdfsBlock('c3', 528, 146, 'blk3 dn4'),
+      ],
+      glow: ['file'],
+    },
+    {
+      say: 'dn3 디스크가 고장. 10분 30초 동안 연락이 없으면 NameNode 가 죽은 노드로 봐요.',
+      tone: [{ id: 'a3', tone: 'plain' }],
+      relabel: [{ id: 'a3', label: 'blk3 dn3 X' }],
+      glow: ['a3'],
+    },
+    {
+      say: '남은 복제본에서 다른 노드로 다시 복제해서 3벌을 맞춰요. 사람이 할 일은 없어요.',
+      relabel: [{ id: 'a3', label: 'blk3 dn1 (새로)' }],
+      tone: [{ id: 'a3', tone: 'sky' }],
+      glow: ['a3'],
+    },
+    {
+      cmd: 'hdfs dfs -D dfs.replication=1 -put …',
+      say: '복제 1 로 올린 파일은 한 벌뿐. 그 노드가 죽으면 블록을 잃어요: fsck 가 CORRUPT.',
+      add: [box('one', 16, 196, 296, 'tmp.csv 복제 1: dn3 에만 → MISSING', { h: 34, tone: 'dark' })],
+      glow: ['one'],
+    },
+    {
+      cmd: 'hdfs dfs -setrep -w 3 /data',
+      say: '원천에서 다시 올리고, 복제 수를 3 으로. 작은 파일이 많으면 NameNode 메모리가 차요.',
+      add: [box('fix', 328, 196, 296, '다시 put · setrep 3 → HEALTHY', { h: 34, tone: 'sky' })],
+      glow: ['fix'],
+    },
+  ],
+}
+
+/** An access-log bucket's age line: hot days in STANDARD, older ones moved to GLACIER_IR, temp output expired, the bill falling. */
+const cloudLifecycle: DiagramDef = {
+  id: 'cloud-lifecycle',
+  title: 'S3 수명 주기: 옮기고 지우기',
+  width: 640,
+  height: 250,
+  nodes: [
+    box('bucket', 16, 16, 300, 's3://mc-access-logs (2년 Object Lock)', { h: 34, tone: 'dark' }),
+    box('bill', 332, 16, 292, '청구: 월 1,100달러 (예산 300)', { h: 34, tone: 'muted' }),
+    box('hot', 16, 76, 140, 'access 0~29일', { h: 30, tone: 'sky' }),
+    box('cold', 166, 76, 300, 'access 30~799일 STANDARD', { h: 30, tone: 'sky' }),
+    box('tmp', 476, 76, 148, 'tmp/spark 60일', { h: 30, tone: 'sky' }),
+  ],
+  steps: [
+    {
+      cmd: 'aws ce get-cost-and-usage --group-by Type=DIMENSION,Key=USAGE_TYPE',
+      say: '거의 다 STANDARD 저장 요금. 아무도 안 읽는 오래된 로그와 임시 결과가 돈을 먹어요.',
+      glow: ['cold', 'tmp', 'bill'],
+    },
+    {
+      cmd: '{"Filter":{"Prefix":"tmp/spark/"},"Expiration":{"Days":7}}',
+      say: '임시 결과는 7일 뒤 지워요. 다시 만들 수 있는 데이터예요.',
+      relabel: [{ id: 'tmp', label: 'tmp 7일만' }],
+      tone: [{ id: 'tmp', tone: 'muted' }],
+      glow: ['tmp'],
+    },
+    {
+      cmd: '{"Filter":{"Prefix":"access/"},"Transitions":[{"Days":30,"StorageClass":"GLACIER_IR"}]}',
+      say: '접속 기록은 2년 보관. 지우지 않고, 분석팀이 매일 읽는 30일이 지나면 싼 등급으로 옮겨요.',
+      relabel: [{ id: 'cold', label: 'access 30~730일 GLACIER_IR' }],
+      tone: [{ id: 'cold', tone: 'plain' }],
+      glow: ['cold', 'hot'],
+    },
+    {
+      cmd: 'aws ce get-cost-forecast',
+      say: '다음 달 예상이 예산 아래로. 넣을 때 언제 옮기고 언제 지울지도 같이 정해요.',
+      relabel: [{ id: 'bill', label: '다음 달 예상: 월 약 210달러' }],
+      tone: [{ id: 'bill', tone: 'sky' }],
+      glow: ['bill'],
+    },
+    {
+      say: '데이터 등급 태그: team 은 비용을, data-class 는 무엇이 들었는지 (personal = 개인정보) 를 알려 줘요.',
+      add: [box('tags', 16, 140, 608, 'tags: team=platform · data-class=personal', { h: 30, tone: 'muted' })],
+      glow: ['tags', 'bucket'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
   columnarStorage,
   partitioning,
@@ -659,6 +868,10 @@ export const bigdataDiagrams: DiagramDef[] = [
   orchestration,
   airflowGrid,
   dockerLayers,
+  k8sPods,
+  spcChart,
+  hdfsBlocks,
+  cloudLifecycle,
   consumerRebalance,
   lakehouse,
   dwStar,

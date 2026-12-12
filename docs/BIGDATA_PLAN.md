@@ -16,10 +16,10 @@
 | 2    | Spark (PySpark)     | Pyodide 위 PySpark 흉내 API + Spark UI (스테이지 · 셔플 · 쏠림)                 | 끝 (#172, #173) |
 | 3    | 데이터 모델링 · DW  | 정규화 · 스타 스키마 · SCD · 브론즈/실버/골드 (SQL 콘솔 · DuckDB)               | 끝 (#174)       |
 | 4    | Airflow             | DAG · 의존성 · 재시도 · 백필 시뮬레이터, 긴급: 새벽 배치 실패                   | 끝 (#177)       |
-| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 5a 이번 PR      |
-| 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 대기            |
-| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 대기            |
-| 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 대기            |
+| 5    | Docker · Kubernetes | docker · kubectl 시뮬레이터, 긴급: OOMKilled                                    | 끝 (#184, #190) |
+| 6    | 통계 · 공정 데이터  | pandas · 관리도 (SPC) · 회귀로 불량 원인                                        | 끝 (#193)       |
+| 7    | 하둡 · HDFS         | hdfs dfs · 블록 · 복제, 긴급: 데이터노드 고장                                   | 끝 (#194)       |
+| 8    | 클라우드 · 거버넌스 | 오브젝트 스토리지 · IAM · 비용 · 개인정보 등급                                  | 이번 PR         |
 
 코스마다 2차 교육과 같은 모양: 담당 동료가 가르치는 교육 1~2개 (`missions/training/`, `gui` 포함), 그 개념이 처음 나오는 업무, 긴급 1건, 위키 책 한 권. GUI 와 CLI 는 같은 엔진.
 
@@ -76,7 +76,7 @@
 
 ## 5a 에서 한 것 (Docker)
 
-5 는 둘로 나눴어요: 5a Docker (이번), 5b Kubernetes (kubectl · 파드 · 긴급 OOMKilled).
+5 는 둘로 나눴어요: 5a Docker (#184), 5b Kubernetes (kubectl · 파드 · 긴급 OOMKilled).
 
 - `docker/engine.ts`: 연습용 Docker 27.4.1. 상태는 `/var/lib/docker/mc-state.json` 한 파일 (이미지 · 컨테이너 · 빌드 캐시 · 레지스트리 · 실행 기록). 터미널 `docker` 와 바탕화면 **Docker** 앱 (시니어부터, `components/apps/DockerApp.vue`) 이 같은 `docker()` 를 불러요.
 - 빌드: 진짜 Dockerfile 을 읽어요 (FROM · WORKDIR · COPY/ADD · RUN · ENV · CMD/ENTRYPOINT, 나머지는 기록만). 한 줄이 층 하나, 층 키는 앞 층 + 명령 + 복사한 내용이라 처음 바뀐 줄부터 아래로만 다시 만들어요 (BuildKit 모양 출력의 CACHED). `.dockerignore` 로 빌드 재료에서 빼요. 크기는 `ls -l` 처럼 글자 수 × 1000.
@@ -87,3 +87,51 @@
 - 위키 빅데이터 책 **Docker: 이미지 · 층 · 컨테이너** 장 (그림 `docker-layers`).
 - `tools/video/training.mjs` 에 Docker 교육 GUI 플레이 (코드 앱으로 Dockerfile, Docker 앱 빌드 · 실행 버튼).
 - 아직 없는 것: 오래 도는 컨테이너 (서버 · 포트 · exec), 멀티 스테이지 빌드, docker compose, 메모리 제한 (-m 은 받기만 함, 5b 의 OOMKilled 에서).
+
+## 5b 에서 한 것 (Kubernetes)
+
+- `k8s/engine.ts`: 연습용 Kubernetes v1.31.4 (노드 worker-1~3, 노드마다 파드에 줄 수 있는 메모리 7Gi). 상태는 `/var/lib/mc/k8s.json` 한 파일 (Deployment · 파드 · CronJob · Job · ConfigMap · Secret · 이벤트). 파드 상태는 저장하지 않고 **만든 시각과 지금 시각으로 계산**해요 (Pending · ErrImagePull/ImagePullBackOff · CreateContainerConfigError · Running · OOMKilled → CrashLoopBackOff 백오프 10·20·40초… · Completed · Error). YAML 은 `yaml` 패키지로 읽어요. 터미널 `kubectl` 과 바탕화면 **Kubernetes** 앱 (시니어부터, `components/apps/KubeApp.vue`, Lens 모양) 이 같은 `kubectl()` 을 불러요.
+- kubectl: get (nodes · pods -o wide/name/yaml · -l · deploy · jobs · cronjobs · cm · secrets · events · ns · all), describe (pod · node · deploy · job · cronjob), logs (--previous · --tail · deploy/x · job/x), apply/delete -f, delete pod (새 파드가 바로 뜸), scale, rollout status/history/undo/restart, set resources/image (Job 은 immutable 오류), create secret generic/job --from=cronjob/namespace, top, version. 이미지는 사내 레지스트리 것 (hello-web · visits-batch · report-api) 과 5a 에서 push 한 이미지만 받아져요.
+- 메모리는 이미지 프로필이 계산해요: visits-batch 는 줄 수에 비례 (평소 186,000줄 약 264Mi, 3월 10일 세일 날 1,920,000줄 약 1.4Gi). limits 를 넘으면 OOMKilled (137), requests 가 노드 하나에 안 들어가면 FailedScheduling.
+- 기초 교육 **edu-k8s-basics** (오태식, 시니어, `k8s-cronjob-deploy` 앞): get nodes → web.yaml apply (파드 2개) → scale 3 → 파드 하나 지우고 다시 뜨는 것 보기 → logs · describe.
+- 업무 **k8s-cronjob-deploy** (시니어 순번 `docker-batch-image` 다음, 데이터 플랫폼 일): 초안 CronJob 의 `:latest` → 1.4.0 고정, 평문 비밀번호 → Secret `visits-db` + `secretKeyRef`, requests · limits 메모리 정하기 → `kubectl create job --from=cronjob/…` 로 한 번 돌려 Complete.
+- 긴급 **k8s-oom**/`k8s-oom-batch` (22일부터, 시니어, CronJob 업무 뒤, 100분, 80만원): 세일 다음 날 3월 10일 치 Job 이 512Mi 한도에서 OOMKilled 세 번 → describe 로 원인 → Job 은 못 고치니 지우고 메모리 올린 YAML 로 다시 → CronJob 메모리도 올리기. 너무 큰 requests (Pending) · 아직 작은 limits 는 `stuck` 으로 알려 줘요. 시간이 지나면 오태식이 대신 올려요.
+- 위키 빅데이터 책 **Kubernetes: 파드 · Deployment · Job · 메모리** 장 (그림 `k8s-pods`).
+- `tools/video/training.mjs` 에 Kubernetes 교육 GUI 플레이 (노드 탭 → YAML 적용 → 디플로이먼트 파드 수 → 파드 지우기 → 파드 상태 · 로그).
+- 아직 없는 것: Service · Ingress · 포트, HPA, PVC, Helm, 노드 장애, 여러 컨테이너 파드.
+
+## 6 에서 한 것 (통계 · 공정 데이터)
+
+- 이야기: 데이터플랫폼팀이 고객사 **한빛반도체** (가상의 반도체 공장) 의 수율 분석을 맡아요. 데이터는 `spc/fabData.ts` 가 시드로 만들어서 정답도 같은 코드로 계산해요.
+- **연습용 pandas** (`python/pandasShim.ts`, `import pandas as pd`): 회사 PC 의 Python 에는 NumPy 가 없어서 리스트 위에 같은 이름을 만들었어요. read_csv · 열 고르기 · `&` `|` 조건 · 새 열 · groupby/agg (이름 목록 · dict · 새이름=(열, 함수)) · describe · corr/cov · rolling · sort_values · merge · to_csv. 출력 모양은 진짜 pandas 와 나란히 돌려 맞췄어요 (줄 끝 공백 · 소수 마지막 자리만 달라요). `if series:` 는 진짜처럼 막고 `& |` 를 안내해요. 그림 (plot) 은 없어요.
+- Python 실행이 빈 폴더도 가져가요 (`PyRequest.dirs`): `out/` 처럼 아직 파일이 없는 폴더에 to_csv 할 수 있어요.
+- **관리도 엔진** (`spc/engine.ts`): I-MR 관리도. 처음 N개 (기본 25) 로 중심선과 σ (이동범위 평균 / 1.128), ±3σ. 규칙 1 (3σ 밖) · 2 (9개 연속 한쪽) · 3 (6개 연속 오르거나 내림), 규칙마다 "알게 된 점" 과 "패턴 시작" 을 따로. 터미널 `spc 파일 열 [--where 열=값]… [--base N] [--label 열]` 과 바탕화면 **공정 관리도** 앱 (시니어부터, `components/apps/SpcApp.vue`, 조건 2개 · 기준 구간 칸 · 그림 · 이상 목록) 이 같은 `chart()` 를 부르고, 그린 것은 `/var/lib/mc/spc.json` 에 남아 미션이 봐요.
+- 기초 교육 **edu-spc-basics** (김하늘, 시니어, `spc-yield-rootcause` 앞): summary.py 의 TODO 를 groupby 로 채워 챔버별 평균 · 표준편차 → spc 로 전체 → 챔버 B 만 → 패턴이 시작된 웨이퍼를 answer.txt 에 (규칙이 울린 웨이퍼를 쓰면 `stuck` 으로 알려 줌).
+- 업무 **spc-yield-rootcause** (시니어 순번 `k8s-cronjob-deploy` 다음, 데이터 플랫폼 일): 장비 · 챔버별 평균 불량 CSV → ETCH-03 챔버 B 관리도 (3월 7일 PM 뒤 척 온도 상승) → 그 챔버 안의 corr 로 원인 (temp) 과 회귀 기울기 (cov / var) 를 report.txt 에. 함정: 전체 데이터로는 rf_power 도 불량과 상관 (RF 가 높은 장비가 원래 조금 더 지저분함). 장비별만 묶기 · 챔버 섞기 · rf_power · 전체 기울기는 `stuck` 으로 알려 줘요.
+- 긴급 **cvd-drift**/`spc-cvd-drift` (26일부터, 시니어, 위 업무 뒤, 90분, 70만원): CVD 두께 3σ 알람. CVD-02 만, 3σ 가 아니라 먼저 울린 규칙 2 의 패턴 시작 로트부터 끝까지 hold_lots.txt 에. 3σ 뒤만 · 다른 장비 로트 · 너무 앞 · 빠진 로트를 알려 줘요. 시간이 지나면 김하늘이 대신 보내요.
+- 위키 빅데이터 책 **통계 · 공정 데이터: pandas · 관리도 · 회귀** 장 (그림 `spc-chart`).
+- `tools/video/training.mjs` 에 교육 GUI 플레이 (Python 노트북 → 공정 관리도 앱 조건 그리기 → 코드 앱으로 답).
+- 아직 없는 것: X̄-R 관리도 (부분군), Cpk, 다중 회귀 · 머신러닝, pandas 의 날짜 다루기 (to_datetime 은 그대로 돌려줌) · pivot_table · plot.
+
+## 7 에서 한 것 (하둡 · HDFS)
+
+- **연습용 HDFS** (`hdfs/engine.ts`, Hadoop 3.3.6): NameNode 1대 · DataNode 6대 (rack-a dn1~3, rack-b dn4~6). 상태는 `/var/lib/mc/hdfs.json`. 파일은 글을 그대로 갖고 있고 글자 1개를 1MB 로 쳐서 128MB 블록으로 나눠요. 블록마다 복제 3벌을 HDFS 규칙대로 (첫 벌, 다른 랙, 그 랙의 다른 노드) 놓아요.
+- DataNode 가 멈추면 10분 30초 뒤 죽은 것으로 보고 (`DEAD_AFTER`), 남은 복제본이 있는 블록은 바로 다시 복제, 복제본이 그 노드에만 있던 블록은 MISSING (fsck CORRUPT, -cat 은 BlockMissingException).
+- 터미널 `hdfs dfs` (-ls -R -h · -mkdir -p · -put [-f] [-] · -get · -getmerge · -cat · -head · -tail · -rm [-r] [-skipTrash] · -expunge · -mv · -cp · -du -s -h · -count · -df · -setrep [-w] · -stat · -test · -touchz, `-D dfs.replication=N`, 경로에 * ), `hdfs fsck 경로 -files -blocks -locations [-delete]`, `hdfs dfsadmin -report`, `hadoop fs …`. 지우면 /user/intern/.Trash 로. 바탕화면 **HDFS** 앱 (시니어부터, `components/apps/HdfsApp.vue`): 개요 (상태 · NameNode 객체 수) · 파일 (폴더 만들기 · 올리기 · 블록 표 · 지우기 · 복제 수 · 폴더 합쳐 올리기 · 휴지통) · 데이터노드. 버튼은 같은 `hdfs …` 를 부르고 명령 기록에 남겨요.
+- 기초 교육 **edu-hdfs-basics** (오태식, 시니어, `hdfs-small-files` 앞): mkdir → put (블록 6개) → fsck -blocks → rm 하고 휴지통에서 찾기.
+- 업무 **hdfs-small-files** (시니어 순번 `spc-yield-rootcause` 다음, 데이터 플랫폼 일): 12분마다 쓴 작은 로그 파일 120개 × 3일 → 날짜마다 한 파일 (`-cat 폴더/* | -put -`) → 원본은 휴지통에도 남지 않게 (-skipTrash · -expunge). 두 번 합치기 · 빠진 줄 · 휴지통에 남은 것을 `stuck` 으로 알려 줘요.
+- 긴급 **datanode-down**/`hdfs-datanode-down` (28일부터, 시니어, 위 업무 뒤, 90분, 75만원): dn3 디스크 고장. 복제 1 로 올린 3/15 주문 파일만 블록을 잃음 → 주문 DB 에서 뽑은 파일을 -put -f → fsck HEALTHY → 복제 1 인 파일 (살아 있는 결제 파일 포함) 을 setrep 3. 시간이 지나면 오태식이 대신 해요.
+- 위키 빅데이터 책 **HDFS: 블록 · 복제 · NameNode** 장 (그림 `hdfs-blocks`).
+- `tools/video/training.mjs` 에 교육 GUI 플레이 (HDFS 앱만으로). 공정 관리도 앱 · HDFS 앱도 버튼 뒤에 `ws.afterChange()` 를 불러 단계가 바로 넘어가요.
+- 아직 없는 것: 권한 · 쿼터 · 스냅숏, NameNode HA, YARN · MapReduce, Hive 테이블, 디코미션, 밸런서.
+
+## 8 에서 한 것 (클라우드 · 거버넌스)
+
+- **연습용 클라우드** (`objstore/engine.ts`, AWS CLI 2 모양, 서울 리전): S3 버킷 · 객체 (글 + 크기 따로, 로그 한 줄이 40 GiB 를 대신해요) · 저장 등급 5개 (STANDARD · STANDARD_IA · GLACIER_IR · GLACIER · DEEP_ARCHIVE, GLACIER 류는 복원 없이 못 받음) · 수명 주기 규칙 (넣는 즉시 돌아요, 실제는 하루 한 번, IA 는 30일부터) · Object Lock (접두사별 보관 기간, 기간 안에는 rm 도 규칙도 못 지움) · 버킷 정책 · 공개 차단 (BlockPublicPolicy 면 Principal "*" 정책을 거부) · 태그 (put 은 전체를 바꿈) · 서명된 주소 (최대 7일). IAM 사용자 (intern 은 관리자, analyst 는 mart 읽기만, etl-batch 는 raw 지우기 Deny) 와 정책 평가 (explicitDeny > allowed > implicitDeny). 비용은 GB-월 단가로 계산, `ce get-cost-and-usage` 는 업무를 받은 때의 청구 (지난달), `ce get-cost-forecast` 는 지금 상태 (규칙 반영).
+- 터미널 `aws s3 ls · mb · rb · cp · mv · rm · presign`, `aws s3api …`, `aws iam …`, `aws ce …`, `aws sts get-caller-identity`. 바탕화면 **클라우드 콘솔** (시니어부터, `components/apps/CloudConsoleApp.vue`): S3 (버킷 · 객체 · 올리기 · 지우기 · 서명된 주소 · 권한 탭 · 수명 주기 탭), IAM (정책 보기 · 권한 시험), 비용 (팀별 · 등급별 · 다음 달 예상 · 단가). 버튼은 같은 `aws …` 를 부르고 명령 기록에 남겨요.
+- 기초 교육 **edu-cloud-basics** (강보라, 시니어, `cloud-log-lifecycle` 앞): 버킷 만들기 → 날짜 접두사 아래 올리기 → `--recursive` 로 키 보기 → analyst 권한 시험.
+- 업무 **cloud-log-lifecycle** (시니어 순번 `hdfs-small-files` 다음, 데이터 플랫폼 일): 접속 기록 800일 (하루 40 GiB, 2년 Object Lock) + Spark 임시 결과 60일 (하루 200 GiB) 로 월 약 1,100달러 → tmp 7일 만료 · 접속 기록 30일 뒤 GLACIER_IR · 730일 만료로 월 약 210달러 (예산 300). 최근 30일이 STANDARD 가 아니거나, 규칙을 따로 put 해 앞 규칙이 사라지거나, IA 로는 예산을 못 맞추는 것을 `stuck` 으로 알려 줘요.
+- 긴급 **public-bucket**/`cloud-public-bucket` (29일부터, 시니어, 위 업무 뒤, 60분, 70만원): 마케팅 버킷이 당첨자 명단 (가짜 이름 · 전화 · 주소) 을 Principal "*" 로 공개 → 공개 차단 네 가지 + 정책 지우기 → 이틀 안에 끝나는 서명된 주소 → `data-class=personal` 태그 (team 태그 유지). 시간이 지나면 강보라 선임이 대신 해요.
+- 위키 빅데이터 책 **클라우드 · 거버넌스: S3 · IAM · 비용 · 개인정보 등급** 장 (그림 `cloud-lifecycle`).
+- `tools/video/training.mjs` 에 교육 GUI 플레이 (클라우드 콘솔만으로).
+- 아직 없는 것: 버전 관리 · 복원 (restore-object), KMS 암호화, CloudTrail · 접근 기록, 계정 단위 공개 차단, IAM 역할 · 그룹 · 조건, 요청 · 전송 요금, Azure · GCP.

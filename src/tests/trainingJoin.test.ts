@@ -29,7 +29,7 @@ const sol = (i: number) => def.solution[i]!.sql![0]!
 
 describe('2차 T2-4: SQL 3 교육 (JOIN · GROUP BY)', { timeout: 60_000 }, () => {
   it('탈퇴 회원 제보 정리 (orphan-reports-join) 앞에 온다', () => {
-    expect(trainingBefore['orphan-reports-join']).toEqual([def.id])
+    expect(trainingBefore['orphan-reports-join']).toEqual([def.id, 'edu-prod-write'])
     expect(missionById[def.id]).toBe(def)
   })
 

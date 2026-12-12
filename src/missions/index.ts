@@ -1,6 +1,9 @@
 import { commuteDust } from './commuteDust'
 import { sqlRead, sqlWrite } from './training/sql'
 import { linuxTraining } from './training/linux'
+import { httpTraining } from './training/http'
+import { apiContract } from './apiContract'
+import { api5xx } from './api5xx'
 import { linuxPipesTraining } from './training/linuxPipes'
 import { sqlJoinTraining } from './training/sqlJoin'
 import { redisTraining } from './training/redis'
@@ -16,6 +19,10 @@ import { sparkTraining } from './training/spark'
 import { dwStarTraining } from './training/dwStar'
 import { airflowTraining } from './training/airflow'
 import { dockerTraining } from './training/docker'
+import { k8sTraining } from './training/k8s'
+import { spcTraining } from './training/spc'
+import { hdfsTraining } from './training/hdfs'
+import { cloudTraining } from './training/cloud'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
@@ -24,6 +31,8 @@ import { docDiagramTraining } from './training/docDiagram'
 import { docDashboardTraining } from './training/docDashboard'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
+import { firstDay } from './training/firstDay'
+import { dbAccessTraining, prodWriteTraining } from './training/access'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
 import { busCache } from './busCache'
@@ -72,7 +81,17 @@ import { sparkJoin } from './sparkJoin'
 import { dwGradeHistory } from './dwGradeHistory'
 import { airflowSettlement } from './airflowSettlement'
 import { dockerBatchImage } from './dockerBatchImage'
+import { k8sCronJob } from './k8sCronJob'
+import { k8sOom } from './k8sOom'
+import { spcYield } from './spcYield'
+import { spcDrift } from './spcDrift'
+import { hdfsSmallFiles } from './hdfsSmallFiles'
+import { hdfsDatanode } from './hdfsDatanode'
+import { cloudLifecycle } from './cloudLifecycle'
+import { cloudPublicBucket } from './cloudPublicBucket'
 import { martBackfill } from './martBackfill'
+import { pipelineDesignDoc } from './pipelineDesignDoc'
+import { ceoOpsDashboard } from './ceoOpsDashboard'
 import { redisOom } from './redisOom'
 import { paymentOnce } from './paymentOnce'
 import { kafkaDisk } from './kafkaDisk'
@@ -83,6 +102,7 @@ import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
 export const missions: MissionDef[] = [
+  firstDay,
   terminalBasics,
   gitSetup,
   firstRepo,
@@ -91,6 +111,7 @@ export const missions: MissionDef[] = [
   commuteDust,
   busCache,
   strayChanges,
+  dbAccessTraining,
   sqlRead,
   sqlWrite,
   releaseMerge,
@@ -106,6 +127,9 @@ export const missions: MissionDef[] = [
   signupDedupe,
   reportIndex,
   linuxTraining,
+  httpTraining,
+  apiContract,
+  api5xx,
   apiTimeoutLogs,
   redisTraining,
   cacheTtl,
@@ -124,6 +148,7 @@ export const missions: MissionDef[] = [
   pythonNotebookTraining,
   slowReport,
   sqlJoinTraining,
+  prodWriteTraining,
   orphanReports,
   loginAttack,
   chatbotFallback,
@@ -136,14 +161,28 @@ export const missions: MissionDef[] = [
   batchSkew,
   docDashboardTraining,
   martBackfill,
+  pipelineDesignDoc,
   sparkTraining,
   sparkJoin,
   dwStarTraining,
   dwGradeHistory,
   airflowTraining,
   airflowSettlement,
+  ceoOpsDashboard,
   dockerTraining,
   dockerBatchImage,
+  k8sTraining,
+  k8sCronJob,
+  k8sOom,
+  spcTraining,
+  spcYield,
+  spcDrift,
+  hdfsTraining,
+  hdfsSmallFiles,
+  hdfsDatanode,
+  cloudTraining,
+  cloudLifecycle,
+  cloudPublicBucket,
   redisOom,
   kafkaTraining,
   engramOutbox,

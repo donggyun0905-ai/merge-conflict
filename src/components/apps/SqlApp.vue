@@ -114,8 +114,8 @@ onMounted(async () => {
   <div v-if="!unlocked" class="locked">
     <div class="lock"><GameIcon name="lock" :size="40" /></div>
     <p class="title">DB 접근 권한이 없습니다</p>
-    <p>운영 DB 접근은 <b>주니어 승진</b> 후 권한이 부여돼요.</p>
-    <p class="sub">권한 관리: 데이터팀 윤성호 책임(DBA) · 승인: 마도진 실장</p>
+    <p>바탕화면 <b>그룹웨어</b> 의 <b>권한 신청</b> 탭에서 DB 읽기 권한을 신청하고 승인을 받으면 열려요.</p>
+    <p class="sub">DB 읽기 승인: 데이터팀 윤성호 책임 (DBA) · 운영 쓰기 승인: 마도진 실장</p>
   </div>
 
   <div v-else class="sql">

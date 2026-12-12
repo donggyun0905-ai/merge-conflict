@@ -2,6 +2,8 @@ import git from 'isomorphic-git'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { teamProjects } from '../data/team'
 import { bookLending } from '../data/team/bookLending'
+import { founderTeam } from '../data/team/founderTeam'
+import { menuVote } from '../data/team/menuVote'
 import { MY_BRANCH, roomBooking } from '../data/team/roomBooking'
 import type { TeamProject, TeamSolve } from '../data/team/types'
 import {
@@ -82,12 +84,18 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
   for (const { base, role } of plays)
     it(`${base.title}${role ? ` (${role})` : ''}: 풀이대로 하면 단계가 차례로 통과하고, 처음엔 아무 단계도 통과하지 않는다`, async () => {
       const t = setup()
+      store.career.rank = base.rank
+      if (base.founder) {
+        store.path = { id: 'founder', since: 1, how: 'resign' }
+        store.founder.fund = 22_000_000
+      }
       expect(startTeam(t.ws, base.id, role)).toBe(true)
       await teamReady()
       const p = activeTeam.value!
       t.ws.cwd = teamFolder(p)
       for (let i = 0; i < p.steps.length; i++) expect(await teamStepHolds(t.ws, p, i), `처음 ${i}`).toBe(false)
       const cash = store.wallet.cash
+      const fund = store.founder.fund
 
       for (const [i, step] of p.steps.entries()) {
         expect(teamStepIndex.value, step.label).toBe(i)
@@ -100,7 +108,9 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
       }
       expect(activeTeam.value).toBeNull()
       expect(store.team.cleared[p.id]).toBe(store.career.day)
-      expect(store.wallet.cash).toBeGreaterThan(cash)
+      // 창업 팀의 상금은 월급이 아니라 창업 자금 (시드 투자) 으로 들어가요 (채용비를 빼고도 늘어요).
+      if (base.founder) expect(store.founder.fund).toBeGreaterThan(fund - 10_500_000)
+      else expect(store.wallet.cash).toBeGreaterThan(cash)
     })
 
   it('늦게 온 PR 은 충돌로 막히고, main 을 받아 풀어야 머지된다', async () => {
@@ -155,6 +165,94 @@ describe('팀 프로젝트', { timeout: 120_000 }, () => {
     expect(cardsOf(p).find((c) => c.id === 'L-4')!.state).toBe('review')
     for (const s of p.steps[pr + 1]!.solve) await solve(t, p, s)
     expect(store.team.reviews['L-4']).toBeUndefined()
+  })
+
+  it('늦은 동료가 급하게 머지하면 main 의 통합 테스트가 깨지고, 새 요청은 다음 스프린트 카드가 된다', async () => {
+    const t = setup()
+    startTeam(t.ws, bookLending.id, 'L-2')
+    await teamReady()
+    const p = activeTeam.value!
+    t.ws.cwd = teamFolder(p)
+    const scope = p.steps.findIndex((s) => s.check.some((k) => 'added' in k && k.added.kind === 'backlog'))
+    for (const step of p.steps.slice(0, scope + 1)) for (const s of step.solve) await solve(t, p, s)
+    expect(cardsOf(p).find((c) => c.id === 'L-5')).toMatchObject({ state: 'todo', owner: null, mine: false })
+    t.output.length = 0
+    await t.shell.run('board take L-5')
+    expect(t.output.join('')).toContain('다음 스프린트')
+    await t.shell.run('git switch main')
+    t.output.length = 0
+    await t.shell.run('python3 test_integration.py')
+    expect(t.output.join('')).toContain('L-4')
+    const log = await git.log({ fs: t.ws.disk.fs, dir: teamFolder(p), ref: 'main', depth: 3 })
+    expect(log.some((c) => c.commit.author.name === '오태식')).toBe(true)
+  })
+
+  it('PM: 빨간 CI 는 승인이 막히고, 맞지 않는 사람에게 맡기면 단계가 기다린다', async () => {
+    const t = setup()
+    store.career.rank = 'junior'
+    expect(teamState(menuVote)).toBe('rank')
+    store.career.rank = 'lead'
+    startTeam(t.ws, menuVote.id)
+    await teamReady()
+    const p = activeTeam.value!
+    t.ws.cwd = teamFolder(p)
+    await solve(t, p, p.steps[0]!.solve[1]!)
+    t.output.length = 0
+    await t.shell.run('board assign M-2 김하늘')
+    expect(t.output.join('')).toContain('박지훈')
+    for (const s of p.steps[1]!.solve.filter((x) => 'sh' in x && !x.sh.includes('M-2'))) await solve(t, p, s)
+    expect(store.team.done[1]).toBe(false)
+    await t.shell.run('board assign M-2 박지훈')
+    expect(store.team.done[1]).toBe(true)
+    for (const s of p.steps[2]!.solve) await solve(t, p, s)
+    t.output.length = 0
+    await t.shell.run('board approve M-2')
+    expect(t.output.join('')).toContain('CI')
+    expect(cardsOf(p).find((c) => c.id === 'M-2')!.state).toBe('review')
+    await t.shell.run('board take M-1')
+    expect(t.output.join('')).toContain('PM')
+  })
+
+  it('창업 팀: 창업 루트에서만 열리고, 채용은 창업 자금에서 나가고, 뽑은 사람에게만 맡긴다', async () => {
+    const t = setup()
+    store.career.rank = 'lead'
+    expect(teamState(founderTeam)).toBe('company')
+    expect(teamState(menuVote)).toBe('open')
+    store.path = { id: 'founder', since: 1, how: 'resign' }
+    store.founder.fund = 22_000_000
+    expect(teamState(menuVote)).toBe('founder')
+    expect(teamState(founderTeam)).toBe('open')
+    expect(startTeam(t.ws, founderTeam.id)).toBe(true)
+    await teamReady()
+    const p = activeTeam.value!
+    t.ws.cwd = teamFolder(p)
+    for (const s of p.steps[0]!.solve) await solve(t, p, s)
+    await t.shell.run('board hire 박지훈')
+    expect(store.founder.fund).toBe(22_000_000 - 4_500_000)
+    await t.shell.run('board assign F-2 이서준')
+    expect(t.output.join('')).toContain('아직 우리 팀이 아니에요')
+    expect(cardsOf(p).find((c) => c.id === 'F-2')!.owner).toBeNull()
+    await t.shell.run('board hire 김하늘')
+    expect(t.output.join('')).toContain('인건비만 나가요')
+    await checkTeam(t.ws)
+    expect(teamStepIndex.value).toBe(1)
+    for (const s of p.steps[1]!.solve) await solve(t, p, s)
+    await checkTeam(t.ws)
+    expect(teamStepIndex.value).toBe(2)
+    expect(store.founder.fund).toBe(22_000_000 - 4_500_000 - 4_000_000 - 2_500_000 - 3_500_000)
+  })
+
+  it('kafka-console-consumer 의 Processed 줄은 화면에만 나오고 > 파일에는 들어가지 않는다 (stderr)', async () => {
+    const t = setup()
+    await t.ws.disk.mkdirp(t.ws.cwd)
+    await t.shell.run('kafka-topics.sh --bootstrap-server localhost:9092 --create --topic tp-x --partitions 1')
+    await t.shell.run('echo hi | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic tp-x')
+    t.output.length = 0
+    await t.shell.run(
+      'kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic tp-x --from-beginning > got.txt',
+    )
+    expect(t.output.join('')).toContain('Processed a total of 1 messages')
+    expect(await t.ws.disk.readText(`${t.ws.cwd}/got.txt`)).toBe('hi\n')
   })
 
   it('남의 카드는 가져올 수 없고, push 없이 PR 을 열 수 없다', async () => {

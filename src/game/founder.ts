@@ -12,6 +12,8 @@ import {
 } from '../data/founder'
 import type { FounderCheck, FounderDemo, FounderPoints, FounderStage } from '../data/founder'
 import { ranks } from '../data/ranks'
+import { staffById, staffLabel } from '../data/staff'
+import type { StaffId } from '../data/staff'
 import type { StackId } from '../data/stacks'
 import { founderTopicById } from '../founder'
 import type { FounderTopic } from '../founder'
@@ -47,6 +49,15 @@ import { mainWorkspace } from './workspaces'
 const F = () => balance.founder
 
 export const onFounder = () => onPath('founder')
+
+/** Who someone is to me: after I resign, 마도진 is the investor and 한결 my mentor, not 개발본부 bosses. */
+export function whoLabel(id: StaffId): string {
+  if (onFounder()) {
+    if (id === 'devil') return `투자 심사역 ${staffById.devil!.name}`
+    if (id === 'angel') return `멘토 ${staffById.angel!.name}`
+  }
+  return staffLabel(id)
+}
 
 // ── 들어가는 길 ──
 

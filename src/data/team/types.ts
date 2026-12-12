@@ -1,6 +1,7 @@
 import type { BankCheck, BankStep } from '../bank/types'
 import type { RankId } from '../ranks'
 import type { StaffId } from '../staff'
+import type { Workspace } from '../../terminal/workspace'
 
 /**
  * 팀 프로젝트 (docs/TEAM_PROJECT_PLAN.md): the player and three or four coworkers build one
@@ -30,6 +31,8 @@ export interface TeamCard {
   branch: string
   /** The pull request number when its PR is opened. */
   pr: number
+  /** PM projects: who is good at it (assigning anyone else is slow, and the step waits). */
+  fit?: StaffId[]
 }
 
 /** A coworker's branch: commits laid out at the start, on top of main. */
@@ -39,6 +42,11 @@ export interface TeamBranch {
   commits: { message: string; files: Record<string, string> }[]
   /** Its line in the shared change log (put in under the heading when it is merged). */
   log?: string
+  /**
+   * PM projects: its CI is red until the PM asks for changes (`board request`); then the coworker
+   * pushes `fix` (files) and says `says`. `test` is the failing test file.
+   */
+  ci?: { test: string; fix: Record<string, string>; says: string }
 }
 
 /** A role the player may pick (TP-2): their card, their steps, and the coworkers' branches. */
@@ -56,8 +64,12 @@ export interface TeamRole {
 
 export type TeamCheck =
   | BankCheck
-  /** A card on the board: its owner ('me' = the player) and state. */
-  | { card: { id: string; owner?: 'me'; state?: CardState } }
+  /** A card on the board: its owner ('me' = the player, or one of `ownerIn`) and state. */
+  | { card: { id: string; owner?: 'me'; ownerIn?: StaffId[]; state?: CardState } }
+  /** PM: the card was taken out of this sprint (`board cut`). */
+  | { cut: { card: string } }
+  /** A company document (문서 작업실 template) that passes `doccheck`, of this kind, holding `contains`. */
+  | { doc: { file: string; kind: 'plan' | 'design' | 'minutes' | 'weekly'; contains?: string[] } }
   /** A file in a commit holds all of `contains` and none of `lacks`. */
   | { gitHas: { ref: string; file: string; contains?: string[]; lacks?: string[] } }
   /** The branch's head is what was pushed last for it. */
@@ -68,21 +80,53 @@ export type TeamCheck =
   | { path: { file: string; contains: string } }
   /** The demo in front of the CEO is over. */
   | { demo: true }
+  /** A Kafka topic: its partitions, at least `min` messages, and (with `group`) the group has read them all. */
+  | { stream: { topic: string; partitions: number; min: number; group?: string } }
+  /** A folder Spark wrote (CSV with a header): in `files` part files, each `key` → `value` exactly as given. */
+  | { sparkOut: { dir: string; key: string; value: string; equals: Record<string, string>; files?: number } }
+  /** A DAG in ~/airflow/dags that imports, with each [up, down] task edge. */
+  | { dag: { id: string; edges: [string, string][] } }
+  /** A DAG run for this logical date that succeeded. */
+  | { dagRun: { id: string; date: string } }
+  /** An ERD (DBML) file with no errors in `erd check`, holding these tables and at least `refs` relations. */
+  | { erd: { file: string; tables: string[]; refs: number } }
+  /** A Mermaid flowchart where each pair [a, b] has a path a → b (labels, as in the 문서 작업실 checks). */
+  | { flow: { file: string; reaches: [string, string][] } }
   /** I said my part at the morning standup (`board standup "…"`), naming these words (the card). */
   | { standup: { mentions: string[] } }
   /** The reviewer's change request on the card is open (true) or answered (false). */
   | { review: { card: string; open: boolean } }
+  /**
+   * A card the player added during the sprint (`board add` · `board bug`): a backlog card for
+   * the next sprint, or a bug card of mine, whose title holds `title`; with `state`, where it is;
+   * with `branched`, its branch exists.
+   */
+  | { added: { kind: 'backlog' | 'bug'; title: string; state?: CardState; branched?: boolean } }
+  /** 창업 팀 (TP-6c): someone of these is hired (`board hire`). */
+  | { hired: { anyOf: StaffId[] } }
 
 export type TeamSolve = BankStep | { write: { file: string; text: string } } | { demo: true }
 
 export type TeamEvent =
-  /** A coworker's PR is merged into main (merge commit, card done). */
-  | { merge: { card: string } }
+  /**
+   * A coworker's PR is merged into main (merge commit, card done). With `bug`, they were late
+   * and pushed a hurried commit first that changed `find` to `replace` in `file` (tests not run).
+   */
+  | { merge: { card: string; bug?: TeamBug } }
   | { say: { from: StaffId; text: string } }
   /** A reviewer asks for changes on a PR (Request changes): it cannot be merged until approved. */
   | { review: { card: string; from: StaffId; text: string } }
   /** The reviewer approves the PR after the changes (the change request is closed). */
   | { approve: { card: string } }
+  /** PM projects: a coworker opens the PR of their card (it moves to 리뷰). */
+  | { open: { card: string } }
+
+/** A mistake in a coworker's hurried commit. */
+export interface TeamBug {
+  file: string
+  find: string
+  replace: string
+}
 
 export interface TeamStep {
   label: string
@@ -135,8 +179,27 @@ export interface TeamProject {
   edu?: boolean
   /** Roles to pick from; when there are some, cards · branches · mine · steps come from the role. */
   roles?: TeamRole[]
+  /** Clears what the project left outside its folder (topics, DAGs, served files) before laying out. */
+  reset?: (ws: Workspace) => Promise<void>
   /** SQL that removes the project's tables from the company database (laying out again). */
   dropSql?: string
+  /**
+   * PM mode (TP-5): the player has no card. They assign cards (`board assign`), cut one when the
+   * scope changes (`board cut`), review coworkers' PRs (`board review` · `approve` · `request`).
+   */
+  pm?: boolean
+  /**
+   * 창업 루트 only (TP-6c): the founder hires the team out of the startup fund (`board hire`) and
+   * may only assign cards to people hired. The prize goes into the fund (seed money).
+   */
+  founder?: { candidates: TeamHire[] }
   /** The change log every card writes a line in (a coworker's line goes under `after`). */
   changelog?: { file: string; after: string }
+}
+
+/** Someone the founder may hire (전 직장 동료), what it costs the fund, and what they say. */
+export interface TeamHire {
+  id: StaffId
+  cost: number
+  pitch: string
 }

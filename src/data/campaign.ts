@@ -13,22 +13,28 @@ export interface DayPlan {
 /** The story so far, day by day. Days not listed here are quiet days. */
 export const campaign: DayPlan[] = [
   {
+    // 0일차 오리엔테이션 (docs/GAPS_PLAN.md G-9a): a practice day before the first real one. New games
+    // start here; saves from before it began on Day 1 and never see it.
+    day: 0,
+    morning: [
+      {
+        from: 'angel',
+        at: '09:02',
+        text: '입사 축하해요! 오늘은 0일차 오리엔테이션이에요. 평가도 긴급 상황도 없는 연습하는 날이라 천천히 해도 돼요. 그룹웨어 행정 · 터미널 기초 · Git 교육 1 · 2 를 하고, 내일 (1일차) 나머지 교육 두 개와 첫 업무를 드릴게요.',
+      },
+    ],
+    missions: ['edu-first-day', 'edu-terminal-basics', 'onboard-git-setup', 'onboard-first-repo'],
+  },
+  {
     day: 1,
     morning: [
       {
         from: 'angel',
         at: '09:02',
-        text: '입사 축하해요! 오늘은 입사 교육 5개로 터미널과 Git 을 처음부터 해 보고, 끝나면 첫 업무를 드릴게요. 모르는 건 사내 위키 "터미널 기초" · Git 문서에 있어요.',
+        text: '1일차, 진짜 첫 출근이에요! Git 교육 3 · 4 (브랜치 · 회사 저장소 받기) 를 하고 첫 업무를 드릴게요. 모르는 건 사내 위키 Git 문서에 있어요.',
       },
     ],
-    missions: [
-      'edu-terminal-basics',
-      'onboard-git-setup',
-      'onboard-first-repo',
-      'onboard-branch',
-      'onboard-clone',
-      'commute-dust-grade',
-    ],
+    missions: ['onboard-branch', 'onboard-clone', 'commute-dust-grade'],
   },
   { day: 2, morning: [], missions: ['bus-cache-timeout'] },
   {
@@ -37,10 +43,10 @@ export const campaign: DayPlan[] = [
       {
         from: 'angel',
         at: '09:02',
-        text: '오늘은 업무 하나 끝나면 DB 기초 교육 2개가 있어요. 회사 DB 를 처음 여는 날이에요!',
+        text: '오늘은 업무 하나 끝나면 DB 권한을 신청하고, DB 기초 교육 2개가 있어요. 회사 DB 를 처음 여는 날이에요!',
       },
     ],
-    missions: ['stray-debug-changes', 'edu-sql-read', 'edu-sql-write'],
+    missions: ['stray-debug-changes', 'edu-db-access', 'edu-sql-read', 'edu-sql-write'],
   },
   { day: 5, morning: [], missions: ['release-merge-conflict'] },
   { day: 7, morning: [], missions: ['revert-test-server'] },
@@ -57,6 +63,9 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'report-station-index',
     'erd-meeting-rooms',
     'api-timeout-logs',
+    // HTTP · API 기초 (docs/GAPS_PLAN.md G-1b): calling the team's own service with curl.
+    'edu-http-basics',
+    'api-contract-break',
     'cache-ttl-stale',
     'mongo-chat-index',
     'orders-quality-check',
@@ -75,6 +84,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'batch-skew-salting',
     'mart-backfill-idempotent',
     'spark-broadcast-join',
+    // 회사 문서 업무 (docs/DOCS_PLAN.md D-4): a design doc reviewed before building.
+    'pipeline-design-doc',
   ],
   senior: [
     'engram-outbox',
@@ -83,7 +94,12 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'analytics-masked-view',
     'dw-grade-history',
     'airflow-night-settlement',
+    'ceo-ops-dashboard',
     'docker-batch-image',
+    'k8s-cronjob-deploy',
+    'spc-yield-rootcause',
+    'hdfs-small-files',
+    'cloud-log-lifecycle',
     'coupon-redis-lock',
     'payment-exactly-once',
     'rebalance-storm',
@@ -124,6 +140,14 @@ export const dataPlatformMissions = [
   'dw-grade-history',
   'airflow-night-settlement',
   'docker-batch-image',
+  'k8s-cronjob-deploy',
+  'k8s-oom-batch',
+  'spc-yield-rootcause',
+  'spc-cvd-drift',
+  'hdfs-small-files',
+  'hdfs-datanode-down',
+  'cloud-log-lifecycle',
+  'cloud-public-bucket',
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
@@ -171,7 +195,8 @@ export const trainingBefore: Record<string, string[]> = {
   'engram-outbox': ['edu-kafka-basics'],
   'slow-endpoint-report': ['edu-linux-pipes'],
   'rebalance-storm': ['edu-kafka-offsets'],
-  'orphan-reports-join': ['edu-sql-join'],
+  // 권한 신청 2 (docs/GAPS_PLAN.md G-2b): the first job that deletes rows on the live DB.
+  'orphan-reports-join': ['edu-sql-join', 'edu-prod-write'],
   'chatbot-llm-fallback': ['edu-python-notebook'],
   'walk-weekly-ranking': ['edu-redis-types'],
   'member-schema-migration': ['edu-mongo-aggregate'],
@@ -182,5 +207,9 @@ export const trainingBefore: Record<string, string[]> = {
   'mart-backfill-idempotent': ['edu-doc-dashboard'],
   'airflow-night-settlement': ['edu-airflow-basics'],
   'docker-batch-image': ['edu-docker-basics'],
+  'k8s-cronjob-deploy': ['edu-k8s-basics'],
+  'spc-yield-rootcause': ['edu-spc-basics'],
+  'hdfs-small-files': ['edu-hdfs-basics'],
+  'cloud-log-lifecycle': ['edu-cloud-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
 }

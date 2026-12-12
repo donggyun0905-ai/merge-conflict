@@ -22,6 +22,10 @@ import type { FounderCheck } from '../../data/founder'
 import { won } from '../../game/wallet'
 import { openApp } from '../../os/windows'
 import AppIcon from '../os/AppIcon.vue'
+import TeamCard from './TeamCard.vue'
+
+/** Topics with no past project to compare to (their `like`). */
+const NEW_TOPIC = '새 주제'
 
 /** 창업자 루트의 포털: 주제 고르기, 여섯 단계, 점검, 데모데이. */
 
@@ -81,7 +85,10 @@ async function present() {
         <li v-for="t in founderTopics" :key="t.id">
           <h3>{{ t.title }}</h3>
           <p>{{ t.summary }}</p>
-          <small>예전에 만든 「{{ t.like }}」 와 닮았어요 · {{ t.lang === 'sql' ? 'SQL' : 'Python' }}</small>
+          <small
+            >{{ t.like === NEW_TOPIC ? '처음 만드는 주제예요' : `예전에 만든 「${t.like}」 와 닮았어요` }} ·
+            {{ t.lang === 'sql' ? 'SQL' : 'Python' }}</small
+          >
           <button class="primary-btn" @click="pick(t.id)">이 주제로 시작</button>
         </li>
       </ul>
@@ -163,6 +170,7 @@ async function present() {
           <button v-if="founderDone()" class="primary-btn" @click="finishFounder()">엔딩 다시 보기</button>
         </section>
       </div>
+      <TeamCard class="founder-team" />
     </template>
   </div>
 </template>
@@ -335,6 +343,9 @@ h1 {
   white-space: nowrap;
 }
 
+.founder-team {
+  margin-top: 14px;
+}
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);

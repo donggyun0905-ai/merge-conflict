@@ -59,11 +59,60 @@ export interface Workspace {
   onSave?(): void
   /** Called when a push to the protected main branch is rejected. */
   onMainPushRejected?(): void
+  /** HTTP requests sent from here (curl · the API client app), oldest first, in memory only. */
+  httpLog?: HttpRecord[]
   /** The team board (`board` command, game/team.ts), on the work PC only. */
   board?(args: string[], io: TermIO): Promise<boolean>
 }
 
 const LOG_SIZE = 300
+
+/** One HTTP request and what came back (null status: no answer, curlCode says why). */
+export interface HttpRecord {
+  method: string
+  url: string
+  headers: Record<string, string>
+  body: string
+  status: number | null
+  curlCode: number | null
+  /** The answer's body (cut to 4 KB). */
+  response: string
+}
+
+/** Remember the requests one curl (or one press of Send) made. */
+export function noteHttp(
+  ws: Workspace,
+  exchanges: {
+    req: {
+      method: string
+      scheme: string
+      host: string
+      port: number
+      path: string
+      query: URLSearchParams
+      headers: Record<string, string>
+      body: string
+    }
+    res: { status: number; body: string } | null
+    fail: { curlCode: number } | null
+  }[],
+) {
+  if (!ws.httpLog) ws.httpLog = []
+  for (const { req, res, fail } of exchanges) {
+    const q = req.query.toString()
+    const port = req.port === (req.scheme === 'https' ? 443 : 80) ? '' : `:${req.port}`
+    ws.httpLog.push({
+      method: req.method,
+      url: `${req.scheme}://${req.host}${port}${req.path}${q ? `?${q}` : ''}`,
+      headers: req.headers,
+      body: req.body,
+      status: res?.status ?? null,
+      curlCode: fail?.curlCode ?? null,
+      response: (res?.body ?? '').slice(0, 4096),
+    })
+  }
+  if (ws.httpLog.length > LOG_SIZE) ws.httpLog.splice(0, ws.httpLog.length - LOG_SIZE)
+}
 
 /** Remember a command in the workspace's log (the last LOG_SIZE). */
 export function logCommand(ws: Workspace, input: string, kind: CommandKind) {
