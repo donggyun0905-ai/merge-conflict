@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { mainWorkspace } from '../../game/workspaces'
+import ActionsPanel from './ActionsPanel.vue'
 import { HOME } from '../../terminal/fs'
 import { displayPath, plainText, resolvePath } from '../../terminal/io'
 import { createShell } from '../../terminal/shell'
@@ -31,6 +32,7 @@ const MODES = [
   { id: 'changes', label: '변경 사항', hint: '스테이징 · 커밋' },
   { id: 'history', label: '기록', hint: '커밋 그래프' },
   { id: 'branches', label: '브랜치', hint: '브랜치 · 태그 · stash' },
+  { id: 'actions', label: 'Actions', hint: 'CI 실행 · 로그 · 다시 실행' },
   { id: 'cli', label: 'git 콘솔', hint: '명령으로 직접' },
 ]
 const mode = ref('changes')
@@ -45,6 +47,8 @@ const refs = ref<RefsView | null>(null)
 const busy = ref(false)
 const lastCommand = ref('')
 const lastOutput = ref('')
+/** Bumped after every command, so the Actions tab reads the runs again. */
+const ciTick = ref(0)
 
 interface ConsoleEntry {
   id: number
@@ -78,6 +82,7 @@ async function runIn(where: string, line: string): Promise<string> {
   lastCommand.value = line
   lastOutput.value = out
   consoleLog.value.push({ id: nextId++, cmd: line, out })
+  ciTick.value++
   await refresh()
   return out
 }
@@ -849,6 +854,14 @@ defineExpose({ command, mode, refresh })
           </ul>
         </section>
       </div>
+
+      <!-- CI runs (ci/engine.ts) -->
+      <ActionsPanel
+        v-else-if="mode === 'actions'"
+        :ws="ws"
+        :tick="ciTick"
+        @rerun="(id) => runIn(dir ?? ws.cwd, `gh run rerun ${id}`)"
+      />
 
       <!-- console -->
       <div v-else-if="mode === 'cli'" class="console">

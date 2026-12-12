@@ -355,6 +355,65 @@ export const books: Book[] = [
         },
       },
       {
+        id: 'collab-ci',
+        title: 'CI: push 하면 테스트가 저절로 (GitHub Actions)',
+        blocks: [
+          {
+            p: '**CI** (지속적 통합) 는 push 할 때마다 다른 PC (**러너**) 가 코드를 받아 형식 검사 · 테스트 · 빌드를 돌리는 거예요. 결과는 커밋과 PR 에 초록 ✓ · 빨강 X 로 붙고, 빨간 PR 은 머지하지 않아요. GitHub 에서는 저장소의 `.github/workflows/*.yml` 파일이 무엇을 할지 정해요 (**GitHub Actions**).',
+          },
+          {
+            code: `name: CI
+on:
+  push:
+    branches: ['**']        # 모든 브랜치 (main 만이면 [main])
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4      # 커밋을 받아 오기
+      - name: 디버그 출력 금지
+        run: grep -rn "System.out.println" src && exit 1 || echo ok
+  test:
+    needs: lint                        # lint 가 통과해야 돌아요
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/test.sh`,
+          },
+          {
+            table: [
+              ['`on`', '언제 돌지: `push` · `pull_request`, `branches` 로 브랜치를 골라요'],
+              ['`jobs`', '할 일 묶음. 잡마다 새 러너에서 따로 돌아요'],
+              ['`needs`', '먼저 끝나야 하는 잡. 그 잡이 실패하면 이 잡은 건너뛰어요'],
+              ['`steps`', '`uses` (만들어 둔 액션) 나 `run` (셸 명령). 위에서부터 차례로'],
+              ['`if`', "`failure()` 실패했을 때만 · `always()` 언제나 · `github.ref == 'refs/heads/main'`"],
+              ['`env`', '단계에서 쓸 환경 변수 (비밀값은 `secrets.이름` 으로, 파일에 쓰지 않아요)'],
+            ],
+          },
+          {
+            code: `gh run list                     # 최근 실행
+gh run view 12                  # 잡 · 실패한 단계
+gh run view 12 --log-failed     # 실패한 단계의 로그만
+gh run rerun 12                 # 같은 커밋으로 다시`,
+          },
+          {
+            tip: '`run` 은 `bash -e` 로 돌아서 **한 줄이라도 실패하면 그 단계가 멈춰요**. 내 PC 에서는 되는데 CI 에서 안 되면 대개 러너에 없는 파일 (커밋 안 한 파일 · .gitignore 된 파일) 이나 환경 변수 때문이에요.',
+          },
+          { anim: 'ci-pipeline' },
+        ],
+        check: {
+          question: 'push 했더니 CI 의 test 잡은 "건너뜀", lint 잡은 실패였다. test 잡이 안 돈 이유는?',
+          choices: [
+            '러너가 고장 났다',
+            'test 잡이 `needs: lint` 라서, lint 가 실패하면 돌지 않는다',
+            'test 잡에 `if: always()` 가 있어서',
+            'main 브랜치가 아니라서',
+          ],
+          answer: 1,
+          explain: '`needs` 로 이어진 잡은 앞 잡이 통과해야 돌아요. lint 를 고쳐 다시 push 하면 test 도 돌아요.',
+        },
+      },
+      {
         id: 'code-review',
         title: '코드 리뷰 잘하기',
         blocks: [
