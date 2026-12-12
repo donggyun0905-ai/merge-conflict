@@ -2,7 +2,7 @@
 
 개발 회사 사무실 시뮬레이션 게임 (Vue 3 + TypeScript + Vite, Cloudflare Pages).
 여러 계정과 세션이 이어서 작업해요. **지금 상황과 다음 할 일은 [docs/STATUS.md](docs/STATUS.md) 에 있어요. 작업을 시작하기 전에 먼저 읽으세요.**
-코드 구조는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 단계별 계획은 [docs/ROADMAP.md](docs/ROADMAP.md) 를 보세요. 7 · 8단계 실행 계획은 [docs/STAGE8_PLAN.md](docs/STAGE8_PLAN.md) 예요. 기초 교육 2차 계획은 [docs/TRAINING2_PLAN.md](docs/TRAINING2_PLAN.md) 예요.
+코드 구조는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 단계별 계획은 [docs/ROADMAP.md](docs/ROADMAP.md) 를 보세요. 7 · 8단계 실행 계획은 [docs/STAGE8_PLAN.md](docs/STAGE8_PLAN.md) 예요. 기초 교육 2차 계획은 [docs/TRAINING2_PLAN.md](docs/TRAINING2_PLAN.md), 빠진 것 채우기 계획은 [docs/GAPS_PLAN.md](docs/GAPS_PLAN.md) 예요.
 
 ## 지켜야 할 것
 
