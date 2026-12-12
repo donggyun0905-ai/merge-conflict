@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import {
+  ACCESS,
   ACCOUNT_ID,
   MAX_FAILURES,
   PLEDGE,
@@ -12,13 +13,15 @@ import {
   disconnectVpn,
   login,
   logout,
+  accessProblem,
   passwordProblem,
+  requestAccess,
   readGroupware,
   signPledge,
   tickPledge,
   unlockAccount,
 } from '../../groupware/groupware'
-import type { GroupwareState } from '../../groupware/groupware'
+import type { AccessKind, GroupwareState } from '../../groupware/groupware'
 import { mainWorkspace } from '../../game/workspaces'
 
 /**
@@ -28,7 +31,7 @@ import { mainWorkspace } from '../../game/workspaces'
  */
 const ws = mainWorkspace
 const s = ref<GroupwareState | null>(null)
-const tab = ref<'account' | 'pledge' | 'vpn'>('account')
+const tab = ref<'account' | 'pledge' | 'vpn' | 'access'>('account')
 const msg = ref<{ ok: boolean; text: string } | null>(null)
 const open = ref<string | null>(PLEDGE[0]!.id)
 
@@ -37,6 +40,9 @@ const pw = ref('')
 const next = ref('')
 const again = ref('')
 const vpnPw = ref('')
+const kind = ref<AccessKind>('db-read')
+const reason = ref('')
+const days = ref(7)
 
 async function load() {
   s.value = await readGroupware(ws.disk)
@@ -81,6 +87,12 @@ async function doVpn() {
 }
 const doDisconnect = async () => done(await disconnectVpn(ws.disk))
 const doUnlock = async () => done(await unlockAccount(ws.disk))
+async function doRequest() {
+  const r = await requestAccess(ws.disk, kind.value, reason.value, Number(days.value))
+  if (r.ok) reason.value = ''
+  await done(r)
+}
+const requestRule = computed(() => (reason.value ? accessProblem(kind.value, reason.value, Number(days.value)) : null))
 
 const locked = computed(() => (s.value?.failures ?? 0) >= MAX_FAILURES)
 const rule = computed(() => (next.value ? passwordProblem(next.value) : null))
@@ -132,6 +144,9 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
         <button :class="{ on: tab === 'vpn' }" @click="tab = 'vpn'">
           VPN <span class="state">{{ s.vpn.connected ? '연결됨' : '끊김' }}</span>
         </button>
+        <button :class="{ on: tab === 'access' }" @click="tab = 'access'">
+          권한 신청 <span class="state">{{ s.requests.filter((r) => r.status === 'approved').length }}건</span>
+        </button>
         <button class="out" @click="doLogout">로그아웃</button>
       </aside>
 
@@ -172,6 +187,39 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
           <button class="primary" :disabled="!!s.pledgeAgreedAt || readCount < PLEDGE.length" @click="doSign">
             {{ s.pledgeAgreedAt ? '서명 완료' : '서명하기' }}
           </button>
+        </section>
+
+        <section v-else-if="tab === 'access'">
+          <h3>권한 신청</h3>
+          <p class="lead">
+            무엇을 · 왜 (사유) 와 며칠 (기한) 을 적으면 승인자가 바로 답해요. 필요한 만큼만 받는 게 규칙이에요.
+          </p>
+          <form class="form" @submit.prevent="doRequest">
+            <label
+              >종류
+              <select v-model="kind">
+                <option v-for="a in ACCESS" :key="a.kind" :value="a.kind">{{ a.title }}</option>
+              </select>
+            </label>
+            <p class="rule">
+              대상: {{ ACCESS[kind].target }} · 승인: {{ ACCESS[kind].approver }} · 최대 {{ ACCESS[kind].maxDays }}일
+            </p>
+            <label>사유 <textarea v-model="reason" rows="3" /></label>
+            <label>기한 (일) <input v-model.number="days" type="number" min="1" /></label>
+            <p class="rule" :class="{ bad: requestRule }">
+              {{ requestRule ?? '사유는 10자 이상, 쓰기 권한은 바꿀 테이블 이름도' }}
+            </p>
+            <button class="primary" type="submit">신청</button>
+          </form>
+          <h4 class="list">신청 기록</h4>
+          <p v-if="!s.requests.length" class="rule">아직 없어요.</p>
+          <div v-for="(r, i) in [...s.requests].reverse()" :key="i" class="item">
+            <b>{{ r.status === 'approved' ? '승인' : '반려' }}</b> · {{ ACCESS[r.kind].title }} · {{ r.days }}일
+            <p class="text">{{ r.reason }}<br />{{ r.note }}</p>
+          </div>
+          <p class="cli">
+            터미널에서는 <code>gw access request db-read --days 90 --reason '사유'</code> · <code>gw access</code>
+          </p>
         </section>
 
         <section v-else>
@@ -262,7 +310,9 @@ label {
   font-size: 12px;
   color: var(--muted);
 }
-input {
+input,
+select,
+textarea {
   font: inherit;
   padding: 6px 8px;
   border: 1px solid var(--line);
@@ -388,6 +438,10 @@ main {
   padding: 10px;
   border-radius: 8px;
   background: var(--sky-soft);
+}
+.list {
+  margin: 18px 0 6px;
+  font-size: 13px;
 }
 .cli {
   margin-top: 16px;

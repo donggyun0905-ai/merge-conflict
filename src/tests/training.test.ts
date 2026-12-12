@@ -35,7 +35,12 @@ beforeEach(() => {
 
 describe('기초 교육: SQL (Day 3)', { timeout: 60_000 }, () => {
   it('Day 3 업무 다음, Day 4 DB 사고 전에 나온다', () => {
-    expect(campaign.find((p) => p.day === 3)?.missions).toEqual(['stray-debug-changes', sqlRead.id, sqlWrite.id])
+    expect(campaign.find((p) => p.day === 3)?.missions).toEqual([
+      'stray-debug-changes',
+      'edu-db-access', // 권한 신청 1 (G-2b): the grant comes first
+      sqlRead.id,
+      sqlWrite.id,
+    ])
     expect(isTraining(sqlRead.id) && isTraining(sqlWrite.id)).toBe(true)
   })
 
