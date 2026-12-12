@@ -30,6 +30,7 @@ import type { Exec } from '../ci/engine'
 import { createPr, onPrPush, prChecks, prFor, prList, prView, readPrs } from '../pr/engine'
 import type { Pr } from '../pr/engine'
 import { connect, copyId, keygen, parseSsh, scp, serverWorkspace } from '../net/ssh'
+import { Vim } from './vim'
 import { jq } from '../http/jq'
 import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
@@ -792,6 +793,15 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
 
     async code(args, io) {
+      if (ws.host) {
+        println(screen, `bash: code: command not found`)
+        println(
+          screen,
+          color.dim(`(서버 ${ws.host.name} 에는 코드 에디터가 없어요. vim ${args[0] ?? '파일'} 로 고쳐요)`),
+        )
+        status = 127
+        return
+      }
       if (!args[0]) return println(io, 'code: 열 파일을 입력하세요. 예) code src/DustGrade.java')
       const path = resolvePath(args[0], ws.cwd)
       if (!(await exists(path)) || (await isDir(path))) return println(io, `code: ${args[0]}: 파일을 찾을 수 없습니다`)
@@ -872,6 +882,45 @@ export function createShell(io: TermIO, ws: Workspace) {
       exited = true
     },
 
+    /** vim: a small vim on the whole terminal screen (terminal/vim.ts). */
+    async vim(args) {
+      const file = args.find((a) => !a.startsWith('-') && !a.startsWith('+'))
+      if (!file) {
+        println(screen, 'vim: 열 파일을 입력하세요. 예) vim /etc/commute-api/application.properties')
+        status = 1
+        return
+      }
+      if (!screen.attach) {
+        println(screen, color.dim('vim: 이 창에서는 vim 을 열 수 없어요. 터미널 앱에서 열어요.'))
+        status = 1
+        return
+      }
+      const path = resolvePath(file, ws.cwd)
+      if (await isDir(path)) {
+        println(screen, `vim: "${file}" 은 폴더예요`)
+        status = 1
+        return
+      }
+      const text = (await exists(path)) ? await readText(path) : null
+      const { rows, cols } = screen.size?.() ?? { rows: 24, cols: 80 }
+      const vim = new Vim({
+        path,
+        text,
+        rows,
+        cols,
+        save: async (next) => {
+          const dir = path.slice(0, path.lastIndexOf('/')) || '/'
+          if (!(await isDir(dir))) return `E212: 저장할 수 없어요: ${dir} 폴더가 없어요`
+          await ws.disk.writeText(path, next)
+          ws.onSave?.()
+          return null
+        },
+      })
+      const line = args.find((a) => /^\+\d+$/.test(a))
+      if (line) await vim.key(`:${line.slice(1)}\r`)
+      await screen.attach(vim)
+    },
+
     /** ssh: log in to a server (net/ssh.ts); with a command, run just that there. */
     async ssh(args, io) {
       const t = parseSsh(args)
@@ -898,6 +947,9 @@ export function createShell(io: TermIO, ws: Workspace) {
       }
       println(screen, color.dim(`Last login: Mon Mar  2 08:51:07 2026 from 10.20.0.10  (나올 때는 exit)`))
       session = { host: got.host.name, shell: createShell(screen, there) }
+    },
+    vi(args, io, stdin) {
+      return commands.vim!(args, io, stdin)
     },
     async 'ssh-keygen'(args, io) {
       status = await keygen(ws, args, io)

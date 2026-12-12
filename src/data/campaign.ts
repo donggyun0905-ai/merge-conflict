@@ -68,6 +68,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     // HTTP · API 기초 (docs/GAPS_PLAN.md G-1b): calling the team's own service with curl.
     'edu-http-basics',
     'api-contract-break',
+    // vim (docs/GAPS_PLAN.md G-7a): after the ssh lesson (before api-timeout-logs), one line on a server.
+    'edu-vim-basics',
     'cache-ttl-stale',
     'mongo-chat-index',
     'orders-quality-check',
