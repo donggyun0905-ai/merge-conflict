@@ -189,7 +189,8 @@ export const planFor = (day: number): DayPlan => campaign.find((p) => p.day === 
  * (job id → training ids). Only when that job is handed out, so saves past it never see them.
  */
 export const trainingBefore: Record<string, string[]> = {
-  'api-timeout-logs': ['edu-linux-logs'],
+  // 서버 접속 (docs/GAPS_PLAN.md G-4b): the first job that reads a service's logs.
+  'api-timeout-logs': ['edu-linux-logs', 'edu-ssh-basics'],
   'cache-ttl-stale': ['edu-redis-basics'],
   'mongo-chat-index': ['edu-mongo-basics'],
   'orders-quality-check': ['edu-duckdb-basics'],

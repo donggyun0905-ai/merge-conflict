@@ -196,7 +196,8 @@ describe('프로젝트와 데모데이', () => {
     expect(await disk.exists(`${projectDir(t)}/.git`)).toBe(true)
     expect(store.founder.stages.idea).toBe(120)
     expect(await chooseTopic('memo-search', disk)).toBe(false)
-  })
+    // Laying the kit out commits a repository on a fresh disk: near 5 s on CI while other files run.
+  }, 20_000)
 
   it('키트 그대로 점검하면 할 일이 나오고, 모범 답안이면 단계가 오른다', async () => {
     const disk = freshDisk()

@@ -708,4 +708,78 @@ export const linuxEntries: RefEntry[] = [
     chapters: ['linux-http'],
     seeAlso: ['curl'],
   },
+  {
+    id: 'ssh',
+    name: 'ssh',
+    summary: '서버에 들어가기 (키 · bastion · 명령 하나)',
+    syntax: ['ssh [-i 키] [-J 점프서버] [사용자@]서버', "ssh 서버 '명령'", 'ssh-keygen -t ed25519', 'ssh-copy-id 서버'],
+    body: '다른 서버의 셸에 들어가요. 회사 서버는 비밀번호 대신 **키** 로 들어가요: `ssh-keygen` 으로 키 한 쌍을 만들고, `ssh-copy-id` 로 공개 키를 서버에 등록해요. 안쪽 서버는 **bastion** 을 거쳐 (`-J`) 가요. 명령을 붙이면 그것만 실행하고 바로 나와요.',
+    options: [
+      ['-i 파일', '쓸 개인 키 (기본 ~/.ssh/id_ed25519)'],
+      ['-J 서버', '그 서버를 거쳐서 (ProxyJump)'],
+      ['-p 포트', '22 가 아닌 포트'],
+      ['~/.ssh/config', '`Host` 이름 · `HostName` · `User` · `ProxyJump` 를 적어 두는 파일'],
+      ['exit · logout', '서버에서 나오기'],
+    ],
+    examples: [
+      {
+        title: '키로 bastion 에',
+        setup: ['ssh-keygen -t ed25519 -N ""', 'ssh-copy-id bastion'],
+        steps: [
+          { cmd: 'ssh bastion hostname', out: 'bastion' },
+          { cmd: "ssh bastion 'cat /etc/motd'", out: '다티부스 bastion. 모든 접속은 기록됩니다.' },
+        ],
+      },
+      {
+        title: '안쪽 서버는 bastion 을 거쳐',
+        setup: ['ssh-keygen -t ed25519 -N ""', 'ssh-copy-id bastion', 'ssh-copy-id -J bastion web-01'],
+        steps: [
+          {
+            cmd: 'ssh web-01 hostname',
+            out: 'ssh: connect to host web-01 port 22: Connection timed out\n(web-01 은 회사 안쪽 서버라 PC 에서 바로 안 열려요. bastion 을 거쳐요: ssh -J bastion web-01)',
+          },
+          { cmd: 'ssh -J bastion web-01 hostname', out: 'web-01' },
+        ],
+      },
+    ],
+    cautions: [
+      '개인 키 (확장자 없는 파일) 는 누구에게도 보내지 않아요. 등록하는 것은 언제나 `.pub` 예요.',
+      '`Permission denied (publickey)` 는 키 문제, `Connection timed out` 은 길 (방화벽 · bastion) 문제예요.',
+      '서버에 들어가 있는 동안은 프롬프트 (`dev@서버`) 를 보고 어디서 치는지 확인해요.',
+    ],
+    chapters: ['linux-ssh'],
+    seeAlso: ['scp', 'tail'],
+    anim: 'ssh-bastion',
+  },
+  {
+    id: 'scp',
+    name: 'scp',
+    summary: '서버와 파일 주고받기',
+    syntax: ['scp [-J 점프서버] 서버:경로 내경로', 'scp [-r] 내경로 서버:경로'],
+    body: 'ssh 와 같은 키 · 같은 길로 파일을 복사해요. `서버:경로` 쪽이 서버예요. 서버에서 로그를 내 PC 로 가져와 천천히 보거나, 설정 파일을 올릴 때 써요. 폴더는 `-r`.',
+    options: [
+      ['-r', '폴더째'],
+      ['-J 서버', '그 서버를 거쳐서'],
+      ['서버:상대경로', '서버의 내 집 (~) 기준'],
+    ],
+    examples: [
+      {
+        title: '서버 로그를 내 PC 로',
+        setup: ['ssh-keygen -t ed25519 -N ""', 'ssh-copy-id bastion', 'ssh-copy-id -J bastion web-01'],
+        steps: [
+          {
+            cmd: 'scp -J bastion web-01:/var/log/commute-api/app.log .',
+            out: 'app.log                                  100%    332B   1.2MB/s   00:00',
+          },
+          {
+            cmd: 'tail -n 1 app.log',
+            out: '2026-03-02 09:02:40.118  WARN 1187 --- [nio-8080-exec-4] c.d.commute.bus.BusController : unknown station 999',
+          },
+        ],
+      },
+    ],
+    cautions: ['운영 서버에 파일을 올릴 때는 덮어쓰기 전에 `ssh 서버 ls -l 경로` 로 먼저 봐요.'],
+    chapters: ['linux-ssh'],
+    seeAlso: ['ssh'],
+  },
 ]
