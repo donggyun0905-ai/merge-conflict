@@ -23,6 +23,7 @@ import { kubectl } from '../k8s/engine'
 import { spc } from '../spc/engine'
 import { hdfs } from '../hdfs/engine'
 import { promtool } from '../metrics/cli'
+import { amtool } from '../metrics/alertmanager'
 import { aws } from '../objstore/engine'
 import { curl } from '../http/curl'
 import { gwCommand, vpnCommand } from '../groupware/groupware'
@@ -98,7 +99,8 @@ const HELP = `사내 PC 명령어
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
   beeline -u jdbc:hive2://hive:10000 -e "SQL"   Hive (HDFS 위 표 · 파티션 · MSCK REPAIR TABLE)
   trino --catalog hive --schema default --execute "SQL"   같은 표를 Trino 로
-  promtool query instant http://prometheus:9090 'PromQL'   회사 Prometheus 지표 조회 (query labels · range · series 도)
+  promtool query instant http://prometheus:9090 'PromQL'   회사 Prometheus 지표 조회 (query labels · range · series · check rules 도)
+  amtool check-config · amtool config routes test severity=page   알림을 누구에게 보낼지 (Alertmanager)
   psql · psql -c "SQL" · psql -f 파일.sql   회사 DB 를 터미널에서 (\\dt 표 목록 · \\d 표 구조 · \\q 나가기)
   erd check|sql|apply <파일.dbml> · erd import   ERD 검사 · SQL 만들기 · DB 에 적용 · DB 에서 가져오기 (erd help)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
@@ -1101,7 +1103,15 @@ export function createShell(io: TermIO, ws: Workspace) {
 
     /** promtool query …: PromQL on the company Prometheus (metrics/cli.ts), the same engine as the 탐색 tab. */
     async promtool(args, io) {
-      const r = await promtool(ws.disk, args)
+      const r = await promtool(ws.disk, args, Date.now(), ws.cwd)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** amtool: Alertmanager's tool (metrics/alertmanager.ts): check-config, config routes test. */
+    async amtool(args, io) {
+      const r = await amtool(ws.disk, args, ws.cwd)
       if (r.out) println(io, r.out)
       if (r.err) println(screen, r.err)
       status = r.code

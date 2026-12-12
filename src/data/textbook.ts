@@ -1049,6 +1049,58 @@ promtool query instant http://prometheus:9090 \
             '응답 시간 버킷을 rate 로 바꾸고 le 별로 더한 다음 p95 를 구해요. _sum 은 누적 합이라 계속 오르기만 하고, 요청 수 rate 는 느린지 알려 주지 않아요.',
         },
       },
+      {
+        id: 'incident-alerts',
+        title: '알림: 규칙 · for · 경로',
+        blocks: [
+          {
+            p: '사람이 대시보드를 계속 보고 있을 수는 없어요. **알림 규칙** 은 PromQL 식이 참이면 울려요. Prometheus 가 15초마다 식을 계산하고, 울린 알림은 **Alertmanager** 가 라벨을 보고 받을 곳 (팀 메신저 방 · 온콜 호출) 으로 보내요.',
+          },
+          {
+            code: `# /etc/prometheus/rules/nodes.yml
+groups:
+  - name: nodes
+    rules:
+      - alert: DiskAlmostFull
+        expr: node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.2
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.instance }} 디스크가 20% 밑"
+
+promtool check rules /etc/prometheus/rules/nodes.yml
+curl -X POST http://prometheus:9090/-/reload       # 다시 읽어야 들어가요
+curl -s http://prometheus:9090/api/v1/alerts | jq '.data.alerts[] | {a: .labels.alertname, s: .state}'
+amtool config routes test severity=page            # 누가 받나`,
+          },
+          {
+            table: [
+              ['Pending', '식이 참이 됐지만 아직 `for` 만큼 지나지 않음. 알림은 안 가요'],
+              ['Firing', '`for` 동안 계속 참. 이때 Alertmanager 로 가요'],
+              ['`for: 5m`', '1분 튀고 끝나는 일로는 안 울리게. 없으면 참이 되는 순간 울려요'],
+              ['`labels.severity`', '경로를 고르는 라벨. page = 사람을 깨움, warning = 방에만'],
+              ['route · matchers', 'Alertmanager 가 위에서부터 맞는 경로를 찾아요: `matchers: [\'severity="page"\']`'],
+            ],
+          },
+          {
+            warn: '울려도 할 일이 없는 알림은 지워요. 하루 수십 번 울리는 알림은 아무도 안 봐서, 진짜 장애 때도 안 봐요 (알림 피로). 사람을 깨우는 page 는 "지금 사용자가 아프다" 일 때만.',
+          },
+          { anim: 'incident-alerts' },
+        ],
+        check: {
+          question: '배치 서버 부하가 5분마다 1분씩 튀어서 `node_load1 > 4` 알림이 한 시간에 12번 울린다. 어떻게 할까?',
+          choices: [
+            '임계값을 100 으로 올린다',
+            '`for: 5m` 을 더해 잠깐 튀는 것으로는 안 울리게 한다',
+            '알림을 page 로 올려 더 빨리 본다',
+            'Prometheus 를 다시 시작한다',
+          ],
+          answer: 1,
+          explain:
+            '1분짜리 튐은 for: 5m 을 못 채워 Pending 에서 끝나요. 5분 넘게 계속 높을 때만 울려요. 임계값을 너무 올리면 진짜 문제도 놓쳐요.',
+        },
+      },
     ],
   },
   {

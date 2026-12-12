@@ -1,5 +1,6 @@
 import type { Disk } from '../terminal/fs'
 import { PromQLError, instant, range, seriesName, showValue } from './promql'
+import { parseRules } from './rules'
 import { PROM_URL, RETENTION, STEP, allSeries, nowSec, readEnv } from './series'
 
 /**
@@ -26,6 +27,21 @@ export async function readQueryLog(disk: Disk): Promise<PromQuery[]> {
   }
 }
 
+/** `promtool check rules` runs, for the missions (which files, did they pass). */
+export const CHECK_LOG = '/var/lib/mc/metrics/checks.json'
+export async function readChecks(disk: Disk): Promise<{ files: string[]; ok: boolean; time: number }[]> {
+  try {
+    return JSON.parse(await disk.readText(CHECK_LOG)) as { files: string[]; ok: boolean; time: number }[]
+  } catch {
+    return []
+  }
+}
+async function noteCheck(disk: Disk, files: string[], ok: boolean, time: number) {
+  const log = [...(await readChecks(disk)), { files, ok, time }].slice(-30)
+  await disk.mkdirp(CHECK_LOG.slice(0, CHECK_LOG.lastIndexOf('/')))
+  await disk.writeText(CHECK_LOG, JSON.stringify(log))
+}
+
 export async function noteQuery(disk: Disk, q: PromQuery) {
   const log = [...(await readQueryLog(disk)), q].slice(-60)
   await disk.mkdirp(QUERY_LOG.slice(0, QUERY_LOG.lastIndexOf('/')))
@@ -39,7 +55,7 @@ Commands:
   query range --start=… --end=… [--step=15s] <server> <expr>   시간에 따른 값
   query labels <server> <label>                     라벨 값 목록 (__name__ = 지표 이름)
   query series --match=<selector> <server>          맞는 시계열 목록
-  check rules <파일>                                (알림 규칙 검사는 아직 없어요)
+  check rules <파일>                                알림 규칙 파일 검사
 
 회사 Prometheus: ${PROM_URL}`
 
@@ -53,7 +69,7 @@ const parseTime = (v: string, now: number) => {
   return Number.isNaN(d) ? null : Math.floor(d / 1000)
 }
 
-export async function promtool(disk: Disk, args: string[], nowMs = Date.now()) {
+export async function promtool(disk: Disk, args: string[], nowMs = Date.now(), cwd = '/') {
   const out: string[] = []
   const err = (text: string, code = 1) => ({ out: out.join('\n'), err: text, code })
   if (!args.length || args[0] === '--help' || args[0] === '-h') return { out: USAGE, err: '', code: 0 }
@@ -63,7 +79,31 @@ export async function promtool(disk: Disk, args: string[], nowMs = Date.now()) {
       err: '',
       code: 0,
     }
-  if (args[0] === 'check') return err('promtool: check 는 알림 규칙과 같이 나와요 (아직 없어요). 지금은 query 만 돼요.')
+  if (args[0] === 'check') {
+    if (args[1] !== 'rules')
+      return err(`promtool: 연습용 promtool 의 check 는 rules 만 돼요: promtool check rules <파일>`)
+    const files = args.slice(2).filter((a) => !a.startsWith('-'))
+    if (!files.length) return err(`promtool: error: required argument 'rule-files' not provided, try --help`)
+    let code = 0
+    for (const f of files) {
+      const abs = f.startsWith('/') ? f : `${cwd}/${f}`
+      out.push(`Checking ${f}`)
+      if (!(await disk.exists(abs))) {
+        out.push(`  FAILED:`, `open ${f}: no such file or directory`, '')
+        code = 1
+        continue
+      }
+      try {
+        const rules = parseRules(await disk.readText(abs), f)
+        out.push(`  SUCCESS: ${rules.length} rules found`, '')
+      } catch (e) {
+        out.push('  FAILED:', (e as Error).message, '')
+        code = 1
+      }
+    }
+    await noteCheck(disk, files, code === 0, nowMs)
+    return { out: out.join('\n').trimEnd(), err: '', code }
+  }
   if (args[0] !== 'query') return err(`promtool: error: expected command but got "${args[0]}", try --help`)
   const sub = args[1]
   const flags: Record<string, string> = {}

@@ -1,3 +1,4 @@
+import { PROM_HOSTS, PROM_PORT, prometheusApi } from '../metrics/api'
 import type { Disk } from '../terminal/fs'
 import { HOME } from '../terminal/fs'
 import { readState as readService, setting, textSetting } from '../terminal/server'
@@ -351,7 +352,11 @@ export async function send(disk: Disk, req: HttpRequest, now = Date.now()): Prom
   let a: Answer
   let version: HttpResponse['version'] = 'HTTP/1.1'
   const base: [string, string][] = []
-  if (COMMUTE_HOSTS.includes(req.host)) {
+  if (PROM_HOSTS.includes(req.host) || (COMMUTE_HOSTS.includes(req.host) && req.port === PROM_PORT)) {
+    if (req.port !== PROM_PORT || req.scheme === 'https') return { fail: refused(req.host, req.port) }
+    a = await prometheusApi(disk, req, now)
+    base.push(['Date', httpDate(now)])
+  } else if (COMMUTE_HOSTS.includes(req.host)) {
     if (req.port !== COMMUTE_PORT) return { fail: refused(req.host, req.port) }
     if (req.scheme === 'https')
       return {

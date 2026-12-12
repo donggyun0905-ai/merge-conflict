@@ -244,4 +244,49 @@ const incidentMetrics: DiagramDef = {
   ],
 }
 
-export const incidentDiagrams: DiagramDef[] = [incidentOrder, incidentPostmortem, incidentRunbook, incidentMetrics]
+/** Alerting (docs/GAPS_PLAN.md G-5b): pending → firing after `for`, routed by severity. */
+const incidentAlerts: DiagramDef = {
+  id: 'incident-alerts',
+  title: '알림: Pending · Firing · 경로',
+  width: 640,
+  height: 280,
+  nodes: [
+    { id: 'rule', kind: 'box', x: 20, y: 30, w: 190, h: 44, label: 'node_load1 > 4' },
+    { id: 'am', kind: 'box', x: 270, y: 30, w: 150, h: 44, label: 'Alertmanager', tone: 'dark' },
+    { id: 'room', kind: 'box', x: 470, y: 20, w: 150, h: 36, label: '#alerts 방', tone: 'plain' },
+    { id: 'pager', kind: 'box', x: 470, y: 70, w: 150, h: 36, label: '온콜 호출', tone: 'plain' },
+    { id: 'e1', kind: 'edge', from: 'rule', to: 'am', label: 'Firing' },
+    { id: 'e2', kind: 'edge', from: 'am', to: 'room' },
+    { id: 'e3', kind: 'edge', from: 'am', to: 'pager' },
+  ],
+  steps: [
+    {
+      say: '15초마다 식을 계산해요. 참이 되면 먼저 **Pending**.',
+      add: [{ id: 'c1', kind: 'code', x: 20, y: 140, lines: ['09:00  6.2  Pending', '09:01  1.4  정상'] }],
+      tone: [{ id: 'rule', tone: 'sky' }],
+    },
+    {
+      cmd: 'for: 5m',
+      say: '5분 넘게 계속 참이어야 **Firing**. 1분 튀고 끝나면 Pending 에서 사라져요.',
+      add: [{ id: 'c2', kind: 'code', x: 250, y: 140, lines: ['for 없음: 1시간 12번', 'for: 5m: 0번'] }],
+      glow: ['c2'],
+    },
+    {
+      cmd: 'matchers: [\'severity="page"\']',
+      say: 'Alertmanager 가 라벨로 받을 곳을 골라요. page 는 사람을 깨우고, 나머지는 방에.',
+      tone: [
+        { id: 'pager', tone: 'sky' },
+        { id: 'room', tone: 'sky' },
+      ],
+      token: { along: ['rule', 'am'] },
+    },
+  ],
+}
+
+export const incidentDiagrams: DiagramDef[] = [
+  incidentOrder,
+  incidentPostmortem,
+  incidentRunbook,
+  incidentMetrics,
+  incidentAlerts,
+]
