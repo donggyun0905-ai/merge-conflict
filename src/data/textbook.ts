@@ -1862,6 +1862,67 @@ daily.write.mode("overwrite").csv("out/daily", header=True)  # 액션: 여기서
         },
       },
       {
+        id: 'spark-streaming',
+        title: 'Spark 스트리밍: 창 · 워터마크 · 체크포인트',
+        blocks: [
+          {
+            p: '**Structured Streaming** 은 Kafka 토픽을 끝없는 표처럼 다뤄요. `spark.readStream` 으로 읽고, 평소의 select · filter · groupBy 를 쓰고, `writeStream.start()` 로 돌려요. Spark 는 새로 온 데이터를 **마이크로 배치** (Batch 0, 1, 2 …) 로 잘라 처리하고, 집계 결과는 배치 사이에 **상태 (state)** 로 들고 있어요.',
+          },
+          {
+            code: `raw = (spark.readStream.format("kafka")
+       .option("kafka.bootstrap.servers", "kafka-1:9092")
+       .option("subscribe", "dust-readings")
+       .option("startingOffsets", "earliest")
+       .load())
+schema = "station STRING, pm10 INT, ts TIMESTAMP"
+e = raw.select(F.from_json(F.col("value").cast("string"), schema).alias("e")).select("e.*")
+counts = (e.withWatermark("ts", "10 minutes")
+           .groupBy(F.window("ts", "10 minutes"), "station")
+           .agg(F.count("*").alias("n"), F.max("pm10").alias("top")))
+q = (counts.writeStream.outputMode("append").format("csv")
+     .option("path", "out/dust").option("checkpointLocation", "chk/dust")
+     .trigger(availableNow=True).start())
+q.awaitTermination()
+print(q.lastProgress["stateOperators"][0]["numRowsDroppedByWatermark"])`,
+          },
+          {
+            table: [
+              ['이벤트 시각', '데이터 안의 시각 (`ts`). Kafka 에 도착한 시각과 달라요. 창은 이벤트 시각으로 나눠요'],
+              ['window("ts", "10 minutes")', '09:00–09:10, 09:10–09:20 … 처럼 10분 창마다 묶기'],
+              [
+                'withWatermark("ts", "10 minutes")',
+                '지금까지 본 가장 늦은 시각 − 10분 = 워터마크. 그보다 이른 데이터는 버리고, 끝난 창은 상태에서 지워요',
+              ],
+              ['outputMode', 'append = 끝난 창만 한 번 · update = 바뀐 창 · complete = 매번 전부'],
+              [
+                'checkpointLocation',
+                'offsets (어디까지 읽었나) · commits (끝난 배치) · state 를 적는 폴더. 다시 켜면 여기서 이어요',
+              ],
+            ],
+          },
+          {
+            p: '워터마크가 없으면 Spark 는 "늦은 데이터가 또 올지 모른다" 며 창을 영원히 들고 있어요. 상태가 계속 커지고, append 모드는 아예 못 써요 (`Append output mode not supported when there are streaming aggregations … without watermark`). 워터마크 지연은 **얼마나 늦게 온 것까지 받아 줄지** 를 정하는 숫자예요.',
+          },
+          {
+            warn: '체크포인트 폴더를 지우거나 다른 쿼리와 같이 쓰면 안 돼요. 지우면 `startingOffsets` 부터 다시 읽어서 같은 데이터를 두 번 쓰거나, latest 면 그 사이 데이터를 잃어요. 쿼리 하나에 폴더 하나예요.',
+          },
+          { anim: 'spark-streaming' },
+        ],
+        check: {
+          question:
+            '10분 창, 워터마크 10분인 스트리밍 집계. 지금까지 본 가장 늦은 이벤트가 09:29 이다. 08:47 에 측정된 데이터가 이제야 도착하면?',
+          choices: [
+            '08:40 창에 더해져 다시 출력된다',
+            '워터마크 (09:19) 보다 이르니 버려진다',
+            '쿼리가 오류로 멈춘다',
+            '다음 날 배치에서 처리된다',
+          ],
+          answer: 1,
+          explain:
+            '워터마크는 09:29 − 10분 = 09:19 예요. 그보다 이른 이벤트는 numRowsDroppedByWatermark 로 세고 버려요. 더 늦은 것까지 받으려면 지연을 늘려요 (대신 상태가 커지고 결과가 늦게 나와요).',
+        },
+      },
+      {
         id: 'orchestration',
         title: '흐름 관리: DAG · 재시도 · 다시 돌리기',
         blocks: [
