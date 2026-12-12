@@ -24,6 +24,7 @@ import { spc } from '../spc/engine'
 import { hdfs } from '../hdfs/engine'
 import { aws } from '../objstore/engine'
 import { curl } from '../http/curl'
+import { gwCommand, vpnCommand } from '../groupware/groupware'
 import { jq } from '../http/jq'
 import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
@@ -75,6 +76,8 @@ const HELP = `사내 PC 명령어
   hdfs dfs -ls · -mkdir -p · -put · -cat · -rm [-skipTrash] · -setrep · hdfs fsck 경로 -files -blocks · hdfs dfsadmin -report   연습용 HDFS
   curl [-i -s -X 메서드 -H '이름: 값' -d 본문 --json 본문 -o 파일 -w '%{http_code}'] <주소>   HTTP 요청 (API 부르기)
   jq [-r -c] '<필터>' [파일]   JSON 걸러 보기 (예: curl -s … | jq '.arrivals[0]')
+  gw login · passwd · status · pledge   그룹웨어 (내 계정 · 정보보안 서약, gw help)
+  vpn status · connect -u <사번> --password-stdin · disconnect   사내망 VPN
   aws s3 ls · cp · rm · presign · aws s3api … · aws iam simulate-principal-policy · aws ce get-cost-and-usage   연습용 클라우드 (S3 · IAM · 비용)
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
@@ -905,6 +908,22 @@ export function createShell(io: TermIO, ws: Workspace) {
       const r = await curl(ws.disk, args, ws.cwd, toScreen.has(io), stdin)
       noteHttp(ws, r.exchanges)
       if (r.out) io.write(r.out.replace(/\r?\n/g, '\r\n') + (toScreen.has(io) && !r.out.endsWith('\n') ? '\r\n' : ''))
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** gw: the groupware from the terminal (groupware/groupware.ts), the same state as the app. */
+    async gw(args, io, stdin) {
+      const r = await gwCommand(ws.disk, args, stdin)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** vpn: the company network, like the groupware app's VPN tab. */
+    async vpn(args, io, stdin) {
+      const r = await vpnCommand(ws.disk, args, stdin)
+      if (r.out) println(io, r.out)
       if (r.err) println(screen, r.err)
       status = r.code
     },

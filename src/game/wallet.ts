@@ -14,7 +14,7 @@ export function weeklyPay(): number {
 
 /** The day whose end brings the next pay. */
 export function nextPayday(day = store.career.day): number {
-  return Math.ceil(day / balance.payEveryDays) * balance.payEveryDays
+  return Math.max(1, Math.ceil(day / balance.payEveryDays)) * balance.payEveryDays
 }
 
 function record(amount: number, label: string) {
@@ -47,6 +47,6 @@ export function payday() {
 export function installWalletRules() {
   on('day.ended', ({ day }) => {
     // No salary after resigning (창업자 루트).
-    if (day % balance.payEveryDays === 0 && !onPath('founder')) payday()
+    if (day > 0 && day % balance.payEveryDays === 0 && !onPath('founder')) payday()
   })
 }

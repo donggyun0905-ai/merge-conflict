@@ -31,6 +31,7 @@ import { docDiagramTraining } from './training/docDiagram'
 import { docDashboardTraining } from './training/docDashboard'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
+import { firstDay } from './training/firstDay'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
 import { busCache } from './busCache'
@@ -100,6 +101,7 @@ import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
 export const missions: MissionDef[] = [
+  firstDay,
   terminalBasics,
   gitSetup,
   firstRepo,

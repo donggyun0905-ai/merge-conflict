@@ -151,6 +151,6 @@ export function invite(): string | null {
 export function installHouseRules() {
   // After the pay (installWalletRules runs first), the officetel's rent.
   on('day.ended', ({ day }) => {
-    if (day % balance.payEveryDays === 0 && currentHome().rent > 0) payRent()
+    if (day > 0 && day % balance.payEveryDays === 0 && currentHome().rent > 0) payRent()
   })
 }

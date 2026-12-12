@@ -197,7 +197,8 @@ export const gameReady: Promise<void> = (async () => {
     // 2세 (game/heir.ts): the child's start, kept over the reload that wiped the slot.
     const heir = takePendingHeir()
     if (heir) applyHeir(heir)
-    startDay(1)
+    // 0일차 오리엔테이션 (data/campaign.ts): a new game starts the day before Day 1.
+    startDay(0)
     if (heir) store.discipline.queue.push({ type: 'cut', id: 'heir-first-day', arg: heirArg() })
   }
   // 개발 노트 보관함: every game's notes, kept apart from the slot (a new game keeps them).

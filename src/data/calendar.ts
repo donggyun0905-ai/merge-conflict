@@ -33,9 +33,11 @@ function fromUtc(ms: number): GameDate {
   }
 }
 
-/** The date of working day `day` (Day 1 = Monday 2 March 2026). */
+/** The date of working day `day` (Day 1 = Monday 2 March 2026, Day 0 = Friday 27 February). */
 export function dateOfDay(day: number): GameDate {
-  const n = Math.max(0, day - 1)
+  // 0일차 오리엔테이션: the Friday before the first Monday.
+  if (day < 1) return fromUtc(FIRST_DAY - 3 * DAY_MS)
+  const n = day - 1
   return fromUtc(FIRST_DAY + (Math.floor(n / 5) * 7 + (n % 5)) * DAY_MS)
 }
 

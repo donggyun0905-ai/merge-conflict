@@ -13,22 +13,28 @@ export interface DayPlan {
 /** The story so far, day by day. Days not listed here are quiet days. */
 export const campaign: DayPlan[] = [
   {
+    // 0일차 오리엔테이션 (docs/GAPS_PLAN.md G-9a): a practice day before the first real one. New games
+    // start here; saves from before it began on Day 1 and never see it.
+    day: 0,
+    morning: [
+      {
+        from: 'angel',
+        at: '09:02',
+        text: '입사 축하해요! 오늘은 0일차 오리엔테이션이에요. 평가도 긴급 상황도 없는 연습하는 날이라 천천히 해도 돼요. 그룹웨어 행정 · 터미널 기초 · Git 교육 1 · 2 를 하고, 내일 (1일차) 나머지 교육 두 개와 첫 업무를 드릴게요.',
+      },
+    ],
+    missions: ['edu-first-day', 'edu-terminal-basics', 'onboard-git-setup', 'onboard-first-repo'],
+  },
+  {
     day: 1,
     morning: [
       {
         from: 'angel',
         at: '09:02',
-        text: '입사 축하해요! 오늘은 입사 교육 5개로 터미널과 Git 을 처음부터 해 보고, 끝나면 첫 업무를 드릴게요. 모르는 건 사내 위키 "터미널 기초" · Git 문서에 있어요.',
+        text: '1일차, 진짜 첫 출근이에요! Git 교육 3 · 4 (브랜치 · 회사 저장소 받기) 를 하고 첫 업무를 드릴게요. 모르는 건 사내 위키 Git 문서에 있어요.',
       },
     ],
-    missions: [
-      'edu-terminal-basics',
-      'onboard-git-setup',
-      'onboard-first-repo',
-      'onboard-branch',
-      'onboard-clone',
-      'commute-dust-grade',
-    ],
+    missions: ['onboard-branch', 'onboard-clone', 'commute-dust-grade'],
   },
   { day: 2, morning: [], missions: ['bus-cache-timeout'] },
   {

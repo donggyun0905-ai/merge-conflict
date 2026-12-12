@@ -29,6 +29,7 @@ export type AppId =
   | 'erd'
   | 'docs'
   | 'api'
+  | 'groupware'
   | 'git'
   | 'server'
   | 'cloud'
@@ -62,6 +63,15 @@ export const apps: AppMeta[] = [
   { id: 'editor', name: '코드', glyph: '</>', tile: '#2f8fd0', ink: '#ffffff', w: 780, h: 540 },
   { id: 'wiki', name: '사내 위키', glyph: '', icon: 'book', tile: '#ffffff', ink: '#121417', w: 900, h: 620 },
   { id: 'archive', name: '업무 기록실', glyph: '', icon: 'folder', tile: '#fbf1d6', ink: '#121417', w: 940, h: 600 },
+  {
+    id: 'groupware',
+    name: '그룹웨어',
+    glyph: 'GW',
+    tile: '#e6f4fc',
+    ink: '#121417',
+    w: 860,
+    h: 560,
+  },
   {
     id: 'directory',
     name: '사내 주소록',
