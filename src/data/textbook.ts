@@ -666,6 +666,66 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
           explain: '`*` 는 "아무 글자 여러 개"예요. `app.log.` 뒤에 글자가 있어야 하니 현재 로그 app.log 는 남아요.',
         },
       },
+      {
+        id: 'linux-http',
+        title: 'HTTP · API: curl · 상태 코드 · JSON · jq',
+        blocks: [
+          {
+            p: '서비스끼리, 앱과 서버는 **HTTP** 로 이야기해요. 요청 하나는 **메서드** (GET 읽기 · POST 만들기 · PUT/PATCH 고치기 · DELETE 지우기) + **주소** (호스트:포트 + 경로 + `?` 쿼리) + **헤더** + (있으면) **본문**. 응답은 **상태 코드** + 헤더 + 본문이에요. 브라우저 없이 터미널에서 직접 불러 보는 도구가 `curl`, JSON 에서 값을 꺼내는 도구가 `jq` 예요.',
+          },
+          {
+            code: `curl localhost:8080/actuator/health                 # GET (기본)
+curl -i localhost:8080/actuator/health              # 응답 헤더까지
+curl -s 'localhost:8080/api/bus?station=228000710' | jq '.arrivals[0]'
+curl -s -o /dev/null -w '%{http_code}\\n' localhost:8080/api/bus   # 상태 코드만
+curl --json '{"station":"228000710"}' localhost:8080/api/favorites   # POST + JSON 헤더
+curl -X DELETE localhost:8080/api/favorites/1
+curl -H "Authorization: Bearer $(cat ~/.dativus/token)" https://api.dativus.internal/v1/me
+curl -v localhost:8080/actuator/health              # > 보낸 것, < 받은 것`,
+          },
+          {
+            table: [
+              ['200 · 201 · 204', '성공 · 만들어짐 (Location 헤더에 새 주소) · 성공인데 본문 없음'],
+              ['301 · 302', '다른 주소로 가요 (Location). `-L` 이면 curl 이 따라가요'],
+              ['400', '요청이 틀림 (파라미터 빠짐 · JSON 문법). 본문의 메시지를 읽어요'],
+              ['401 · 403', '401: 누구인지 모름 (토큰 없음 · 틀림). 403: 누구인지는 아는데 권한이 없음'],
+              ['404 · 405', '없는 주소 · 그 주소에서 안 받는 메서드 (Allow 헤더에 받는 것)'],
+              ['409 · 415', '이미 있음 (충돌) · 본문 형식을 안 받음 (Content-Type 확인)'],
+              ['500 · 502 · 503 · 504', '서버 오류 · 뒤쪽 서버가 이상함 · 잠깐 못 받음 · 뒤쪽이 시간 안에 안 옴'],
+            ],
+          },
+          {
+            table: [
+              ['`.`', '전체를 보기 좋게'],
+              ['`.arrivals[0].route`', '경로로 값 하나'],
+              ['`.arrivals[]`', '배열의 원소를 하나씩'],
+              ['`.arrivals | length`', '개수'],
+              ['`[.arrivals[] | select(.minutes < 10) | .route]`', '조건에 맞는 것만 모아 배열로'],
+              ['`-r`', '문자열을 따옴표 없이 (다음 명령에 넘길 때)'],
+            ],
+          },
+          {
+            tip: "`-d` 만 쓰면 curl 은 POST 로 보내지만 Content-Type 을 **폼** (`application/x-www-form-urlencoded`) 으로 붙여요. JSON API 는 `415` 로 거절해요. `-H 'Content-Type: application/json'` 을 붙이거나 `--json` 을 써요.",
+          },
+          {
+            warn: '토큰은 비밀번호예요. 명령에 그대로 쓰면 셸 기록에 남으니 파일에서 읽어요 (`$(cat ~/.dativus/token)`). 채팅 · 문서 · 커밋에 붙이지 않아요.',
+          },
+          { anim: 'http-request' },
+        ],
+        check: {
+          question:
+            '즐겨찾기를 만들려고 `curl -d \'{"station":"228000710"}\' localhost:8080/api/favorites` 를 쳤더니 415 가 왔다. 무엇을 고쳐야 할까?',
+          choices: [
+            '메서드를 GET 으로 바꾼다',
+            "`-H 'Content-Type: application/json'` 을 붙인다 (또는 --json)",
+            '토큰을 넣는다',
+            '서버를 재시작한다',
+          ],
+          answer: 1,
+          explain:
+            '415 Unsupported Media Type 은 본문 형식을 안 받는다는 뜻이에요. -d 의 기본 Content-Type 은 폼이라, JSON 이라고 알려 줘야 해요. 토큰 문제면 401, 서버 문제면 5xx 예요.',
+        },
+      },
     ],
   },
   {

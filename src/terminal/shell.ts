@@ -6,7 +6,7 @@ import { PYSPARK_VERSION } from '../python/pysparkShim'
 import { PYTEST_VERSION } from '../python/pytestShim'
 import { runPython } from '../python/runner'
 import { LOG_CAPACITY, LOG_MOUNT, SCALE, SERVICE, readState, restartService, stopService, usage } from './server'
-import { notePythonRun } from './workspace'
+import { noteHttp, notePythonRun } from './workspace'
 import { checkDoc, docTemplates, reviewLines } from '../docs/check'
 import { diagramTemplates, installTemplates, templatePath } from '../docs/files'
 import { render as renderMermaid } from '../docs/mermaid'
@@ -23,6 +23,9 @@ import { kubectl } from '../k8s/engine'
 import { spc } from '../spc/engine'
 import { hdfs } from '../hdfs/engine'
 import { aws } from '../objstore/engine'
+import { curl } from '../http/curl'
+import { jq } from '../http/jq'
+import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
 import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
 import {
@@ -70,6 +73,8 @@ const HELP = `사내 PC 명령어
   kubectl get pods [-n data] · describe pod · logs · apply -f 파일.yaml · scale · rollout · top   연습용 Kubernetes
   spc 파일.csv 열 [--where 열=값] [--base N]   관리도 (I-MR): 중심선 · ±3σ · 이상 규칙
   hdfs dfs -ls · -mkdir -p · -put · -cat · -rm [-skipTrash] · -setrep · hdfs fsck 경로 -files -blocks · hdfs dfsadmin -report   연습용 HDFS
+  curl [-i -s -X 메서드 -H '이름: 값' -d 본문 --json 본문 -o 파일 -w '%{http_code}'] <주소>   HTTP 요청 (API 부르기)
+  jq [-r -c] '<필터>' [파일]   JSON 걸러 보기 (예: curl -s … | jq '.arrivals[0]')
   aws s3 ls · cp · rm · presign · aws s3api … · aws iam simulate-principal-policy · aws ce get-cost-and-usage   연습용 클라우드 (S3 · IAM · 비용)
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
@@ -889,6 +894,29 @@ export function createShell(io: TermIO, ws: Workspace) {
     /** aws: the small cloud account (objstore/engine.ts), the same engine the cloud console app calls. */
     async aws(args, io, stdin) {
       const r = await aws(ws.disk, args, ws.cwd, Date.now(), stdin)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** curl: HTTP requests to the PC's servers (http/curl.ts), the same engine the API client app calls. */
+    async curl(args, io, stdin) {
+      await ensureToken(ws.disk)
+      const r = await curl(ws.disk, args, ws.cwd, toScreen.has(io), stdin)
+      noteHttp(ws, r.exchanges)
+      if (r.out) io.write(r.out.replace(/\r?\n/g, '\r\n') + (toScreen.has(io) && !r.out.endsWith('\n') ? '\r\n' : ''))
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** jq: filter JSON from a pipe or files (http/jq.ts). */
+    async jq(args, io, stdin) {
+      const texts = new Map<string, string | null>()
+      for (const a of args.filter((x) => !x.startsWith('-')).slice(1)) {
+        const path = resolvePath(a, ws.cwd)
+        texts.set(a, (await exists(path)) && !(await isDir(path)) ? await readText(path) : null)
+      }
+      const r = jq(args, stdin, (name) => texts.get(name) ?? null)
       if (r.out) println(io, r.out)
       if (r.err) println(screen, r.err)
       status = r.code

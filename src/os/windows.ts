@@ -28,6 +28,7 @@ export type AppId =
   | 'console'
   | 'erd'
   | 'docs'
+  | 'api'
   | 'git'
   | 'server'
   | 'cloud'
@@ -213,6 +214,16 @@ export const apps: AppMeta[] = [
     ink: '#1d6fa5',
     w: 1100,
     h: 640,
+    minRank: 'junior',
+  },
+  {
+    id: 'api',
+    name: 'API 클라이언트',
+    glyph: 'API',
+    tile: '#e6f4fc',
+    ink: '#121417',
+    w: 1100,
+    h: 660,
     minRank: 'junior',
   },
   {

@@ -616,4 +616,96 @@ export const linuxEntries: RefEntry[] = [
     chapters: ['linux-logs'],
     seeAlso: ['tail', 'grep', 'ps'],
   },
+  {
+    id: 'curl',
+    name: 'curl',
+    summary: 'HTTP 요청 보내기 (API 직접 불러 보기)',
+    syntax: [
+      'curl [-i] [-s] <주소>',
+      "curl -X <메서드> -H '이름: 값' -d '<본문>' <주소>",
+      "curl --json '<JSON>' <주소>",
+      "curl -s -o /dev/null -w '%{http_code}' <주소>",
+    ],
+    body: '브라우저나 앱 없이 터미널에서 HTTP 요청을 보내고 응답을 봐요. 메서드를 안 쓰면 GET, `-d` 로 본문을 주면 POST 예요. API 가 이상할 때 가장 먼저 `curl` 로 직접 불러서 **상태 코드와 본문**을 봐요.',
+    options: [
+      ['-i', '응답 헤더까지 (첫 줄이 상태 코드)'],
+      ['-I', '헤더만 (HEAD 요청)'],
+      ['-s', '진행 표시 · 오류 숨기기 (파이프로 넘길 때). `-sS` 는 오류만 보여 줌'],
+      ['-X 메서드', 'POST · PUT · PATCH · DELETE'],
+      ["-H '이름: 값'", '헤더 더하기 (Content-Type · Authorization 등)'],
+      ["-d '본문'", '본문 (기본 Content-Type 은 폼). `@파일` 이면 파일 내용'],
+      ["--json '본문'", 'JSON 본문 + Content-Type · Accept 헤더'],
+      ['-o 파일', '본문을 파일로 (`/dev/null` 이면 버림)'],
+      ["-w '%{http_code}'", '끝에 상태 코드 · 걸린 시간 (`%{time_total}`) 등'],
+      ['-v', '보낸 것 (`>`) 과 받은 것 (`<`) 을 자세히'],
+      ['-L · -f · -m 초', '리다이렉트 따라가기 · 400 이상이면 실패 · 시간 제한'],
+    ],
+    examples: [
+      {
+        title: '헬스 체크와 상태 코드만',
+        steps: [
+          {
+            cmd: 'curl localhost:8080/actuator/health',
+            out: '{"status":"UP","components":{"db":{"status":"UP"},"diskSpace":{"status":"UP"},"ping":{"status":"UP"}}}',
+          },
+          { cmd: "curl -s -o /dev/null -w '%{http_code}' 'localhost:8080/api/bus?station=1'", out: '404' },
+        ],
+      },
+      {
+        title: 'JSON 으로 하나 만들기',
+        steps: [
+          {
+            cmd: `curl -s -X POST -H 'Content-Type: application/json' -d '{"station":"206000123"}' localhost:8080/api/favorites | jq -r .stationName`,
+            out: '판교역',
+          },
+          { cmd: 'curl -s localhost:8080/api/favorites | jq length', out: '1' },
+        ],
+      },
+    ],
+    cautions: [
+      "`-d` 만 쓰면 Content-Type 이 폼이라 JSON API 는 `415` 로 거절해요. `--json` 이나 `-H 'Content-Type: application/json'`.",
+      '토큰은 명령에 그대로 쓰지 말고 파일에서 읽어요: `-H "Authorization: Bearer $(cat ~/.dativus/token)"`.',
+      '파이프로 넘길 때 `-s` 가 없으면 진행 표시가 화면에 섞여 보여요 (jq 로는 안 넘어가요).',
+    ],
+    chapters: ['linux-http'],
+    seeAlso: ['jq', 'journalctl'],
+    anim: 'http-request',
+  },
+  {
+    id: 'jq',
+    name: 'jq',
+    summary: 'JSON 에서 필요한 값만 꺼내기',
+    syntax: ["jq '<필터>' [파일]", "curl -s <주소> | jq -r '<필터>'"],
+    body: 'API 응답 같은 JSON 을 보기 좋게 펼치고, 경로 · 조건으로 필요한 값만 꺼내요. 보통 `curl -s … | jq …` 로 써요.',
+    options: [
+      ['.', '전체를 들여 써서'],
+      ['.a.b · .a[0] · .a[]', '경로 · 배열 원소 · 원소를 하나씩'],
+      ['length · keys', '개수 · 키 목록'],
+      ['select(조건) · map(식)', '조건에 맞는 것만 · 원소마다 바꾸기'],
+      ['[ … ] · {이름: .x}', '결과를 배열 · 객체로 모으기'],
+      ['-r · -c', '문자열을 따옴표 없이 · 한 줄로'],
+    ],
+    examples: [
+      {
+        title: '버스 도착 정보에서',
+        steps: [
+          {
+            cmd: "curl -s 'localhost:8080/api/bus?station=228000710' | jq -r '.arrivals[].route'",
+            out: '7770\n3000\n1007',
+          },
+          { cmd: "curl -s 'localhost:8080/api/bus?station=228000710' | jq '.arrivals | length'", out: '3' },
+          {
+            cmd: "curl -s 'localhost:8080/api/bus?station=228000710' | jq -c '[.arrivals[] | select(.minutes < 10) | .route]'",
+            out: '["7770","3000"]',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '필터는 작은따옴표로 감싸요. 안 감싸면 셸이 `[` · `|` 를 먼저 가져가요.',
+      '배열에 바로 `.route` 를 쓰면 `Cannot index array with "route"` 오류예요. `.[]` 로 펼친 다음에.',
+    ],
+    chapters: ['linux-http'],
+    seeAlso: ['curl'],
+  },
 ]
