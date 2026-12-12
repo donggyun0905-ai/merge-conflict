@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { rankById } from '../../data/ranks'
-import { staffLabel } from '../../data/staff'
 import type { TeamProject } from '../../data/team'
 import { openApp } from '../../os/windows'
 import { store } from '../../game/store'
@@ -19,7 +18,7 @@ import {
 import type { TeamState } from '../../game/team'
 import { won } from '../../game/wallet'
 import { mainWorkspace } from '../../game/workspaces'
-import { onFounder } from '../../game/founder'
+import { onFounder, whoLabel } from '../../game/founder'
 
 /** 팀 프로젝트 on the portal: start one, follow its steps (terminal and app hints), and the demo. */
 const open = ref<string | null>(store.team.active)
@@ -111,7 +110,7 @@ async function submitDemo() {
         <div v-if="open === p.id" class="body">
           <p>{{ p.brief }}</p>
           <p class="where">
-            <code>cd {{ folder(p) }}</code> · <code>board</code> · {{ staffLabel(p.from) }} · 단계
+            <code>cd {{ folder(p) }}</code> · <code>board</code> · {{ whoLabel(p.from) }} · 단계
             {{ stepsOf(p).length }}개{{ p.edu === false ? ' · 힌트는 접혀 있어요' : ' · 교육 프로젝트' }}
           </p>
           <ol v-if="state === 'active'" class="steps">

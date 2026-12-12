@@ -2,7 +2,8 @@
 import PersonAvatar from '../PersonAvatar.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import type { RoomId } from '../../data/messages'
-import { isBossRoom, roomName, roomOrder, staffLabel } from '../../data/staff'
+import { isBossRoom, roomName, roomOrder } from '../../data/staff'
+import { whoLabel } from '../../game/founder'
 import { ask, questionsFor } from '../../game/colleagues'
 import type { Topic } from '../../game/colleagues'
 import { store, unreadIn } from '../../game/store'
@@ -155,7 +156,7 @@ watch(
           <span :class="['avatar', id]"><PersonAvatar :id="id" size="100%" /></span>
           <span class="room-text">
             <span class="room-name">{{ roomName(id) }}</span>
-            <span class="preview">{{ store.typing === id ? '입력 중…' : preview(id) || staffLabel(id) }}</span>
+            <span class="preview">{{ store.typing === id ? '입력 중…' : preview(id) || whoLabel(id) }}</span>
           </span>
           <span v-if="unreadIn(id) > 0 && room !== id" class="unread">{{ unreadIn(id) }}</span>
           <span v-else-if="isBossRoom(id) && optionsFor(id).length && room !== id" class="waiting" title="답장 대기" />
@@ -172,11 +173,11 @@ watch(
           {{ moodOf(store.affinity[boss]) }}
         </span>
         <span v-else-if="coworker" class="affinity" :title="`동료 호감도 ${bondOf(coworker)} / 100`">
-          <span class="dept">{{ staffLabel(room) }}</span>
+          <span class="dept">{{ whoLabel(room) }}</span>
           <span class="affinity-bar"><span :style="{ width: `${bondOf(coworker)}%` }" class="coworker" /></span>
           {{ moodOf(bondOf(coworker)) }}
         </span>
-        <span v-else class="dept">{{ staffLabel(room) }}</span>
+        <span v-else class="dept">{{ whoLabel(room) }}</span>
       </header>
 
       <div ref="list" class="messages">
