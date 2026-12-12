@@ -33,7 +33,7 @@ export const httpTraining: MissionDef = {
   summary:
     '맑은 출근길 API (localhost:8080) 를 curl 로 불러 상태 코드를 읽고, jq 로 값을 꺼내고, JSON 으로 즐겨찾기를 하나 만든다. 사내 API 는 토큰을 넣어 부른다.',
   rank: '주니어',
-  skill: 'HTTP · API',
+  skill: 'HTTP · API · Linux',
   service: '기초 교육',
   from: 'angel',
   chapter: 'linux-http',
