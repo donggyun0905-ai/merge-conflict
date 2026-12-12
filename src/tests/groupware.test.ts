@@ -5,6 +5,8 @@ import {
   MAX_FAILURES,
   PLEDGE,
   TEMP_PASSWORD,
+  approved,
+  requestAccess,
   changePassword,
   connectVpn,
   login,
@@ -14,6 +16,8 @@ import {
   tickPledge,
 } from '../groupware/groupware'
 import { EDU_PASSWORD, firstDay } from '../missions/training/firstDay'
+import { READ_REASON, WRITE_REASON, dbAccessTraining, prodWriteTraining } from '../missions/training/access'
+import { campaign, trainingBefore } from '../data/campaign'
 import { dateLabel, dateOfDay } from '../data/calendar'
 import { nextPayday } from '../game/wallet'
 import { HOME } from '../terminal/fs'
@@ -118,5 +122,38 @@ describe('0일차 (G-9a)', () => {
     expect(dateLabel(dateOfDay(0))).toBe('2월 27일 (금)')
     expect(dateLabel(dateOfDay(1))).toBe('3월 2일 (월)')
     expect(nextPayday(0)).toBe(5)
+  })
+})
+
+describe('권한 신청 (G-2b)', () => {
+  it('사유가 짧거나 기한이 길거나 쓰기인데 테이블이 없으면 반려, 이유가 기록에 남는다', async () => {
+    const { ws, run } = await ready()
+    expect((await requestAccess(ws.disk, 'db-read', '업무', 30)).message).toMatch(/너무 짧아요/)
+    expect((await requestAccess(ws.disk, 'db-read', READ_REASON, 365)).message).toMatch(/최대 90일/)
+    expect((await requestAccess(ws.disk, 'db-write', '탈퇴 회원 제보를 지우려고 해요', 3)).message).toMatch(/reports/)
+    expect((await requestAccess(ws.disk, 'db-write', WRITE_REASON, 30)).message).toMatch(/최소 권한/)
+    expect((await requestAccess(ws.disk, 'db-write', WRITE_REASON, 3)).ok).toBe(true)
+    const s = await readGroupware(ws.disk)
+    expect(s.requests.map((r) => r.status)).toEqual(['rejected', 'rejected', 'rejected', 'rejected', 'approved'])
+    expect(approved(s, 'db-write')?.days).toBe(3)
+    expect(await run('gw access')).toContain('마도진 실장 승인')
+    expect(await run("gw access request db-read --days 90 --reason '짧음'")).toMatch(/너무 짧아요/)
+  })
+
+  it('반려되면 막힌 단계에서 그 이유를 알려 주고, 승인되면 두 단계 모두 통과한다', async () => {
+    const { ws, run } = await ready()
+    await prodWriteTraining.setup(ws.disk)
+    await run(`gw access request db-write --days 30 --reason '${WRITE_REASON}'`)
+    expect(await passedSteps(prodWriteTraining, ws)).toBe(1)
+    expect(await prodWriteTraining.steps[1]!.stuck!(ws)).toMatch(/최대 7일/)
+    await run(`gw access request db-write --days 3 --reason '${WRITE_REASON}'`)
+    expect(await passedSteps(prodWriteTraining, ws)).toBe(2)
+  })
+
+  it('DB 읽기 권한은 3일차 SQL 교육 바로 앞, 운영 쓰기 권한은 미들 첫 DB 삭제 업무 바로 앞', () => {
+    const day3 = campaign.find((p) => p.day === 3)!.missions
+    expect(day3.indexOf('edu-db-access')).toBe(day3.indexOf('edu-sql-read') - 1)
+    expect(trainingBefore['orphan-reports-join']?.at(-1)).toBe('edu-prod-write')
+    expect(dbAccessTraining.rank).toBe('인턴')
   })
 })

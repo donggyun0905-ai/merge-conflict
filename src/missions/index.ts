@@ -32,6 +32,7 @@ import { docDashboardTraining } from './training/docDashboard'
 import { branchPractice, cloneCompany, firstRepo, gitSetup } from './onboarding'
 import { terminalBasics } from './training/terminal'
 import { firstDay } from './training/firstDay'
+import { dbAccessTraining, prodWriteTraining } from './training/access'
 import { dbDeleteAccident } from './dbDeleteAccident'
 import { juniorDailyReport } from './juniorDailyReport'
 import { busCache } from './busCache'
@@ -110,6 +111,7 @@ export const missions: MissionDef[] = [
   commuteDust,
   busCache,
   strayChanges,
+  dbAccessTraining,
   sqlRead,
   sqlWrite,
   releaseMerge,
@@ -146,6 +148,7 @@ export const missions: MissionDef[] = [
   pythonNotebookTraining,
   slowReport,
   sqlJoinTraining,
+  prodWriteTraining,
   orphanReports,
   loginAttack,
   chatbotFallback,

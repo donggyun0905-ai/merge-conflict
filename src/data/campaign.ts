@@ -43,10 +43,10 @@ export const campaign: DayPlan[] = [
       {
         from: 'angel',
         at: '09:02',
-        text: '오늘은 업무 하나 끝나면 DB 기초 교육 2개가 있어요. 회사 DB 를 처음 여는 날이에요!',
+        text: '오늘은 업무 하나 끝나면 DB 권한을 신청하고, DB 기초 교육 2개가 있어요. 회사 DB 를 처음 여는 날이에요!',
       },
     ],
-    missions: ['stray-debug-changes', 'edu-sql-read', 'edu-sql-write'],
+    missions: ['stray-debug-changes', 'edu-db-access', 'edu-sql-read', 'edu-sql-write'],
   },
   { day: 5, morning: [], missions: ['release-merge-conflict'] },
   { day: 7, morning: [], missions: ['revert-test-server'] },
@@ -195,7 +195,8 @@ export const trainingBefore: Record<string, string[]> = {
   'engram-outbox': ['edu-kafka-basics'],
   'slow-endpoint-report': ['edu-linux-pipes'],
   'rebalance-storm': ['edu-kafka-offsets'],
-  'orphan-reports-join': ['edu-sql-join'],
+  // 권한 신청 2 (docs/GAPS_PLAN.md G-2b): the first job that deletes rows on the live DB.
+  'orphan-reports-join': ['edu-sql-join', 'edu-prod-write'],
   'chatbot-llm-fallback': ['edu-python-notebook'],
   'walk-weekly-ranking': ['edu-redis-types'],
   'member-schema-migration': ['edu-mongo-aggregate'],

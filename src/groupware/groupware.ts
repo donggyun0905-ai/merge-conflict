@@ -65,6 +65,51 @@ export interface GroupwareState {
   failures: number
   /** Signed in to the groupware (the app and `gw` share the session). */
   signedIn: boolean
+  /** 권한 신청 (G-2b): every request sent, approved or not, oldest first. */
+  requests: AccessRequest[]
+}
+
+/** What can be asked for (docs/GAPS_PLAN.md G-2b). */
+export type AccessKind = 'db-read' | 'db-write'
+
+export interface AccessDef {
+  kind: AccessKind
+  title: string
+  /** The system the grant opens. */
+  target: string
+  approver: string
+  /** Longest period that is approved (least privilege: write access is for days, not months). */
+  maxDays: number
+  /** A word the reason must name (which table is changed), with what to say when it is missing. */
+  mustName?: { word: RegExp; why: string }
+}
+
+export const ACCESS: Record<AccessKind, AccessDef> = {
+  'db-read': {
+    kind: 'db-read',
+    title: 'DB 읽기 권한 (SELECT)',
+    target: '운영 DB commute (읽기 전용 계정)',
+    approver: '데이터팀 윤성호 책임',
+    maxDays: 90,
+  },
+  'db-write': {
+    kind: 'db-write',
+    title: '운영 DB 쓰기 권한 (INSERT · UPDATE · DELETE)',
+    target: '운영 DB commute (쓰기 계정, 기한이 지나면 자동 회수)',
+    approver: '마도진 실장',
+    maxDays: 7,
+    mustName: { word: /reports/i, why: '어느 테이블을 바꾸는지 (reports) 사유에 써야 해요.' },
+  },
+}
+
+export interface AccessRequest {
+  kind: AccessKind
+  reason: string
+  days: number
+  status: 'approved' | 'rejected'
+  /** The approver's answer. */
+  note: string
+  at: number
 }
 
 const fresh = (): GroupwareState => ({
@@ -75,6 +120,7 @@ const fresh = (): GroupwareState => ({
   vpn: { connected: false, since: null },
   failures: 0,
   signedIn: false,
+  requests: [],
 })
 
 export async function readGroupware(disk: Disk): Promise<GroupwareState> {
@@ -211,6 +257,46 @@ export async function connectVpn(disk: Disk, id: string, pw: string, now = Date.
   return { ok: true, message: `${VPN_GATEWAY} 에 연결했어요. 사내 IP ${VPN_IP}` }
 }
 
+/** Why a request would be turned down, or null if the approver signs it. */
+export function accessProblem(kind: AccessKind, reason: string, days: number): string | null {
+  const def = ACCESS[kind]
+  if (reason.trim().length < 10) return '사유가 너무 짧아요. 무엇을 왜 하는지 한 줄로 써 주세요.'
+  if (!Number.isInteger(days) || days < 1) return '기한 (며칠 쓸지) 을 1 이상으로 정해 주세요.'
+  if (days > def.maxDays)
+    return `${def.title} 은 최대 ${def.maxDays}일이에요. 필요한 만큼만 받는 게 규칙이에요 (최소 권한).`
+  if (def.mustName && !def.mustName.word.test(reason)) return def.mustName.why
+  return null
+}
+
+/** Send a request: the approver answers right away (approved, or turned down with why). */
+export async function requestAccess(
+  disk: Disk,
+  kind: AccessKind,
+  reason: string,
+  days: number,
+  now = Date.now(),
+): Promise<Result> {
+  const def = ACCESS[kind]
+  if (!def) return { ok: false, message: `그런 권한은 없어요: ${kind}` }
+  const s = await readGroupware(disk)
+  const problem = accessProblem(kind, reason, days)
+  const req: AccessRequest = {
+    kind,
+    reason: reason.trim(),
+    days,
+    status: problem ? 'rejected' : 'approved',
+    note: problem ? `${def.approver} 반려: ${problem}` : `${def.approver} 승인: ${days}일 동안 ${def.target}`,
+    at: now,
+  }
+  s.requests = [...s.requests, req]
+  await saveGroupware(disk, s)
+  return { ok: !problem, message: req.note }
+}
+
+/** The latest approved request of this kind, if any. */
+export const approved = (s: GroupwareState, kind: AccessKind) =>
+  [...s.requests].reverse().find((r) => r.kind === kind && r.status === 'approved') ?? null
+
 /** HR unlocks a locked account (the app's button; a real company asks for ID on the phone). */
 export async function unlockAccount(disk: Disk): Promise<Result> {
   const s = await readGroupware(disk)
@@ -290,6 +376,8 @@ export const GW_HELP = [
   '  gw pledge                             정보보안 서약 항목 보기',
   '  gw pledge read <항목>                 항목 읽기 (읽은 항목에 표시)',
   '  gw pledge sign                        다 읽고 서명하기',
+  '  gw access                             내 권한 신청 목록',
+  "  gw access request <db-read|db-write> --days N --reason '사유'   권한 신청 (승인자가 바로 답해요)",
   '  gw unlock                             잠긴 계정 풀어 달라고 인사팀에 요청',
   '  gw logout                             로그아웃',
 ].join('\n')
@@ -321,6 +409,29 @@ export async function gwCommand(disk: Disk, args: string[], stdin: string | null
     return r.ok ? ok(r.message) : fail(r.message)
   }
   if (sub === 'unlock') return ok((await unlockAccount(disk)).message)
+  if (sub === 'access') {
+    const s = await readGroupware(disk)
+    const [act, kind] = rest
+    if (!act) {
+      if (!s.requests.length) return ok("신청한 권한이 없어요. 예: gw access request db-read --days 90 --reason '…'")
+      return ok(
+        s.requests
+          .map(
+            (r) =>
+              `${r.status === 'approved' ? '승인' : '반려'}  ${r.kind.padEnd(8)} ${r.days}일  ${r.reason}\n      ${r.note}`,
+          )
+          .join('\n'),
+      )
+    }
+    if (act !== 'request') return fail(`모르는 명령 'access ${act}'`, 2)
+    if (kind !== 'db-read' && kind !== 'db-write')
+      return fail('권한 종류: db-read (DB 읽기) · db-write (운영 DB 쓰기)', 2)
+    const d = rest.indexOf('--days')
+    const r = rest.indexOf('--reason')
+    if (d < 0 || r < 0) return fail("--days 와 --reason 을 같이 써요 (예: --days 3 --reason '…')", 2)
+    const res = await requestAccess(disk, kind, rest[r + 1] ?? '', Number(rest[d + 1]), now)
+    return res.ok ? ok(res.message) : fail(res.message)
+  }
   if (sub === 'status') {
     const s = await readGroupware(disk)
     return ok(

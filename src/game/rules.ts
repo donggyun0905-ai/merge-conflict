@@ -116,6 +116,10 @@ export function installRules() {
   })
   on('mission.step', ({ missionId, stepId }) => missionById[missionId]?.story.steps?.[stepId]?.forEach(post))
   on('mission.completed', ({ missionId }) => missionById[missionId]?.story.complete.forEach(post))
+  // 권한 신청 1 (G-2b): the approved DB 읽기 request is what opens the DB client.
+  on('mission.completed', ({ missionId }) => {
+    if (missionId === 'edu-db-access') store.flags.dbAccess = true
+  })
 
   // ── Archive: finished work can be replayed ──
   on('mission.completed', ({ missionId }) => {
