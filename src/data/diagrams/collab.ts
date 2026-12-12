@@ -60,4 +60,51 @@ const codeReview: DiagramDef = {
   ],
 }
 
-export const collabDiagrams: DiagramDef[] = [codeReview]
+/** A push starts the workflow: checkout, lint and test on a runner, red or green on the commit. */
+const ciPipeline: DiagramDef = {
+  id: 'ci-pipeline',
+  title: 'push 하면 CI 가 돈다',
+  width: 640,
+  height: 240,
+  nodes: [
+    { id: 'me', kind: 'box', x: 20, y: 30, w: 130, h: 44, label: 'git push' },
+    { id: 'runner', kind: 'box', x: 250, y: 30, w: 140, h: 44, label: '러너 (새 PC)' },
+    { id: 'result', kind: 'box', x: 490, y: 30, w: 130, h: 44, label: '커밋 · PR' },
+    { id: 'go', kind: 'edge', from: 'me', to: 'runner' },
+    { id: 'back', kind: 'edge', from: 'runner', to: 'result' },
+  ],
+  steps: [
+    {
+      cmd: 'git push origin fix/dust-grade',
+      say: 'push 하면 저장소의 `.github/workflows/*.yml` 이 정한 **워크플로**가 시작돼요.',
+      token: { along: ['me', 'runner'], label: 'push' },
+      glow: ['runner'],
+    },
+    {
+      cmd: 'uses: actions/checkout@v4',
+      say: '러너는 **깨끗한 새 PC** 예요. 그 커밋의 파일을 받아 오는 게 첫 단계 (내 PC 에만 있는 파일은 없어요).',
+      add: [{ id: 'steps', kind: 'code', x: 230, y: 100, lines: ['checkout', 'lint', 'test'] }],
+    },
+    {
+      cmd: 'run: bash ci/test.sh',
+      say: '`run` 줄은 셸에서 그대로 실행돼요. 한 줄이라도 0 이 아닌 코드로 끝나면 그 단계는 **실패**, 뒤 단계는 건너뛰어요.',
+      tone: [{ id: 'runner', tone: 'warn' }],
+      relabel: [{ id: 'result', label: '빨강 X' }],
+      token: { along: ['runner', 'result'], label: 'X' },
+    },
+    {
+      cmd: 'gh run view --log-failed',
+      say: '빨간불이면 **실패한 단계의 로그**부터 읽어요. 마지막 줄 근처에 이유가 있어요.',
+      glow: ['steps'],
+    },
+    {
+      cmd: 'git commit -am "fix: …" && git push',
+      say: '고쳐서 다시 push 하면 새 실행이 돌고 **초록**이 되면 리뷰 · 머지로 가요.',
+      tone: [{ id: 'runner', tone: 'sky' }],
+      relabel: [{ id: 'result', label: '초록 ✓' }],
+      token: { along: ['me', 'runner', 'result'], label: '✓' },
+    },
+  ],
+}
+
+export const collabDiagrams: DiagramDef[] = [codeReview, ciPipeline]

@@ -25,6 +25,8 @@ import { hdfs } from '../hdfs/engine'
 import { aws } from '../objstore/engine'
 import { curl } from '../http/curl'
 import { gwCommand, vpnCommand } from '../groupware/groupware'
+import { onPush, readRuns, rerun, runList, runView } from '../ci/engine'
+import type { Exec } from '../ci/engine'
 import { jq } from '../http/jq'
 import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
@@ -76,6 +78,7 @@ const HELP = `사내 PC 명령어
   hdfs dfs -ls · -mkdir -p · -put · -cat · -rm [-skipTrash] · -setrep · hdfs fsck 경로 -files -blocks · hdfs dfsadmin -report   연습용 HDFS
   curl [-i -s -X 메서드 -H '이름: 값' -d 본문 --json 본문 -o 파일 -w '%{http_code}'] <주소>   HTTP 요청 (API 부르기)
   jq [-r -c] '<필터>' [파일]   JSON 걸러 보기 (예: curl -s … | jq '.arrivals[0]')
+  gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>   CI 실행 결과 (push 하면 .github/workflows 가 돌아요)
   gw login · passwd · status · pledge   그룹웨어 (내 계정 · 정보보안 서약, gw help)
   vpn status · connect -u <사번> --password-stdin · disconnect   사내망 VPN
   aws s3 ls · cp · rm · presign · aws s3api … · aws iam simulate-principal-policy · aws ce get-cost-and-usage   연습용 클라우드 (S3 · IAM · 비용)
@@ -783,7 +786,72 @@ export function createShell(io: TermIO, ws: Workspace) {
       println(io, color.dim(`에디터에서 ${displayPath(path)} 을(를) 열었습니다.`))
     },
 
-    git: (args, io) => runGit(args, io),
+    async git(args, io) {
+      const before = ws.pushes.length
+      await runGit(args, io)
+      // A push starts the repository's workflows (ci/engine.ts), like GitHub Actions.
+      const pushed = ws.pushes.length > before ? ws.pushes.at(-1)! : null
+      const dir = pushed && (await repoRoot(ws.cwd))
+      if (!pushed || !dir) return
+      const runs = await onPush(ws.disk, dir, pushed.branch, pushed.oid, ciExec)
+      for (const r of runs)
+        println(
+          io,
+          (r.status === 'success' ? color.green : color.red)(
+            `remote: CI ${r.workflow} #${r.id} ${r.status === 'success' ? '통과' : '실패'} (gh run view ${r.id})`,
+          ),
+        )
+    },
+
+    /** gh: the GitHub CLI's `run` commands, over the runs ci/engine.ts keeps. */
+    async gh(args, io) {
+      const [area, sub, idText] = args
+      if (area !== 'run') {
+        println(screen, '사용법: gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>')
+        status = area ? 1 : 0
+        return
+      }
+      const runs = await readRuns(ws.disk)
+      if (!sub || sub === 'list') return println(io, runList(runs))
+      const id = Number(idText ?? runs.at(-1)?.id)
+      const run = runs.find((r) => r.id === id)
+      if (!run) {
+        println(screen, `gh: 실행 #${idText ?? ''} 이 없어요 (gh run list 로 번호를 봐요)`)
+        status = 1
+        return
+      }
+      if (sub === 'view') {
+        const mode = args.includes('--log-failed') ? 'failed' : args.includes('--log') ? 'log' : 'summary'
+        println(io, runView(run, mode))
+        if (run.status === 'failure' && mode === 'summary' && args.includes('--exit-status')) status = 1
+        return
+      }
+      if (sub === 'rerun') {
+        const again = await rerun(ws.disk, id, ciExec)
+        if (!again) {
+          println(screen, `gh: 실행 #${id} 의 워크플로 파일을 찾지 못했어요`)
+          status = 1
+          return
+        }
+        return println(
+          io,
+          `${again.status === 'success' ? '✓' : 'X'} 다시 실행: ${again.workflow} #${again.id} (시도 ${again.attempt})`,
+        )
+      }
+      println(screen, `gh: 모르는 명령 'run ${sub}'`)
+      status = 1
+    },
+
+    exit(args) {
+      status = Number(args[0] ?? 0) || 0
+      exited = true
+    },
+    true() {
+      status = 0
+    },
+    false() {
+      status = 1
+    },
 
     async python3(args, io, stdin) {
       // Options that change nothing here (unbuffered output, no .pyc files).
@@ -1338,6 +1406,8 @@ else:
 
   /** Exit status of the last command line part ($?). */
   let status = 0
+  /** `exit` was run (a CI step ends there). */
+  let exited = false
   /** grep -q's answer for the stage that just ran (null: not a -q run). */
   let grepHit: boolean | null = null
 
@@ -1610,5 +1680,43 @@ else:
     return { insert: common.slice(base.length), options: common.length > base.length ? [] : matches }
   }
 
-  return { run, prompt, complete }
+  /** Run a line without recording it (CI runners): its exit status, and whether `exit` ended the script. */
+  async function exec(line: string): Promise<{ code: number; exited: boolean }> {
+    status = 0
+    exited = false
+    await runChain(line, io)
+    return { code: status, exited }
+  }
+
+  /** The repository `path` is in (walks up to the folder with .git). */
+  async function repoRoot(path: string): Promise<string | null> {
+    for (let p = path; p && p !== '/'; p = p.slice(0, p.lastIndexOf('/')) || '/')
+      if (await exists(`${p}/.git`)) return p
+    return null
+  }
+
+  /** A CI runner's shell: the same disk, its own folder and output, nothing counted as the player's. */
+  const ciExec: Exec = (cwd, vars) => {
+    let out = ''
+    const runner: Workspace = {
+      ...{ disk: ws.disk, db: ws.db, sqlHistory: [], pythonRuns: [], cwd, openFilePath: null, pushes: [] },
+      practice: true,
+      openFile: () => {},
+      afterChange: async () => {},
+      commandLog: [],
+    }
+    const sh = createShell({ write: (t) => (out += t), clear: () => {} }, runner)
+    for (const [k, v] of Object.entries(vars)) sh.setEnv(k, v)
+    return {
+      async run(line) {
+        out = ''
+        const r = await sh.exec(line)
+        return { ...r, out: plainText(out) }
+      },
+    }
+  }
+
+  const setEnv = (k: string, v: string) => env.set(k, v)
+
+  return { run, prompt, complete, exec, setEnv }
 }
