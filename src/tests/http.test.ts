@@ -10,6 +10,8 @@ import { expertOfMission } from '../game/bond'
 import { isTraining } from '../missions/onboarding'
 import { EDU_STATION, httpTraining } from '../missions/training/http'
 import { BAD_MESSAGE, apiContract } from '../missions/apiContract'
+import { api5xx, recover5xx } from '../missions/api5xx'
+import { incidents } from '../data/incidents'
 import { logCommand, noteHttp } from '../terminal/workspace'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
@@ -240,5 +242,51 @@ describe('업무: 앱에 버스 도착이 안 뜬다 (api-contract-break)', () =
   it('@JsonProperty("arrivals") 로 새 이름을 두고 옛 이름도 내보내도 된다', () => {
     expect(jsonFieldsOf('@JsonProperty("arrivals")\n    private List<Arrival> arrivalList;')).toEqual(['arrivals'])
     expect(jsonFieldsOf('private List<Arrival> arrivals;\n// private List<Arrival> old;')).toEqual(['arrivals'])
+  })
+})
+
+describe('긴급: 출근 시간 버스 API 504 (api-5xx-spike)', () => {
+  it('미들부터, API 업무 뒤에만, API 클라이언트 앱으로 연다', () => {
+    const def = incidents.find((i) => i.missionId === api5xx.id)!
+    expect(def).toMatchObject({ minRank: 'mid', after: 'api-contract-break', app: 'api' })
+  })
+
+  it('버스만 504 (5초), 미세먼지는 200', async () => {
+    const t = await ready()
+    await api5xx.setup(t.ws.disk)
+    expect(
+      await t.run(`curl -s -o /dev/null -w '%{http_code} %{time_total}' 'localhost:8080/api/bus?station=228000710'`),
+    ).toBe('504 5.004000\n')
+    expect(await t.run(`curl -s -o /dev/null -w '%{http_code}' 'localhost:8080/api/dust?region=수원'`)).toBe('200\n')
+  })
+
+  it('풀이를 치면 다섯 단계 모두 통과하고 X-Cache: STALE', async () => {
+    const t = await ready()
+    await api5xx.setup(t.ws.disk)
+    for (const s of api5xx.solution) for (const c of s.commands ?? []) await t.run(c)
+    expect(await passedSteps(api5xx, t.ws)).toBe(api5xx.steps.length)
+    expect(await t.run(`curl -si 'localhost:8080/api/bus?station=228000710'`)).toContain('X-Cache: STALE')
+  })
+
+  it('타임아웃을 10초로 늘리면 200 은 오지만 통과하지 못하고 이유를 알려 준다', async () => {
+    const t = await ready()
+    await api5xx.setup(t.ws.disk)
+    await t.run("sed -i 's/bus.api.timeout-ms=5000/bus.api.timeout-ms=10000/' /srv/commute-api/application.properties")
+    await t.run('systemctl restart commute-api')
+    expect(await t.run(`curl -s -o /dev/null -w '%{http_code}' 'localhost:8080/api/bus?station=228000710'`)).toBe(
+      '200\n',
+    )
+    const step = api5xx.steps.find((s) => s.id === 'fallback')!
+    expect(await step.check(t.ws)).toBe(false)
+    expect(await step.stuck!(t.ws)).toContain('스레드')
+  })
+
+  it('시간이 지나면 동료가 캐시 응답으로 돌려놓는다', async () => {
+    const t = await ready()
+    await api5xx.setup(t.ws.disk)
+    await recover5xx(t.ws.disk)
+    expect(await t.run(`curl -s -o /dev/null -w '%{http_code}' 'localhost:8080/api/bus?station=228000710'`)).toBe(
+      '200\n',
+    )
   })
 })

@@ -1,6 +1,6 @@
 import type { Disk } from '../terminal/fs'
 import { HOME } from '../terminal/fs'
-import { readState as readService } from '../terminal/server'
+import { readState as readService, setting, textSetting } from '../terminal/server'
 
 /**
  * The HTTP servers the work PC can reach. Nothing leaves the browser: each host is a function that
@@ -212,10 +212,28 @@ async function commuteApi(disk: Disk, req: HttpRequest, now: number): Promise<An
     if (!id) return apiError(400, 'MISSING_PARAM', 'station 파라미터가 필요해요 (예: /api/bus?station=228000710)')
     const st = STATIONS.find((s) => s.id === id)
     if (!st) return apiError(404, 'STATION_NOT_FOUND', `없는 정류장이에요: ${id}`, 40)
-    // The list's JSON name is whatever the running build calls it (api-contract-break renames it).
+    // The app waits for the public bus API up to bus.api.timeout-ms (the config it was started with).
+    const service = await readService(disk)
+    const upstream = service.busUpstreamMs ?? 100
+    const timeout = setting(service.config, 'bus.api.timeout-ms') ?? 3000
     const body: Record<string, unknown> = { station: st.id, stationName: st.name, updatedAt: stamp(now) }
-    for (const f of (await readService(disk)).busFields ?? ['arrivals']) body[f] = st.arrivals
-    return json(200, body, 120)
+    if (upstream > timeout && textSetting(service.config, 'bus.api.fallback') === 'cache') {
+      // Serve the last answer from the cache, marked stale, instead of an error.
+      body.stale = true
+      body.cachedAt = stamp(now - 5 * 60_000)
+      for (const f of service.busFields ?? ['arrivals']) body[f] = st.arrivals
+      return json(200, body, timeout + 6, [['X-Cache', 'STALE']])
+    }
+    if (upstream > timeout)
+      return apiError(
+        504,
+        'UPSTREAM_TIMEOUT',
+        `버스 정보 API (apis.data.go.kr) 가 ${timeout}ms 안에 답하지 않았어요`,
+        timeout + 4,
+      )
+    // The list's JSON name is whatever the running build calls it (api-contract-break renames it).
+    for (const f of service.busFields ?? ['arrivals']) body[f] = st.arrivals
+    return json(200, body, upstream + 20)
   }
   if (path === '/api/stations') {
     if (!read) return notAllowed(['GET'])
