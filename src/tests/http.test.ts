@@ -4,11 +4,12 @@ import { jq } from '../http/jq'
 import { MY_TOKEN, readState } from '../http/server'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
-import { stopService } from '../terminal/server'
+import { jsonFieldsOf, stopService } from '../terminal/server'
 import { rankTrack } from '../data/campaign'
 import { expertOfMission } from '../game/bond'
 import { isTraining } from '../missions/onboarding'
 import { EDU_STATION, httpTraining } from '../missions/training/http'
+import { BAD_MESSAGE, apiContract } from '../missions/apiContract'
 import { logCommand, noteHttp } from '../terminal/workspace'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
@@ -202,5 +203,42 @@ describe('기초 교육: API 직접 불러 보기 (edu-http-basics)', () => {
     await app(['https://api.dativus.internal/v1/me'])
     await app(['-H', `Authorization: Bearer ${MY_TOKEN}`, 'https://api.dativus.internal/v1/me'])
     expect(await passedSteps(httpTraining, t.ws)).toBe(httpTraining.steps.length)
+  })
+})
+
+describe('업무: 앱에 버스 도착이 안 뜬다 (api-contract-break)', () => {
+  it('교육 다음 순번, 서비스는 바뀐 이름 arrivalList 로 답한다', async () => {
+    const track = rankTrack.junior!
+    expect(track.indexOf(apiContract.id)).toBe(track.indexOf(httpTraining.id) + 1)
+    const t = await ready()
+    await apiContract.setup(t.ws.disk)
+    const body = JSON.parse(await t.run("curl -s 'localhost:8080/api/bus?station=228000710'")) as object
+    expect(Object.keys(body)).toContain('arrivalList')
+    expect(Object.keys(body)).not.toContain('arrivals')
+    expect(await t.run('bash ~/commute-api/contract/test_bus.sh')).toContain('FAIL bus')
+    expect(await t.run('cd ~/commute-api && git log -S arrivalList --oneline')).toContain(BAD_MESSAGE)
+  })
+
+  it('풀이를 치면 네 단계 모두 통과하고 계약 테스트가 PASS', async () => {
+    const t = await ready()
+    await apiContract.setup(t.ws.disk)
+    for (const s of apiContract.solution) for (const c of s.commands ?? []) await t.run(c)
+    expect(await passedSteps(apiContract, t.ws)).toBe(apiContract.steps.length)
+    expect(await t.run('bash contract/test_bus.sh')).toContain('PASS bus')
+  })
+
+  it('커밋만 하고 재시작을 안 하면 막힘 안내가 배포를 알려 준다', async () => {
+    const t = await ready()
+    await apiContract.setup(t.ws.disk)
+    for (const s of apiContract.solution.slice(0, 4)) for (const c of s.commands ?? []) await t.run(c)
+    await t.run("curl -s 'localhost:8080/api/bus?station=228000710'")
+    const deploy = apiContract.steps.find((s) => s.id === 'deploy')!
+    expect(await deploy.check(t.ws)).toBe(false)
+    expect(await deploy.stuck!(t.ws)).toContain('systemctl restart commute-api')
+  })
+
+  it('@JsonProperty("arrivals") 로 새 이름을 두고 옛 이름도 내보내도 된다', () => {
+    expect(jsonFieldsOf('@JsonProperty("arrivals")\n    private List<Arrival> arrivalList;')).toEqual(['arrivals'])
+    expect(jsonFieldsOf('private List<Arrival> arrivals;\n// private List<Arrival> old;')).toEqual(['arrivals'])
   })
 })

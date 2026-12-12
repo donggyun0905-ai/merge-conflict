@@ -1523,7 +1523,10 @@ else:
         failed = true
       } else {
         try {
+          // A tool that sets its own exit status (curl · jq · aws …) fails the stage like in bash.
+          status = 0
           await cmd(args, out, stdin)
+          if (status !== 0) failed = true
         } catch (e) {
           if (!(e instanceof ToolError)) throw e
           println(io, `${name}: ${e.message}`)

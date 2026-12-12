@@ -1,3 +1,4 @@
+import { HOME } from './fs'
 import type { Disk } from './fs'
 
 /**
@@ -34,6 +35,25 @@ export interface ServiceState {
   /** The configuration it was (re)started with. */
   config: string
   restarts: number
+  /**
+   * The JSON names the running build gives the bus arrivals list (`/api/bus`). Read from the API's
+   * source (`~/commute-api`, `BusArrivalResponse.java`) when it is restarted; unset: `arrivals`.
+   */
+  busFields?: string[]
+}
+
+/** The commute API's source the junior fixes (api-contract-break); a restart "deploys" it. */
+export const API_SRC_DIR = `${HOME}/commute-api`
+export const BUS_DTO = `${API_SRC_DIR}/src/main/java/commute/api/BusArrivalResponse.java`
+
+/** The JSON names a response class gives its List<Arrival> fields (@JsonProperty wins over the field name). */
+export function jsonFieldsOf(java: string): string[] {
+  const out: string[] = []
+  const re =
+    /(?:@JsonProperty\(\s*"([^"]+)"\s*\)\s*)?(?:private|public|protected)?\s*(?:final\s+)?List<\s*Arrival\s*>\s+(\w+)\s*[;=]/g
+  const code = java.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const m of code.matchAll(re)) out.push(m[1] ?? m[2]!)
+  return out
 }
 
 export async function readState(disk: Disk): Promise<ServiceState> {
@@ -73,6 +93,7 @@ export async function restartService(disk: Disk): Promise<ServiceState> {
         restarts: prev.restarts + 1,
       }
     : { status: 'active', reason: '', config, restarts: prev.restarts + 1 }
+  if (!full && (await disk.exists(BUS_DTO))) next.busFields = jsonFieldsOf(await disk.readText(BUS_DTO))
   await writeState(disk, next)
   return next
 }

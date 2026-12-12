@@ -2,6 +2,7 @@ import { commuteDust } from './commuteDust'
 import { sqlRead, sqlWrite } from './training/sql'
 import { linuxTraining } from './training/linux'
 import { httpTraining } from './training/http'
+import { apiContract } from './apiContract'
 import { linuxPipesTraining } from './training/linuxPipes'
 import { sqlJoinTraining } from './training/sqlJoin'
 import { redisTraining } from './training/redis'
@@ -122,6 +123,7 @@ export const missions: MissionDef[] = [
   reportIndex,
   linuxTraining,
   httpTraining,
+  apiContract,
   apiTimeoutLogs,
   redisTraining,
   cacheTtl,
