@@ -112,6 +112,13 @@ export function allSeries(env: MetricsEnv): SeriesDef[] {
       at: (t) => Math.round(wobble(host === 'batch-01' ? 1.2 : 3.4, t - T0, 0.2, 2) * 100) / 100,
     })
   }
+  // batch-01 runs a short job every 5 minutes: the load jumps to ~6 for about a minute, then settles.
+  out.push({
+    labels: { __name__: 'node_load1', instance: 'batch-01:9100' },
+    at: (t) => (t % 300 < 60 ? 6.2 : 1.4),
+  })
+  out.push({ labels: { __name__: 'node_load1', instance: 'web-01:9100' }, at: () => 0.8 })
+  out.push({ labels: { __name__: 'node_load1', instance: 'db-01:9100' }, at: () => 1.1 })
   out.push({ labels: { __name__: 'up', job: 'kafka', instance: 'kafka-1:9308' }, at: () => 1 })
   out.push({
     labels: { __name__: 'kafka_consumergroup_lag', group: 'order-service', topic: 'orders', instance: 'kafka-1:9308' },

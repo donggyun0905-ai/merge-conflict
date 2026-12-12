@@ -112,3 +112,88 @@ describe('promtool', () => {
     expect(plainText(t.output.join(''))).toContain('=> 0')
   })
 })
+
+describe('알림 규칙 · Alertmanager', () => {
+  const RULES = `groups:
+  - name: nodes
+    rules:
+      - alert: DiskAlmostFull
+        expr: node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.2
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.instance }} 디스크 20% 미만"
+      - alert: HighLoad
+        expr: node_load1 > 4
+        labels:
+          severity: warning
+`
+  const setup = async () => {
+    const disk = freshDisk()
+    const t = testWorkspace(disk)
+    const run = async (line: string) => {
+      t.output.length = 0
+      await t.shell.run(line)
+      return plainText(t.output.join('')).trim()
+    }
+    return { disk, run }
+  }
+
+  it('check rules · 다시 읽기 전에는 규칙이 없고, 읽은 뒤에는 디스크 알림이 firing', async () => {
+    const { disk, run } = await setup()
+    await disk.mkdirp('/etc/prometheus/rules')
+    await disk.writeText('/etc/prometheus/rules/nodes.yml', RULES)
+    expect(await run('promtool check rules /etc/prometheus/rules/nodes.yml')).toContain('SUCCESS: 2 rules found')
+    expect(await run('curl -s http://prometheus:9090/api/v1/alerts')).toContain('"alerts":[]')
+    await run('curl -s -X POST http://prometheus:9090/-/reload')
+    const alerts = JSON.parse(await run('curl -s http://prometheus:9090/api/v1/alerts')) as {
+      data: { alerts: { labels: Record<string, string>; state: string }[] }
+    }
+    const disk1 = alerts.data.alerts.filter((a) => a.labels.alertname === 'DiskAlmostFull')
+    expect(disk1.map((a) => [a.labels.instance, a.state])).toEqual([['batch-01:9100', 'firing']])
+  })
+
+  it('for 가 없으면 잠깐 튀는 부하에 한 시간 12번 넘게 울리고, for: 5m 이면 안 울려요', async () => {
+    const { evalRule } = await import('../metrics/rules')
+    const base = { group: 'g', file: 'f', alert: 'HighLoad', expr: 'node_load1 > 4', labels: {}, annotations: {} }
+    expect(evalRule(normal, NOW, { ...base, for: 0 }).firings).toBeGreaterThanOrEqual(12)
+    expect(evalRule(normal, NOW, { ...base, for: 300 }).firings).toBe(0)
+  })
+
+  it('깨진 규칙: promtool 은 실패, reload 는 500 이고 예전 규칙을 지켜요', async () => {
+    const { disk, run } = await setup()
+    await disk.mkdirp('/etc/prometheus/rules')
+    await disk.writeText('/etc/prometheus/rules/nodes.yml', RULES)
+    await run('curl -s -X POST http://prometheus:9090/-/reload')
+    await disk.writeText(
+      '/etc/prometheus/rules/bad.yml',
+      'groups:\n  - name: bad\n    rules:\n      - alert: X\n        expr: sum(up\n',
+    )
+    expect(await run('promtool check rules /etc/prometheus/rules/bad.yml')).toMatch(
+      /FAILED:[\s\S]*could not parse expression/,
+    )
+    expect(await run('curl -s -o /dev/null -w "%{http_code}" -X POST http://prometheus:9090/-/reload')).toBe('500')
+    expect(await run('curl -s http://prometheus:9090/api/v1/rules')).toContain('DiskAlmostFull')
+  })
+
+  it('amtool: 기본은 team-alerts, severity=page 경로를 더하면 oncall-pager', async () => {
+    const { disk, run } = await setup()
+    const { AM_CONF, DEFAULT_AM } = await import('../metrics/alertmanager')
+    await disk.mkdirp('/etc/alertmanager')
+    await disk.writeText(AM_CONF, DEFAULT_AM)
+    expect(await run(`amtool check-config ${AM_CONF}`)).toContain('SUCCESS')
+    expect(await run('amtool config routes test severity=page')).toBe('team-alerts')
+    await disk.writeText(
+      AM_CONF,
+      DEFAULT_AM.replace(
+        '  routes: []                     # 여기에 심각도별 경로를 더해요',
+        '  routes:\n    - matchers: [\'severity="page"\']\n      receiver: oncall-pager',
+      ),
+    )
+    expect(await run('amtool config routes test severity=page')).toBe('oncall-pager')
+    expect(await run('amtool config routes test severity=warning')).toBe('team-alerts')
+    await disk.writeText(AM_CONF, DEFAULT_AM.replace('receiver: team-alerts ', 'receiver: nobody '))
+    expect(await run(`amtool check-config ${AM_CONF}`)).toContain('undefined receiver "nobody"')
+  })
+})
