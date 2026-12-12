@@ -9,7 +9,7 @@ import { spriteUrl } from '../../game/sceneArt'
 import { cast } from '../../data/blackCast'
 import type { ActorId, Spot } from '../../game/scene'
 import { store } from '../../game/store'
-import { readLine, stopReading, voiceLetter, voiceLine } from '../../game/voice'
+import { playClip, preloadClips, readLine, stopClip, stopReading, voiceLetter, voiceLine } from '../../game/voice'
 import BossAvatar from '../BossAvatar.vue'
 import FaceAvatar from '../FaceAvatar.vue'
 import PersonFigure from './PersonFigure.vue'
@@ -40,6 +40,13 @@ const actors = computed(() =>
 /** A person's standing picture on a picture backdrop (head office only), else the drawn figure. */
 const spriteOf = (id: ActorId, mood: string) => (stage.still && !cast.black ? spriteUrl(id, mood) : undefined)
 
+// Recorded voices load as the scene starts, so none waits on a download when its line comes.
+watch(
+  () => stage.scene,
+  (s) => s && preloadClips(s.steps, cast.black),
+  { immediate: true },
+)
+
 // ── The line, typed out a few letters at a time ──
 const shown = ref(0)
 let typer: ReturnType<typeof setInterval> | undefined
@@ -51,16 +58,19 @@ watch(
   (line) => {
     clearInterval(typer)
     shown.value = reduced ? (line?.text.length ?? 0) : 0
-    if (!line) return
-    if (reduced) return voiceLine(line.who, line.text)
-    readLine(line.who, line.text)
+    if (!line) return stopClip()
+    if (reduced) return voiceLine(line.who, line.text, line.voice)
+    // A recorded voice: the line types out along with it (and no notes). Else notes or the browser's speech.
+    const ms = playClip(line.who, line.voice)
+    if (!ms) readLine(line.who, line.text)
     const letters = [...line.text]
+    const every = ms ? Math.min(110, Math.max(28, (ms * 0.8) / letters.length)) : 28
     typer = setInterval(() => {
       // The person talks while their line types out.
-      voiceLetter(line.who, letters[shown.value] ?? '', shown.value)
+      if (!ms) voiceLetter(line.who, letters[shown.value] ?? '', shown.value)
       shown.value += 1
       if (shown.value >= line.text.length) clearInterval(typer)
-    }, 28)
+    }, every)
   },
 )
 /** A click finishes the line first, then moves on. */

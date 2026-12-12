@@ -25,6 +25,8 @@ export interface SoundSettings {
   music: number
   voice: number
   muted: boolean
+  /** Recorded voices (성우 음성) for the lines that have one. */
+  actorVoice: boolean
   /** Lines read out loud by the browser's speech (off by default: voices differ a lot between browsers). */
   readAloud: boolean
   /** What typing sounds like (in every text field: terminal, editor, SQL, notes, forms). */
@@ -39,6 +41,7 @@ export const SOUND_DEFAULTS: SoundSettings = {
   music: 0.45,
   voice: 0.6,
   muted: false,
+  actorVoice: true,
   readAloud: false,
   keySound: 'pebble',
   ambience: 0.5,
@@ -57,6 +60,7 @@ export function loadSoundSettings(): SoundSettings {
       music: clamp01(v.music, d.music),
       voice: clamp01(v.voice, d.voice),
       muted: bool(v.muted, d.muted),
+      actorVoice: bool(v.actorVoice, d.actorVoice),
       readAloud: bool(v.readAloud, d.readAloud),
       keySound: (keySounds as readonly string[]).includes(v.keySound as string) ? (v.keySound as KeySound) : d.keySound,
       ambience: clamp01(v.ambience, d.ambience),
@@ -73,8 +77,9 @@ export const heard: SfxName[] = []
 
 let ctx: AudioContext | null = null
 const buses: Partial<Record<Bus, GainNode>> = {}
-/** Music plays quieter while the game is paused. */
+/** Music plays quieter while the game is paused, and a little quieter while someone talks. */
 let musicDuck = 1
+let talkDuck = 1
 const lastPlayed: Partial<Record<SfxName, number>> = {}
 /** The same effect again within this many ms is dropped (fast typing, many events at once). */
 const GAP: Partial<Record<SfxName, number>> = { key: 30 }
@@ -82,7 +87,7 @@ const DEFAULT_GAP = 80
 
 /** The volume a bus plays at now (0 when muted). */
 export const busLevel = (bus: Bus) =>
-  soundSettings.muted ? 0 : soundSettings.master * soundSettings[bus] * (bus === 'music' ? musicDuck : 1)
+  soundSettings.muted ? 0 : soundSettings.master * soundSettings[bus] * (bus === 'music' ? musicDuck * talkDuck : 1)
 
 function applyVolumes() {
   if (!ctx) return
@@ -93,6 +98,12 @@ function applyVolumes() {
 /** Lower the music (paused) or bring it back. */
 export function duckMusic(on: boolean) {
   musicDuck = on ? 0.35 : 1
+  applyVolumes()
+}
+
+/** Lower the music a little under a recorded voice, or bring it back. */
+export function duckForTalk(on: boolean) {
+  talkDuck = on ? 0.55 : 1
   applyVolumes()
 }
 

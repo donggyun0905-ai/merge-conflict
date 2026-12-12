@@ -12,6 +12,8 @@ export type ScoldKind = Exclude<AccidentKind, 'ignored-task' | 'bad-commit-msg'>
 interface ScoldText {
   /** What the 실장 says after slamming the desk. */
   charge: string
+  /** The charge as the recorded voice says it, without `{x}` (the name changes every time). */
+  spoken: string
   /** "그럼 어떻게 복구하죠?" — the right answer first here; the scene puts it in `rightAt`. */
   quiz: { right: string; wrong: [string, string]; rightAt: 0 | 1 | 2 }
 }
@@ -19,6 +21,7 @@ interface ScoldText {
 export const scoldTexts: Record<ScoldKind, ScoldText> = {
   'db-drop': {
     charge: '운영 DB 에서 {x} 테이블을 DROP 했다고요? 앱이 지금 에러만 뿜고 있어요.',
+    spoken: '운영 DB 에서 테이블을 DROP 했다고요? 앱이 지금 에러만 뿜고 있어요.',
     quiz: {
       right: '백업(backup.{x})으로 테이블을 되살리고, 운영 DB 는 BEGIN 으로 감싸서 확인 뒤 COMMIT 할게요.',
       wrong: ['앱을 다시 시작하면 테이블도 다시 생겨요.', '회원들에게 다시 가입해 달라고 공지할게요.'],
@@ -27,6 +30,7 @@ export const scoldTexts: Record<ScoldKind, ScoldText> = {
   },
   'db-wipe': {
     charge: '{x} 를 통째로 비웠다고요? WHERE 하나 없이요? 지금 아무도 로그인을 못 해요.',
+    spoken: '테이블을 통째로 비웠다고요? WHERE 하나 없이요? 지금 아무도 로그인을 못 해요.',
     quiz: {
       right: '사고 직전 백업에서 {x} 행을 다시 넣고, 지우기 전에는 같은 조건으로 SELECT 부터 할게요.',
       wrong: ['캐시가 남아 있어서 괜찮아요.', 'VACUUM 을 돌리면 지운 행이 돌아와요.'],
@@ -35,6 +39,7 @@ export const scoldTexts: Record<ScoldKind, ScoldText> = {
   },
   'db-mass-change': {
     charge: '{x} 전체를 한 번에 바꿨다면서요. UPDATE 에 WHERE 가 없었죠?',
+    spoken: '테이블 전체를 한 번에 바꿨다면서요. UPDATE 에 WHERE 가 없었죠?',
     quiz: {
       right: '백업과 비교해서 원래 값으로 되돌리고, 바꾸기 전에 바뀔 행 수부터 확인할게요.',
       wrong: ['어차피 다음 배치가 덮어쓸 거예요.', '바뀐 값이 더 나을 수도 있어요.'],
@@ -43,6 +48,7 @@ export const scoldTexts: Record<ScoldKind, ScoldText> = {
   },
   'secret-commit': {
     charge: '커밋에 비밀값을 넣었다고요? {x} 에 키가 그대로 있어요.',
+    spoken: '커밋에 비밀값을 넣었다고요? 키가 그대로 들어가 있어요.',
     quiz: {
       right: '그 키는 바로 폐기하고 새로 받은 뒤, 커밋에서 빼고 .gitignore 에 넣을게요.',
       wrong: ['커밋 메시지만 고치면 안 보여요.', '저장소를 비공개로 돌리면 돼요.'],
@@ -51,6 +57,7 @@ export const scoldTexts: Record<ScoldKind, ScoldText> = {
   },
   'file-delete': {
     charge: '남의 코드를 또 지웠다고요? {x} 요. 지우기 전에 뭘 지우는지 보긴 했어요?',
+    spoken: '남의 코드를 또 지웠다고요? 지우기 전에 뭘 지우는지 보긴 했어요?',
     quiz: {
       right: 'git restore 로 마지막 커밋 상태로 살리고, 지우기 전엔 git status 로 확인할게요.',
       wrong: ['휴지통에서 꺼내면 돼요.', '기억나는 대로 다시 짤게요.'],
@@ -59,6 +66,7 @@ export const scoldTexts: Record<ScoldKind, ScoldText> = {
   },
   'main-push': {
     charge: 'main 에 또 직접 push 했죠. 보호 규칙이 아니었으면 운영에 그대로 나갔어요.',
+    spoken: 'main 에 또 직접 push 했죠. 보호 규칙이 아니었으면 운영에 그대로 나갔어요.',
     quiz: {
       right: '작업 브랜치를 따서 push 하고, PR 로 리뷰를 받은 뒤 합칠게요.',
       wrong: ['--force 로 다시 밀면 들어가요.', 'main 보호 규칙을 잠깐 꺼 달라고 할게요.'],
@@ -67,6 +75,7 @@ export const scoldTexts: Record<ScoldKind, ScoldText> = {
   },
   'left-incident': {
     charge: '장애가 터진 와중에 퇴근을 했다고요? 다른 사람들이 밤새 막았어요.',
+    spoken: '장애가 터진 와중에 퇴근을 했다고요? 다른 사람들이 밤새 막았어요.',
     quiz: {
       right: '장애 중엔 자리를 지키고, 꼭 가야 하면 상황을 정리해서 넘긴 뒤에 갈게요.',
       wrong: ['다음 날 아침에 보면 대부분 저절로 풀려 있어요.', '알림을 꺼 두면 신경 안 쓰여요.'],
@@ -172,7 +181,7 @@ export function scoldScene(kind: ScoldKind, target: string, opts: { again: boole
       { effect: 'shake' },
       { sound: 'desk-slam' },
       { gesture: 'devil', is: 'none' },
-      { say: 'devil', text: fill(t.charge, target) },
+      { say: 'devil', text: fill(t.charge, target), voice: t.spoken },
       {
         choose: [
           {
@@ -231,7 +240,12 @@ export function praiseScene(work: string, minutes: number): SceneDef {
       { enter: 'player', at: 'center', from: 'right' },
       { enter: 'angel', at: 'left', mood: 'smile' },
       { gesture: 'angel', is: 'wave' },
-      { say: 'angel', text: `방금 "${work}", ${minutes}분 만에 끝냈다면서요? 다들 놀랐어요.` },
+      {
+        say: 'angel',
+        text: `방금 "${work}", ${minutes}분 만에 끝냈다면서요? 다들 놀랐어요.`,
+        voice: '방금 그거, 그렇게 빨리 끝냈다면서요? 다들 놀랐어요.',
+        direction: '반갑게 다가와서, 감탄하며 칭찬한다.',
+      },
       { gesture: 'angel', is: 'none' },
       { mood: 'player', is: 'smile' },
       {

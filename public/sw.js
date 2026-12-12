@@ -2,7 +2,7 @@
 // cached it plays without a connection (only the ranking, news and AI colleagues need one).
 //
 // - Pages: network first, the cached page when offline (so a new deploy shows up at once).
-// - /assets/* (Vite names them by content) and the CDN (fonts, Python, versioned URLs): cache
+// - /assets/* (Vite names them by content), /voice/* (recorded lines, versioned by ?v=) and the CDN (fonts, Python, versioned URLs): cache
 //   first, filled the first time they are used.
 // - /api/*: never cached.
 const VERSION = 'mc-v1'
@@ -59,6 +59,10 @@ self.addEventListener('fetch', (event) => {
     if (same && (url.pathname === '/' || url.pathname === '/index.html')) event.respondWith(networkFirst(request))
     return
   }
-  if ((same && (url.pathname.startsWith('/assets/') || SHELL.includes(url.pathname))) || request.url.startsWith(CDN))
+  if (
+    (same &&
+      (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/voice/') || SHELL.includes(url.pathname))) ||
+    request.url.startsWith(CDN)
+  )
     event.respondWith(cacheFirst(request))
 })
