@@ -24,6 +24,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'cloud-log-lifecycle',
       'coupon-redis-lock',
       'payment-exactly-once',
+      'late-events-watermark',
       'rebalance-storm',
     ])
     expect(rankTrack.lead).toEqual([

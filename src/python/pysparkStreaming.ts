@@ -546,6 +546,15 @@ class StreamingQuery:
         else:
             batch, wm, max_event, state = 0, 0, None, {}
             pos = {str(p): (parts[p]['start'] if src['start'] == 'earliest' else ends[str(p)]) for p in range(len(parts))}
+        keys = sdf._agg[0] if sdf._agg else []
+        # What the query is, for the Spark UI and for missions that judge a streaming job.
+        sdf._s._log({'event': 'streamStart', 'query': self.name or self.id, 'topic': src['topic'],
+                     'checkpoint': os.path.abspath(self._cp.path), 'resumed': last[0] if last else None,
+                     'watermark': [sdf._wm[0], sdf._wm[1]] if sdf._wm else None,
+                     'window': next((k._window[1] for k in keys if getattr(k, '_window', None)), None),
+                     'agg': bool(sdf._agg), 'mode': w._mode, 'sink': w._fmt,
+                     'path': os.path.abspath(w._opts['path']) if w._opts.get('path') else None,
+                     'available': sum(ends[p] - parts[int(p)]['start'] for p in ends), 'time': time.time()})
         ran = 0
         while True:
             todo = {p: ends[p] - pos[p] for p in ends}

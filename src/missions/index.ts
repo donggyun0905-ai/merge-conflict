@@ -8,6 +8,8 @@ import { vimTraining } from './training/vim'
 import { psqlTraining } from './training/psql'
 import { hiveTraining } from './training/hive'
 import { hivePartitionScan } from './hivePartitionScan'
+import { streamingTraining } from './training/streaming'
+import { lateEventsWatermark } from './lateEvents'
 import { apiContract } from './apiContract'
 import { api5xx } from './api5xx'
 import { linuxPipesTraining } from './training/linuxPipes'
@@ -140,6 +142,8 @@ export const missions: MissionDef[] = [
   psqlTraining,
   hiveTraining,
   hivePartitionScan,
+  streamingTraining,
+  lateEventsWatermark,
   apiContract,
   api5xx,
   apiTimeoutLogs,
