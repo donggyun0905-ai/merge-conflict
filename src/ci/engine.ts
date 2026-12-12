@@ -95,6 +95,16 @@ async function saveRuns(disk: Disk, runs: CiRun[]) {
   await disk.writeText(RUNS_FILE, JSON.stringify(runs.slice(-KEEP_RUNS)))
 }
 
+/** Drop the runs of one repository (a lesson starting its practice repository again). */
+export async function forgetRuns(disk: Disk, dir: string) {
+  const runs = await readRuns(disk)
+  if (runs.some((r) => r.dir === dir))
+    await saveRuns(
+      disk,
+      runs.filter((r) => r.dir !== dir),
+    )
+}
+
 /** The workflow files in a commit, as [path, text]. */
 async function workflowsAt(disk: Disk, dir: string, oid: string): Promise<[string, string][]> {
   try {

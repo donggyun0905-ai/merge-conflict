@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { condition, readRuns, triggers } from '../ci/engine'
+import { rankTrack } from '../data/campaign'
+import { CI_REPO, RED_BRANCH, ciTraining } from '../missions/training/ci'
 import { REPO_DIR } from '../terminal/fs'
 import { plainText } from '../terminal/io'
 import { seedCommuteApp } from '../terminal/seed'
@@ -136,5 +138,32 @@ describe('CI 엔진 (G-3a)', () => {
     expect(await t.run('gh run rerun 1')).toContain('시도 2')
     expect((await readRuns(t.ws.disk))[0]!.attempt).toBe(2)
     expect(await t.run('gh run view 9 || echo 없음')).toContain('없음')
+  })
+})
+
+describe('기초 교육: CI (edu-ci-basics, G-3b)', () => {
+  it('연습 저장소의 이서준 브랜치는 빨강이고, --log-failed 는 번호 없이 최근 실행을 본다', async () => {
+    const t = testWorkspace(freshDisk())
+    await ciTraining.setup(t.ws.disk)
+    const run = async (line: string) => {
+      t.output.length = 0
+      await t.shell.run(line)
+      return plainText(t.output.join('')).replace(/\r/g, '')
+    }
+    await run('cd ~/ci-practice')
+    await run(`git switch ${RED_BRANCH}`)
+    expect(await run(`git push origin ${RED_BRANCH}`)).toContain('실패')
+    const failed = await run('gh run view --log-failed')
+    expect(failed).toContain('grade.normal.max=80')
+    expect(failed).toContain('exit code 1')
+    // Starting the lesson again forgets this repository's runs.
+    await ciTraining.setup(t.ws.disk)
+    expect((await readRuns(t.ws.disk)).filter((r) => r.dir === CI_REPO)).toEqual([])
+  })
+
+  it('주니어 API 업무들 앞 (ERD 업무 다음) 에 나온다', () => {
+    const junior = rankTrack.junior!
+    expect(junior.indexOf('edu-ci-basics')).toBe(junior.indexOf('erd-meeting-rooms') + 1)
+    expect(junior.indexOf('edu-ci-basics')).toBeLessThan(junior.indexOf('api-contract-break'))
   })
 })

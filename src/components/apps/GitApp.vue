@@ -86,6 +86,11 @@ async function runIn(where: string, line: string): Promise<string> {
   await refresh()
   return out
 }
+/** The Actions tab showed a failed run's log: the same as `gh run view N --log-failed`. */
+async function viewedRun(id: number) {
+  ws.onCommand?.(`gh run view ${id} --log-failed`, 'shell')
+  await ws.afterChange()
+}
 const gitLine = (...args: string[]) => `git ${args.map(shellWord).join(' ')}`
 const runGit = (...args: string[]) => run(gitLine(...args))
 
@@ -861,6 +866,7 @@ defineExpose({ command, mode, refresh })
         :ws="ws"
         :tick="ciTick"
         @rerun="(id) => runIn(dir ?? ws.cwd, `gh run rerun ${id}`)"
+        @viewed="viewedRun"
       />
 
       <!-- console -->
