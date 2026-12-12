@@ -118,3 +118,14 @@ describe('긴급 이벤트: DB 삭제 사고', { timeout: 30_000 }, () => {
     await failIncident()
   })
 })
+
+describe('모니터링이 먼저 알려 주는 장애 (G-5b)', { timeout: 30_000 }, () => {
+  it('서버 다운은 오태식 방의 Alertmanager 알림 한 줄로 시작하고, DB 삭제 사고는 알림이 없다', async () => {
+    await startIncident('server-down')
+    const page = store.messages.find((m) => m.from === 'taesik' && m.text.startsWith('[FIRING:1] ApiDown'))
+    expect(page?.text).toContain('Alertmanager → oncall-pager')
+    Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null })
+    await startIncident('db-delete')
+    expect(store.messages.some((m) => m.text.startsWith('[FIRING'))).toBe(false)
+  })
+})

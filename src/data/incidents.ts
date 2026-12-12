@@ -38,6 +38,11 @@ export interface IncidentDef {
   failLines: Line[]
   /** When time runs out, someone else repairs the work PC (SQL incidents replay their solution instead). */
   recover?: (disk: Disk) => Promise<void>
+  /**
+   * The Alertmanager notification it starts with (docs/GAPS_PLAN.md G-5b), for the ones monitoring
+   * would catch: rule name, what it saw. Ones people notice first (a wrong UPDATE, a leaked key) have none.
+   */
+  alert?: { name: string; detail: string }
 }
 
 export const incidents: IncidentDef[] = [
@@ -113,6 +118,7 @@ export const incidents: IncidentDef[] = [
   },
   {
     id: 'server-down',
+    alert: { name: 'ApiDown', detail: 'up{job="commute-api", instance="web-01:8080"} == 0 · 1분째' },
     missionId: 'server-disk-full',
     app: 'server',
     minDay: 1,
@@ -133,6 +139,7 @@ export const incidents: IncidentDef[] = [
   },
   {
     id: 'login-attack',
+    alert: { name: 'LoginFailuresSpike', detail: '로그인 실패 초당 40건 (평소 0.2) · 5분째' },
     missionId: 'login-brute-force',
     app: 'server',
     minDay: 1,
@@ -153,6 +160,7 @@ export const incidents: IncidentDef[] = [
   },
   {
     id: 'consumer-lag',
+    alert: { name: 'KafkaConsumerLagHigh', detail: 'kafka_consumergroup_lag{group="engram-worker"} > 10000 · 10분째' },
     missionId: 'engram-consumer-lag',
     app: 'kafka',
     minDay: 13,
@@ -175,6 +183,7 @@ export const incidents: IncidentDef[] = [
   },
   {
     id: 'redis-oom',
+    alert: { name: 'RedisMemoryHigh', detail: 'redis_memory_used_bytes / redis_memory_max_bytes > 0.95 · 5분째' },
     missionId: 'redis-oom-sessions',
     app: 'redis',
     minDay: 30,
@@ -195,6 +204,7 @@ export const incidents: IncidentDef[] = [
   },
   {
     id: 'kafka-disk',
+    alert: { name: 'KafkaBrokerDiskFull', detail: 'kafka-1 · kafka-2 · kafka-3 디스크 사용 91% (> 90%) · 5분째' },
     missionId: 'kafka-disk-retention',
     app: 'kafka',
     minDay: 20,
@@ -216,6 +226,7 @@ export const incidents: IncidentDef[] = [
   },
   {
     id: 'k8s-oom',
+    alert: { name: 'KubePodOOMKilled', detail: 'batch 네임스페이스 파드가 OOMKilled 로 다시 시작 · 15분에 3번' },
     missionId: 'k8s-oom-batch',
     app: 'kube',
     minDay: 22,
@@ -260,6 +271,7 @@ export const incidents: IncidentDef[] = [
   },
   {
     id: 'datanode-down',
+    alert: { name: 'HdfsDataNodeDown', detail: 'hadoop_namenode_live_datanodes < 3 · 5분째' },
     missionId: 'hdfs-datanode-down',
     app: 'hdfs',
     minDay: 28,
@@ -305,6 +317,7 @@ export const incidents: IncidentDef[] = [
   },
   {
     id: 'api-5xx',
+    alert: { name: 'ApiHigh5xx', detail: 'commute-api /api/bus 5xx 비율 85% (> 5%) · 5분째' },
     missionId: 'api-5xx-spike',
     app: 'api',
     minDay: 1,
