@@ -1,9 +1,8 @@
 import { DAGS_DIR } from '../../airflow/state'
 import { withKafka } from '../../kafka/engine'
 import { HOME } from '../../terminal/fs'
-import type { Disk } from '../../terminal/fs'
 import type { Workspace } from '../../terminal/workspace'
-import { standupStep } from './common'
+import { removeTree, standupStep } from './common'
 import type { TeamBranch, TeamCard, TeamCheck, TeamProject, TeamRole, TeamStep } from './types'
 
 /**
@@ -376,13 +375,6 @@ const roles: TeamRole[] = WORK.map((mine) => ({
   branches: WORK.filter((w) => w !== mine).map(branchOf),
   cards: WORK.map((w) => ({ ...w.card, owner: w === mine ? null : w.by, state: w === mine ? 'todo' : 'doing' })),
 }))
-
-async function removeTree(disk: Disk, path: string) {
-  if (!(await disk.exists(path))) return
-  if (!(await disk.isDir(path))) return disk.pfs.unlink(path)
-  for (const name of await disk.pfs.readdir(path)) await removeTree(disk, `${path}/${name}`)
-  await disk.pfs.rmdir(path)
-}
 
 /** Laying out again: the topic and group, the deployed DAG and the report go. */
 async function reset(ws: Workspace) {
