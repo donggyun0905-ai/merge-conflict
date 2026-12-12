@@ -27,6 +27,7 @@ import { amtool } from '../metrics/alertmanager'
 import { aws } from '../objstore/engine'
 import { curl } from '../http/curl'
 import { gwCommand, vpnCommand } from '../groupware/groupware'
+import { ticketCommand } from '../tickets/tracker'
 import { onPush, readRuns, rerun, runList, runView } from '../ci/engine'
 import type { Exec } from '../ci/engine'
 import { createPr, onPrPush, prChecks, prFor, prList, prView, readPrs } from '../pr/engine'
@@ -1146,6 +1147,14 @@ export function createShell(io: TermIO, ws: Workspace) {
     /** gw: the groupware from the terminal (groupware/groupware.ts), the same state as the app. */
     async gw(args, io, stdin) {
       const r = await gwCommand(ws.disk, args, stdin)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** ticket: the team's issue tracker from the terminal (tickets/tracker.ts), the same board as the app. */
+    async ticket(args, io) {
+      const r = await ticketCommand(ws.disk, args)
       if (r.out) println(io, r.out)
       if (r.err) println(screen, r.err)
       status = r.code

@@ -41,10 +41,15 @@ describe('업무 캠페인', { timeout: 30_000 }, () => {
     store.career.rank = 'junior'
     finishedBefore(30)
     startDay(30)
+    // 이슈 트래커 교육 (G-2d) 이 주니어 첫 아침이에요.
+    expect(store.work.current).toBe('edu-ticket-basics')
+    store.records['edu-ticket-basics'] = done()
+    store.work.completed = true
+    startDay(31)
     expect(store.work.current).toBe('vip-upgrade-reporters')
     store.records['vip-upgrade-reporters'] = done()
     store.work.completed = true
-    startDay(31)
+    startDay(32)
     expect(store.work.current).toBe('signup-dedupe')
   })
 

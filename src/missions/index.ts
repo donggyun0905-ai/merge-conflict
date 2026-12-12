@@ -3,6 +3,7 @@ import { sqlRead, sqlWrite } from './training/sql'
 import { linuxTraining } from './training/linux'
 import { httpTraining } from './training/http'
 import { ciTraining } from './training/ci'
+import { ticketTraining } from './training/tickets'
 import { sshTraining } from './training/ssh'
 import { vimTraining } from './training/vim'
 import { psqlTraining } from './training/psql'
@@ -148,6 +149,7 @@ export const missions: MissionDef[] = [
   lateEventsWatermark,
   metricsTraining,
   alertsTraining,
+  ticketTraining,
   apiContract,
   api5xx,
   apiTimeoutLogs,

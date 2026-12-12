@@ -30,6 +30,7 @@ export type AppId =
   | 'docs'
   | 'api'
   | 'groupware'
+  | 'tickets'
   | 'git'
   | 'server'
   | 'cloud'
@@ -71,6 +72,15 @@ export const apps: AppMeta[] = [
     ink: '#121417',
     w: 860,
     h: 560,
+  },
+  {
+    id: 'tickets',
+    name: '이슈 트래커',
+    glyph: 'DTV',
+    tile: '#ffffff',
+    ink: '#1d6fa5',
+    w: 960,
+    h: 580,
   },
   {
     id: 'directory',
