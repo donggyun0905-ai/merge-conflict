@@ -4,6 +4,7 @@ import { linuxTraining } from './training/linux'
 import { httpTraining } from './training/http'
 import { ciTraining } from './training/ci'
 import { sshTraining } from './training/ssh'
+import { vimTraining } from './training/vim'
 import { apiContract } from './apiContract'
 import { api5xx } from './api5xx'
 import { linuxPipesTraining } from './training/linuxPipes'
@@ -132,6 +133,7 @@ export const missions: MissionDef[] = [
   httpTraining,
   ciTraining,
   sshTraining,
+  vimTraining,
   apiContract,
   api5xx,
   apiTimeoutLogs,

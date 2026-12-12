@@ -1,8 +1,19 @@
 import { HOME } from './fs'
 
+/** A full-screen program (vim) that takes every key until it closes. */
+export interface KeyApp {
+  key(data: string): Promise<{ done: boolean }>
+  render(): string
+  resize?(rows: number, cols: number): void
+}
+
 export interface TermIO {
   write(text: string): void
   clear(): void
+  /** A real terminal only: hand the keys to `app` until it is done (resolves then). */
+  attach?(app: KeyApp): Promise<void>
+  /** A real terminal only: its size in cells. */
+  size?(): { rows: number; cols: number }
 }
 
 export function println(io: TermIO, text = '') {

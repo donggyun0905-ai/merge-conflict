@@ -6,7 +6,7 @@ import '@xterm/xterm/css/xterm.css'
 import { gameReady, saveInfo } from '../game/save'
 import { createShell } from '../terminal/shell'
 import { charWidth, color, plainText, println } from '../terminal/io'
-import type { TermIO } from '../terminal/io'
+import type { KeyApp, TermIO } from '../terminal/io'
 import type { Workspace } from '../terminal/workspace'
 import { mainWorkspace } from '../game/workspaces'
 import { emit as emitGame } from '../game/events'
@@ -83,13 +83,44 @@ onMounted(async () => {
 
   /** What the running command printed, to pick its sound. */
   let printed = ''
+  /** A full-screen program (vim) holding the keys, and how to tell its command that it closed. */
+  let app: KeyApp | null = null
+  let appClosed: (() => void) | null = null
+  let appQueue: Promise<void> = Promise.resolve()
   const io: TermIO = {
     write: (s) => {
       printed += s
       t.write(s)
     },
     clear: () => t.clear(),
+    size: () => ({ rows: t.rows, cols: t.cols }),
+    attach: (a) =>
+      new Promise<void>((resolve) => {
+        app = a
+        appClosed = resolve
+        // The alternate screen: the shell's lines come back as they were when it closes.
+        t.write('\x1b[?1049h' + a.render())
+      }),
   }
+  /** Keys while a full-screen program is open go to it, not to the (waiting) command line. */
+  function appKey(data: string) {
+    appQueue = appQueue
+      .then(async () => {
+        if (!app) return
+        const { done } = await app.key(data)
+        if (!done) return t.write(app.render())
+        t.write('\x1b[?1049l')
+        app = null
+        appClosed?.()
+        appClosed = null
+      })
+      .catch((e) => println(io, color.red(String(e))))
+  }
+  t.onResize(({ rows, cols }) => {
+    if (!app) return
+    app.resize?.(rows, cols)
+    t.write(app.render())
+  })
   const shell = createShell(io, ws)
 
   if (props.intro) {
@@ -273,6 +304,7 @@ onMounted(async () => {
   // Handle keystrokes strictly in order, even while a command is still running.
   let queue: Promise<void> = Promise.resolve()
   t.onData((data) => {
+    if (app) return appKey(data)
     // Key sounds come from the page-wide typing listener (game/sound.ts): xterm types into a textarea.
     queue = queue.then(() => handleInput(data)).catch((e) => println(io, color.red(String(e))))
   })

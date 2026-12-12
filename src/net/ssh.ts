@@ -83,17 +83,45 @@ export async function keygen(ws: Workspace, args: string[], io: TermIO): Promise
   }
   if (opt('-N') === null)
     println(io, color.dim('Enter passphrase (empty for no passphrase): (빈 암호로 만들어요. 정하려면 -N 암호)'))
-  const pub = `ssh-${type} ${type === 'ed25519' ? 'AAAAC3NzaC1lZDI1NTE5AAAAI' : 'AAAAB3NzaC1yc2EAAAADAQABAAABgQ'}${randomBody(type === 'ed25519' ? 24 : 96)}`
-  const priv = `${PRIVATE_HEAD}\n${btoa(`openssh-key-v1\0${pub}\0${randomBody(48)}`)}\n-----END OPENSSH PRIVATE KEY-----\n`
-  await disk.mkdirp(file.slice(0, file.lastIndexOf('/')))
-  await disk.pfs.writeFile(file, priv, { encoding: 'utf8', mode: 0o600 })
-  await disk.pfs.writeFile(`${file}.pub`, `${pub} ${comment}\n`, { encoding: 'utf8', mode: 0o644 })
+  await writeKeyPair(disk, file, type, comment)
   println(io, `Your identification has been saved in ${file}`)
   println(io, `Your public key has been saved in ${file}.pub`)
   println(io, 'The key fingerprint is:')
   println(io, `SHA256:${randomBody(32)} ${comment}`)
   println(io, color.dim('개인 키 (확장자 없음) 는 이 PC 밖으로 내보내지 않아요. 서버에는 .pub 만 등록해요.'))
   return 0
+}
+
+function keyPair(type: string) {
+  const pub = `ssh-${type} ${type === 'ed25519' ? 'AAAAC3NzaC1lZDI1NTE5AAAAI' : 'AAAAB3NzaC1yc2EAAAADAQABAAABgQ'}${randomBody(type === 'ed25519' ? 24 : 96)}`
+  const priv = `${PRIVATE_HEAD}\n${btoa(`openssh-key-v1\0${pub}\0${randomBody(48)}`)}\n-----END OPENSSH PRIVATE KEY-----\n`
+  return { pub, priv }
+}
+
+async function writeKeyPair(disk: Disk, file: string, type: string, comment: string) {
+  const { pub, priv } = keyPair(type)
+  await disk.mkdirp(file.slice(0, file.lastIndexOf('/')))
+  await disk.pfs.writeFile(file, priv, { encoding: 'utf8', mode: 0o600 })
+  await disk.pfs.writeFile(`${file}.pub`, `${pub} ${comment}\n`, { encoding: 'utf8', mode: 0o644 })
+}
+
+/**
+ * For lessons after the ssh one: the PC's key (made if missing) registered on these servers, as if
+ * the player had done `ssh-keygen` and `ssh-copy-id` already.
+ */
+export async function installKey(base: Disk, hosts: string[]) {
+  const file = DEFAULT_KEYS[0]!
+  if (!(await base.exists(`${file}.pub`))) await writeKeyPair(base, file, 'ed25519', `${SSH_USER}@dativus-pc`)
+  const pub = (await base.readText(`${file}.pub`)).trim()
+  for (const name of hosts) {
+    const h = lookup(name)
+    if (!h) continue
+    await ensureHost(base, h)
+    if ((await authorized(base, h)).includes(keyBody(pub))) continue
+    const keys = `${hostRoot(h.name)}${SSH_DIR}/authorized_keys`
+    const before = await base.readText(keys).catch(() => '')
+    await base.pfs.writeFile(keys, `${before}${pub}\n`, { encoding: 'utf8', mode: 0o600 })
+  }
 }
 
 interface HostConfig {
