@@ -202,6 +202,8 @@ export const trainingBefore: Record<string, string[]> = {
   'orders-quality-check': ['edu-duckdb-basics'],
   'daily-stats-batch-crash': ['edu-python-basics'],
   'engram-outbox': ['edu-kafka-basics'],
+  // 알림 (docs/GAPS_PLAN.md G-5b): rules · for · routing, early in the senior track.
+  'gateway-rate-limit': ['edu-alerts-basics'],
   // 지표 (docs/GAPS_PLAN.md G-5a): the p95 before the slow-endpoint report from the logs.
   'slow-endpoint-report': ['edu-linux-pipes', 'edu-metrics-basics'],
   'rebalance-storm': ['edu-kafka-offsets'],
