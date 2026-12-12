@@ -23,7 +23,8 @@ async function kt(line: string, stdin: string | null = null): Promise<string[]> 
   const tool = toolName(cmd!) as KafkaTool
   if (!args.some((a) => a.startsWith('--bootstrap-server')) && !args.includes('--version'))
     args.unshift('--bootstrap-server', 'localhost:9092')
-  return (await runKafkaTool(disk, tool, args, stdin, clock)).lines
+  const r = await runKafkaTool(disk, tool, args, stdin, clock)
+  return [...r.lines, ...(r.err ?? [])]
 }
 
 beforeEach(() => {

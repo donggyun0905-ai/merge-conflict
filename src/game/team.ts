@@ -7,7 +7,10 @@ import type { RankId } from '../data/ranks'
 import { staffById } from '../data/staff'
 import type { StaffId } from '../data/staff'
 import { teamById, teamProjects } from '../data/team'
+import { loadDags, runsOf } from '../airflow/state'
 import { checkDoc } from '../docs/check'
+import { withKafka } from '../kafka/engine'
+import { readCsvOutput } from '../spark/history'
 import { parseMermaid, reaches } from '../docs/mermaid'
 import { checkDbml } from '../erd/check'
 import { CARD_STATES } from '../data/team/types'
@@ -127,6 +130,7 @@ export async function layOutTeam(ws: Workspace, p: TeamProject) {
   }
 
   if (p.dropSql) await ws.db.exec(p.dropSql)
+  if (p.reset) await p.reset(ws)
 
   await disk.mkdirp(dir)
   await git.init({ fs, dir, defaultBranch: 'main' })
@@ -287,6 +291,34 @@ async function holds(ws: Workspace, p: TeamProject, k: TeamCheck): Promise<boole
     return (await ws.disk.readText(k.path.file)).includes(k.path.contains)
   }
   if ('demo' in k) return store.team.demo !== null
+  if ('stream' in k) {
+    const q = k.stream
+    return withKafka(ws.disk, (kf) => {
+      if (!kf.d.topics[q.topic]) return false
+      const parts = kf.topicView(q.topic).partitions
+      if (parts.length !== q.partitions) return false
+      if (parts.reduce((n, x) => n + x.end - x.start, 0) < q.min) return false
+      if (!q.group) return true
+      const g = kf.d.groups[q.group]
+      return !!g && parts.every((x) => (g.offsets[`${q.topic}:${x.partition}`] ?? 0) >= x.end)
+    })
+  }
+  if ('sparkOut' in k) {
+    const q = k.sparkOut
+    const out = await readCsvOutput(ws.disk, `${dir}/${q.dir}`)
+    if (!out || (q.files !== undefined && out.files !== q.files)) return false
+    const want = Object.entries(q.equals)
+    return (
+      out.rows.length === want.length &&
+      want.every(([key, v]) => out.rows.some((r) => r[q.key] === key && Number(r[q.value]) === Number(v)))
+    )
+  }
+  if ('dag' in k) {
+    const { dags } = await loadDags(ws.disk)
+    const d = dags.find((x) => x.dag_id === k.dag.id)
+    return !!d && k.dag.edges.every(([up, down]) => d.tasks.find((t) => t.task_id === down)?.upstream.includes(up))
+  }
+  if ('dagRun' in k) return (await runsOf(ws.disk, k.dagRun.id))[k.dagRun.date]?.state === 'success'
   if ('cut' in k) return (store.team.cut ?? []).includes(k.cut.card)
   if ('doc' in k) {
     const file = `${dir}/${k.doc.file}`

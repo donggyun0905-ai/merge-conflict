@@ -1112,6 +1112,8 @@ else:
     const run: Command = async (args, io, stdin) => {
       const result = await runKafkaTool(ws.disk, tool, args, stdin)
       for (const l of result.lines) println(io, l)
+      // Like the real consumer's stderr: shown, but not saved by `> 파일` or passed down a pipe.
+      for (const l of result.err ?? []) println(screen, l)
       if (result.producer)
         println(
           io,
