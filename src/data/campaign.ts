@@ -57,6 +57,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'report-station-index',
     'erd-meeting-rooms',
     'api-timeout-logs',
+    // HTTP · API 기초 (docs/GAPS_PLAN.md G-1b): calling the team's own service with curl.
+    'edu-http-basics',
     'cache-ttl-stale',
     'mongo-chat-index',
     'orders-quality-check',

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { curl } from '../../http/curl'
 import type { CurlExchange } from '../../http/curl'
-import { pretty } from '../../http/jq'
+import { jq, pretty } from '../../http/jq'
 import { REASON, TOKEN_FILE, ensureToken } from '../../http/server'
 import { mainWorkspace } from '../../game/workspaces'
 import { logCommand, noteHttp } from '../../terminal/workspace'
@@ -155,6 +155,7 @@ async function send() {
   noteHttp(ws, r.exchanges)
   const ex = r.exchanges[r.exchanges.length - 1] ?? null
   last.value = { ex, err: r.err, line: shown }
+  filtered.value = null
   history.value.unshift({ method: method.value, url: url.value, status: ex?.res?.status ?? null })
   history.value = history.value.slice(0, 12)
   if (resTab.value === 'curl') resTab.value = 'body'
@@ -169,6 +170,18 @@ const kind = computed(() => {
   return s >= 500 ? 'bad' : s >= 400 ? 'warn' : s >= 300 ? 'redirect' : s ? 'ok' : ''
 })
 const size = computed(() => (res.value ? new TextEncoder().encode(res.value.body).length : 0))
+
+// jq on the answer: the same as piping the request into jq in the terminal.
+const filter = ref('')
+const filtered = ref<{ out: string; err: string } | null>(null)
+async function applyJq() {
+  if (!res.value || !last.value || !filter.value.trim()) return
+  const f = filter.value.trim()
+  const r = jq([f], res.value.body, () => null)
+  filtered.value = { out: r.out, err: r.err }
+  logCommand(ws, `${last.value.line} | jq ${quote(f)}`, 'shell')
+  await ws.afterChange()
+}
 
 function fromHistory(h: { method: string; url: string }) {
   method.value = h.method as Method
@@ -325,7 +338,21 @@ function fromHistory(h: { method: string; url: string }) {
         </div>
         <pre v-if="resTab === 'curl'">{{ line }}</pre>
         <pre v-else-if="last && !res" class="err">{{ last.err || '응답이 없어요' }}</pre>
-        <pre v-else-if="res && resTab === 'body'">{{ pretty(res.body) || '(본문 없음)' }}</pre>
+        <template v-else-if="res && resTab === 'body'">
+          <div class="jq">
+            <input
+              v-model="filter"
+              placeholder=".arrivals[0]"
+              aria-label="jq 필터"
+              spellcheck="false"
+              @keydown.enter="applyJq"
+            />
+            <button :disabled="!filter.trim()" @click="applyJq">jq 필터 적용</button>
+            <button v-if="filtered" class="link" @click="filtered = null">전체 보기</button>
+          </div>
+          <pre v-if="filtered" :class="{ err: !!filtered.err }">{{ filtered.err || filtered.out }}</pre>
+          <pre v-else>{{ pretty(res.body) || '(본문 없음)' }}</pre>
+        </template>
         <table v-else-if="res" class="rh">
           <tr v-for="([k, v], i) in res.headers" :key="i">
             <th>{{ k }}</th>
@@ -550,6 +577,15 @@ pre {
 }
 .rh {
   margin: 0 10px;
+}
+.jq {
+  display: flex;
+  gap: 6px;
+  padding: 0 10px 6px;
+}
+.jq input {
+  flex: 1;
+  font-family: var(--mono, monospace);
 }
 .rh th {
   width: 220px;
