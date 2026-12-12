@@ -1,4 +1,5 @@
-import { HOME } from '../terminal/fs'
+import { prFor, readPrs } from '../pr/engine'
+import { HOME, REPO_DIR } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import { COWORKER, HANGYEOL, branchExists, commitToBranch, seedCommuteApp } from '../terminal/seed'
 import { aheadOfMain, commitsOn, fileInCommit, onBranch, pushedFile } from './helpers'
@@ -76,18 +77,28 @@ async function reverted(ws: Workspace): Promise<boolean> {
   return msgs.some((m) => m.startsWith('chore: 로컬 테스트 서버로 변경'))
 }
 
+const myPr = async (ws: Workspace) => prFor(await readPrs(ws.disk), REPO_DIR, BRANCH) ?? null
+/** The pushed head is the right fix (the revert, maybe amended with a reason). */
+async function pushedFix(ws: Workspace) {
+  return (
+    (await pushedFile(ws, CONFIG, (t) => t.includes(REAL) && !t.includes(TEST), BRANCH)) &&
+    (await pushedFile(ws, BUS, (t) => t.includes('곧 도착해요'), BRANCH))
+  )
+}
+
 export const revertTestServer: MissionDef = {
   id: 'revert-test-server',
   title: '핫픽스 브랜치에서 잘못된 커밋 되돌리기',
-  summary: 'hotfix/weather 에 섞여 들어간 "테스트 서버로 변경" 커밋만 git revert 로 되돌리고 push 한다.',
+  summary:
+    'hotfix/weather 에 섞여 들어간 "테스트 서버로 변경" 커밋만 git revert 로 되돌리고 push 한 뒤, PR 을 만들어 한결 팀장의 리뷰 (되돌린 이유를 커밋에) 를 반영해 승인받는다.',
   rank: '인턴',
   skill: 'Git',
   service: '맑은 출근길',
   from: 'devil',
   chapter: 'collab-revert',
   names: ['hotfix/weather'],
-  parSeconds: 240,
-  parCommands: 8,
+  parSeconds: 360,
+  parCommands: 13,
 
   async setup(disk) {
     await disk.mkdirp(HOME)
@@ -113,9 +124,28 @@ export const revertTestServer: MissionDef = {
       id: 'push',
       label: 'hotfix/weather push 하기',
       hint: '`git push origin hotfix/weather`',
-      check: async (ws) =>
-        (await pushedFile(ws, CONFIG, (t) => t.includes(REAL) && !t.includes(TEST), BRANCH)) &&
-        (await pushedFile(ws, BUS, (t) => t.includes('곧 도착해요'), BRANCH)),
+      check: pushedFix,
+    },
+    {
+      id: 'pr',
+      label: 'PR 만들기 (gh pr create)',
+      hint: '`gh pr create --title "fix: 날씨 API 를 운영 주소로 되돌림" --body "테스트 서버 커밋만 revert"`',
+      check: async (ws) => !!(await myPr(ws)),
+    },
+    {
+      id: 'review',
+      label: '리뷰 반영하고 승인 받기 (되돌린 이유 쓰기)',
+      hint: "`gh pr view --comments`. `git commit --amend -m 'Revert \"chore: 로컬 테스트 서버로 변경\"' -m '운영 날씨 API 대신 테스트 서버를 보고 있어서 되돌림'` 처럼 두 번째 -m 에 이유를 쓰고, 기록을 고쳤으니 `git push --force-with-lease origin hotfix/weather`.",
+      check: async (ws) => (await myPr(ws))?.state === 'approved' && (await reverted(ws)) && (await pushedFix(ws)),
+      async stuck(ws) {
+        const pr = await myPr(ws)
+        if (!pr || pr.state === 'approved') return null
+        const head = (await commitsOn(ws, BRANCH))[0]
+        const last = [...ws.pushes].reverse().find((p) => p.branch === BRANCH)
+        if (head && last && head.oid !== last.oid && head.commit.message.trim().includes('\n'))
+          return '이유를 쓴 커밋은 아직 안 올라갔어요. amend 는 기록을 고쳐서 그냥 push 는 거절돼요. `git push --force-with-lease origin hotfix/weather`.'
+        return null
+      },
     },
   ],
 
@@ -133,7 +163,25 @@ export const revertTestServer: MissionDef = {
     {
       title: 'push',
       commands: ['git push origin hotfix/weather'],
-      text: '기록은 "잘못 → 되돌림" 순서로 남아요. 누가 왜 되돌렸는지 나중에도 알 수 있어요.',
+      text: '기록은 "잘못 → 되돌림" 순서로 남아요.',
+    },
+    {
+      title: 'PR 과 리뷰',
+      commands: [
+        'gh pr create --title "fix: 날씨 API 를 운영 주소로 되돌림" --body "테스트 서버 커밋만 revert"',
+        'gh pr view --comments',
+      ],
+      text: '리뷰어가 커밋 메시지를 봐요. `Revert "…"` 만 있으면 왜 되돌렸는지 몰라요.',
+    },
+    {
+      title: '이유를 쓰고 다시 올리기',
+      commands: [
+        `git commit --amend -m 'Revert "chore: 로컬 테스트 서버로 변경"' -m '운영 날씨 API 대신 테스트 서버를 보고 있어서 되돌림'`,
+        'git push origin hotfix/weather',
+        'git push --force-with-lease origin hotfix/weather',
+        'gh pr view',
+      ],
+      text: '-m 을 두 번 쓰면 두 번째가 본문이에요. amend 는 커밋을 새로 만들어서 그냥 push 는 거절되고, 내 PR 브랜치라면 --force-with-lease 로 올려요 (그사이 남이 올린 게 있으면 멈춰 줘요). 공유 브랜치 main 에는 절대 쓰지 않아요.',
     },
   ],
 
@@ -154,6 +202,13 @@ export const revertTestServer: MissionDef = {
     steps: {
       revert: [
         { from: 'angel', text: '되돌림 커밋 생겼네요! `cat src/ApiConfig.java` 로 주소 한 번 확인하고 push 해요.' },
+      ],
+      push: [{ from: 'angel', text: '올렸으면 PR 도 만들어요. 이번 리뷰는 제가 볼게요.' }],
+      pr: [
+        {
+          from: 'angel',
+          text: '리뷰 남겼어요! 고친 건 정확해요. 다만 커밋에 "왜" 가 없어요. `gh pr view --comments` 로 봐요.',
+        },
       ],
     },
     complete: [

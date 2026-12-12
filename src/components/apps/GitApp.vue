@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { mainWorkspace } from '../../game/workspaces'
 import ActionsPanel from './ActionsPanel.vue'
+import PrPanel from './PrPanel.vue'
 import { HOME } from '../../terminal/fs'
 import { displayPath, plainText, resolvePath } from '../../terminal/io'
 import { createShell } from '../../terminal/shell'
@@ -32,6 +33,7 @@ const MODES = [
   { id: 'changes', label: '변경 사항', hint: '스테이징 · 커밋' },
   { id: 'history', label: '기록', hint: '커밋 그래프' },
   { id: 'branches', label: '브랜치', hint: '브랜치 · 태그 · stash' },
+  { id: 'prs', label: 'PR', hint: 'PR 만들기 · 리뷰 코멘트' },
   { id: 'actions', label: 'Actions', hint: 'CI 실행 · 로그 · 다시 실행' },
   { id: 'cli', label: 'git 콘솔', hint: '명령으로 직접' },
 ]
@@ -859,6 +861,16 @@ defineExpose({ command, mode, refresh })
           </ul>
         </section>
       </div>
+
+      <!-- pull requests and reviews (pr/engine.ts) -->
+      <PrPanel
+        v-else-if="mode === 'prs' && dir"
+        :ws="ws"
+        :tick="ciTick"
+        :dir="dir"
+        :branch="status?.branch ?? ''"
+        @create="(t, b) => run(`gh pr create --title ${shellWord(t)} --body ${shellWord(b)}`)"
+      />
 
       <!-- CI runs (ci/engine.ts) -->
       <ActionsPanel

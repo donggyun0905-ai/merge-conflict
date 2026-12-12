@@ -27,6 +27,8 @@ import { curl } from '../http/curl'
 import { gwCommand, vpnCommand } from '../groupware/groupware'
 import { onPush, readRuns, rerun, runList, runView } from '../ci/engine'
 import type { Exec } from '../ci/engine'
+import { createPr, onPrPush, prChecks, prFor, prList, prView, readPrs } from '../pr/engine'
+import type { Pr } from '../pr/engine'
 import { jq } from '../http/jq'
 import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
@@ -79,6 +81,7 @@ const HELP = `사내 PC 명령어
   curl [-i -s -X 메서드 -H '이름: 값' -d 본문 --json 본문 -o 파일 -w '%{http_code}'] <주소>   HTTP 요청 (API 부르기)
   jq [-r -c] '<필터>' [파일]   JSON 걸러 보기 (예: curl -s … | jq '.arrivals[0]')
   gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>   CI 실행 결과 (push 하면 .github/workflows 가 돌아요)
+  gh pr create --title <제목> [--body <본문>] [--fill] · gh pr list · gh pr view [번호] [--comments] · gh pr checks [번호]   PR 과 리뷰
   gw login · passwd · status · pledge   그룹웨어 (내 계정 · 정보보안 서약, gw help)
   vpn status · connect -u <사번> --password-stdin · disconnect   사내망 VPN
   aws s3 ls · cp · rm · presign · aws s3api … · aws iam simulate-principal-policy · aws ce get-cost-and-usage   연습용 클라우드 (S3 · IAM · 비용)
@@ -801,15 +804,22 @@ export function createShell(io: TermIO, ws: Workspace) {
             `remote: CI ${r.workflow} #${r.id} ${r.status === 'success' ? '통과' : '실패'} (gh run view ${r.id})`,
           ),
         )
+      // A branch with a PR is reviewed again (pr/engine.ts).
+      const pr = await onPrPush(ws.disk, dir, pushed.branch, pushed.oid)
+      if (pr) println(io, reviewNote(pr))
     },
 
     /** gh: the GitHub CLI's `run` commands, over the runs ci/engine.ts keeps. */
     async gh(args, io) {
       const [area, sub] = args
+      if (area === 'pr') return ghPr(args.slice(1), io)
       // `gh run view --log-failed` with no number means the latest run.
       const idText = args.slice(2).find((a) => /^\d+$/.test(a))
       if (area !== 'run') {
-        println(screen, '사용법: gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>')
+        println(
+          screen,
+          '사용법: gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>\n       gh pr create --title <제목> [--body <본문>] · gh pr list · gh pr view [번호] [--comments] · gh pr checks [번호]',
+        )
         status = area ? 1 : 0
         return
       }
@@ -1688,6 +1698,66 @@ else:
     exited = false
     await runChain(line, io)
     return { code: status, exited }
+  }
+
+  /** One line after a review: who asked for what, or approved. */
+  function reviewNote(pr: Pr): string {
+    const last = new Map(pr.reviews.map((r) => [r.from, r]))
+    const parts = [...last.values()].map((r) => `${r.from} ${r.state === 'approved' ? '승인' : '변경 요청'}`)
+    const paint = pr.state === 'approved' ? color.green : color.yellow
+    return paint(`remote: PR #${pr.number} 리뷰: ${parts.join(', ')} (gh pr view ${pr.number} --comments)`)
+  }
+
+  /** gh pr: pull requests and their reviews (pr/engine.ts). */
+  async function ghPr(args: string[], io: TermIO) {
+    const [sub = 'list', ...rest] = args
+    const fail = (text: string) => {
+      println(screen, text)
+      status = 1
+    }
+    const dir = await repoRoot(ws.cwd)
+    if (!dir) return fail('failed to run git: fatal: not a git repository (저장소 폴더로 cd 해요)')
+    const prs = (await readPrs(ws.disk)).filter((p) => p.dir === dir)
+    const branch = (await git.currentBranch({ fs: ws.disk.fs, dir }).catch(() => null)) ?? ''
+    const opt = (name: string, short?: string) => {
+      const i = rest.findIndex((a) => a === name || (short !== undefined && a === short))
+      return i >= 0 ? (rest[i + 1] ?? '') : null
+    }
+    if (sub === 'list') return println(io, prList(prs))
+    if (sub === 'create') {
+      let title = opt('--title', '-t')
+      let body = opt('--body', '-b')
+      if (rest.includes('--fill') || rest.includes('-f')) {
+        const [last] = await git.log({ fs: ws.disk.fs, dir, ref: branch, depth: 1 }).catch(() => [])
+        const [head = '', ...more] = (last?.commit.message ?? '').trim().split('\n')
+        title ??= head
+        body ??= more.join('\n').trim()
+      }
+      if (!title?.trim())
+        return fail('must provide `--title` and `--body` (or `--fill`) when not running interactively')
+      const pushed = [...ws.pushes].reverse().find((p) => p.branch === branch)?.oid ?? null
+      const made = await createPr(ws.disk, dir, branch, pushed, title, body ?? '')
+      if ('error' in made) return fail(made.error)
+      println(io, `https://git.dativus.example/dativus/${dir.split('/').pop()}/pull/${made.pr.number}`)
+      return println(io, reviewNote(made.pr))
+    }
+    const idText = rest.find((a) => /^#?\d+$/.test(a))
+    const pr = idText ? prs.find((p) => p.number === Number(idText.replace('#', ''))) : prFor(prs, dir, branch)
+    if (!pr)
+      return fail(
+        idText
+          ? `GraphQL: Could not resolve to a PullRequest with the number of ${idText}.`
+          : `no pull requests found for branch "${branch}"`,
+      )
+    if (sub === 'view') return println(io, prView(pr, rest.includes('--comments') || rest.includes('-c')))
+    if (sub === 'checks') {
+      const { text, failed } = await prChecks(ws.disk, pr)
+      println(io, text)
+      if (failed) status = 1
+      return
+    }
+    if (sub === 'merge') return fail('main 은 보호된 브랜치라 팀장만 머지해요. 승인까지 받으면 팀장이 머지해요.')
+    fail(`gh: 모르는 명령 'pr ${sub}'`)
   }
 
   /** The repository `path` is in (walks up to the folder with .git). */
