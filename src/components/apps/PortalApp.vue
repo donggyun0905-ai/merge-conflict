@@ -274,7 +274,12 @@ const services = computed(() => [
             </dd>
             <dd v-else>
               아직 없음
-              <small>Day {{ Math.ceil(store.career.day / balance.review.everyDays) * balance.review.everyDays }}</small>
+              <small
+                >Day
+                {{
+                  Math.max(1, Math.ceil(store.career.day / balance.review.everyDays)) * balance.review.everyDays
+                }}</small
+              >
             </dd>
             <dt>컨디션</dt>
             <dd>

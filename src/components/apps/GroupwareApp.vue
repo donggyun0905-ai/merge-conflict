@@ -1,0 +1,403 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import {
+  ACCOUNT_ID,
+  MAX_FAILURES,
+  PLEDGE,
+  TEMP_PASSWORD,
+  VPN_GATEWAY,
+  VPN_IP,
+  changePassword,
+  connectVpn,
+  disconnectVpn,
+  login,
+  logout,
+  passwordProblem,
+  readGroupware,
+  signPledge,
+  tickPledge,
+  unlockAccount,
+} from '../../groupware/groupware'
+import type { GroupwareState } from '../../groupware/groupware'
+import { mainWorkspace } from '../../game/workspaces'
+
+/**
+ * 그룹웨어: the company intranet (what 다우오피스 · 네이버웍스 · 사내 포털 look like). On the first morning:
+ * sign in with the temporary password and set your own, sign the security pledge item by item, then
+ * connect to the company network. Same engine and state file as the `gw` and `vpn` commands.
+ */
+const ws = mainWorkspace
+const s = ref<GroupwareState | null>(null)
+const tab = ref<'account' | 'pledge' | 'vpn'>('account')
+const msg = ref<{ ok: boolean; text: string } | null>(null)
+const open = ref<string | null>(PLEDGE[0]!.id)
+
+const id = ref(ACCOUNT_ID)
+const pw = ref('')
+const next = ref('')
+const again = ref('')
+const vpnPw = ref('')
+
+async function load() {
+  s.value = await readGroupware(ws.disk)
+}
+onMounted(load)
+
+async function done(r: { ok: boolean; message: string }) {
+  msg.value = { ok: r.ok, text: r.message }
+  await load()
+  await ws.afterChange()
+}
+
+async function doLogin() {
+  const r = await login(ws.disk, id.value, pw.value)
+  pw.value = ''
+  await done(r)
+}
+async function doChange() {
+  const r = await changePassword(ws.disk, next.value, again.value)
+  if (r.ok) next.value = again.value = ''
+  await done(r)
+}
+async function doLogout() {
+  await logout(ws.disk)
+  msg.value = null
+  await load()
+}
+async function tick(item: string, on: boolean) {
+  await tickPledge(ws.disk, item, on)
+  await load()
+}
+async function readItem(item: string) {
+  open.value = open.value === item ? null : item
+  // Opening an item is reading it: tick it, as the terminal's `gw pledge read` does.
+  if (open.value) await tick(item, true)
+}
+const doSign = async () => done(await signPledge(ws.disk))
+async function doVpn() {
+  const r = await connectVpn(ws.disk, ACCOUNT_ID, vpnPw.value)
+  vpnPw.value = ''
+  await done(r)
+}
+const doDisconnect = async () => done(await disconnectVpn(ws.disk))
+const doUnlock = async () => done(await unlockAccount(ws.disk))
+
+const locked = computed(() => (s.value?.failures ?? 0) >= MAX_FAILURES)
+const rule = computed(() => (next.value ? passwordProblem(next.value) : null))
+const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
+</script>
+
+<template>
+  <div v-if="s" class="ui">
+    <!-- Not signed in: the login page with the welcome mail beside it. -->
+    <section v-if="!s.signedIn" class="login">
+      <form class="card" @submit.prevent="doLogin">
+        <h3>다티부스 그룹웨어</h3>
+        <label>사번 <input v-model="id" autocomplete="off" /></label>
+        <label>비밀번호 <input v-model="pw" type="password" autocomplete="off" /></label>
+        <button class="primary" type="submit" :disabled="locked">로그인</button>
+        <p v-if="msg && !msg.ok" class="bad">{{ msg.text }}</p>
+        <button v-if="locked" type="button" @click="doUnlock">잠금 해제 요청 (인사팀)</button>
+      </form>
+      <article class="mail">
+        <h4>개인 메일함 · 인사팀 나은비</h4>
+        <b>[다티부스] 입사를 환영합니다</b>
+        <p>첫 출근 전에 그룹웨어 계정을 만들어 두었어요.</p>
+        <dl>
+          <dt>사번 (아이디)</dt>
+          <dd>
+            <code>{{ ACCOUNT_ID }}</code>
+          </dd>
+          <dt>임시 비밀번호</dt>
+          <dd>
+            <code>{{ TEMP_PASSWORD }}</code>
+          </dd>
+        </dl>
+        <p>처음 로그인하면 비밀번호를 바로 바꿔 주세요. 그다음 정보보안 서약 서명, VPN 연결 순서예요.</p>
+      </article>
+    </section>
+
+    <template v-else>
+      <aside>
+        <p class="me">
+          <b>{{ ACCOUNT_ID }}</b>
+          <small>인턴 · 서비스개발팀</small>
+        </p>
+        <button :class="{ on: tab === 'account' }" @click="tab = 'account'">
+          내 계정 <span class="state">{{ s.passwordHash ? '완료' : '할 일' }}</span>
+        </button>
+        <button :class="{ on: tab === 'pledge' }" @click="tab = 'pledge'">
+          정보보안 서약 <span class="state">{{ s.pledgeAgreedAt ? '완료' : `${readCount}/${PLEDGE.length}` }}</span>
+        </button>
+        <button :class="{ on: tab === 'vpn' }" @click="tab = 'vpn'">
+          VPN <span class="state">{{ s.vpn.connected ? '연결됨' : '끊김' }}</span>
+        </button>
+        <button class="out" @click="doLogout">로그아웃</button>
+      </aside>
+
+      <main>
+        <p v-if="msg" :class="msg.ok ? 'good' : 'bad'">{{ msg.text }}</p>
+
+        <section v-if="tab === 'account'">
+          <h3>비밀번호 바꾸기</h3>
+          <p v-if="!s.passwordHash" class="lead">
+            지금은 임시 비밀번호예요. 메일로 받은 비밀번호는 남이 봤을 수 있어서 바로 바꿔요.
+          </p>
+          <p v-else class="lead">내 비밀번호로 바꿨어요. 회사는 비밀번호를 그대로 두지 않고 해시로만 저장해요.</p>
+          <form class="form" @submit.prevent="doChange">
+            <label>새 비밀번호 <input v-model="next" type="password" autocomplete="new-password" /></label>
+            <label>한 번 더 <input v-model="again" type="password" autocomplete="new-password" /></label>
+            <p class="rule" :class="{ bad: rule }">
+              {{ rule ?? '10자 이상 · 영문 · 숫자 · 특수문자 모두 · 사번이나 1234 같은 흔한 글자는 빼요' }}
+            </p>
+            <button class="primary" type="submit">바꾸기</button>
+          </form>
+        </section>
+
+        <section v-else-if="tab === 'pledge'">
+          <h3>정보보안 서약서</h3>
+          <p class="lead">항목을 하나씩 펼쳐 읽어요. 다 읽어야 서명할 수 있어요.</p>
+          <div v-for="p in PLEDGE" :key="p.id" class="item">
+            <div class="head">
+              <input
+                type="checkbox"
+                :checked="s.pledgeChecked.includes(p.id)"
+                :disabled="!!s.pledgeAgreedAt"
+                @change="tick(p.id, ($event.target as HTMLInputElement).checked)"
+              />
+              <button class="title" @click="readItem(p.id)">{{ p.title }}</button>
+            </div>
+            <p v-if="open === p.id" class="text">{{ p.text }}</p>
+          </div>
+          <button class="primary" :disabled="!!s.pledgeAgreedAt || readCount < PLEDGE.length" @click="doSign">
+            {{ s.pledgeAgreedAt ? '서명 완료' : '서명하기' }}
+          </button>
+        </section>
+
+        <section v-else>
+          <h3>사내망 VPN</h3>
+          <p class="lead">
+            회사 밖에서 사내 시스템 (사내 API · 운영 서버) 에 들어갈 때 쓰는 길이에요. 서버:
+            <code>{{ VPN_GATEWAY }}</code>
+          </p>
+          <div v-if="s.vpn.connected" class="vpn on">
+            <b>연결됨</b> · 사내 IP <code>{{ VPN_IP }}</code>
+            <button @click="doDisconnect">연결 끊기</button>
+          </div>
+          <form v-else class="form" @submit.prevent="doVpn">
+            <label>사번 <input :value="ACCOUNT_ID" disabled /></label>
+            <label>비밀번호 <input v-model="vpnPw" type="password" autocomplete="off" /></label>
+            <button class="primary" type="submit">연결</button>
+            <p v-if="!s.pledgeAgreedAt" class="rule">정보보안 서약에 서명해야 VPN 권한이 열려요.</p>
+          </form>
+          <p class="cli">
+            터미널에서는 <code>echo '비밀번호' | vpn connect -u {{ ACCOUNT_ID }} --password-stdin</code> ·
+            <code>vpn status</code>
+          </p>
+        </section>
+      </main>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.ui {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: #fff;
+  font-size: 13px;
+  color: #111418;
+}
+.login {
+  display: flex;
+  gap: 18px;
+  padding: 24px;
+  align-items: flex-start;
+  width: 100%;
+  background: #f3f9fd;
+}
+.card,
+.mail {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 280px;
+}
+.mail {
+  flex: 1;
+  line-height: 1.6;
+}
+.mail h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 8px 0;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+}
+h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+input {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #111418;
+}
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.primary {
+  background: #121417;
+  border-color: #121417;
+  color: #8fcdf0;
+}
+aside {
+  width: 200px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--line);
+  background: #f3f9fd;
+}
+.me {
+  display: flex;
+  flex-direction: column;
+  margin: 0 4px 10px;
+}
+.me small {
+  color: var(--muted);
+}
+aside button {
+  display: flex;
+  justify-content: space-between;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+aside button.on {
+  background: var(--sky-soft);
+  font-weight: 600;
+}
+.state {
+  color: var(--muted);
+  font-size: 12px;
+}
+.out {
+  margin-top: auto;
+  color: var(--muted);
+}
+main {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 20px;
+}
+.lead {
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 320px;
+}
+.rule {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+.good,
+.bad {
+  padding: 6px 10px;
+  border-radius: 6px;
+  margin: 0 0 12px;
+}
+.good {
+  background: var(--sky-soft);
+}
+.bad {
+  background: #eceef1;
+  font-weight: 600;
+}
+.rule.bad {
+  padding: 0;
+  background: transparent;
+}
+.item {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title {
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  font-weight: 600;
+}
+.text {
+  margin: 6px 0 2px 24px;
+  line-height: 1.6;
+}
+.vpn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--sky-soft);
+}
+.cli {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+code {
+  font-family: var(--mono, monospace);
+  background: #f0f3f6;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+</style>

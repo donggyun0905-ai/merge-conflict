@@ -43,20 +43,26 @@ async function setup() {
 
 const stuckAt = (id: string, ws: Workspace) => terminalBasics.steps.find((s) => s.id === id)!.stuck!(ws)
 
-describe('입사 교육 0: 터미널 기초 (Day 1, Git 교육 앞)', { timeout: 60_000 }, () => {
-  it('Day 1 맨 앞에 오고, 교육으로 센다', () => {
-    expect(campaign.find((p) => p.day === 1)?.missions[0]).toBe(terminalBasics.id)
+describe('입사 교육 0: 터미널 기초 (0일차, 첫날 행정 다음 · Git 교육 앞)', { timeout: 60_000 }, () => {
+  it('0일차 첫날 행정 다음에 오고, 교육으로 센다', () => {
+    expect(campaign.find((p) => p.day === 0)?.missions.slice(0, 2)).toEqual(['edu-first-day', terminalBasics.id])
     expect(missionById[terminalBasics.id]).toBe(terminalBasics)
     expect(isTraining(terminalBasics.id)).toBe(true)
     expect(terminalBasics.steps.length).toBeGreaterThanOrEqual(4)
     expect(terminalBasics.steps.length).toBeLessThanOrEqual(5)
   })
 
-  it('Day 1 아침에 터미널 교육이 먼저 온다', () => {
+  it('0일차 아침: 첫날 행정 다음 터미널 교육, 그다음 Git 교육', () => {
+    startDay(0)
+    expect(store.work.current).toBe('edu-first-day')
+    expect(store.work.queue.slice(0, 2)).toEqual([terminalBasics.id, 'onboard-git-setup'])
+    expect(store.messages.some((m) => m.text.includes('0일차 오리엔테이션'))).toBe(true)
+  })
+
+  it('예전 세이브 (Day 1 에 시작) 의 다음 날에는 0일차 교육이 들어가지 않는다', () => {
     startDay(1)
-    expect(store.work.current).toBe(terminalBasics.id)
-    expect(store.work.queue[0]).toBe('onboard-git-setup')
-    expect(store.messages.some((m) => m.text.includes('입사 교육 5개'))).toBe(true)
+    expect([store.work.current, ...store.work.queue]).not.toContain('edu-first-day')
+    expect([store.work.current, ...store.work.queue]).not.toContain(terminalBasics.id)
   })
 
   it('예전 세이브 (Day 2 이후) 에는 들어가지 않는다', () => {

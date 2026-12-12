@@ -1,0 +1,359 @@
+import type { Disk } from '../terminal/fs'
+
+/**
+ * 그룹웨어 (docs/GAPS_PLAN.md G-2a): the company's intranet on the first morning. Three things HR
+ * asks of every new hire before any work: sign in with the temporary password and set your own,
+ * read and agree to the security pledge, and connect to the company network over VPN.
+ *
+ * The state lives on the PC's disk, so the app (GroupwareApp.vue), the terminal (`vpn`) and the
+ * training's checks all read the same file. The password itself is never written: only its hash,
+ * the way a real account system keeps it.
+ */
+
+export const GW_FILE = '/var/lib/mc/groupware.json'
+/** The account HR made: the 사번 is the ID. */
+export const ACCOUNT_ID = 'dtv26030201'
+/** The temporary password on the welcome mail (it only works until the first change). */
+export const TEMP_PASSWORD = 'Welcome!0302'
+export const VPN_GATEWAY = 'vpn.dativus.example'
+export const VPN_IP = '10.20.31.57'
+
+export interface PledgeItem {
+  id: string
+  title: string
+  text: string
+}
+
+/** 정보보안 서약서: each item is agreed on its own, then the whole pledge. */
+export const PLEDGE: PledgeItem[] = [
+  {
+    id: 'data',
+    title: '회사 자료는 회사 안에서만',
+    text: '소스 코드 · 고객 데이터 · 설계 문서를 개인 메일, 개인 클라우드, USB 로 옮기지 않아요. 밖에서 일할 때는 VPN 으로 회사 PC 에 들어와요.',
+  },
+  {
+    id: 'account',
+    title: '계정은 나만 써요',
+    text: '비밀번호와 OTP 를 동료에게도 알려 주지 않아요. 자리를 비울 때는 화면을 잠가요 (Windows + L).',
+  },
+  {
+    id: 'privacy',
+    title: '개인정보는 필요한 만큼만',
+    text: '업무에 필요한 고객 정보만 보고, 화면 캡처나 메신저로 퍼뜨리지 않아요. 운영 DB 조회는 권한을 신청해서 받아요.',
+  },
+  {
+    id: 'report',
+    title: '사고는 바로 알려요',
+    text: '비밀번호를 잘못 올렸거나 수상한 메일을 눌렀으면 숨기지 말고 바로 보안팀 강보라 님에게 알려요. 빨리 알릴수록 피해가 작아요.',
+  },
+  {
+    id: 'after',
+    title: '퇴사 뒤에도 지켜요',
+    text: '회사를 떠난 뒤에도 일하면서 알게 된 비밀은 지켜요. 계정과 장비는 마지막 날 반납해요.',
+  },
+]
+
+export interface GroupwareState {
+  /** Hash of the password the player set; null while only the temporary one works. */
+  passwordHash: string | null
+  passwordChangedAt: number | null
+  /** Pledge items ticked so far, and when the whole pledge was signed. */
+  pledgeChecked: string[]
+  pledgeAgreedAt: number | null
+  vpn: { connected: boolean; since: number | null }
+  /** Wrong passwords in a row (the account locks at 5, like a real one). */
+  failures: number
+  /** Signed in to the groupware (the app and `gw` share the session). */
+  signedIn: boolean
+}
+
+const fresh = (): GroupwareState => ({
+  passwordHash: null,
+  passwordChangedAt: null,
+  pledgeChecked: [],
+  pledgeAgreedAt: null,
+  vpn: { connected: false, since: null },
+  failures: 0,
+  signedIn: false,
+})
+
+export async function readGroupware(disk: Disk): Promise<GroupwareState> {
+  try {
+    return { ...fresh(), ...(JSON.parse(await disk.readText(GW_FILE)) as Partial<GroupwareState>) }
+  } catch {
+    return fresh()
+  }
+}
+
+export async function saveGroupware(disk: Disk, s: GroupwareState) {
+  await disk.mkdirp(GW_FILE.slice(0, GW_FILE.lastIndexOf('/')))
+  await disk.writeText(GW_FILE, JSON.stringify(s))
+}
+
+/** Start over (the training's practice disk). */
+export const resetGroupware = (disk: Disk) => saveGroupware(disk, fresh())
+
+/** A salted FNV-1a hash: enough for a game, and the point is that the password is not stored. */
+export function hashPassword(pw: string): string {
+  let h = 0x811c9dc5
+  for (const ch of `${ACCOUNT_ID}:${pw}`) {
+    h ^= ch.codePointAt(0)!
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return `fnv1a$${ACCOUNT_ID}$${h.toString(16).padStart(8, '0')}`
+}
+
+export const MAX_FAILURES = 5
+
+/** Why a new password is refused, or null if it is fine (the company's password rule). */
+export function passwordProblem(pw: string): string | null {
+  if (pw.length < 10) return '10자 이상이어야 해요.'
+  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw) || !/[^A-Za-z0-9]/.test(pw))
+    return '영문 · 숫자 · 특수문자를 모두 넣어야 해요.'
+  if (pw === TEMP_PASSWORD) return '임시 비밀번호와 같은 건 쓸 수 없어요.'
+  if (pw.toLowerCase().includes(ACCOUNT_ID.toLowerCase())) return '사번 (아이디) 이 들어가면 안 돼요.'
+  if (/(.)\1\1/.test(pw)) return '같은 글자를 세 번 연달아 쓸 수 없어요.'
+  if (/1234|abcd|qwer|password/i.test(pw)) return '1234 · qwer · password 처럼 흔한 글자는 안 돼요.'
+  return null
+}
+
+/** Does this password open the account right now (the temporary one until it was changed)? */
+function opens(s: GroupwareState, pw: string): boolean {
+  return s.passwordHash ? hashPassword(pw) === s.passwordHash : pw === TEMP_PASSWORD
+}
+
+export type Result = { ok: true; message: string } | { ok: false; message: string }
+
+/** Sign in with the current password: counts failures, and locks the account at five. */
+async function signIn(disk: Disk, s: GroupwareState, id: string, pw: string): Promise<Result> {
+  if (s.failures >= MAX_FAILURES)
+    return { ok: false, message: '계정이 잠겼어요. 인사팀 (나은비) 에게 잠금 해제를 부탁해요.' }
+  if (id.trim() !== ACCOUNT_ID || !opens(s, pw)) {
+    s.failures += 1
+    await saveGroupware(disk, s)
+    const left = MAX_FAILURES - s.failures
+    return {
+      ok: false,
+      message:
+        left > 0 ? `아이디나 비밀번호가 맞지 않아요. (${left}번 더 틀리면 잠겨요)` : '5번 틀려서 계정이 잠겼어요.',
+    }
+  }
+  s.failures = 0
+  return { ok: true, message: '' }
+}
+
+/** Sign in to the groupware. With the temporary password the only way on is changing it. */
+export async function login(disk: Disk, id: string, pw: string): Promise<Result & { mustChange?: boolean }> {
+  const s = await readGroupware(disk)
+  const signed = await signIn(disk, s, id, pw)
+  if (!signed.ok) return signed
+  s.signedIn = true
+  await saveGroupware(disk, s)
+  return s.passwordHash
+    ? { ok: true, message: `${ACCOUNT_ID} 로 로그인했어요.` }
+    : { ok: true, mustChange: true, message: '임시 비밀번호로 로그인했어요. 처음 로그인이라 비밀번호를 바꿔야 해요.' }
+}
+
+export async function logout(disk: Disk) {
+  const s = await readGroupware(disk)
+  s.signedIn = false
+  await saveGroupware(disk, s)
+}
+
+/** Set a new password (signed in already, so the current one was just typed). */
+export async function changePassword(disk: Disk, next: string, again: string, now = Date.now()): Promise<Result> {
+  const s = await readGroupware(disk)
+  if (!s.signedIn) return { ok: false, message: '먼저 로그인해요 (임시 비밀번호는 입사 안내 메일에 있어요).' }
+  if (next !== again) return { ok: false, message: '새 비밀번호 두 칸이 서로 달라요.' }
+  const problem = passwordProblem(next)
+  if (problem) return { ok: false, message: `새 비밀번호: ${problem}` }
+  if (s.passwordHash && hashPassword(next) === s.passwordHash)
+    return { ok: false, message: '지금 비밀번호와 다른 걸 써야 해요.' }
+  s.passwordHash = hashPassword(next)
+  s.passwordChangedAt = now
+  await saveGroupware(disk, s)
+  return { ok: true, message: '비밀번호를 바꿨어요. 이제 임시 비밀번호는 안 돼요.' }
+}
+
+export async function tickPledge(disk: Disk, item: string, on: boolean) {
+  const s = await readGroupware(disk)
+  if (s.pledgeAgreedAt) return
+  s.pledgeChecked = on ? [...new Set([...s.pledgeChecked, item])] : s.pledgeChecked.filter((x) => x !== item)
+  await saveGroupware(disk, s)
+}
+
+export async function signPledge(disk: Disk, now = Date.now()): Promise<Result> {
+  const s = await readGroupware(disk)
+  if (!s.signedIn || !s.passwordHash)
+    return { ok: false, message: '먼저 그룹웨어에 로그인하고 임시 비밀번호를 바꿔야 서명할 수 있어요.' }
+  if (s.pledgeAgreedAt) return { ok: true, message: '이미 서명했어요.' }
+  const missing = PLEDGE.filter((p) => !s.pledgeChecked.includes(p.id))
+  if (missing.length)
+    return { ok: false, message: `아직 안 읽은 항목이 있어요: ${missing.map((p) => p.title).join(', ')}` }
+  s.pledgeAgreedAt = now
+  await saveGroupware(disk, s)
+  return { ok: true, message: '정보보안 서약에 서명했어요. 사내망 (VPN) 권한이 열렸어요.' }
+}
+
+export async function connectVpn(disk: Disk, id: string, pw: string, now = Date.now()): Promise<Result> {
+  const s = await readGroupware(disk)
+  if (s.vpn.connected) return { ok: true, message: `이미 연결돼 있어요 (${VPN_IP}).` }
+  if (!s.passwordHash)
+    return { ok: false, message: '임시 비밀번호로는 VPN 에 들어갈 수 없어요. 그룹웨어에서 먼저 바꿔요.' }
+  const signed = await signIn(disk, s, id, pw)
+  if (!signed.ok) return signed
+  if (!s.pledgeAgreedAt) {
+    await saveGroupware(disk, s)
+    return { ok: false, message: 'VPN 권한이 아직 없어요. 정보보안 서약에 먼저 서명해요.' }
+  }
+  s.vpn = { connected: true, since: now }
+  await saveGroupware(disk, s)
+  return { ok: true, message: `${VPN_GATEWAY} 에 연결했어요. 사내 IP ${VPN_IP}` }
+}
+
+/** HR unlocks a locked account (the app's button; a real company asks for ID on the phone). */
+export async function unlockAccount(disk: Disk): Promise<Result> {
+  const s = await readGroupware(disk)
+  s.failures = 0
+  await saveGroupware(disk, s)
+  return { ok: true, message: '나은비 매니저가 잠금을 풀어 줬어요. 비밀번호는 그대로예요.' }
+}
+
+export async function disconnectVpn(disk: Disk): Promise<Result> {
+  const s = await readGroupware(disk)
+  if (!s.vpn.connected) return { ok: true, message: '연결돼 있지 않아요.' }
+  s.vpn = { connected: false, since: null }
+  await saveGroupware(disk, s)
+  return { ok: true, message: 'VPN 연결을 끊었어요.' }
+}
+
+const clock = (ms: number) => {
+  const d = new Date(ms)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+const VPN_HELP = [
+  '사용법: vpn status | vpn connect -u <사번> --password-stdin | vpn disconnect',
+  "  비밀번호는 명령줄에 쓰지 않고 표준 입력으로 넘겨요: echo '내비밀번호' | vpn connect -u " +
+    ACCOUNT_ID +
+    ' --password-stdin',
+].join('\n')
+
+/**
+ * `vpn`: the terminal side of the same connection (like `openconnect` or a company's VPN CLI).
+ * The password comes from stdin (`--password-stdin`, as `docker login` takes it), never as an argument.
+ */
+export async function vpnCommand(
+  disk: Disk,
+  args: string[],
+  stdin: string | null,
+  now = Date.now(),
+): Promise<{ out: string; err: string; code: number }> {
+  const sub = args[0]
+  if (!sub || sub === '-h' || sub === '--help') return { out: VPN_HELP, err: '', code: sub ? 0 : 2 }
+  if (sub === 'status') {
+    const s = await readGroupware(disk)
+    return s.vpn.connected
+      ? { out: `연결됨: ${VPN_GATEWAY}\n사내 IP: ${VPN_IP}\n연결 시각: ${clock(s.vpn.since ?? now)}`, err: '', code: 0 }
+      : { out: '연결 안 됨', err: '', code: 1 }
+  }
+  if (sub === 'disconnect') return { out: (await disconnectVpn(disk)).message, err: '', code: 0 }
+  if (sub === 'connect') {
+    if (args.includes('-p') || args.includes('--password') || args.some((a) => a.startsWith('--password=')))
+      return {
+        out: '',
+        err: 'vpn: 비밀번호를 명령줄에 쓰면 셸 기록 (history) 에 남아요. --password-stdin 으로 넘겨요.',
+        code: 2,
+      }
+    const u = args.indexOf('-u')
+    const id = u >= 0 ? (args[u + 1] ?? '') : ''
+    if (!id) return { out: '', err: `vpn: 사번이 없어요 (-u ${ACCOUNT_ID})`, code: 2 }
+    if (!args.includes('--password-stdin'))
+      return { out: '', err: 'vpn: 비밀번호를 받을 곳이 없어요. --password-stdin 을 붙이고 파이프로 넘겨요.', code: 2 }
+    const pw = (stdin ?? '').replace(/\r?\n$/, '')
+    const r = await connectVpn(disk, id, pw, now)
+    return r.ok ? { out: r.message, err: '', code: 0 } : { out: '', err: `vpn: ${r.message}`, code: 1 }
+  }
+  return { out: '', err: `vpn: 모르는 명령 '${sub}'\n${VPN_HELP}`, code: 2 }
+}
+
+type Out = { out: string; err: string; code: number }
+const ok = (out: string): Out => ({ out, err: '', code: 0 })
+const fail = (err: string, code = 1): Out => ({ out: '', err: `gw: ${err}`, code })
+const firstLine = (stdin: string | null) => (stdin ?? '').split(/\r?\n/)[0] ?? ''
+
+export const GW_HELP = [
+  '사용법: gw <명령>   (바탕화면 그룹웨어 앱과 같은 계정이에요)',
+  `  gw login -u <사번> --password-stdin   로그인 (예: echo '${TEMP_PASSWORD}' | gw login -u ${ACCOUNT_ID} --password-stdin)`,
+  '  gw passwd --stdin                     새 비밀번호로 바꾸기 (표준 입력으로 새 비밀번호)',
+  '  gw status                             내 계정 · 서약 · VPN 상태',
+  '  gw pledge                             정보보안 서약 항목 보기',
+  '  gw pledge read <항목>                 항목 읽기 (읽은 항목에 표시)',
+  '  gw pledge sign                        다 읽고 서명하기',
+  '  gw unlock                             잠긴 계정 풀어 달라고 인사팀에 요청',
+  '  gw logout                             로그아웃',
+].join('\n')
+
+/** `gw`: the groupware from the terminal (same state as the app, as a company's internal CLI would be). */
+export async function gwCommand(disk: Disk, args: string[], stdin: string | null, now = Date.now()): Promise<Out> {
+  const [sub, ...rest] = args
+  if (!sub || sub === 'help' || sub === '-h' || sub === '--help') return { out: GW_HELP, err: '', code: sub ? 0 : 2 }
+  if (sub === 'login') {
+    if (rest.includes('-p') || rest.includes('--password'))
+      return fail('비밀번호를 명령줄에 쓰면 셸 기록에 남아요. --password-stdin 으로 넘겨요.', 2)
+    const u = rest.indexOf('-u')
+    const id = u >= 0 ? (rest[u + 1] ?? '') : ''
+    if (!id) return fail(`사번이 없어요 (-u ${ACCOUNT_ID})`, 2)
+    if (!rest.includes('--password-stdin')) return fail('--password-stdin 을 붙이고 비밀번호를 파이프로 넘겨요.', 2)
+    const r = await login(disk, id, firstLine(stdin))
+    return r.ok
+      ? ok(r.mustChange ? `${r.message}\n다음: echo '새비밀번호' | gw passwd --stdin` : r.message)
+      : fail(r.message)
+  }
+  if (sub === 'logout') {
+    await logout(disk)
+    return ok('로그아웃했어요.')
+  }
+  if (sub === 'passwd') {
+    if (!rest.includes('--stdin')) return fail('--stdin 을 붙이고 새 비밀번호를 파이프로 넘겨요.', 2)
+    const next = firstLine(stdin)
+    const r = await changePassword(disk, next, next, now)
+    return r.ok ? ok(r.message) : fail(r.message)
+  }
+  if (sub === 'unlock') return ok((await unlockAccount(disk)).message)
+  if (sub === 'status') {
+    const s = await readGroupware(disk)
+    return ok(
+      [
+        `계정: ${ACCOUNT_ID}${s.failures >= MAX_FAILURES ? ' (잠김)' : ''}${s.signedIn ? ' · 로그인됨' : ''}`,
+        `비밀번호: ${s.passwordHash ? '내가 바꾼 비밀번호' : '임시 비밀번호 (바꿔야 해요)'}`,
+        `정보보안 서약: ${s.pledgeAgreedAt ? '서명함' : `안 함 (읽은 항목 ${s.pledgeChecked.length}/${PLEDGE.length})`}`,
+        `VPN: ${s.vpn.connected ? `연결됨 (${VPN_IP})` : '연결 안 됨'}`,
+      ].join('\n'),
+    )
+  }
+  if (sub === 'pledge') {
+    const s = await readGroupware(disk)
+    const [act, item] = rest
+    if (!act)
+      return ok(
+        [
+          '정보보안 서약서 (항목마다 gw pledge read <항목> 으로 읽어요)',
+          ...PLEDGE.map((p) => `  [${s.pledgeChecked.includes(p.id) ? 'x' : ' '}] ${p.id.padEnd(8)} ${p.title}`),
+          s.pledgeAgreedAt ? '서명 완료' : '다 읽었으면: gw pledge sign',
+        ].join('\n'),
+      )
+    if (act === 'read') {
+      const p = PLEDGE.find((x) => x.id === item)
+      if (!p) return fail(`그런 항목이 없어요. 항목: ${PLEDGE.map((x) => x.id).join(' ')}`, 2)
+      await tickPledge(disk, p.id, true)
+      return ok(`${p.title}\n${p.text}`)
+    }
+    if (act === 'sign') {
+      const r = await signPledge(disk, now)
+      return r.ok ? ok(r.message) : fail(r.message)
+    }
+    return fail(`모르는 명령 'pledge ${act}'`, 2)
+  }
+  return fail(`모르는 명령 '${sub}'\n${GW_HELP}`, 2)
+}

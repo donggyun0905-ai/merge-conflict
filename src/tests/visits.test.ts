@@ -56,7 +56,16 @@ describe('퇴근길 방문', () => {
     startDay(1)
     requestClockOut()
     expect(store.visit?.id).not.toBe('devil-leave-unfinished')
-    expect(store.work.current).toBe('edu-terminal-basics')
+    expect(store.work.current).toBe('onboard-branch')
+  })
+
+  it('0일차 오리엔테이션에는 아무도 자리로 찾아오지 않는다', () => {
+    startDay(0)
+    store.clock = 12 * 60
+    passMinutes(120)
+    requestClockOut()
+    expect(store.visit).toBeNull()
+    expect(store.work.current).toBe('edu-first-day')
   })
 
   it('업무를 끝냈으면 아무도 막지 않고 바로 퇴근한다', () => {

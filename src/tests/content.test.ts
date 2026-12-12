@@ -35,7 +35,7 @@ describe('콘텐츠 검사', () => {
     const days = campaign.map((p) => p.day)
     expect(new Set(days).size).toBe(days.length)
     for (const plan of campaign) {
-      expect(plan.day).toBeGreaterThan(0)
+      expect(plan.day).toBeGreaterThanOrEqual(0) // 0일차 오리엔테이션부터
       for (const id of plan.missions) expect(missionById[id], `Day ${plan.day}: 없는 미션 ${id}`).toBeTruthy()
     }
   })

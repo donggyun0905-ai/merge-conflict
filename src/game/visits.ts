@@ -47,7 +47,8 @@ export function startVisit(id: string, force = false): boolean {
 
 /** Start the first visit this trigger allows right now. */
 export function tryVisits(trigger: VisitTrigger): boolean {
-  if (store.visit) return false
+  // 0일차 오리엔테이션 is a practice day: nobody walks over to the desk.
+  if (store.visit || store.career.day < 1) return false
   const ctx = context()
   for (const def of visits) {
     if (def.trigger !== trigger || store.visitsToday.includes(def.id)) continue

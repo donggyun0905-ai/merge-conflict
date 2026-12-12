@@ -27,12 +27,14 @@ async function setup(def = gitSetup) {
 }
 
 describe('입사 교육 (Day 1)', { timeout: 60_000 }, () => {
-  it('Day 1 은 터미널 기초 · Git 교육 4개 다음에 첫 업무', () => {
-    expect(campaign.find((p) => p.day === 1)?.missions).toEqual([
+  it('0일차는 첫날 행정 · 터미널 기초 · Git 교육 1 · 2, 1일차는 Git 교육 3 · 4 다음에 첫 업무', () => {
+    const git = onboardingMissions.map((m) => m.id)
+    expect(campaign.find((p) => p.day === 0)?.missions).toEqual([
+      'edu-first-day',
       'edu-terminal-basics',
-      ...onboardingMissions.map((m) => m.id),
-      'commute-dust-grade',
+      ...git.slice(0, 2),
     ])
+    expect(campaign.find((p) => p.day === 1)?.missions).toEqual([...git.slice(2), 'commute-dust-grade'])
   })
 
   it('git --version 과 git config --global 은 저장소 밖에서도 된다', async () => {
