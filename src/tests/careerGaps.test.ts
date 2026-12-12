@@ -25,7 +25,8 @@ beforeEach(() => {
 // Days 61–66: no review (every 20th), contest (15 + 30n) or capstone round (50 + 60n) on them.
 describe('미들 업무', () => {
   it('미들 순번 업무는 일곱 개, cherry-pick · JOIN · Redis 랭킹 · Mongo 이관이 들어 있다', () => {
-    expect(rankTrack.mid).toHaveLength(11)
+    expect(rankTrack.mid).toHaveLength(12)
+    expect(rankTrack.mid).toContain('hive-partition-scan')
     expect(rankTrack.mid).toContain('walk-weekly-ranking')
     expect(rankTrack.mid).toContain('member-schema-migration')
     expect(rankTrack.mid).toContain('cherry-pick-hotfix')

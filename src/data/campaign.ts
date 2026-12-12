@@ -87,6 +87,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'member-schema-migration',
     'batch-skew-salting',
     'mart-backfill-idempotent',
+    // Hive · Trino (docs/GAPS_PLAN.md G-6a): a year-long table, pruning and a missing partition.
+    'hive-partition-scan',
     'spark-broadcast-join',
     // 회사 문서 업무 (docs/DOCS_PLAN.md D-4): a design doc reviewed before building.
     'pipeline-design-doc',
@@ -219,4 +221,5 @@ export const trainingBefore: Record<string, string[]> = {
   'erd-meeting-rooms': ['edu-erd-basics'],
   // psql (docs/GAPS_PLAN.md G-7b): the same DB from the terminal, \d shows the index the job adds.
   'report-station-index': ['edu-psql-basics'],
+  'hive-partition-scan': ['edu-hive-basics'],
 }

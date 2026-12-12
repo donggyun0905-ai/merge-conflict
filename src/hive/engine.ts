@@ -92,7 +92,7 @@ export async function readMetastore(disk: Disk): Promise<Metastore> {
   }
 }
 
-async function saveMetastore(disk: Disk, m: Metastore) {
+export async function saveMetastore(disk: Disk, m: Metastore) {
   await disk.mkdirp(METASTORE.slice(0, METASTORE.lastIndexOf('/')))
   await disk.writeText(METASTORE, JSON.stringify(m))
 }
@@ -119,8 +119,18 @@ export async function forgetHive(disk: Disk) {
   await disk.writeText(QUERY_LOG, '[]')
 }
 
+/** Remove one table definition and the queries logged on it (a lesson or job starts from there). */
+export async function forgetTable(disk: Disk, name: string) {
+  const m = await readMetastore(disk)
+  delete m.tables[keyOf(name)]
+  await saveMetastore(disk, m)
+  const log = (await readQueryLog(disk)).filter((q) => !q.scans.some((sc) => sc.table === keyOf(name)))
+  await disk.mkdirp(QUERY_LOG.slice(0, QUERY_LOG.lastIndexOf('/')))
+  await disk.writeText(QUERY_LOG, JSON.stringify(log))
+}
+
 /** A table name as written (`events`, `default.events`, `hive.default.events`) → metastore key. */
-function keyOf(name: string): string {
+export function keyOf(name: string): string {
   const parts = name.replace(/[`"]/g, '').toLowerCase().split('.')
   if (parts.length === 3) parts.shift()
   return parts.length === 2 ? parts.join('.') : `default.${parts[0]}`
