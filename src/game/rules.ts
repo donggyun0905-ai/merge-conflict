@@ -46,6 +46,7 @@ import { installEndingRules } from './ending'
 import { installLookRules } from './look'
 import { namingLine } from './naming'
 import { installEduCleanupRules } from './eduCleanup'
+import { installLegalRules } from './legal'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -84,6 +85,7 @@ export function installRules() {
   installPcRules()
   installIncidentRules()
   installReviewRules()
+  installLegalRules()
   installPromotionRules()
   installContestRules()
   installCapstoneRules()

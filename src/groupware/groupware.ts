@@ -1,4 +1,6 @@
 import type { Disk } from '../terminal/fs'
+import { LEGAL_PASS, legalCourseById, legalCourses } from '../data/legalTraining'
+import type { LegalCourse } from '../data/legalTraining'
 
 /**
  * 그룹웨어 (docs/GAPS_PLAN.md G-2a): the company's intranet on the first morning. Three things HR
@@ -67,6 +69,18 @@ export interface GroupwareState {
   signedIn: boolean
   /** 권한 신청 (G-2b): every request sent, approved or not, oldest first. */
   requests: AccessRequest[]
+  /**
+   * 법정 의무교육 (G-2c): every finished attempt. `year` is the game year, stamped by the game when it
+   * next looks (the terminal does not know the date); null until then.
+   */
+  legal: LegalAttempt[]
+}
+
+export interface LegalAttempt {
+  course: LegalCourse['id']
+  score: number
+  passed: boolean
+  year: number | null
 }
 
 /** What can be asked for (docs/GAPS_PLAN.md G-2b). */
@@ -121,6 +135,7 @@ const fresh = (): GroupwareState => ({
   failures: 0,
   signedIn: false,
   requests: [],
+  legal: [],
 })
 
 export async function readGroupware(disk: Disk): Promise<GroupwareState> {
@@ -297,6 +312,42 @@ export async function requestAccess(
 export const approved = (s: GroupwareState, kind: AccessKind) =>
   [...s.requests].reverse().find((r) => r.kind === kind && r.status === 'approved') ?? null
 
+export interface LegalResult {
+  score: number
+  passed: boolean
+  /** The questions answered wrong, with why. */
+  wrong: { q: string; why: string }[]
+}
+
+/** Hand in one course's answers (indexes into each question's choices). */
+export async function takeLegal(disk: Disk, course: LegalCourse['id'], answers: number[]): Promise<LegalResult | null> {
+  const def = legalCourseById[course]
+  if (!def) return null
+  const wrong = def.questions.filter((q, i) => answers[i] !== q.answer).map((q) => ({ q: q.q, why: q.why }))
+  const score = def.questions.length - wrong.length
+  const passed = score >= LEGAL_PASS
+  const s = await readGroupware(disk)
+  s.legal = [...s.legal, { course, score, passed, year: null }]
+  await saveGroupware(disk, s)
+  return { score, passed, wrong }
+}
+
+/** Courses passed in `year` (null: attempts the game has not dated yet count as this year). */
+export function legalPassed(s: GroupwareState, year: number): Set<LegalCourse['id']> {
+  return new Set(s.legal.filter((a) => a.passed && (a.year === year || a.year === null)).map((a) => a.course))
+}
+
+/** Date undated attempts with the game year; true if anything changed. */
+export function stampLegal(s: GroupwareState, year: number): boolean {
+  let changed = false
+  for (const a of s.legal)
+    if (a.year === null) {
+      a.year = year
+      changed = true
+    }
+  return changed
+}
+
 /** HR unlocks a locked account (the app's button; a real company asks for ID on the phone). */
 export async function unlockAccount(disk: Disk): Promise<Result> {
   const s = await readGroupware(disk)
@@ -378,6 +429,8 @@ export const GW_HELP = [
   '  gw pledge sign                        다 읽고 서명하기',
   '  gw access                             내 권한 신청 목록',
   "  gw access request <db-read|db-write> --days N --reason '사유'   권한 신청 (승인자가 바로 답해요)",
+  '  gw edu                                법정 의무교육 과목 보기',
+  '  gw edu <과목>                         문제 보기 · gw edu <과목> --answers 1,3,2,1,2 로 제출',
   '  gw unlock                             잠긴 계정 풀어 달라고 인사팀에 요청',
   '  gw logout                             로그아웃',
 ].join('\n')
@@ -409,6 +462,43 @@ export async function gwCommand(disk: Disk, args: string[], stdin: string | null
     return r.ok ? ok(r.message) : fail(r.message)
   }
   if (sub === 'unlock') return ok((await unlockAccount(disk)).message)
+  if (sub === 'edu') {
+    const s = await readGroupware(disk)
+    const [course] = rest
+    if (!course) {
+      const latest = Math.max(0, ...s.legal.map((a) => a.year ?? 0))
+      const passed = new Set(
+        s.legal.filter((a) => a.passed && (a.year === null || a.year === latest)).map((a) => a.course),
+      )
+      return ok(
+        [
+          `법정 의무교육 (해마다 한 번, 과목마다 ${LEGAL_PASS}/5 이상이면 이수)`,
+          ...legalCourses.map((c) => `  [${passed.has(c.id) ? 'x' : ' '}] ${c.id.padEnd(11)} ${c.title}`),
+          '문제 보기: gw edu <과목>',
+        ].join('\n'),
+      )
+    }
+    const def = legalCourseById[course as LegalCourse['id']]
+    if (!def) return fail(`그런 과목이 없어요. 과목: ${legalCourses.map((c) => c.id).join(' ')}`, 2)
+    const a = rest.indexOf('--answers')
+    if (a < 0)
+      return ok(
+        [
+          `${def.title} · ${def.basis}`,
+          ...def.questions.flatMap((q, i) => [`${i + 1}. ${q.q}`, ...q.choices.map((c, j) => `   ${j + 1}) ${c}`)]),
+          `제출: gw edu ${def.id} --answers ${def.questions.map(() => 'N').join(',')}`,
+        ].join('\n'),
+      )
+    const answers = (rest[a + 1] ?? '').split(',').map((x) => Number(x.trim()) - 1)
+    if (answers.length !== def.questions.length || answers.some((x) => !Number.isInteger(x) || x < 0))
+      return fail(`답을 ${def.questions.length}개, 쉼표로 이어 써요 (예: --answers 1,3,2,1,2)`, 2)
+    const r = (await takeLegal(disk, def.id, answers))!
+    const lines = [
+      `${def.title}: ${r.score}/${def.questions.length} · ${r.passed ? '이수' : `미이수 (${LEGAL_PASS}개 이상 맞혀야 해요, 다시 볼 수 있어요)`}`,
+    ]
+    for (const w of r.wrong) lines.push(`  틀림: ${w.q}\n        ${w.why}`)
+    return r.passed ? ok(lines.join('\n')) : { out: lines.join('\n'), err: '', code: 1 }
+  }
   if (sub === 'access') {
     const s = await readGroupware(disk)
     const [act, kind] = rest

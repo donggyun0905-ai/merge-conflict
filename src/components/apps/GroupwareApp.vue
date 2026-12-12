@@ -16,12 +16,17 @@ import {
   accessProblem,
   passwordProblem,
   requestAccess,
+  takeLegal,
   readGroupware,
   signPledge,
   tickPledge,
   unlockAccount,
 } from '../../groupware/groupware'
-import type { AccessKind, GroupwareState } from '../../groupware/groupware'
+import type { AccessKind, GroupwareState, LegalResult } from '../../groupware/groupware'
+import { LEGAL_PASS, legalCourses } from '../../data/legalTraining'
+import type { LegalCourse } from '../../data/legalTraining'
+import { store } from '../../game/store'
+import { dateOfDay } from '../../data/calendar'
 import { mainWorkspace } from '../../game/workspaces'
 
 /**
@@ -31,7 +36,7 @@ import { mainWorkspace } from '../../game/workspaces'
  */
 const ws = mainWorkspace
 const s = ref<GroupwareState | null>(null)
-const tab = ref<'account' | 'pledge' | 'vpn' | 'access'>('account')
+const tab = ref<'account' | 'pledge' | 'vpn' | 'access' | 'legal'>('account')
 const msg = ref<{ ok: boolean; text: string } | null>(null)
 const open = ref<string | null>(PLEDGE[0]!.id)
 
@@ -43,6 +48,22 @@ const vpnPw = ref('')
 const kind = ref<AccessKind>('db-read')
 const reason = ref('')
 const days = ref(7)
+const course = ref<LegalCourse | null>(null)
+const picks = ref<(number | null)[]>([])
+const graded = ref<LegalResult | null>(null)
+/** This game year's passed courses (the game dates the attempts when it looks). */
+const passedNow = computed(() => new Set(store.legal.done[dateOfDay(store.career.day).year] ?? []))
+function openCourse(c: LegalCourse) {
+  course.value = c
+  picks.value = c.questions.map(() => null)
+  graded.value = null
+}
+async function submitCourse() {
+  if (!course.value || picks.value.some((p) => p === null)) return
+  graded.value = await takeLegal(ws.disk, course.value.id, picks.value as number[])
+  await load()
+  await ws.afterChange()
+}
 
 async function load() {
   s.value = await readGroupware(ws.disk)
@@ -147,6 +168,9 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
         <button :class="{ on: tab === 'access' }" @click="tab = 'access'">
           권한 신청 <span class="state">{{ s.requests.filter((r) => r.status === 'approved').length }}건</span>
         </button>
+        <button :class="{ on: tab === 'legal' }" @click="tab = 'legal'">
+          의무교육 <span class="state">{{ passedNow.size }}/{{ legalCourses.length }}</span>
+        </button>
         <button class="out" @click="doLogout">로그아웃</button>
       </aside>
 
@@ -219,6 +243,51 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
           </div>
           <p class="cli">
             터미널에서는 <code>gw access request db-read --days 90 --reason '사유'</code> · <code>gw access</code>
+          </p>
+        </section>
+
+        <section v-else-if="tab === 'legal'">
+          <h3>법정 의무교육</h3>
+          <p class="lead">
+            해마다 한 번, 분기 평가 전에 해요. 과목마다 사례 5문제, {{ LEGAL_PASS }}개 이상 맞히면 이수예요.
+          </p>
+          <div v-if="!course">
+            <div v-for="c in legalCourses" :key="c.id" class="item">
+              <div class="head">
+                <b>{{ c.title }}</b>
+                <span class="state">{{ passedNow.has(c.id) ? '이수' : '미이수' }}</span>
+                <button @click="openCourse(c)">{{ passedNow.has(c.id) ? '다시 보기' : '시작' }}</button>
+              </div>
+              <p class="rule">{{ c.basis }}</p>
+            </div>
+          </div>
+          <div v-else>
+            <p class="rule">{{ course.title }} · {{ course.basis }}</p>
+            <div v-for="(q, i) in course.questions" :key="i" class="item">
+              <p>
+                <b>{{ i + 1 }}.</b> {{ q.q }}
+              </p>
+              <label v-for="(c, j) in q.choices" :key="j" class="choice">
+                <input v-model="picks[i]" type="radio" :name="`q${i}`" :value="j" :disabled="!!graded" />
+                {{ c }}
+              </label>
+            </div>
+            <p v-if="graded" :class="graded.passed ? 'good' : 'bad'">
+              {{ graded.score }}/{{ course.questions.length }} ·
+              {{ graded.passed ? '이수' : '미이수, 다시 볼 수 있어요' }}
+            </p>
+            <div v-for="w in graded?.wrong ?? []" :key="w.q" class="item">
+              <b>틀림</b> {{ w.q }}
+              <p class="text">{{ w.why }}</p>
+            </div>
+            <button v-if="!graded" class="primary" :disabled="picks.some((p) => p === null)" @click="submitCourse">
+              제출
+            </button>
+            <button @click="course = null">목록으로</button>
+          </div>
+          <p class="cli">
+            터미널에서는 <code>gw edu</code> · <code>gw edu privacy</code> ·
+            <code>gw edu privacy --answers 1,2,3,1,2</code>
           </p>
         </section>
 
@@ -438,6 +507,14 @@ main {
   padding: 10px;
   border-radius: 8px;
   background: var(--sky-soft);
+}
+.choice {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  color: #111418;
+  font-size: 13px;
+  margin: 2px 0 2px 12px;
 }
 .list {
   margin: 18px 0 6px;
