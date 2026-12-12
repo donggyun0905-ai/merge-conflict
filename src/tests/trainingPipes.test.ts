@@ -117,7 +117,7 @@ describe('셸: chmod · ls -l · 스크립트 실행', { timeout: 30_000 }, () =
 
 describe('2차 T2-3: Linux 2부 교육', { timeout: 60_000 }, () => {
   it('느린 API 보고서 (slow-endpoint-report) 앞에 온다', () => {
-    expect(trainingBefore['slow-endpoint-report']).toEqual([def.id])
+    expect(trainingBefore['slow-endpoint-report']).toEqual([def.id, 'edu-metrics-basics'])
     expect(missionById[def.id]).toBe(def)
   })
 
