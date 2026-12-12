@@ -8,6 +8,7 @@ import { recoverK8sOom } from '../missions/k8sOom'
 import { recoverSpcDrift } from '../missions/spcDrift'
 import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
 import { recoverCloudPublic } from '../missions/cloudPublicBucket'
+import { recover5xx } from '../missions/api5xx'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 import type { AppId } from '../os/windows'
@@ -301,6 +302,29 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: '공개된 버킷은 공개 차단부터 켜면 돼요. 다음엔 같이 해요.' },
     ],
     recover: recoverCloudPublic,
+  },
+  {
+    id: 'api-5xx',
+    missionId: 'api-5xx-spike',
+    app: 'api',
+    minDay: 1,
+    minRank: 'mid',
+    // HTTP 교육 (edu-http-basics) and the first API job come before it (junior track).
+    after: 'api-contract-break',
+    // The morning peak: just after the player sits down.
+    startAt: 9 * 60 + 15,
+    limitMinutes: 90,
+    reward: 450_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -12 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 캐시로 응답하게 돌려놨어. 그동안 고객센터는 한 시간 넘게 사과 전화만 받았고. 미들이면 외부 장애에도 버틸 방법을 알아야지.',
+      },
+      { from: 'angel', text: '어느 경로가 아픈지 curl 로 좁히는 것부터예요. 기록실에서 다시 해 봐요.' },
+    ],
+    recover: recover5xx,
   },
   {
     id: 'lead-command',

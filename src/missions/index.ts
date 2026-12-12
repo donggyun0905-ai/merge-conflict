@@ -3,6 +3,7 @@ import { sqlRead, sqlWrite } from './training/sql'
 import { linuxTraining } from './training/linux'
 import { httpTraining } from './training/http'
 import { apiContract } from './apiContract'
+import { api5xx } from './api5xx'
 import { linuxPipesTraining } from './training/linuxPipes'
 import { sqlJoinTraining } from './training/sqlJoin'
 import { redisTraining } from './training/redis'
@@ -124,6 +125,7 @@ export const missions: MissionDef[] = [
   linuxTraining,
   httpTraining,
   apiContract,
+  api5xx,
   apiTimeoutLogs,
   redisTraining,
   cacheTtl,

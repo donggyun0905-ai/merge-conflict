@@ -40,6 +40,8 @@ export interface ServiceState {
    * source (`~/commute-api`, `BusArrivalResponse.java`) when it is restarted; unset: `arrivals`.
    */
   busFields?: string[]
+  /** How long the public bus API takes to answer right now, in ms (api-5xx-spike slows it); unset: 100. */
+  busUpstreamMs?: number
 }
 
 /** The commute API's source the junior fixes (api-contract-break); a restart "deploys" it. */
@@ -92,7 +94,7 @@ export async function restartService(disk: Disk): Promise<ServiceState> {
         reason: `java.io.IOException: No space left on device (${APP_LOG})`,
         restarts: prev.restarts + 1,
       }
-    : { status: 'active', reason: '', config, restarts: prev.restarts + 1 }
+    : { ...prev, status: 'active', reason: '', config, restarts: prev.restarts + 1 }
   if (!full && (await disk.exists(BUS_DTO))) next.busFields = jsonFieldsOf(await disk.readText(BUS_DTO))
   await writeState(disk, next)
   return next
@@ -106,6 +108,12 @@ export async function stopService(disk: Disk) {
 export function setting(conf: string, key: string): number | null {
   const m = conf.match(new RegExp(`^\\s*${key.replace(/\./g, '\\.')}\\s*=\\s*(\\d+)\\s*$`, 'm'))
   return m ? Number(m[1]) : null
+}
+
+/** A text setting from a properties text (`bus.api.fallback=cache`). */
+export function textSetting(conf: string, key: string): string | null {
+  const m = conf.match(new RegExp(`^\\s*${key.replace(/\./g, '\\.')}\\s*=\\s*(\\S+)\\s*$`, 'm'))
+  return m ? m[1]! : null
 }
 
 /** Put the server's folders and config on a disk if they are not there yet. */
