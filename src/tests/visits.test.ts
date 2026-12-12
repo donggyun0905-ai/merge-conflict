@@ -19,6 +19,9 @@ beforeEach(() => {
 function workDay() {
   startDay(1)
   while (store.work.current?.match(/^(onboard|edu)-/)) completeWork()
+  // Each message read takes 4–9 random minutes (say), so the morning can run up to noon and the
+  // 12:00 lunch visit would come first. Start the real work at a fixed hour.
+  store.clock = 10 * 60
 }
 
 /** Let in-game minutes pass, closing any visit that pops up with its first choice. */
