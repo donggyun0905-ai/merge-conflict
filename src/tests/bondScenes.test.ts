@@ -4,7 +4,14 @@ import { BOND_LEVELS, bondCutscenes, bondSceneId, bondStories } from '../data/cu
 import type { BondPerson } from '../data/cutscenes/bond'
 import { coworkerIds } from '../data/bond'
 import { addBond } from '../game/bond'
-import { BOND80, DEVIL_RAISE, canLookTogether, takeDevilRaise, useLookTogether } from '../game/bondScenes'
+import {
+  BOND80,
+  BOND_SCENES_FROM_DAY,
+  DEVIL_RAISE,
+  canLookTogether,
+  takeDevilRaise,
+  useLookTogether,
+} from '../game/bondScenes'
 import { playNextCall } from '../game/discipline'
 import { emit } from '../game/events'
 import { resetGallery } from '../game/gallery'
@@ -52,6 +59,7 @@ beforeEach(() => {
     paused: false,
   })
   store.clock = 10 * 60
+  store.career.day = BOND_SCENES_FROM_DAY
   cast.black = false
   localStorage.clear()
   resetGallery()
@@ -85,17 +93,28 @@ describe('인연 장면이 큐에 들어가는 때', () => {
     expect(bondQueue()).toEqual(['bond-taesik-50', 'bond-taesik-80', 'bond-taesik-100'])
   })
 
-  it('예전 세이브: 2일째부터 출근할 때 못 본 것 하나씩', () => {
+  it('예전 세이브: 3일째부터 출근할 때 못 본 것 하나씩', () => {
     store.affinity.angel = 85
     store.bond.level.yuna = 100
     emit('day.started', { day: 1 })
-    expect(bondQueue()).toEqual([])
     emit('day.started', { day: 2 })
-    expect(bondQueue()).toEqual(['bond-angel-50'])
+    expect(bondQueue()).toEqual([])
     emit('day.started', { day: 3 })
-    expect(bondQueue()).toEqual(['bond-angel-50', 'bond-devil-50'])
+    expect(bondQueue()).toEqual(['bond-angel-50'])
     emit('day.started', { day: 4 })
+    expect(bondQueue()).toEqual(['bond-angel-50', 'bond-devil-50'])
+    emit('day.started', { day: 5 })
     expect(bondQueue()).toHaveLength(3)
+  })
+
+  it('첫 이틀에 넘은 단계는 3일째부터 아침에 하나씩 와요 (1일차 교육만으로 50 장면이 뜨지 않게)', () => {
+    store.career.day = 1
+    store.bond.level.yuna = 40
+    addBond('yuna', 11) // Git 교육 4개 (+2 씩) + 첫 업무 (+3)
+    expect(bondQueue()).toEqual([])
+    // One a day from day 3 (the bosses start at 50, so theirs come first).
+    for (const day of [3, 4, 5]) emit('day.started', { day })
+    expect(bondQueue()).toContain('bond-yuna-50')
   })
 
   it('창업 루트에서는 장면 대신 메신저', () => {

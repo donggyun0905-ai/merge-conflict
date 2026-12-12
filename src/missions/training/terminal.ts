@@ -58,6 +58,16 @@ export const terminalBasics: MissionDef = {
       hint: '터미널에 `pwd` 를 치고 Enter. 지금 있는 폴더의 전체 경로가 나와요. 처음에는 내 홈 폴더 (`~`) 예요.',
       gui: `바탕화면 **터미널** 앱 오른쪽 **폴더 패널** 의 \`위치 (pwd)\`. 버튼이 왼쪽 터미널에 \`pwd\` 를 대신 쳐 줘요 (패널이 닫혀 있으면 오른쪽 위 \`◂ 폴더\`).`,
       check: async (ws) => shell(ws, /^\s*pwd\b/),
+      // Steps are judged in order: someone who skipped pwd and went on gets nothing ticked and must hear why.
+      async stuck(ws) {
+        const movedOn =
+          inside(ws, EDU_TERMINAL_DIR) ||
+          shell(ws, /^\s*(ls|cd|mkdir|echo|cat)\b/) ||
+          (await ws.disk.exists(PRACTICE_SUBDIR))
+        return movedOn
+          ? '첫 단계는 `pwd` (지금 있는 폴더 보기) 예요. 교육은 단계를 순서대로 확인해서, `pwd` 를 한 번 치면 이미 해 둔 뒤 단계들도 한꺼번에 체크돼요.'
+          : null
+      },
     },
     {
       id: 'enter',

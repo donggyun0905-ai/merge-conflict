@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import {
   ACCOUNT,
+  ME,
   CLASSES,
   PRICE,
   REGION,
@@ -353,7 +354,7 @@ onUnmounted(() => clearInterval(timer))
   <div class="ui">
     <header>
       <strong class="logo">클라우드 콘솔</strong>
-      <span class="ver">계정 {{ ACCOUNT }} · {{ REGION }} (서울) · IAM 사용자 intern</span>
+      <span class="ver">계정 {{ ACCOUNT }} · {{ REGION }} (서울) · IAM 사용자 {{ ME }}</span>
       <nav role="tablist">
         <button
           v-for="[id, label] in [

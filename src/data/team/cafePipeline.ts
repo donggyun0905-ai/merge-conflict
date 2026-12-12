@@ -63,7 +63,11 @@ const SPEC = `# 사내 카페 주문 집계 파이프라인 (팀 프로젝트 4)
 ## 카드
 - P-1 수집 (collect.sh) · Kafka: 토픽 (파티션 3) 에 주문을 넣고, 그룹 ${GROUP} 으로 읽어 레이크에 저장
 - P-2 처리 (job.py) · Spark: 메뉴별 매출 합계 total 과 잔 수 orders, 결과는 파일 하나 (coalesce(1))
-- P-3 스케줄 (dags/${DAG_ID}.py) · Airflow: check 다음 load, 매일 (@daily)
+- P-3 스케줄 (dags/${DAG_ID}.py) · Airflow: 매일 (@daily) spark (job.py) → check → load
+
+## 무엇이 언제 도나
+- 수집 (collect.sh) 은 주문이 들어올 때마다 Kafka 를 읽어 레이크에 쌓는 쪽이에요. 하루 한 번이 아니라 늘 돌아요.
+- 처리 · 보고서는 Airflow 가 매일 해요. DAG 가 job.py 를 돌리고 (spark), 결과를 확인하고 (check), 보고서를 내요 (load).
 
 ## 팀 규칙
 - 데이터 (lake/ · out/) 는 저장소에 넣지 않아요 (.gitignore). 로컬에서는 sample/orders.csv 로 시험해요.
@@ -103,23 +107,30 @@ const JOB = job(JOB_TODO, WRITE_TODO)
 const JOB_DONE_SRC = job(JOB_DONE, WRITE_DONE)
 
 // ── P-3 스케줄 (Airflow) ──
-const ORDER_TODO = '    # TODO: check 가 끝나야 load (>>)'
-const ORDER_DONE = '    check_task >> load_task'
+const ORDER_TODO = '    # TODO: spark 가 끝나야 check, check 가 끝나야 load (>>)'
+const ORDER_DONE = '    spark_task >> check_task >> load_task'
 const SCHEDULE_TODO = 'schedule=None,  # TODO: 매일'
 const SCHEDULE_DONE = 'schedule="@daily",'
 const dag = (
   schedule: string,
   order: string,
-) => `"""P-3 · 스케줄. 매일 Spark 결과를 확인하고 보고서를 내요. 배포: bash deploy_dag.sh"""
+) => `"""P-3 · 스케줄. 매일 Spark 를 돌리고, 결과를 확인하고, 보고서를 내요. 배포: bash deploy_dag.sh"""
 import csv
 import glob
 import os
+import runpy
 from datetime import datetime
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 
 BASE = "${FOLDER}"
+
+
+def spark(ds):
+    # spark-submit job.py 와 같아요: 프로젝트 폴더에서 P-2 의 job.py 를 실행 (lake/orders.csv → out/by_menu)
+    os.chdir(BASE)
+    runpy.run_path("job.py", run_name="__main__")
 
 
 def check(ds):
@@ -138,6 +149,7 @@ def load(ds):
 
 
 with DAG("${DAG_ID}", start_date=datetime(2026, 3, 1), ${schedule} catchup=False) as dag:
+    spark_task = PythonOperator(task_id="spark", python_callable=spark)
     check_task = PythonOperator(task_id="check", python_callable=check)
     load_task = PythonOperator(task_id="load", python_callable=load)
 ${order}
@@ -148,7 +160,7 @@ const DEPLOY_DAG = `# DAG 배포: 저장소의 dags/ 를 Airflow 가 읽는 폴�
 
 const PIPELINE = `# 처음부터 끝까지 (main 에서): bash pipeline.sh
 bash collect.sh
-spark-submit job.py
+# 처리 (spark) 와 보고서 (load) 는 Airflow 가 해요. 오늘은 손으로 한 번 실행, 내일부터는 @daily
 bash deploy_dag.sh
 airflow dags trigger ${DAG_ID} -e ${DAY}
 cat ${REPORT}
@@ -234,16 +246,19 @@ const WORK: CardWork[] = [
     done: { [`dags/${DAG_ID}.py`]: DAG_DONE },
     work: [
       {
-        label: `dags/${DAG_ID}.py 의 TODO (매일 · check >> load) 를 채우고 bash deploy_dag.sh 로 Airflow 에 올리기`,
+        label: `dags/${DAG_ID}.py 의 TODO (매일 · spark >> check >> load) 를 채우고 bash deploy_dag.sh 로 Airflow 에 올리기`,
         hint: `code dags/${DAG_ID}.py → ${SCHEDULE_DONE} 와 ${ORDER_DONE.trim()} → bash deploy_dag.sh (airflow dags list 에 ${DAG_ID} · @daily)`,
-        gui: `코드 앱에서 dags/${DAG_ID}.py 저장 → 터미널 앱에서 bash deploy_dag.sh → 바탕화면 Airflow 앱에서 그래프 (check → load) 보기`,
+        gui: `코드 앱에서 dags/${DAG_ID}.py 저장 → 터미널 앱에서 bash deploy_dag.sh → 바탕화면 Airflow 앱에서 그래프 (spark → check → load) 보기`,
         teach:
-          '스케줄 담당은 사람이 매일 손으로 돌리지 않게 해요. DAG 는 작업 (task) 과 순서 (>>) 의 그림이에요. check 가 Spark 결과가 있는지 먼저 보고, 있을 때만 load 가 보고서를 내요. 파일에 적은 순서가 아니라 >> 가 실행 순서예요.',
+          '스케줄 담당은 사람이 매일 손으로 돌리지 않게 해요. DAG 는 작업 (task) 과 순서 (>>) 의 그림이에요. spark 가 그날 레이크로 job.py 를 돌리고, check 가 결과가 있는지 보고, 있을 때만 load 가 보고서를 내요. 파일에 적은 순서가 아니라 >> 가 실행 순서예요.',
         check: [
           {
             dag: {
               id: DAG_ID,
-              edges: [['check', 'load']],
+              edges: [
+                ['spark', 'check'],
+                ['check', 'load'],
+              ],
             },
           },
           { path: { file: `${DAGS_DIR}/${DAG_ID}.py`, contains: '"@daily"' } },
@@ -345,7 +360,7 @@ function roleSteps(mine: CardWork): TeamStep[] {
       ],
     },
     {
-      label: `main 에서 bash pipeline.sh 로 수집 → 처리 → 스케줄을 한 번에 돌려 ${DAY} 보고서 만들기`,
+      label: `main 에서 bash pipeline.sh 로 수집하고 DAG (처리 → 보고서) 를 돌려 ${DAY} 보고서 만들기`,
       hint: `git switch main → cat pipeline.sh → bash pipeline.sh → cat ${REPORT} → airflow dags list`,
       gui: '소스 제어 앱 → main 이동 → 터미널 앱에서 bash pipeline.sh → Airflow 앱에서 실행 기록 보기',
       teach:
@@ -441,10 +456,10 @@ export const cafePipeline: TeamProject = {
       options: [
         '누군가 매일 아침 bash pipeline.sh 를 친다',
         '대표님이 직접 Spark UI 를 본다',
-        'DAG 를 @daily 로 두고, 날짜 (ds) 마다 같은 작업이 그날 데이터로 돌게 한다',
+        '수집은 늘 레이크에 쌓고, DAG 를 @daily 로 두어 날짜 (ds) 마다 spark → check → load 가 그날 돌게 한다',
       ],
       answer: 2,
-      why: '스케줄러가 날짜마다 같은 DAG 를 돌려요. 빠진 날은 backfill 로 채워요.',
+      why: '스케줄러가 날짜마다 같은 DAG 를 돌려요. 이 DAG 는 Spark 부터 보고서까지 해요. 빠진 날은 backfill 로 채워요.',
     },
   ],
   prize: 2_500_000,

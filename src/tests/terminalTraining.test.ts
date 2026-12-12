@@ -97,6 +97,16 @@ describe('입사 교육 0: 터미널 기초 (Day 1, Git 교육 앞)', { timeout:
     expect(await stuckAt('mkdir', ws)).toBeNull()
   })
 
+  it('pwd 를 건너뛰고 뒤 단계를 하면 막힘 안내가 pwd 를 알려 주고, pwd 한 번에 한꺼번에 넘어간다', async () => {
+    const { ws, run, passed } = await setup()
+    expect(await stuckAt('pwd', ws)).toBeNull()
+    for (const c of ['cd edu-terminal', 'ls -a', 'mkdir practice', 'cd ~']) await run(c)
+    expect(await passed(ws)).toBe(0)
+    expect(await stuckAt('pwd', ws)).toContain('`pwd`')
+    await run('pwd')
+    expect(await passed(ws)).toBe(4)
+  })
+
   it('practice 를 홈에 만들면 막힘 안내가 알려 준다', async () => {
     const { ws, run } = await setup()
     for (const c of ['pwd', 'cd edu-terminal', 'ls -a', 'cd ~', 'mkdir practice']) await run(c)

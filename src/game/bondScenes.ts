@@ -46,8 +46,16 @@ function offer(person: BondPerson, level: BondLevel): boolean {
   return true
 }
 
+/**
+ * No 인연 scene before this day: the Day 1 trainings alone (+2 each to the same teacher) and the first
+ * job took 최유나 past 50 by lunch on the first day. A level reached earlier comes on this morning
+ * instead (catchUp, one a day).
+ */
+export const BOND_SCENES_FROM_DAY = 3
+
 /** Each level passed going from `before` to `after` brings its scene. */
 export function crossed(person: BondPerson, before: number, after: number) {
+  if (store.career.day < BOND_SCENES_FROM_DAY) return
   for (const level of BOND_LEVELS) if (before < level && after >= level) offer(person, level)
 }
 
@@ -135,6 +143,6 @@ export function installBondSceneRules() {
     if (before !== undefined) crossed(boss, before, store.affinity[boss])
   })
   on('day.started', ({ day }) => {
-    if (day >= 2) catchUp()
+    if (day >= BOND_SCENES_FROM_DAY) catchUp()
   })
 }
