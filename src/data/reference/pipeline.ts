@@ -32,6 +32,20 @@ const DIRTY = {
     ].join('\n') + '\n',
 }
 
+const BEE = 'beeline -u jdbc:hive2://hive:10000 --silent=true'
+const TRINO = 'trino --catalog hive --schema default'
+/** Two days of a tiny visits table in HDFS, and its Hive table (no partitions yet). */
+const HIVE_SETUP = [
+  "echo 'page,n' > v.csv",
+  "echo '/home,10' >> v.csv",
+  "echo '/cart,3' >> v.csv",
+  'hdfs dfs -mkdir -p /warehouse/visits/dt=2026-03-05',
+  'hdfs dfs -mkdir -p /warehouse/visits/dt=2026-03-06',
+  'hdfs dfs -put v.csv /warehouse/visits/dt=2026-03-05/',
+  'hdfs dfs -put v.csv /warehouse/visits/dt=2026-03-06/',
+  `${BEE} -e "CREATE EXTERNAL TABLE visits (page STRING, n INT) PARTITIONED BY (dt STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' LOCATION 'hdfs:///warehouse/visits' TBLPROPERTIES ('skip.header.line.count'='1')"`,
+]
+
 export const pipelineEntries: RefEntry[] = [
   {
     id: 'pipe-layout',
@@ -379,5 +393,103 @@ export const pipelineEntries: RefEntry[] = [
     chapters: ['batch-skew'],
     seeAlso: ['pipe-skew', 'duck-group'],
     pattern: /AS salt\b/,
+  },
+  {
+    id: 'pipe-hive',
+    name: 'beeline (Hive)',
+    summary: 'HDFS 폴더 위에 표 · 파티션 등록 · 하루치만 읽기',
+    syntax: [
+      'beeline -u jdbc:hive2://hive:10000 -e "SQL"',
+      'beeline -u … -f 파일.sql',
+      "CREATE EXTERNAL TABLE 표 (…) PARTITIONED BY (dt STRING) … LOCATION 'hdfs:///…'",
+      'MSCK REPAIR TABLE 표',
+    ],
+    body: 'Hive 는 HDFS 의 파일 위에 표 설명 (스키마) 을 붙여 SQL 로 읽어요. **외부 표** 는 데이터를 옮기지 않고 폴더를 가리켜요. `dt=…/` 폴더가 **파티션** 이고, 새 폴더는 `MSCK REPAIR TABLE` (또는 `ALTER TABLE … ADD PARTITION`) 로 등록해야 조회돼요. `WHERE dt = …` 처럼 파티션 열을 그대로 비교하면 그 폴더만 읽어요 (가지치기). 결과 위 `INFO` 줄에 읽은 파티션 수가 나와요.',
+    options: [
+      ['-u jdbc:hive2://hive:10000', '회사 Hive 에 붙기 (없으면 대화형 `beeline>` 에서 `!connect`)'],
+      ['-e SQL · -f 파일', '한 번 실행하고 끝 (없으면 대화형, `!quit` 로 나가기)'],
+      ['--silent=true', '접속 안내 · INFO · rows selected 줄 빼기'],
+      ['--outputformat=csv2 · tsv2', '표 대신 쉼표 · 탭 (파일로 남길 때)'],
+      ['EXPLAIN SELECT …', '몇 개 파티션 · 파일을 읽을지 미리 보기'],
+    ],
+    examples: [
+      {
+        title: '폴더를 파티션으로 등록하고 하루치만',
+        setup: HIVE_SETUP,
+        steps: [
+          {
+            cmd: `${BEE} -e 'MSCK REPAIR TABLE visits'`,
+            out: 'Partitions not in metastore:\tvisits:dt=2026-03-05\tvisits:dt=2026-03-06\nRepair: Added partition to metastore visits:dt=2026-03-05\nRepair: Added partition to metastore visits:dt=2026-03-06',
+          },
+          {
+            cmd: `${BEE} -e "SELECT page, n FROM visits WHERE dt = '2026-03-06'"`,
+            out: '+-------+----+\n| page  | n  |\n+-------+----+\n| /home | 10 |\n| /cart | 3  |\n+-------+----+',
+          },
+        ],
+      },
+      {
+        title: 'EXPLAIN 으로 읽을 양 보기',
+        setup: [...HIVE_SETUP, `${BEE} -e 'MSCK REPAIR TABLE visits'`],
+        steps: [
+          {
+            cmd: `${BEE} -e "EXPLAIN SELECT * FROM visits WHERE dt = '2026-03-06'"`,
+            out: 'STAGE DEPENDENCIES:\n  Stage-0 is a root stage\n\nSTAGE PLANS:\n  Stage: Stage-0\n    Fetch Operator\n        TableScan\n          alias: visits\n          partitions: 1 of 2\n          Statistics: Num files: 1 Data size: 25165824 Basic stats: COMPLETE',
+          },
+          {
+            cmd: `${BEE} --outputformat=csv2 -e "SELECT dt, sum(n) AS n FROM visits GROUP BY dt ORDER BY dt"`,
+            out: 'dt,n\n2026-03-05,13\n2026-03-06,13',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      "파티션 열에 함수를 씌우면 (`substr(dt, 1, 7) = '2026-03'`) 전부 읽어요. `dt BETWEEN '2026-03-01' AND '2026-03-31'` 로 써요.",
+      '외부 표의 DROP TABLE 은 설명만 지워요. HDFS 의 파일은 남아요.',
+      '적재 배치 끝에 MSCK REPAIR 가 빠지면 새 날짜가 조회에 안 나와요 (숫자가 0).',
+    ],
+    chapters: ['hive-partitions'],
+    seeAlso: ['pipe-trino', 'duck-hive', 'pipe-layout'],
+    anim: 'hive-partitions',
+    pattern: /\bbeeline\b|MSCK REPAIR/i,
+  },
+  {
+    id: 'pipe-trino',
+    name: 'trino',
+    summary: '같은 Hive 표를 Trino 로 빠르게 조회',
+    syntax: [
+      'trino --catalog hive --schema default --execute "SQL"',
+      'trino … --output-format ALIGNED --execute "SQL"',
+      'trino --catalog hive --schema default   (대화형)',
+    ],
+    body: 'Trino 는 Hive 메타스토어의 표를 그대로 읽는 대화형 SQL 엔진이에요. 큰 배치는 Hive, 사람이 기다리는 분석은 Trino 로 많이 나눠 써요. `--catalog hive --schema default` 를 주면 표 이름만 써도 되고, 아니면 `hive.default.표` 로 써요. `--execute` 의 기본 출력은 따옴표 CSV 예요.',
+    options: [
+      ['--catalog · --schema', '기본 카탈로그 · 스키마 (없으면 hive.default.표)'],
+      ['--execute SQL · -f 파일', '한 번 실행 (없으면 `trino:default>` 대화형, quit 로 나가기)'],
+      ['--output-format', 'CSV (기본) · CSV_HEADER · TSV · ALIGNED (표)'],
+      ["CALL system.sync_partition_metadata('default', '표', 'ADD')", 'Trino 에서 파티션 등록 (MSCK 와 같음)'],
+    ],
+    examples: [
+      {
+        title: '따옴표 CSV 와 표',
+        setup: [...HIVE_SETUP, `${BEE} -e 'MSCK REPAIR TABLE visits'`],
+        steps: [
+          {
+            cmd: `${TRINO} --execute "SELECT dt, sum(n) FROM visits GROUP BY dt ORDER BY dt"`,
+            out: '"2026-03-05","13"\n"2026-03-06","13"',
+          },
+          {
+            cmd: `${TRINO} --output-format ALIGNED --execute "SELECT count(*) AS n FROM visits WHERE dt = '2026-03-06'"`,
+            out: ' n\n---\n 2\n(1 row)',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '스키마 없이 표 이름만 쓰면 `Schema must be specified when session schema is not set`.',
+      '표 만들기 · MSCK 는 Hive 문법이에요. 이 연습에서는 beeline 에서 해요.',
+    ],
+    chapters: ['hive-partitions'],
+    seeAlso: ['pipe-hive'],
+    pattern: /\btrino\b/,
   },
 ]

@@ -347,6 +347,8 @@ export function expertFor(skill: string): StaffMember {
     // HTTP · API: the backend developer who built most of the commute API.
     [/HTTP|API/, 'park'],
     [/Redis|Mongo|캐시/, 'jaehyun'],
+    // Hive · Trino: the data engineer whose daily reports run on them.
+    [/Hive|Trino/, 'haneul'],
     [/Kafka|스트리밍|DuckDB/, 'jiyoon'],
     [/Python/, 'haneul'],
     [/SQL/, 'sungho'],
