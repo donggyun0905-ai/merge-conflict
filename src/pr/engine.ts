@@ -1,4 +1,5 @@
 import git from 'isomorphic-git'
+import { readTracker } from '../tickets/tracker'
 import { readRuns } from '../ci/engine'
 import type { CiRun } from '../ci/engine'
 import type { Disk } from '../terminal/fs'
@@ -56,6 +57,8 @@ export interface ReviewContext {
   base(path: string): Promise<string | null>
   /** Commit messages ahead of main, newest first. */
   messages: string[]
+  /** The team's issue tracker (tickets/tracker.ts): whether commits must carry a key, and the open keys. */
+  tracker: { keyRule: boolean; openKeys: string[] }
 }
 
 export interface ReviewRule {
@@ -129,6 +132,10 @@ async function context(disk: Disk, dir: string, branch: string, sha: string): Pr
     file: (path) => readAt(disk, dir, sha, path),
     base: async (path) => (main ? readAt(disk, dir, main, path) : null),
     messages: ahead.map((c) => c.commit.message),
+    tracker: await readTracker(disk).then((t) => ({
+      keyRule: t.keyRule,
+      openKeys: t.tickets.filter((x) => x.status !== 'done').map((x) => x.key),
+    })),
   }
 }
 

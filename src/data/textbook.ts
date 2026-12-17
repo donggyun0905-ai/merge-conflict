@@ -206,6 +206,9 @@ export const books: Book[] = [
             ],
           },
           { tip: '새 업무는 항상 `git switch main` → `git switch -c 새-브랜치` 로 시작해요.' },
+          {
+            p: "주니어부터는 **티켓 키**도 넣어요: `fix: DTV-104 버스 캐시 10초로 단축`. 이슈 트래커의 티켓 (할 일 → 진행 중 → 리뷰 → 완료) 과 커밋이 이어져서, 나중에 `git log` 만 보고도 왜 바꿨는지 티켓을 찾아갈 수 있어요. 티켓은 `ticket list` · `ticket move DTV-104 진행중` · `ticket comment DTV-104 '…'` 로도 다뤄요.",
+          },
           { anim: 'collab-message' },
         ],
         check: {

@@ -1,5 +1,6 @@
 import { REPO_DIR } from '../terminal/fs'
 import type { ReviewRule } from './engine'
+import { KEY_RE, PROJECT } from '../tickets/tracker'
 
 /**
  * What coworkers look at in a PR (pr/engine.ts). Each rule is small and says exactly what to change;
@@ -54,4 +55,30 @@ const revertReason: ReviewRule = {
   },
 }
 
-export const reviewers: ReviewRule[] = [magicCache, revertReason]
+/**
+ * 주니어부터 (docs/GAPS_PLAN.md G-2d): every commit to the team repo names its ticket, so the history
+ * links back to why. Interns are only told about it (the tracker app says so); the rule is on once the
+ * game sets `keyRule`.
+ */
+const ticketKey: ReviewRule = {
+  id: 'ticket-key',
+  from: '최유나',
+  async check(ctx) {
+    if (ctx.dir !== REPO_DIR || !ctx.tracker.keyRule) return []
+    const bare = ctx.messages.find((m) => !KEY_RE.test(m))
+    if (!bare) return []
+    const title = bare.trim().split('\n')[0]!
+    const key = ctx.tracker.openKeys.at(-1) ?? `${PROJECT}-101`
+    const typed = /^(\w+)(\(.+\))?!?:\s*(.*)$/.exec(title)
+    const fixed = typed ? `${typed[1]}${typed[2] ?? ''}: ${key} ${typed[3]}` : `${key} ${title}`
+    return [
+      {
+        file: null,
+        line: null,
+        text: `커밋 메시지에 티켓 키가 없어요: "${title}". 어느 티켓 일인지 알 수 있게 키를 넣어 주세요 (이슈 트래커에서 확인).\n예) git commit --amend -m '${fixed}'\n그다음 git push --force-with-lease origin ${ctx.branch}`,
+      },
+    ]
+  },
+}
+
+export const reviewers: ReviewRule[] = [magicCache, revertReason, ticketKey]

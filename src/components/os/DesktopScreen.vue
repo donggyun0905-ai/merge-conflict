@@ -76,6 +76,7 @@ const SpcApp = defineAsyncComponent(() => import('../apps/SpcApp.vue'))
 const HdfsApp = defineAsyncComponent(() => import('../apps/HdfsApp.vue'))
 const ApiApp = defineAsyncComponent(() => import('../apps/ApiApp.vue'))
 const GroupwareApp = defineAsyncComponent(() => import('../apps/GroupwareApp.vue'))
+const IssueApp = defineAsyncComponent(() => import('../apps/IssueApp.vue'))
 const CloudConsoleApp = defineAsyncComponent(() => import('../apps/CloudConsoleApp.vue'))
 const ErdApp = defineAsyncComponent(() => import('../apps/ErdApp.vue'))
 const DocsApp = defineAsyncComponent(() => import('../apps/DocsApp.vue'))
@@ -332,6 +333,7 @@ const appDesc: Record<string, string> = {
         <DocsApp v-else-if="win.app === 'docs'" :active="active && focusedApp === 'docs'" />
         <ApiApp v-else-if="win.app === 'api'" />
         <GroupwareApp v-else-if="win.app === 'groupware'" />
+        <IssueApp v-else-if="win.app === 'tickets'" />
         <GitApp v-else-if="win.app === 'git'" :active="active && focusedApp === 'git'" />
         <ServerApp v-else-if="win.app === 'server'" :active="active && focusedApp === 'server'" />
         <TeamApp v-else-if="win.app === 'team'" />

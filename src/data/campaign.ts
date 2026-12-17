@@ -58,6 +58,8 @@ export const campaign: DayPlan[] = [
  */
 export const rankTrack: Partial<Record<RankId, string[]>> = {
   junior: [
+    // 이슈 트래커 (docs/GAPS_PLAN.md G-2d): from 주니어 on, work is a ticket and commits carry its key.
+    'edu-ticket-basics',
     'vip-upgrade-reporters',
     'signup-dedupe',
     'report-station-index',
