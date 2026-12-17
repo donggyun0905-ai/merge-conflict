@@ -48,6 +48,7 @@ import { namingLine } from './naming'
 import { installEduCleanupRules } from './eduCleanup'
 import { installLegalRules } from './legal'
 import { installTicketRules } from './tickets'
+import { installLeaveRules, offToday } from './leave'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -88,6 +89,7 @@ export function installRules() {
   installReviewRules()
   installLegalRules()
   installTicketRules()
+  installLeaveRules()
   installPromotionRules()
   installContestRules()
   installCapstoneRules()
@@ -202,6 +204,8 @@ function installCampaignRules() {
       plan.missions.forEach(assign)
       return
     }
+    // 연차 (game/leave.ts): nothing new is handed out, and yesterday's work waits for tomorrow.
+    if (offToday(day) === 'full') return
     if (hasOpenWork()) return carryOverMorning.forEach(post)
     if (eligible()) return // HR announces the promotion review instead
     // A team project week (game/team.ts): the rank-track work waits until it is done.

@@ -87,6 +87,14 @@ export const balance = {
     /** A failed emergency happens again this many days later (promotions count resolved ones). */
     retryAfterDays: 10,
   },
+  /** 연차 · 반차 (game/leave.ts, docs/GAPS_PLAN.md G-2e). */
+  leave: {
+    /** Days off a quarter (a half day counts 0.5). */
+    perQuarter: 3,
+    /** Condition back from a whole day off, and from a half day. */
+    restFull: 30,
+    restHalf: 12,
+  },
   review: {
     /** A review falls on every N-th day. */
     everyDays: 20,

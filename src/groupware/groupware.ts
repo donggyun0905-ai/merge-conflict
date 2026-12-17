@@ -74,6 +74,24 @@ export interface GroupwareState {
    * next looks (the terminal does not know the date); null until then.
    */
   legal: LegalAttempt[]
+  /**
+   * 연차 · 반차 신청 (G-2e): sent from the app or `gw leave request`. The terminal does not know today's
+   * date, so a request waits (pending) until the game looks and the 팀장 answers (game/leave.ts).
+   */
+  leave: LeaveRequest[]
+}
+
+export type LeaveHalf = 'am' | 'pm'
+
+export interface LeaveRequest {
+  /** The day off, as YYYY-MM-DD. */
+  date: string
+  /** null: a whole day; am / pm: 오전 · 오후 반차. */
+  half: LeaveHalf | null
+  reason: string
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled'
+  note: string
+  at: number
 }
 
 export interface LegalAttempt {
@@ -136,6 +154,7 @@ const fresh = (): GroupwareState => ({
   signedIn: false,
   requests: [],
   legal: [],
+  leave: [],
 })
 
 export async function readGroupware(disk: Disk): Promise<GroupwareState> {
@@ -348,6 +367,48 @@ export function stampLegal(s: GroupwareState, year: number): boolean {
   return changed
 }
 
+export const LEAVE_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Send a leave request; the 팀장 answers when the game next looks. */
+export async function requestLeave(
+  disk: Disk,
+  date: string,
+  half: LeaveHalf | null,
+  reason: string,
+  now = Date.now(),
+): Promise<Result> {
+  if (!LEAVE_DATE.test(date)) return { ok: false, message: `날짜는 YYYY-MM-DD 로 써요 (예: 2026-03-16).` }
+  const s = await readGroupware(disk)
+  if (s.leave.some((l) => l.date === date && (l.status === 'pending' || l.status === 'approved')))
+    return { ok: false, message: `${date} 은 이미 신청했어요.` }
+  s.leave = [
+    ...s.leave,
+    { date, half, reason: reason.trim(), status: 'pending', note: '결재 대기 (팀장 한결)', at: now },
+  ]
+  await saveGroupware(disk, s)
+  return { ok: true, message: `${date} ${leaveKind(half)} 신청을 올렸어요. 팀장 결재를 기다려요.` }
+}
+
+/** Take back a request that is waiting or approved (a day already past cannot be, the game refuses it). */
+export async function cancelLeave(disk: Disk, date: string): Promise<Result> {
+  const s = await readGroupware(disk)
+  const l = s.leave.find((x) => x.date === date && (x.status === 'pending' || x.status === 'approved'))
+  if (!l) return { ok: false, message: `${date} 에 취소할 신청이 없어요.` }
+  l.status = 'cancelled'
+  l.note = '내가 취소'
+  await saveGroupware(disk, s)
+  return { ok: true, message: `${date} 신청을 취소했어요.` }
+}
+
+export const leaveKind = (half: LeaveHalf | null) =>
+  half === 'am' ? '오전 반차' : half === 'pm' ? '오후 반차' : '연차'
+const LEAVE_STATUS: Record<LeaveRequest['status'], string> = {
+  pending: '대기',
+  approved: '승인',
+  rejected: '반려',
+  cancelled: '취소',
+}
+
 /** HR unlocks a locked account (the app's button; a real company asks for ID on the phone). */
 export async function unlockAccount(disk: Disk): Promise<Result> {
   const s = await readGroupware(disk)
@@ -431,6 +492,9 @@ export const GW_HELP = [
   "  gw access request <db-read|db-write> --days N --reason '사유'   권한 신청 (승인자가 바로 답해요)",
   '  gw edu                                법정 의무교육 과목 보기',
   '  gw edu <과목>                         문제 보기 · gw edu <과목> --answers 1,3,2,1,2 로 제출',
+  '  gw leave                              내 연차 · 반차 신청 목록',
+  "  gw leave request <YYYY-MM-DD> [--half am|pm] [--reason '…']   연차 (반차) 신청, 팀장이 결재해요",
+  '  gw leave cancel <YYYY-MM-DD>          신청 취소',
   '  gw unlock                             잠긴 계정 풀어 달라고 인사팀에 요청',
   '  gw logout                             로그아웃',
 ].join('\n')
@@ -520,6 +584,31 @@ export async function gwCommand(disk: Disk, args: string[], stdin: string | null
     const r = rest.indexOf('--reason')
     if (d < 0 || r < 0) return fail("--days 와 --reason 을 같이 써요 (예: --days 3 --reason '…')", 2)
     const res = await requestAccess(disk, kind, rest[r + 1] ?? '', Number(rest[d + 1]), now)
+    return res.ok ? ok(res.message) : fail(res.message)
+  }
+  if (sub === 'leave') {
+    const [act, date] = rest
+    if (!act) {
+      const s = await readGroupware(disk)
+      if (!s.leave.length) return ok("신청한 연차가 없어요. 예: gw leave request 2026-03-16 --reason '병원'")
+      return ok(
+        s.leave
+          .map((l) => `${LEAVE_STATUS[l.status]}  ${l.date}  ${leaveKind(l.half)}  ${l.reason || '-'}\n      ${l.note}`)
+          .join('\n'),
+      )
+    }
+    if (act === 'cancel') {
+      if (!date) return fail('날짜를 주세요. 예) gw leave cancel 2026-03-16', 2)
+      const r = await cancelLeave(disk, date)
+      return r.ok ? ok(r.message) : fail(r.message)
+    }
+    if (act !== 'request') return fail(`모르는 명령 'leave ${act}'`, 2)
+    if (!date) return fail('날짜를 주세요. 예) gw leave request 2026-03-16', 2)
+    const h = rest.indexOf('--half')
+    const half = h >= 0 ? rest[h + 1] : null
+    if (half !== null && half !== 'am' && half !== 'pm') return fail('--half 는 am (오전) 이나 pm (오후) 이에요.', 2)
+    const r = rest.indexOf('--reason')
+    const res = await requestLeave(disk, date, half, r >= 0 ? (rest[r + 1] ?? '') : '', now)
     return res.ok ? ok(res.message) : fail(res.message)
   }
   if (sub === 'status') {

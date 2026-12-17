@@ -21,12 +21,17 @@ import {
   signPledge,
   tickPledge,
   unlockAccount,
+  requestLeave,
+  cancelLeave,
+  leaveKind,
 } from '../../groupware/groupware'
-import type { AccessKind, GroupwareState, LegalResult } from '../../groupware/groupware'
+import type { AccessKind, GroupwareState, LeaveHalf, LegalResult } from '../../groupware/groupware'
 import { LEGAL_PASS, legalCourses } from '../../data/legalTraining'
 import type { LegalCourse } from '../../data/legalTraining'
 import { store } from '../../game/store'
-import { dateOfDay } from '../../data/calendar'
+import { dateLabel, dateOfDay, isoOf } from '../../data/calendar'
+import { balance } from '../../config/balance'
+import { leaveProblem, usedInQuarter } from '../../game/leave'
 import { mainWorkspace } from '../../game/workspaces'
 
 /**
@@ -36,7 +41,7 @@ import { mainWorkspace } from '../../game/workspaces'
  */
 const ws = mainWorkspace
 const s = ref<GroupwareState | null>(null)
-const tab = ref<'account' | 'pledge' | 'vpn' | 'access' | 'legal'>('account')
+const tab = ref<'account' | 'pledge' | 'vpn' | 'access' | 'legal' | 'leave'>('account')
 const msg = ref<{ ok: boolean; text: string } | null>(null)
 const open = ref<string | null>(PLEDGE[0]!.id)
 
@@ -115,6 +120,24 @@ async function doRequest() {
 }
 const requestRule = computed(() => (reason.value ? accessProblem(kind.value, reason.value, Number(days.value)) : null))
 
+/** 연차: the next ten working days, each with why the 팀장 would say no (or null). */
+const leaveHalf = ref<LeaveHalf | ''>('')
+const leaveReason = ref('')
+const leaveDays = computed(() =>
+  Array.from({ length: 10 }, (_, i) => {
+    const day = store.career.day + 1 + i
+    const d = dateOfDay(day)
+    return { day, iso: isoOf(d), label: dateLabel(d), problem: leaveProblem(day, leaveHalf.value || null) }
+  }),
+)
+const leaveLeft = computed(() => balance.leave.perQuarter - usedInQuarter(store.career.day + 1))
+async function doLeave(iso: string) {
+  const r = await requestLeave(ws.disk, iso, leaveHalf.value || null, leaveReason.value)
+  if (r.ok) leaveReason.value = ''
+  await done(r)
+}
+const doCancelLeave = async (iso: string) => done(await cancelLeave(ws.disk, iso))
+
 const locked = computed(() => (s.value?.failures ?? 0) >= MAX_FAILURES)
 const rule = computed(() => (next.value ? passwordProblem(next.value) : null))
 const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
@@ -170,6 +193,9 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
         </button>
         <button :class="{ on: tab === 'legal' }" @click="tab = 'legal'">
           의무교육 <span class="state">{{ passedNow.size }}/{{ legalCourses.length }}</span>
+        </button>
+        <button :class="{ on: tab === 'leave' }" @click="tab = 'leave'">
+          연차 <span class="state">{{ leaveLeft }}일 남음</span>
         </button>
         <button class="out" @click="doLogout">로그아웃</button>
       </aside>
@@ -243,6 +269,46 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
           </div>
           <p class="cli">
             터미널에서는 <code>gw access request db-read --days 90 --reason '사유'</code> · <code>gw access</code>
+          </p>
+        </section>
+
+        <section v-else-if="tab === 'leave'">
+          <h3>연차 · 반차</h3>
+          <p class="lead">
+            분기마다 {{ balance.leave.perQuarter }}일 (반차는 0.5일), 하루 전까지 신청하면 한결 팀장이 결재해요. 쉬는
+            날에는 새 업무와 긴급 장애가 오지 않아요. 이번 분기 남은 연차: {{ leaveLeft }}일
+          </p>
+          <div class="form">
+            <label
+              >종류
+              <select v-model="leaveHalf">
+                <option value="">연차 (하루)</option>
+                <option value="am">오전 반차</option>
+                <option value="pm">오후 반차</option>
+              </select>
+            </label>
+            <label>사유 (선택) <input v-model="leaveReason" /></label>
+          </div>
+          <div v-for="d in leaveDays" :key="d.day" class="item">
+            <div class="head">
+              <b>{{ d.label }}</b>
+              <span class="state">{{ d.problem ?? '신청할 수 있어요' }}</span>
+              <button :disabled="!!d.problem" @click="doLeave(d.iso)">신청</button>
+            </div>
+          </div>
+          <h4 class="list">신청 기록</h4>
+          <p v-if="!s.leave.length" class="rule">아직 없어요.</p>
+          <div v-for="(l, i) in [...s.leave].reverse()" :key="i" class="item">
+            <div class="head">
+              <b>{{ l.date }} {{ leaveKind(l.half) }}</b>
+              <span class="state">{{ l.note }}</span>
+              <button v-if="l.status === 'approved' || l.status === 'pending'" @click="doCancelLeave(l.date)">
+                취소
+              </button>
+            </div>
+          </div>
+          <p class="cli">
+            터미널에서는 <code>gw leave request 2026-03-16 --half am --reason '병원'</code> · <code>gw leave</code>
           </p>
         </section>
 
