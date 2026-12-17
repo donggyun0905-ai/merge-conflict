@@ -64,7 +64,8 @@ export async function readTracker(disk: Disk): Promise<TrackerState> {
 }
 
 export async function saveTracker(disk: Disk, s: TrackerState) {
-  await disk.mkdirp(TICKETS_FILE.slice(0, TICKETS_FILE.lastIndexOf('/')))
+  // Another writer may make the folder in the same moment (EEXIST): it is there either way.
+  await disk.mkdirp(TICKETS_FILE.slice(0, TICKETS_FILE.lastIndexOf('/'))).catch(() => {})
   await disk.writeText(TICKETS_FILE, JSON.stringify(s))
 }
 

@@ -49,7 +49,21 @@ export async function ticketCompleted(missionId: string) {
   )
 }
 
+/**
+ * One change to the board at a time: several jobs can be handed out in the same moment (a morning's
+ * queue), and parallel writes to the same file would race (and race on making its folder). A failed
+ * write never breaks the day: the board is a view of the work, not the work.
+ */
+let queue: Promise<void> = Promise.resolve()
+const later = (job: () => Promise<void>) => {
+  queue = queue.then(job).catch(() => {})
+  return queue
+}
+
+/** Wait for the board to catch up (tests). */
+export const ticketsSettled = () => queue
+
 export function installTicketRules() {
-  on('mission.assigned', ({ missionId }) => void ticketAssigned(missionId))
-  on('mission.completed', ({ missionId }) => void ticketCompleted(missionId))
+  on('mission.assigned', ({ missionId }) => void later(() => ticketAssigned(missionId)))
+  on('mission.completed', ({ missionId }) => void later(() => ticketCompleted(missionId)))
 }
