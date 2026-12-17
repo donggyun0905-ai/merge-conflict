@@ -13,6 +13,7 @@ import { checkHard } from './hard'
 import { checkTeam, runBoard } from './team'
 import { countCommand } from './record'
 import { syncLegal } from './legal'
+import { syncLeave } from './leave'
 
 /** The action now running at work: which step it started on, and whether it tries to change something. */
 let action: { before: string | null; tried: boolean; shell: string | null } | null = null
@@ -65,6 +66,7 @@ export const mainWorkspace: Workspace = {
     await checkHard(mainWorkspace)
     await checkTeam(mainWorkspace)
     await syncLegal(mainWorkspace)
+    await syncLeave(mainWorkspace)
     await noteTry(a?.before ?? null, a?.tried ?? false)
   },
   beforeSql: () => snapshotDb(mainWorkspace),

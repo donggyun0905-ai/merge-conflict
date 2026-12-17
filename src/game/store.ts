@@ -175,6 +175,8 @@ export function initialProgress() {
     flags: { warnedMain: false, dbAccess: false },
     /** 법정 의무교육 (game/legal.ts): courses passed, by game year. */
     legal: { done: {} as Record<string, string[]> },
+    /** 연차 · 반차 (game/leave.ts): approved days off by working day ('full', or the half off). */
+    leave: { days: {} as Record<number, 'full' | 'am' | 'pm'> },
     /**
      * Accidents at work (game/accidents.ts): what happened, keys already reacted to, broken tables or
      * files waiting for recovery, and when each mission was handed out (to notice work left untouched).

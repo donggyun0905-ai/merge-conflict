@@ -41,6 +41,19 @@ export function dateOfDay(day: number): GameDate {
   return fromUtc(FIRST_DAY + (Math.floor(n / 5) * 7 + (n % 5)) * DAY_MS)
 }
 
+/** The working day of a YYYY-MM-DD date (the inverse of dateOfDay); null for a weekend or before Day 1. */
+export function dayOfDate(iso: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!m) return null
+  const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const d = Math.round((ms - FIRST_DAY) / DAY_MS)
+  if (d < 0 || d % 7 >= 5) return null
+  return Math.floor(d / 7) * 5 + (d % 7) + 1
+}
+
+/** YYYY-MM-DD of a game date. */
+export const isoOf = (d: GameDate) => `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.date).padStart(2, '0')}`
+
 /** The Saturday and Sunday before working day `day` (a Monday). */
 export function weekendBefore(day: number): [GameDate, GameDate] {
   const monday = dateOfDay(day)
