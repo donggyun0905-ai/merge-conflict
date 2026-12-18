@@ -6,7 +6,7 @@ import type { Workspace } from '../terminal/workspace'
 import type { MissionDef } from './types'
 
 /**
- * 시니어 업무 (데이터 플랫폼): the web log collector wrote one tiny file per minute into HDFS, and the
+ * 미들 업무 (데이터 플랫폼): the web log collector wrote one tiny file per minute into HDFS, and the
  * NameNode is running out of heap (every file and block is an object in its memory). Merge each day's
  * part files into one file and delete the parts for real (the trash still counts).
  */
@@ -104,7 +104,7 @@ export const hdfsSmallFiles: MissionDef = {
   title: 'HDFS 작은 파일 정리 (NameNode 메모리 경보)',
   summary:
     '웹 로그 수집기가 12분마다 작은 파일을 HDFS 에 써서 NameNode 메모리 경보가 울렸다. 날짜마다 part 파일을 한 파일로 합치고, 원래 폴더는 휴지통에 남지 않게 지운다.',
-  rank: '시니어',
+  rank: '미들',
   skill: 'Hadoop · Linux',
   service: 'Dativus',
   from: 'devil',

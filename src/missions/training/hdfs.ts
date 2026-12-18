@@ -6,7 +6,7 @@ import { ranCommand } from '../../terminal/workspace'
 import type { MissionDef } from '../types'
 
 /**
- * 기초 교육 · HDFS (시니어, before `hdfs-small-files`), taught by 오태식: make a folder in HDFS, put a
+ * 기초 교육 · HDFS (미들, before `hdfs-small-files`), taught by 오태식: make a folder in HDFS, put a
  * local CSV (it becomes several 128 MB blocks, three copies each), read its blocks and where they
  * live with fsck, then delete it and find it in the trash. Judged by the HDFS state and the command
  * log, so the terminal and the HDFS app both count.
@@ -54,7 +54,7 @@ export const hdfsTraining: MissionDef = {
   title: '기초 교육: HDFS 블록과 복제',
   summary:
     '회사 하둡 클러스터의 HDFS 에 폴더를 만들고, ~/edu-hdfs/visits.csv 를 올려 블록 (128MB) 과 복제 (3벌) 가 어떻게 놓이는지 fsck 로 보고, 지운 파일이 휴지통으로 가는 것을 본다.',
-  rank: '시니어',
+  rank: '미들',
   skill: 'Hadoop · Linux',
   service: '기초 교육',
   from: 'angel',

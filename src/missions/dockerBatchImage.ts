@@ -7,7 +7,7 @@ import { readCsv } from './dataQuality'
 import type { MissionDef } from './types'
 
 /**
- * Senior work after the Docker 기초 교육: the nightly visits batch is to move onto the company's
+ * Mid work (senior until G-9b) after the Docker 기초 교육: the nightly visits batch is to move onto the company's
  * container platform, but its image is over 1GB, every code change reinstalls all packages, and the
  * security team found the DB password inside it. Make it small (slim base, .dockerignore for data/
  * and .env), order the Dockerfile so the package layer is cached, run it with the data mounted and
@@ -167,7 +167,7 @@ export const dockerBatchImage: MissionDef = {
   title: '야간 배치를 가벼운 이미지로',
   summary:
     '방문 수 야간 배치를 컨테이너 플랫폼으로 옮긴다. 1GB 넘는 이미지를 300MB 아래로 줄이고 (slim · .dockerignore), 패키지 층이 캐시되게 Dockerfile 순서를 고치고, 비밀번호는 실행할 때 넘겨 돌려 본 뒤, 1.4.0 태그로 사내 레지스트리에 올린다.',
-  rank: '시니어',
+  rank: '미들',
   skill: 'Docker · Linux · 보안',
   service: 'Dativus',
   from: 'devil',

@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { campaign, rankTrack, trainingBefore } from '../data/campaign'
+import { campaign, rankTrack, trainingBefore, movedDown } from '../data/campaign'
 import { startDay } from '../game/career'
 import { installRules } from '../game/rules'
 import type { MissionRecord } from '../game/store'
@@ -98,6 +98,8 @@ function juniorBefore(job: string) {
   store.career.rank = rankOf(job)
   const track = rankTrack[rankOf(job)]!
   for (const id of track.slice(0, track.indexOf(job))) store.records[id] = done()
+  // Work moved down a rank (G-9b) was done at the lower rank.
+  for (const id of movedDown[rankOf(job)] ?? []) store.records[id] = done()
 }
 
 describe('기초 교육: 도구 첫 업무 앞', { timeout: 60_000 }, () => {

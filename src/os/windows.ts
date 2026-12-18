@@ -174,7 +174,7 @@ export const apps: AppMeta[] = [
     ink: '#8fcdf0',
     w: 1120,
     h: 660,
-    minRank: 'senior',
+    minRank: 'mid',
   },
   {
     id: 'kube',
@@ -204,7 +204,7 @@ export const apps: AppMeta[] = [
     ink: '#8fcdf0',
     w: 1180,
     h: 700,
-    minRank: 'senior',
+    minRank: 'mid',
   },
   {
     id: 'console',

@@ -88,14 +88,14 @@ describe('연습용 Docker 엔진', { timeout: 120_000 }, () => {
     expect(await t.run('docker build -t x .')).toContain('No matching distribution found for leftpad')
   })
 
-  it('Docker 앱은 시니어부터 있다', () => {
-    expect(appsFor('mid').map((a) => a.id)).not.toContain('docker')
-    expect(appsFor('senior').map((a) => a.id)).toContain('docker')
+  it('Docker 앱은 미들부터 있다', () => {
+    expect(appsFor('junior').map((a) => a.id)).not.toContain('docker')
+    expect(appsFor('mid').map((a) => a.id)).toContain('docker')
   })
 
-  it('배치 이미지 업무 앞에 교육이 오고, 업무는 시니어 · 데이터 플랫폼 일이다', () => {
+  it('배치 이미지 업무 앞에 교육이 오고, 업무는 미들 · 데이터 플랫폼 일이다', () => {
     expect(trainingBefore['docker-batch-image']).toEqual(['edu-docker-basics'])
-    expect(rankTrack.senior).toContain('docker-batch-image')
+    expect(rankTrack.mid).toContain('docker-batch-image')
     expect(dataPlatformMissions).toContain('docker-batch-image')
     expect(missionById['edu-docker-basics']).toBe(edu)
   })
