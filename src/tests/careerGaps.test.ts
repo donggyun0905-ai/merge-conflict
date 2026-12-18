@@ -5,7 +5,7 @@ import { incidentById } from '../data/incidents'
 import { startDay } from '../game/career'
 import { tickMinute } from '../game/clock'
 import { failIncident, startIncident, useIncidentWorkspace } from '../game/incidents'
-import { installRules, quietMorning } from '../game/rules'
+import { installRules, nextTrackMission, quietMorning } from '../game/rules'
 import { initialProgress, store } from '../game/store'
 import type { MissionRecord } from '../game/store'
 import { setRandom } from '../game/visits'
@@ -25,12 +25,24 @@ beforeEach(() => {
 // Days 61–66: no review (every 20th), contest (15 + 30n) or capstone round (50 + 60n) on them.
 describe('미들 업무', () => {
   it('미들 순번 업무는 일곱 개, cherry-pick · JOIN · Redis 랭킹 · Mongo 이관이 들어 있다', () => {
-    expect(rankTrack.mid).toHaveLength(12)
+    expect(rankTrack.mid).toHaveLength(14)
+    expect(rankTrack.mid).toContain('docker-batch-image')
+    expect(rankTrack.mid).toContain('hdfs-small-files')
     expect(rankTrack.mid).toContain('hive-partition-scan')
     expect(rankTrack.mid).toContain('walk-weekly-ranking')
     expect(rankTrack.mid).toContain('member-schema-migration')
     expect(rankTrack.mid).toContain('cherry-pick-hotfix')
     expect(rankTrack.mid).toContain('orphan-reports-join')
+  })
+
+  it('시니어 순번은 열네 개로 줄고, 미들에서 안 한 옮긴 업무는 시니어 순번 맨 앞에 온다 (예전 세이브)', () => {
+    expect(rankTrack.senior).toHaveLength(14)
+    store.career.rank = 'senior'
+    for (const p of campaign) for (const id of p.missions) store.records[id] = done()
+    expect(nextTrackMission()).toBe('docker-batch-image')
+    store.records['docker-batch-image'] = done()
+    store.records['hdfs-small-files'] = done()
+    expect(nextTrackMission()).toBe(rankTrack.senior![0])
   })
 
   it('미들이 되면 다섯 업무가 하루 하나씩 차례로 온다', () => {

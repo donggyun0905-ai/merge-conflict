@@ -7,7 +7,7 @@ import { readCsv } from '../dataQuality'
 import type { MissionDef } from '../types'
 
 /**
- * 기초 교육 · Docker (시니어, before `docker-batch-image`): look at the images on the PC, finish a
+ * 기초 교육 · Docker (미들, before `docker-batch-image`): look at the images on the PC, finish a
  * Dockerfile and build it, run the image, then run it again with a folder mounted in (-v) and a
  * date passed in (-e) so the result lands on the PC. Judged by the small Docker's state (images,
  * runs) and the file on the PC, so the terminal and the Docker app's buttons count the same.
@@ -128,7 +128,7 @@ export const dockerTraining: MissionDef = {
   title: '기초 교육: Docker 이미지와 컨테이너',
   summary:
     '~/edu-docker 의 Dockerfile 에 CMD 를 채워 이미지 edu-hello:1.0 을 만들고, 컨테이너로 돌려 본 뒤, 폴더 (-v) 와 날짜 (-e) 를 넘겨 결과 파일을 PC 에 남긴다.',
-  rank: '시니어',
+  rank: '미들',
   skill: 'Docker · Linux',
   service: '기초 교육',
   from: 'angel',

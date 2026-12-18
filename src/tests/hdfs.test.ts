@@ -77,9 +77,9 @@ describe('연습용 HDFS', () => {
     expect((await hdfs(d, ['dfsadmin', '-report'], HOME, t0 + DEAD_AFTER + 2000)).out).toContain('Dead datanodes (1)')
   })
 
-  it('HDFS 앱은 시니어부터', () => {
-    expect(appsFor('mid').map((a) => a.id)).not.toContain('hdfs')
-    expect(appsFor('senior').map((a) => a.id)).toContain('hdfs')
+  it('HDFS 앱은 미들부터', () => {
+    expect(appsFor('junior').map((a) => a.id)).not.toContain('hdfs')
+    expect(appsFor('mid').map((a) => a.id)).toContain('hdfs')
   })
 })
 
@@ -124,7 +124,7 @@ describe('데이터노드 긴급', () => {
 
   it('업무 순서: 교육 → 업무 (시니어 · 데이터 플랫폼)', () => {
     expect(trainingBefore['hdfs-small-files']).toEqual(['edu-hdfs-basics'])
-    expect(rankTrack.senior).toContain('hdfs-small-files')
+    expect(rankTrack.mid).toContain('hdfs-small-files')
     expect(dataPlatformMissions).toEqual(expect.arrayContaining(['hdfs-small-files', 'hdfs-datanode-down']))
     expect(missionById['edu-hdfs-basics']).toBe(edu)
   })

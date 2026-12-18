@@ -92,6 +92,10 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     // Hive · Trino (docs/GAPS_PLAN.md G-6a): a year-long table, pruning and a missing partition.
     'hive-partition-scan',
     'spark-broadcast-join',
+    // 시니어 순번 덜어 내기 (docs/GAPS_PLAN.md G-9b, 2026-12-18 사용자 결정 "미들로 옮기기만"): the
+    // image and the small-files jobs are groundwork (K8s · the DataNode emergency build on them).
+    'docker-batch-image',
+    'hdfs-small-files',
     // 회사 문서 업무 (docs/DOCS_PLAN.md D-4): a design doc reviewed before building.
     'pipeline-design-doc',
   ],
@@ -103,10 +107,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'dw-grade-history',
     'airflow-night-settlement',
     'ceo-ops-dashboard',
-    'docker-batch-image',
     'k8s-cronjob-deploy',
     'spc-yield-rootcause',
-    'hdfs-small-files',
     'cloud-log-lifecycle',
     'coupon-redis-lock',
     'payment-exactly-once',
@@ -129,6 +131,14 @@ export const blackTrack: Partial<Record<RankId, string[]>> = {
   mid: ['black-weekend-hotfix', 'black-request-flood'],
   senior: ['black-oncall-roster', 'black-hidden-outage'],
   lead: ['black-hiring-case', 'black-working-agreement'],
+}
+
+/**
+ * Work moved down a rank (G-9b): a save already past that rank still gets it, first, in its own track.
+ * A save that did it at the lower rank has its record, so it is skipped.
+ */
+export const movedDown: Partial<Record<RankId, string[]>> = {
+  senior: ['docker-batch-image', 'hdfs-small-files'],
 }
 
 /** The black path's work from the first rank up to `rank`, in order. */
