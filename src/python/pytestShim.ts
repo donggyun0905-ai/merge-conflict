@@ -2,7 +2,8 @@
  * A small pytest for the browser's Python (Pyodide ships no pytest). It collects test_*.py and
  * *_test.py, runs test functions and Test classes, supports fixtures (tmp_path, capsys, monkeypatch,
  * conftest.py and @pytest.fixture with yield), @pytest.mark.parametrize / skip / skipif / xfail,
- * pytest.raises / approx / fail / skip, the -q -v -x -k options and file::name selection, and prints
+ * pytest.raises / approx / fail / skip, the -q -v -x -k options, file::name selection and pytest-randomly
+ * (`-p randomly --randomly-seed=N`, files then tests ordered by the `fnv` hash in ci/engine.ts), and prints
  * results the way pytest 8 does, including `assert 3 == 4` for a failed comparison.
  */
 export const PYTEST_DIR = '/opt/mc'
@@ -503,11 +504,33 @@ def _short(exc):
     return '%s: %s' % (type(exc).__name__, exc)
 
 
+def _fnv(text):
+    h = 0x811C9DC5
+    for b in text.encode('utf-8'):
+        h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
+    return h
+
+
+def _shuffled(items, seed):
+    # pytest-randomly: test files in a seeded order, then the tests inside each file (same seed, same order).
+    files = []
+    for it in items:
+        if it.file not in files:
+            files.append(it.file)
+    files.sort(key=lambda f: _fnv('%d:%s' % (seed, _rel(f))))
+    out = []
+    for f in files:
+        out += sorted((it for it in items if it.file == f), key=lambda it: _fnv('%d:%s' % (seed, it.nodeid)))
+    return out
+
+
 def main(args=None):
     args = list(sys.argv[1:] if args is None else args)
     quiet = verbose = 0
     exitfirst = False
     keyword = None
+    randomly = False
+    seed = None
     paths = []
     i = 0
     while i < len(args):
@@ -523,6 +546,18 @@ def main(args=None):
             keyword = args[i] if i < len(args) else ''
         elif a.startswith('-k') and len(a) > 2:
             keyword = a[2:]
+        elif a == '-p':
+            i += 1
+            plugin = args[i] if i < len(args) else ''
+            if plugin == 'randomly':
+                randomly = True
+            elif plugin == 'no:randomly':
+                randomly = False
+        elif a == '--randomly-seed':
+            i += 1
+            seed = args[i] if i < len(args) else ''
+        elif a.startswith('--randomly-seed='):
+            seed = a.split('=', 1)[1]
         elif a in ('--version', '-V'):
             print('pytest ' + __version__)
             return 0
@@ -551,11 +586,19 @@ def main(args=None):
         items = [it for it in items if _keyword_match(keyword, it)]
     else:
         deselected = []
+    if randomly:
+        if seed is None or not str(seed).isdigit():
+            print('ERROR: --randomly-seed 는 숫자예요 (예: --randomly-seed=1307)', file=sys.stderr)
+            return 4
+        seed = int(seed)
+        items = _shuffled(items, seed)
 
     if quiet == 0:
         print(_line('test session starts'))
         print('platform emscripten -- Python %s, pytest-%s' % (sys.version.split()[0], __version__))
         print('rootdir: ' + os.getcwd())
+        if randomly:
+            print('Using --randomly-seed=%d' % seed)
         msg = 'collected %d item%s' % (len(items) + len(deselected), '' if len(items) + len(deselected) == 1 else 's')
         if deselected:
             msg += ' / %d deselected / %d selected' % (len(deselected), len(items))

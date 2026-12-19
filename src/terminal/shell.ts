@@ -29,8 +29,7 @@ import { curl } from '../http/curl'
 import { gwCommand, vpnCommand } from '../groupware/groupware'
 import { ticketCommand } from '../tickets/tracker'
 import { dig, nc, ping, ss, ufw } from '../net/network'
-import { onPush, readRuns, rerun, runList, runView } from '../ci/engine'
-import type { Exec } from '../ci/engine'
+import { onPush, readRuns, rerun, runList, runSeed, runView, type Exec } from '../ci/engine'
 import { createPr, onPrPush, prChecks, prDiff, prFor, prList, prView, readPrs, submitReview } from '../pr/engine'
 import type { Pr } from '../pr/engine'
 import { connect, copyId, keygen, parseSsh, scp, serverWorkspace } from '../net/ssh'
@@ -246,8 +245,25 @@ export function createShell(io: TermIO, ws: Workspace) {
 
   /** pytest [옵션] [파일·폴더 …]: each test file it ran is remembered with the run's exit code. */
   async function pytest(args: string[], io: TermIO, stdin?: string | null) {
+    // pytest-randomly picks a seed when none is given: a CI run's own (ci/engine.ts runSeed), else a random one.
+    const randomly = args.some((a, i) => a === '-p' && args[i + 1] === 'randomly')
+    if (randomly && !args.some((a) => a.startsWith('--randomly-seed'))) {
+      const runId = Number(env.get('GITHUB_RUN_ID'))
+      const seed = runId
+        ? runSeed(runId, Number(env.get('GITHUB_RUN_ATTEMPT') ?? 1))
+        : 1000 + Math.floor(Math.random() * 9000)
+      args = [...args, `--randomly-seed=${seed}`]
+    }
     const result = await pyRun(io, ['-m', 'pytest', ...args], stdin, '-m pytest')
-    const targets = args.filter((a) => !a.startsWith('-') && !/^-k/.test(a))
+    const seedArg = args.findIndex((a) => a.startsWith('--randomly-seed'))
+    if (randomly && seedArg >= 0) {
+      const seed = args[seedArg]!.includes('=') ? args[seedArg]!.split('=')[1] : args[seedArg + 1]
+      // Remembered for missions: which order was run and whether it passed.
+      ws.pythonRuns.push({ script: `pytest:randomly-seed=${seed}`, exitCode: result.exitCode })
+    }
+    const targets = args.filter(
+      (a, i) => !a.startsWith('-') && !['-p', '-k', '--randomly-seed'].includes(args[i - 1] ?? ''),
+    )
     const files: string[] = []
     for (const t of targets.length ? targets : ['.']) {
       const p = resolvePath(t.split('::')[0]!, ws.cwd)

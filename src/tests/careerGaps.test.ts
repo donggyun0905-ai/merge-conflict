@@ -22,10 +22,11 @@ beforeEach(() => {
   useIncidentWorkspace(testWorkspace(freshDisk()).ws)
 })
 
-// Days 81–96: no review (every 20th), contest (15 + 30n) or capstone round (50 + 60n) on them.
+// Days 81–97: no review (every 20th), contest (15 + 30n) or capstone round (50 + 60n) on them.
 describe('미들 업무', () => {
   it('미들 순번 업무는 일곱 개, cherry-pick · JOIN · Redis 랭킹 · Mongo 이관이 들어 있다', () => {
-    expect(rankTrack.mid).toHaveLength(16)
+    expect(rankTrack.mid).toHaveLength(17)
+    expect(rankTrack.mid).toContain('ci-flaky-test')
     expect(rankTrack.mid).toContain('log-archive-cron')
     expect(rankTrack.mid).toContain('edu-network-basics')
     expect(rankTrack.mid).toContain('docker-batch-image')

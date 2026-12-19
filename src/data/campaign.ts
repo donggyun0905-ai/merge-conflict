@@ -86,6 +86,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     // tar · gzip · cron (docs/GAPS_PLAN.md G-7c): right after the first batch job, the nightly log archive.
     'log-archive-cron',
     'cherry-pick-hotfix',
+    // 가끔만 실패하는 테스트 (docs/GAPS_PLAN.md G-3c): CI after edu-ci-basics, now the hard kind of red.
+    'ci-flaky-test',
     'slow-endpoint-report',
     // 네트워크 기초 (docs/GAPS_PLAN.md G-4c): name · path · port, before the first job on the live DB.
     'edu-network-basics',
