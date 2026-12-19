@@ -39,7 +39,7 @@ describe('미들 업무', () => {
   })
 
   it('시니어 순번은 열여덟 개로 줄고, 미들에서 안 한 옮긴 업무는 시니어 순번 맨 앞에 온다 (예전 세이브)', () => {
-    expect(rankTrack.senior).toHaveLength(20)
+    expect(rankTrack.senior).toHaveLength(21)
     store.career.rank = 'senior'
     for (const p of campaign) for (const id of p.missions) store.records[id] = done()
     expect(nextTrackMission()).toBe('docker-batch-image')

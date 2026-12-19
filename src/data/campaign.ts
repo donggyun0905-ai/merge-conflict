@@ -134,6 +134,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'payment-exactly-once',
     // 스키마 관리 (docs/GAPS_PLAN.md G-11d): a field added to an Avro topic old consumers still read.
     'schema-evolution',
+    // CDC (docs/GAPS_PLAN.md G-6c): the nightly full dump replaced by Debezium on the members table.
+    'cdc-replace-batch',
     // 스트리밍 (docs/GAPS_PLAN.md G-6b): a watermark too short for a station that sends late.
     'late-events-watermark',
     'rebalance-storm',
@@ -197,6 +199,7 @@ export const dataPlatformMissions = [
   'coupon-redis-lock',
   'payment-exactly-once',
   'schema-evolution',
+  'cdc-replace-batch',
   'rebalance-storm',
   'kafka-disk-retention',
   'lead-realtime-dashboard',
@@ -270,4 +273,6 @@ export const trainingBefore: Record<string, string[]> = {
   'report-station-index': ['edu-psql-basics'],
   'hive-partition-scan': ['edu-hive-basics'],
   'late-events-watermark': ['edu-streaming-basics'],
+  // CDC (docs/GAPS_PLAN.md G-6c-2): a connector on a practice table before the members table.
+  'cdc-replace-batch': ['edu-cdc-basics'],
 }

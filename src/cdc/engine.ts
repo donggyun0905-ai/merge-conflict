@@ -103,6 +103,15 @@ interface TableInfo {
   full: boolean
 }
 
+/** column.exclude.list (regexes on schema.table.column): those columns never leave the database. */
+async function infoFor(db: Db, config: Record<string, string>, t: { schema: string; table: string }) {
+  const info = await tableInfo(db, t.schema, t.table)
+  const list = config['column.exclude.list']
+  if (!list) return info
+  const res = list.split(',').map((p) => new RegExp(`^(?:${p.trim()})$`))
+  return { ...info, columns: info.columns.filter((c) => !res.some((r) => r.test(`${t.schema}.${t.table}.${c.name}`))) }
+}
+
 async function tableInfo(db: Db, schema: string, table: string): Promise<TableInfo> {
   const columns = (
     await db.query<{ name: string; type: string; scale: number | null; nullable: string }>(
@@ -355,7 +364,7 @@ async function snapshot(disk: Disk, db: Db, c: Connector, now: number) {
   const infos = new Map<string, TableInfo>()
   const all: [string, ChangeEvent][] = []
   for (const t of tables) {
-    const info = await tableInfo(db, t.schema, t.table)
+    const info = await infoFor(db, c.config, t)
     const topic = topicOf(prefix, t)
     infos.set(topic, info)
     batch.set(topic, [])
@@ -401,7 +410,7 @@ export async function pumpCdc(ws: { disk: Disk; db: Db }, now = Date.now()) {
       const t = { schema: r.schema_name, table: r.table_name }
       if (!names.has(`${t.schema}.${t.table}`)) continue
       const topic = topicOf(prefix, t)
-      if (!infos.has(topic)) infos.set(topic, await tableInfo(ws.db, t.schema, t.table))
+      if (!infos.has(topic)) infos.set(topic, await infoFor(ws.db, c.config, t))
       const list = batch.get(topic) ?? []
       list.push(event(prefix, t, infos.get(topic)!, r.op, r.before, r.after, Number(r.lsn), 'false', mode, now))
       batch.set(topic, list)
