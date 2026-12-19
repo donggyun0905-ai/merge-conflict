@@ -114,6 +114,7 @@ const HELP = `사내 PC 명령어
   logcli query '{job="nginx"} |= " 502 "' [--since=1h]   회사 로그 검색 (Loki · LogQL, logcli labels · series 도)
   amtool check-config · amtool config routes test severity=page   알림을 누구에게 보낼지 (Alertmanager)
   psql · psql -c "SQL" · psql -f 파일.sql   회사 DB 를 터미널에서 (\\dt 표 목록 · \\d 표 구조 · \\q 나가기)
+  dbt run · dbt test · dbt build · dbt ls -s source:app.members+ · dbt docs generate   dbt 프로젝트 폴더에서 (리니지: target/lineage.mmd)
   erd check|sql|apply <파일.dbml> · erd import   ERD 검사 · SQL 만들기 · DB 에 적용 · DB 에서 가져오기 (erd help)
   parquet meta|schema|head <파일.parquet>   Parquet 안 보기 (행 그룹 · 열마다 크기 · min/max, 폴더면 파일 목록)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
@@ -1871,6 +1872,19 @@ else:
       },
       bye: null,
     }
+  }
+
+  /** dbt on the company database (dbt/cli.ts): run · test · build · ls · compile · docs generate. */
+  commands.dbt = async (args, io) => {
+    if (ws.host)
+      return println(
+        io,
+        `bash: dbt: command not found\r\n${color.dim('(dbt 는 내 PC 에 깔려 있어요. exit 로 돌아와서 dbt)')}`,
+      )
+    const { runDbt } = await import('../dbt/cli')
+    const r = await runDbt(ws.disk, ws.db, ws.cwd, args)
+    for (const l of r.lines) println(io, l)
+    if (r.code) status = r.code
   }
 
   /** A Hive / Trino session at a prompt (hive/cli.ts), like psql's: lines go to it until it quits. */
