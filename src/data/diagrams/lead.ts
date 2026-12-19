@@ -285,6 +285,41 @@ const leadOkr: DiagramDef = {
   ],
 }
 
+/** A memo about last week and feelings becomes a review with work-log ids across the quarter. */
+const leadAppraisal: DiagramDef = {
+  id: 'lead-appraisal',
+  title: '느낌 → 기록',
+  width: 640,
+  height: 280,
+  nodes: [
+    item('m1', 0, '1월 · W-01 · W-03 · W-04'),
+    item('m2', 1, '2월 · W-05 · W-07 (6일 늦음)'),
+    item('m3', 2, '3월 · W-09 · W-11 (장애)'),
+  ],
+  steps: [
+    {
+      say: '메모: "지난주 **장애 낸 사람**, 열정 부족, 미달". 최근 일 하나와 느낌뿐이에요.',
+      add: [box('memo', 360, 40, 264, '메모: 미달 (근거 없음)', { tone: 'warn' })],
+      glow: ['m3', 'memo'],
+    },
+    {
+      cmd: 'python3 summary.py',
+      say: '석 달 치 기록을 세요. **최근 편향**: 지난주만 보면 1월 · 2월의 일이 사라져요.',
+      glow: ['m1', 'm2', 'm3'],
+    },
+    {
+      say: '장애는 회고에서 **시스템 원인** 으로 정리했어요. 같은 일을 사람 평가에 쓰지 않아요.',
+      relabel: [{ id: 'm3', label: '3월 · W-09 · W-10' }],
+    },
+    {
+      say: '잘한 것 · 아쉬운 것 모두 **기록 id** 와 함께. 등급은 근거를 따라가요.',
+      relabel: [{ id: 'memo', label: '등급: 기대 충족 (W-07 한 건 늦음)' }],
+      tone: [{ id: 'memo', tone: 'dark' }],
+      glow: ['memo', 'm2'],
+    },
+  ],
+}
+
 const metric = (id: string, y: number, label: string, value: number, max: number) => ({
   id,
   kind: 'bar' as const,
@@ -623,6 +658,7 @@ export const leadDiagrams: DiagramDef[] = [
   leadHiring,
   leadPostmortem,
   leadOkr,
+  leadAppraisal,
   leadMetrics,
   leadTechDebt,
   ctoAdr,
