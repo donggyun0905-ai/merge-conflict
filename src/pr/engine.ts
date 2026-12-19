@@ -4,6 +4,7 @@ import { readRuns } from '../ci/engine'
 import type { CiRun } from '../ci/engine'
 import type { Disk } from '../terminal/fs'
 import { reviewers } from './reviewers'
+import { unifiedDiff } from '../terminal/textTools'
 
 /**
  * Pull requests (docs/GAPS_PLAN.md G-8a): a pushed branch becomes a PR with `gh pr create` (or the
@@ -44,7 +45,12 @@ export interface Pr {
   state: 'open' | 'approved'
   sha: string
   reviews: PrReview[]
+  /** A coworker's PR waiting for the player's review (docs/GAPS_PLAN.md G-8c); unset: the player's own. */
+  author?: string
 }
+
+/** How the player shows up in reviews they leave. */
+export const ME = '나'
 
 /** What a rule sees: the PR's head files and the commits main does not have. */
 export interface ReviewContext {
@@ -231,7 +237,7 @@ export const latestReviews = (pr: Pr) => {
 export function prLine(pr: Pr) {
   const word =
     pr.state === 'approved' ? '승인됨' : latestReviews(pr).some((r) => r.state === 'changes') ? '변경 요청' : '열림'
-  return `#${pr.number}\t${pr.title}\t${pr.branch}\t${word}`
+  return `#${pr.number}\t${pr.title}\t${pr.branch}\t${word}${pr.author ? `\t${pr.author} (리뷰 요청: 나)` : ''}`
 }
 
 export function prList(prs: Pr[]) {
@@ -242,7 +248,7 @@ export function prList(prs: Pr[]) {
 /** `gh pr view`: the PR, the latest review of each reviewer, and (with comments) every comment. */
 export function prView(pr: Pr, withComments: boolean) {
   const out = [
-    `${pr.title} #${pr.number}`,
+    `${pr.title} #${pr.number}${pr.author ? ` · ${pr.author}` : ''}`,
     `${pr.state === 'approved' ? '승인됨 (머지는 팀장이 해요)' : '열림'} · ${pr.branch} → main · ${pr.sha.slice(0, 7)}`,
     '',
     pr.body || '(본문 없음)',
@@ -250,7 +256,9 @@ export function prView(pr: Pr, withComments: boolean) {
     '리뷰',
   ]
   for (const r of latestReviews(pr))
-    out.push(`  ${r.state === 'approved' ? '✓ 승인' : 'X 변경 요청'}  ${r.from}: ${r.summary}`)
+    out.push(`  ${r.state === 'approved' ? '✓ 승인' : 'X 변경 요청'}  ${r.from}: ${r.summary.split('\n')[0]}`)
+  if (pr.author && !pr.reviews.some((r) => r.from === ME))
+    out.push(`  (리뷰 요청: 나) gh pr diff ${pr.number} 로 바뀐 곳을 보고 gh pr review ${pr.number} 로 남겨요`)
   const comments = pr.reviews.flatMap((r) => r.comments.map((c) => ({ ...c, from: r.from })))
   const open = comments.filter((c) => !c.resolved)
   if (!withComments) {
@@ -280,4 +288,66 @@ export async function prChecks(disk: Disk, pr: Pr): Promise<{ text: string; fail
         `${j.status === 'success' ? 'pass' : j.status === 'failure' ? 'fail' : 'skipping'}\t${r.workflow} / ${j.name}\t#${r.id}`,
       )
   return { text: lines.join('\n'), failed: [...latest.values()].some((r) => r.status === 'failure') }
+}
+
+/** `gh pr diff`: what the PR changes against main, as a unified diff with the new file's line numbers in each hunk. */
+export async function prDiff(disk: Disk, pr: Pr): Promise<string> {
+  const ctx = await context(disk, pr.dir, pr.branch, pr.sha)
+  const out: string[] = []
+  for (const path of ctx.changed) {
+    const before = await ctx.base(path)
+    const after = (await ctx.file(path)) ?? ''
+    const split = (t: string) => (t ? t.replace(/\n$/, '').split('\n') : [])
+    out.push(`diff --git a/${path} b/${path}`)
+    if (before === null) out.push('new file mode 100644')
+    out.push(`--- ${before === null ? '/dev/null' : `a/${path}`}`, `+++ b/${path}`)
+    out.push(...unifiedDiff(split(before ?? ''), split(after)).filter((l) => !/^(---|\+\+\+) /.test(l)))
+  }
+  return out.join('\n')
+}
+
+export type ReviewVerdict = 'approve' | 'request-changes' | 'comment'
+
+/**
+ * `gh pr review N --approve | --request-changes | --comment -b 본문`: the player's review of a
+ * coworker's PR. A request for changes or a plain comment needs a body (as on GitHub).
+ */
+export async function submitReview(
+  disk: Disk,
+  number: number,
+  verdict: ReviewVerdict,
+  body: string,
+): Promise<{ pr: Pr } | { error: string }> {
+  const prs = await readPrs(disk)
+  const pr = prs.find((p) => p.number === number)
+  if (!pr) return { error: `GraphQL: Could not resolve to a PullRequest with the number of ${number}.` }
+  if (!pr.author) return { error: 'Can not approve your own pull request (내 PR 은 내가 리뷰하지 않아요)' }
+  if (verdict !== 'approve' && !body.trim())
+    return { error: `body cannot be blank for ${verdict === 'comment' ? 'comment' : 'request changes'} review` }
+  pr.reviews.push({
+    from: ME,
+    state: verdict === 'approve' ? 'approved' : 'changes',
+    sha: pr.sha,
+    summary: body.trim() || (verdict === 'approve' ? 'LGTM' : ''),
+    comments: [],
+    ...(verdict === 'comment' ? { comment: true } : {}),
+  })
+  if (verdict === 'approve') pr.state = 'approved'
+  await savePrs(disk, prs)
+  return { pr }
+}
+
+/** The player's latest review of a PR, if any. */
+export const myReview = (pr: Pr | undefined) =>
+  pr?.reviews.filter((r) => r.from === ME).at(-1) as (PrReview & { comment?: boolean }) | undefined
+
+/** Put a coworker's PR on the list (a job handing out a review), unless that branch has one. */
+export async function seedPr(disk: Disk, pr: Omit<Pr, 'number'>): Promise<Pr> {
+  const prs = await readPrs(disk)
+  const already = prFor(prs, pr.dir, pr.branch)
+  if (already) return already
+  const made: Pr = { ...pr, number: Math.max(100, ...prs.map((p) => p.number)) + 1 }
+  prs.push(made)
+  await savePrs(disk, prs)
+  return made
 }

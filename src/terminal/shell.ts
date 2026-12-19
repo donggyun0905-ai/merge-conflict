@@ -31,7 +31,7 @@ import { ticketCommand } from '../tickets/tracker'
 import { dig, nc, ping, ss, ufw } from '../net/network'
 import { onPush, readRuns, rerun, runList, runView } from '../ci/engine'
 import type { Exec } from '../ci/engine'
-import { createPr, onPrPush, prChecks, prFor, prList, prView, readPrs } from '../pr/engine'
+import { createPr, onPrPush, prChecks, prDiff, prFor, prList, prView, readPrs, submitReview } from '../pr/engine'
 import type { Pr } from '../pr/engine'
 import { connect, copyId, keygen, parseSsh, scp, serverWorkspace } from '../net/ssh'
 import { Vim } from './vim'
@@ -94,6 +94,7 @@ const HELP = `사내 PC 명령어
   gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>   CI 실행 결과 (push 하면 .github/workflows 가 돌아요)
   ssh-keygen -t ed25519 · ssh-copy-id <서버> · ssh [-J bastion] <서버> [명령] · scp <원본> <서버>:<경로>   서버 접속 (exit 로 나와요)
   gh pr create --title <제목> [--body <본문>] [--fill] · gh pr list · gh pr view [번호] [--comments] · gh pr checks [번호]   PR 과 리뷰
+  gh pr diff <번호> · gh pr checkout <번호> · gh pr review <번호> --approve|--request-changes|--comment -b <본문> | -F <파일>   남의 PR 리뷰하기
   gw login · passwd · status · pledge   그룹웨어 (내 계정 · 정보보안 서약, gw help)
   vpn status · connect -u <사번> --password-stdin · disconnect   사내망 VPN
   aws s3 ls · cp · rm · presign · aws s3api … · aws iam simulate-principal-policy · aws ce get-cost-and-usage   연습용 클라우드 (S3 · IAM · 비용)
@@ -327,14 +328,29 @@ export function createShell(io: TermIO, ws: Workspace) {
       ws.cwd = target
     },
 
-    async cat(args, io, stdin) {
-      if (!args.length && stdin !== null) return println(io, stdin.replace(/\n$/, ''))
+    async cat(rawArgs, io, stdin) {
+      // -n: number every line like GNU cat (6-wide number, then a tab).
+      const numbered = rawArgs.includes('-n')
+      const args = rawArgs.filter((a) => a !== '-n')
+      let lineNo = 0
+      const show = (text: string) => {
+        const body = text.replace(/\n$/, '')
+        if (!numbered) return println(io, body)
+        println(
+          io,
+          body
+            .split('\n')
+            .map((line) => `${String(++lineNo).padStart(6)}\t${line}`)
+            .join('\n'),
+        )
+      }
+      if (!args.length && stdin !== null) return show(stdin)
       if (!args.length) return println(io, 'cat: 파일 이름을 입력하세요')
       for (const arg of args) {
         const path = resolvePath(arg, ws.cwd)
         if (await isDir(path)) println(io, `cat: ${arg}: 디렉터리입니다`)
         else if (!(await exists(path))) println(io, `cat: ${arg}: 그런 파일이나 디렉터리가 없습니다`)
-        else println(io, (await readText(path)).replace(/\n$/, ''))
+        else show(await readText(path))
       }
     },
 
@@ -932,7 +948,7 @@ export function createShell(io: TermIO, ws: Workspace) {
       if (area !== 'run') {
         println(
           screen,
-          '사용법: gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>\n       gh pr create --title <제목> [--body <본문>] · gh pr list · gh pr view [번호] [--comments] · gh pr checks [번호]',
+          '사용법: gh run list · gh run view <번호> [--log | --log-failed] · gh run rerun <번호>\n       gh pr create --title <제목> [--body <본문>] · gh pr list · gh pr view [번호] [--comments] · gh pr checks [번호]\n       gh pr diff <번호> · gh pr checkout <번호> · gh pr review <번호> --approve|--request-changes|--comment -b <본문>',
         )
         status = area ? 1 : 0
         return
@@ -2416,6 +2432,38 @@ else:
       println(io, text)
       if (failed) status = 1
       return
+    }
+    if (sub === 'diff') return println(io, await prDiff(ws.disk, pr))
+    if (sub === 'checkout') {
+      const r = await exec(`git switch ${pr.branch}`)
+      if (r.code === 0 && !idText) println(screen, color.dim(`(PR #${pr.number} 의 브랜치 ${pr.branch})`))
+      return
+    }
+    if (sub === 'review') {
+      const verdicts = [
+        ['--approve', '-a', 'approve'],
+        ['--request-changes', '-r', 'request-changes'],
+        ['--comment', '-c', 'comment'],
+      ] as const
+      const picked = verdicts.filter(([long, short]) => rest.includes(long) || rest.includes(short))
+      if (picked.length !== 1)
+        return fail(
+          'gh pr review: --approve, --request-changes, --comment 중 하나를 골라요\n예) gh pr review 142 --request-changes -b "L14: 81 부터 나쁨인데 80 도 알림이 가요"',
+        )
+      let body = opt('--body', '-b') ?? ''
+      const file = opt('--body-file', '-F')
+      if (file) {
+        const path = resolvePath(file, ws.cwd)
+        if (!(await exists(path))) return fail(`open ${file}: no such file or directory`)
+        body = await readText(path)
+      }
+      const done = await submitReview(ws.disk, pr.number, picked[0]![2], body)
+      if ('error' in done) return fail(done.error)
+      const word = { approve: 'Approved', 'request-changes': 'Requested changes to', comment: 'Reviewed' }[
+        picked[0]![2]
+      ]
+      println(io, `✓ ${word} pull request #${pr.number}`)
+      return ws.afterChange()
     }
     if (sub === 'merge') return fail('main 은 보호된 브랜치라 팀장만 머지해요. 승인까지 받으면 팀장이 머지해요.')
     fail(`gh: 모르는 명령 'pr ${sub}'`)
