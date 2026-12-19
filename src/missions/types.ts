@@ -93,12 +93,12 @@ export interface MissionDef {
 
 /** 한결 길 (tests first, one more step) or 마도진 길 (ship today, quicker). See missions/fork.ts. */
 export interface ForkSpec {
-  /** The extra step on 한결's way, put in before the step with this id. */
-  before: string
+  /** The extra step on 한결's way, put in before the step with this id (unset: at the end). */
+  before?: string
   test: MissionStep
-  /** Its model answer, put in before the walkthrough step at `solutionBefore` (index). */
+  /** Its model answer, put in before the walkthrough step at this index (unset: at the end). */
   testSolution: SolutionStep
-  solutionBefore: number
+  solutionBefore?: number
   /** The mission that comes back when the untested change breaks (마도진's way only). */
   followUp: string
   /** How likely that is, 0..1 (rolled from the save, not at random each load). */

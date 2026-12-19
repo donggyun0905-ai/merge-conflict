@@ -25,13 +25,15 @@ afterEach(() => {
 
 describe('두 상사의 길 (G-9f): 업무 변형', () => {
   it('갈림길 업무가 있고, 후속 업무는 모두 실제 미션이다', () => {
-    expect(forked.map((m) => m.id)).toContain(BUS)
+    expect(forked.map((m) => m.id)).toEqual(expect.arrayContaining([BUS, 'revert-test-server']))
     for (const m of forked) {
       expect(missionById[m.fork!.followUp], m.id).toBeDefined()
-      expect(
-        m.steps.some((s) => s.id === m.fork!.before),
-        m.id,
-      ).toBe(true)
+      const before = m.fork!.before
+      if (before)
+        expect(
+          m.steps.some((s) => s.id === before),
+          m.id,
+        ).toBe(true)
     }
   })
 
@@ -91,6 +93,15 @@ describe('두 상사의 길 (G-9f): 고르기와 후속 버그', () => {
     // Once chosen it stays.
     chooseWay(BUS, 'devil')
     expect(store.fork.way[BUS]).toBe('angel')
+  })
+
+  it('마도진이 다른 답을 기다리고 있으면 한결이 묻는다', () => {
+    assign('revert-test-server')
+    expect(store.pending.devil).toBe('d-revert')
+    expect(store.pending.angel).toBe(FORK_PROMPT)
+    emit('reply.sent', { room: 'angel', promptId: FORK_PROMPT, index: 0 })
+    expect(store.fork.way['revert-test-server']).toBe('angel')
+    expect(store.work.done.length).toBe(missionById['revert-test-server']!.steps.length + 1)
   })
 
   it('정해진 확률은 세이브마다 고정이다', () => {
