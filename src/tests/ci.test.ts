@@ -89,7 +89,7 @@ describe('CI 엔진 (G-3a)', () => {
   it('push 하면 잡이 needs 순서로 돌고, 줄마다 셸에서 실행된다 (cd · env 가 이어진다)', async () => {
     const t = await ready()
     await addWorkflow(t)
-    expect(await t.run('git push origin ci/setup')).toContain('remote: CI CI #1 통과')
+    expect(await t.run('git push origin ci/setup')).toContain('remote: CI #1 통과')
     const [run] = await readRuns(t.ws.disk)
     expect(run!.jobs.map((j) => [j.id, j.status])).toEqual([
       ['lint', 'success'],

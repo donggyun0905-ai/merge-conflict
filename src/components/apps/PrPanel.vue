@@ -212,6 +212,9 @@ h4 {
 .review {
   margin: 4px 0;
 }
+.review .badge {
+  margin-right: 6px;
+}
 .comment {
   border: 1px solid var(--line);
   border-radius: 6px;

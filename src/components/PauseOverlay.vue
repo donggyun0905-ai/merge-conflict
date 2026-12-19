@@ -16,6 +16,9 @@ import RestartDayButton from './RestartDayButton.vue'
  */
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && !e.repeat) {
+    // A full-screen program in the terminal (vim) takes Esc itself.
+    const held = e.target instanceof Element && e.target.closest('[data-holds-keys]')
+    if (held && !store.paused) return
     if (togglePause()) {
       e.preventDefault()
       e.stopPropagation()
