@@ -1,6 +1,7 @@
 import type { Disk } from '../terminal/fs'
 import { fileSize, filesUnder, hpath, readState, saveState, seedDirs, seedFile } from '../hdfs/engine'
 import type { HdfsState } from '../hdfs/engine'
+import { parquetRows, parseParquet } from '../parquet/inspect'
 
 /**
  * Hive and Trino on the game's HDFS (docs/GAPS_PLAN.md G-6a). A metastore (one JSON file) keeps
@@ -37,6 +38,8 @@ export interface HiveTable {
   header: boolean
   /** Partitions the metastore knows (`dt=2026-03-06`); folders not listed here are not read. */
   partitions: string[]
+  /** STORED AS: text (CSV) when missing. Parquet files are the practice Spark's (parquet/inspect.ts). */
+  format?: 'textfile' | 'parquet'
 }
 
 interface Metastore {
@@ -260,6 +263,9 @@ function createTable(sql: string, m: Metastore, s: HdfsState): string[] {
       `MetaException(message:java.io.FileNotFoundException: File ${location} does not exist)`,
       'semantic',
     )
+  const stored = /\bstored\s+as\s+(\w+)/i.exec(rest)?.[1]?.toLowerCase() ?? 'textfile'
+  if (stored !== 'textfile' && stored !== 'parquet')
+    throw new HiveError(`STORED AS ${stored.toUpperCase()} 은 이 연습에 없어요 (TEXTFILE · PARQUET)`, 'semantic')
   const delim = /fields\s+terminated\s+by\s+'([^']*)'/i.exec(rest)?.[1]?.replace('\\t', '\t') ?? '\u0001'
   const columns = columnsOf(cols.inner)
   const partitionKeys = parts ? columnsOf(parts.inner) : []
@@ -276,6 +282,7 @@ function createTable(sql: string, m: Metastore, s: HdfsState): string[] {
     delimiter: delim,
     header: /'skip\.header\.line\.count'\s*=\s*'1'/i.test(rest),
     partitions: [],
+    ...(stored === 'parquet' ? { format: 'parquet' as const } : {}),
   }
   return partitionKeys.length
     ? [`표를 만들었어요. 파티션은 아직 0개예요: MSCK REPAIR TABLE ${name} 로 폴더를 등록해요.`]
@@ -367,14 +374,38 @@ async function prepare(disk: Disk, sql: string, m: Metastore, s: HdfsState): Pro
       )
       if (!inDir.length) continue
       const local: string[] = []
+      const parquet = t.format === 'parquet'
       for (const f of inDir) {
-        const path = `${SCRATCH}/${t.db}/${t.name}${f.slice(t.location.length)}`
+        const path = `${SCRATCH}/${t.db}/${t.name}${f.slice(t.location.length)}${parquet ? '.csv' : ''}`
         await disk.mkdirp(path.slice(0, path.lastIndexOf('/')))
-        await disk.writeText(path, s.files[f]!.text)
+        if (parquet) {
+          // Columnar: only the columns the query names are read (their compressed size), the rest skipped.
+          const pf = parseParquet(s.files[f]!.text)
+          if (typeof pf === 'string')
+            throw new HiveError(
+              `Failed with exception java.io.IOException: ${f} is not a Parquet file (${pf})`,
+              'other',
+            )
+          const rows = parquetRows(pf)
+          await disk.writeText(
+            path,
+            rows.map((r) => t.columns.map((c) => csvCell(r[c.name])).join(',')).join('\n') + '\n',
+          )
+          const used = t.columns.filter((c) => new RegExp(`\\b${c.name}\\b`, 'i').test(sql) || /select\s+\*/i.test(sql))
+          bytes +=
+            pf.row_groups.reduce(
+              (a, g) =>
+                a + g.columns.filter((c) => used.some((u) => u.name === c.name)).reduce((b, c) => b + c.size, 0),
+              0,
+            ) * MB_PER_BYTE
+          lines += pf.num_rows
+        } else {
+          await disk.writeText(path, s.files[f]!.text)
+          bytes += fileSize(s.files[f]!)
+          lines += s.files[f]!.text.split('\n').filter((l) => l.trim()).length - (t.header ? 1 : 0)
+        }
         local.push(path)
         files++
-        bytes += fileSize(s.files[f]!)
-        lines += s.files[f]!.text.split('\n').filter((l) => l.trim()).length - (t.header ? 1 : 0)
       }
       const keys = spec
         ? Object.entries(specValues(spec))
@@ -384,7 +415,7 @@ async function prepare(disk: Disk, sql: string, m: Metastore, s: HdfsState): Pro
             .join('')
         : ''
       parts.push(
-        `SELECT *${keys} FROM read_csv([${local.map(quote).join(', ')}], header = ${t.header}, delim = ${quote(t.delimiter)}, columns = ${colDef}, auto_detect = false)`,
+        `SELECT *${keys} FROM read_csv([${local.map(quote).join(', ')}], header = ${parquet ? false : t.header}, delim = ${quote(parquet ? ',' : t.delimiter)}, columns = ${colDef}, auto_detect = false)`,
       )
     }
     if (!parts.length) {
@@ -487,6 +518,16 @@ const note = (lines: string[] = []): HiveResult => ({
   query: false,
 })
 
+/** HDFS's size model: one byte of text is 1MB (hdfs/engine.ts `fileSize`). */
+const MB_PER_BYTE = fileSize({ text: 'a', rep: 1, mtime: 0, blocks: [] })
+
+/** A value as a CSV cell for DuckDB (quoted when it holds a comma, quote or newline). */
+function csvCell(v: unknown): string {
+  if (v === null || v === undefined) return ''
+  const text = typeof v === 'string' ? v : JSON.stringify(v)
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
 function describe(t: HiveTable, formatted: boolean): HiveResult {
   const data: (string | null)[][] = t.columns.map((c) => [c.name, c.type, ''])
   if (t.partitionKeys.length) {
@@ -501,6 +542,13 @@ function describe(t: HiveTable, formatted: boolean): HiveResult {
       ['Table:', t.name, null],
       ['Location:', `hdfs://namenode:8020${t.location}`, null],
       ['Table Type:', 'EXTERNAL_TABLE', null],
+      [
+        'InputFormat:',
+        t.format === 'parquet'
+          ? 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+          : 'org.apache.hadoop.mapred.TextInputFormat',
+        null,
+      ],
       ['Partitions:', String(t.partitions.length), null],
     )
   return rows(['col_name', 'data_type', 'comment'], data)

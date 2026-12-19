@@ -619,9 +619,35 @@ async function finishPuts(c: Ctx) {
         name = ''
       } else {
         const local = resolvePath(src, c.cwd)
-        if (!(await c.disk.exists(local)) || (await c.disk.isDir(local))) {
+        if (!(await c.disk.exists(local))) {
           c.err.push(`put: \`${src}': No such file or directory`)
           c.code = 1
+          continue
+        }
+        if (await c.disk.isDir(local)) {
+          // A folder goes up whole (into dst/name when dst is a folder, else as dst), as hdfs does.
+          const base = local.slice(local.lastIndexOf('/') + 1)
+          const top = isDir(c.s, dst) ? (dst === '/' ? `/${base}` : `${dst}/${base}`) : dst
+          if (!isDir(c.s, parent(top))) {
+            c.err.push(`put: \`${parent(top)}': No such file or directory: \`hdfs://namenode:8020${parent(top)}'`)
+            c.code = 1
+            continue
+          }
+          if ((isDir(c.s, top) || isFile(c.s, top)) && !force) {
+            c.err.push(`put: \`${top}': File exists`)
+            c.code = 1
+            continue
+          }
+          const walk = async (from: string, to: string) => {
+            mkdirs(c.s, to)
+            for (const name of (await c.disk.pfs.readdir(from)).sort()) {
+              const f = `${from}/${name}`
+              if (await c.disk.isDir(f)) await walk(f, `${to}/${name}`)
+              else writeFile(c, `${to}/${name}`, await c.disk.readText(f), rep)
+            }
+          }
+          await walk(local, top)
+          c.dirty = true
           continue
         }
         text = await c.disk.readText(local)
@@ -678,6 +704,22 @@ async function getLocal(c: Ctx, cmd: string, pos: string[]) {
     return
   }
   for (const p of pos.slice(0, -1).flatMap((x) => globH(s, x))) {
+    if (isDir(s, p)) {
+      // A folder comes down whole: into local/name when local is a folder, else as local.
+      const top = (await c.disk.isDir(local)) ? `${local}/${base(p)}` : local
+      if ((await c.disk.exists(top)) && !pos.includes('-f')) {
+        c.err.push(`get: \`${top}': File exists`)
+        c.code = 1
+        continue
+      }
+      await c.disk.mkdirp(top)
+      for (const d of s.dirs.filter((x) => under(x, p))) await c.disk.mkdirp(top + d.slice(p.length))
+      for (const f of Object.keys(s.files).filter((x) => under(x, p))) {
+        const t = readable(c, f)
+        if (t !== null) await c.disk.writeText(top + f.slice(p.length), t)
+      }
+      continue
+    }
     if (!isFile(s, p)) {
       c.err.push(`get: ${noSuch(p)}`)
       c.code = 1
