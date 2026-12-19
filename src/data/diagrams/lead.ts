@@ -168,6 +168,46 @@ const leadOneOnOne: DiagramDef = {
   ],
 }
 
+/** Four submissions all pass one happy case; edge cases split them; questions stay on the job. */
+const leadHiring: DiagramDef = {
+  id: 'lead-hiring',
+  title: '채점 경우가 지원자를 가른다',
+  width: 640,
+  height: 280,
+  nodes: [
+    item('a', 0, '지원자 A  1/1'),
+    item('b', 1, '지원자 B  1/1'),
+    item('c', 2, '지원자 C  1/1'),
+    item('d', 3, '지원자 D  1/1'),
+  ],
+  steps: [
+    { say: '채점 경우가 **보통 하나**뿐이면 넷 다 만점이에요. 아무것도 못 골라요.', glow: ['a', 'b', 'c', 'd'] },
+    {
+      say: '**경계 경우**를 더해요: 지금 막 도착 (0), 더 올 버스 없음 (None), 빈 목록.',
+      add: [box('cases', 380, 40, 244, '경우 4개: 보통 · 막 도착 · 막차 · 빈 목록', { tone: 'sky' })],
+      glow: ['cases'],
+    },
+    {
+      say: 'B 는 막차 뒤에 터지고, C 는 지금 막 온 버스를 놓쳐요. A · D 만 4/4.',
+      relabel: [
+        { id: 'a', label: '지원자 A  4/4' },
+        { id: 'b', label: '지원자 B  2/4 (막차에서 에러)' },
+        { id: 'c', label: '지원자 C  3/4 (> 를 씀)' },
+        { id: 'd', label: '지원자 D  4/4' },
+      ],
+      tone: [
+        { id: 'b', tone: 'warn' },
+        { id: 'c', tone: 'warn' },
+      ],
+    },
+    {
+      say: '면접 질문은 **직무에 관한 것만**: 경계값을 어떻게 찾나요? 고향 · 결혼 · 가족 · 키는 묻지 않아요 (채용절차법).',
+      add: [box('q', 380, 140, 244, 'Q4 · Q7: 경계값 · 테스트', { tone: 'dark' })],
+      glow: ['q', 'a', 'd'],
+    },
+  ],
+}
+
 const metric = (id: string, y: number, label: string, value: number, max: number) => ({
   id,
   kind: 'bar' as const,
@@ -503,6 +543,7 @@ export const leadDiagrams: DiagramDef[] = [
   leadPlanning,
   incidentCommand,
   leadOneOnOne,
+  leadHiring,
   leadMetrics,
   leadTechDebt,
   ctoAdr,

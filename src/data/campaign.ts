@@ -144,7 +144,14 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'late-events-watermark',
     'rebalance-storm',
   ],
-  lead: ['lead-sprint-plan', 'lead-dora-metrics', 'lead-one-on-one', 'lead-tech-debt', 'lead-realtime-dashboard'],
+  lead: [
+    'lead-sprint-plan',
+    'lead-dora-metrics',
+    'lead-one-on-one',
+    'lead-hiring',
+    'lead-tech-debt',
+    'lead-realtime-dashboard',
+  ],
   /** After the ending: the decisions only a CTO makes. */
   cto: ['cto-error-budget', 'cto-cloud-cost', 'cto-roadmap'],
 }
