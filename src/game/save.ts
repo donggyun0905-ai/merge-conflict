@@ -1,4 +1,5 @@
 import { reactive, watch } from 'vue'
+import { resumePlaytest } from './playtest'
 import { checkAchievements } from './achievements'
 import { prepareMainDisk } from '../terminal/seed'
 import { wipeDiskOnNextLoad } from '../terminal/fs'
@@ -67,6 +68,7 @@ function apply(data: SaveData) {
   seedMastery()
   seedBond()
   if (store.home.at) store.view = 'home' // the evening goes on where it was left
+  resumePlaytest()
 }
 
 let currentDiskId = ''

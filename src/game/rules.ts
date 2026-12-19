@@ -21,6 +21,7 @@ import { installConditionRules } from './condition'
 import { installShopRules } from './shop'
 import { installRecordRules } from './record'
 import { installPlayStatsRules } from './playStats'
+import { installPlaytestRules } from './playtest'
 import { installNotesRules } from './notes'
 import { installBondRules } from './bond'
 import { installMeetingRules } from './meeting'
@@ -85,6 +86,7 @@ export function installRules() {
   installShopRules()
   installRecordRules()
   installPlayStatsRules()
+  installPlaytestRules()
   installNotesRules()
   installBondRules()
   installBondSceneRules()
