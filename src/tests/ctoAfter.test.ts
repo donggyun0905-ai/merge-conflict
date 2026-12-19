@@ -45,6 +45,7 @@ describe('CTO 가 된 뒤의 업무', () => {
       'cto-isms-audit',
       'cto-outage-notice',
       'cto-cloud-cost',
+      'cto-build-or-buy',
       'cto-roadmap',
     ])
     newCto()
@@ -69,6 +70,7 @@ describe('CTO 가 된 뒤의 업무', () => {
       'ISMS-P 심사: 없는 증적은 만들지 않는다',
       '대외 공지: 줄이지 않고, 탓하지 않고',
       '클라우드 청구서 30% 줄이기',
+      '사서 쓸까 만들까: 3년 총비용으로',
       '내년 로드맵: 대표님 아이디어를 거절하기',
     ])
     closeEnding()

@@ -157,7 +157,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'lead-realtime-dashboard',
   ],
   /** After the ending: the decisions only a CTO makes. */
-  cto: ['cto-error-budget', 'cto-isms-audit', 'cto-outage-notice', 'cto-cloud-cost', 'cto-roadmap'],
+  cto: ['cto-error-budget', 'cto-isms-audit', 'cto-outage-notice', 'cto-cloud-cost', 'cto-build-or-buy', 'cto-roadmap'],
 }
 
 /**
