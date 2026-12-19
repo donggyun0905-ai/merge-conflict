@@ -199,7 +199,7 @@ G-10a 는 다른 항목과 겹치지 않아서 언제든 먼저 해도 돼요. �
 | 20     | G-2d 이슈 트래커 · G-2e 연차 · 배포 승인                       | G-2a                | 끝              |
 | 21     | G-3c · G-3d · G-4c · G-4d · G-5c · G-7c · G-8b · G-8c          | 각 항목의 a         | 끝              |
 | 22     | G-11a 파일 형식 · G-11b Spark 튜닝 · G-11c YARN · G-11d 스키마 | G-6a · G-6b         | 끝              |
-| 23     | G-6c CDC · G-6d dbt · G-6e Iceberg                             | G-11d (CDC)         | 대기            |
+| 23     | G-6c CDC · G-6d dbt · G-6e Iceberg                             | G-11d (CDC)         | 끝              |
 | 24     | G-9c 리드 · G-9d CTO · G-9e 블랙기업 · G-9f 두 상사            |                     | 끝              |
 | 언제든 | G-10a 플레이 기록                                              |                     | 대기            |
 
