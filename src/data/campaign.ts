@@ -116,6 +116,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'cd-staging-first',
     // 알림 줄이기 (docs/GAPS_PLAN.md G-5c): after the alerts lesson, a rules file nobody trusts any more.
     'alert-noise',
+    // 로그 검색 (docs/GAPS_PLAN.md G-5c-2): four servers' logs at once, lined up by time.
+    'api-502-logsearch',
     'support-agent-graph',
     'analytics-masked-view',
     'dw-grade-history',
