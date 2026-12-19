@@ -48,6 +48,7 @@ import { spcTraining } from './training/spc'
 import { hdfsTraining } from './training/hdfs'
 import { cloudTraining } from './training/cloud'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
+import { cdcTraining } from './training/cdc'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
 import { docPlanTraining } from './training/docPlan'
@@ -105,6 +106,7 @@ import { sparkJoin } from './sparkJoin'
 import { sparkSlowJoin } from './sparkSlowJoin'
 import { yarnContainerOom } from './yarnContainerOom'
 import { schemaEvolution } from './schemaEvolution'
+import { cdcReplaceBatch } from './cdcReplaceBatch'
 import { dwGradeHistory } from './dwGradeHistory'
 import { airflowSettlement } from './airflowSettlement'
 import { dockerBatchImage } from './dockerBatchImage'
@@ -218,6 +220,7 @@ export const missions: MissionDef[] = [
   sparkSlowJoin,
   yarnContainerOom,
   schemaEvolution,
+  cdcReplaceBatch,
   dwStarTraining,
   dwGradeHistory,
   airflowTraining,
@@ -248,6 +251,7 @@ export const missions: MissionDef[] = [
   couponLock,
   paymentOnce,
   kafkaOffsetsTraining,
+  cdcTraining,
   rebalanceStorm,
   leadReview,
   sprintPlan,

@@ -2693,6 +2693,56 @@ curl -s -X POST 'http://schema-registry:8081/compatibility/subjects/app-events-v
         },
       },
       {
+        id: 'cdc',
+        title: 'CDC: DB 변경을 Kafka 로',
+        blocks: [
+          {
+            p: '매일 밤 표를 통째로 덤프하는 배치는 느리고, 하루 동안 무슨 일이 있었는지 (누가 등급을 바꿨다 되돌렸는지, 언제 탈퇴했는지) 를 잃어요. **CDC** (Change Data Capture) 는 DB 의 변경 기록 (PostgreSQL 은 WAL) 을 읽어 **바뀐 줄 하나하나를 이벤트로** 보내요. 대표 도구가 Kafka Connect 위의 **Debezium** 이에요.',
+          },
+          {
+            code: `curl -s -X POST http://connect:8083/connectors -H 'Content-Type: application/json' -d '{
+  "name": "members-cdc",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "db-01", "database.port": "5432", "database.dbname": "postgres",
+    "database.user": "debezium", "database.password": "…",
+    "topic.prefix": "dtv",
+    "table.include.list": "public.members",
+    "column.exclude.list": "public.members.email"
+  }}'
+# 토픽: dtv.public.members (접두사.스키마.표)`,
+          },
+          {
+            table: [
+              ['r', '처음 스냅샷 (지금 있는 줄)'],
+              ['c', 'INSERT: before null, after 새 줄'],
+              ['u', 'UPDATE: before 옛 줄 (REPLICA IDENTITY FULL 일 때만), after 새 줄'],
+              ['d', 'DELETE: before 지운 줄 (기본은 키만), after null'],
+            ],
+          },
+          {
+            list: [
+              '`ALTER TABLE members REPLICA IDENTITY FULL`: 안 하면 UPDATE 의 before 가 null 이라 "무엇에서 바뀌었나" 를 몰라요',
+              '`column.exclude.list`: 이메일 같은 개인정보 열은 아예 내보내지 않아요',
+              'timestamp 는 마이크로초 숫자, numeric 은 기본이 base64 바이트 (`decimal.handling.mode=string` 이면 글자)',
+              '커넥터를 멈춰도 (pause) 변경은 DB 쪽 슬롯에 쌓였다가 다시 켜면 이어서 와요. 대신 오래 멈추면 DB 디스크가 차요',
+            ],
+          },
+          { anim: 'cdc-flow' },
+        ],
+        check: {
+          question: '기본 설정의 Debezium 에서 UPDATE 이벤트의 before 가 null 이다. 왜?',
+          choices: [
+            '커넥터가 고장났다',
+            '표의 REPLICA IDENTITY 가 기본이라 WAL 에 옛 값이 없다',
+            'Kafka 가 값을 지웠다',
+            '스냅샷이 아직 안 끝났다',
+          ],
+          answer: 1,
+          explain: 'REPLICA IDENTITY DEFAULT 는 키만 남겨요. FULL 로 바꾸면 옛 줄 전체가 before 에 들어와요.',
+        },
+      },
+      {
         id: 'lakehouse',
         title: '레이크하우스: 파일 위의 테이블',
         blocks: [

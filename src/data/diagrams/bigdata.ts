@@ -445,6 +445,55 @@ const orchestration: DiagramDef = {
 const part = (n: number): DNode => box(`p${n}`, 16, 20 + n * 54, 120, `파티션 ${n}`, { h: 36 })
 const reads = (p: number, c: number, id = `r${p}`): DNode => edge(id, `p${p}`, `c${c}`)
 
+/** Debezium reads the database's change log and sends each row change to a Kafka topic. */
+const cdcFlow: DiagramDef = {
+  id: 'cdc-flow',
+  title: 'CDC: 바뀐 줄이 이벤트가 되기까지',
+  width: 640,
+  height: 300,
+  nodes: [
+    box('db', 16, 30, 170, 'PostgreSQL (db-01)', { h: 140, top: true }),
+    box('tbl', 30, 70, 142, 'members', { h: 34 }),
+    box('wal', 30, 120, 142, 'WAL (변경 기록)', { h: 34 }),
+    box('dbz', 236, 70, 160, 'Debezium (Connect)', { tone: 'sky' }),
+    box('topic', 446, 70, 180, 'dtv.public.members', { h: 60 }),
+    box('dw', 446, 200, 180, '웨어하우스 · 검색 색인'),
+    edge('e1', 'wal', 'dbz'),
+    edge('e2', 'dbz', 'topic'),
+    edge('e3', 'topic', 'dw'),
+  ],
+  steps: [
+    {
+      cmd: 'POST /connectors',
+      say: '커넥터를 만들면 먼저 지금 있는 줄을 모두 보내요 (**스냅샷**, op r).',
+      token: { along: ['tbl', 'dbz', 'topic'], label: 'r', count: 3 },
+    },
+    {
+      cmd: "UPDATE members SET grade = 'VIP' WHERE id = 7",
+      say: '바뀐 줄은 **WAL** 에 남고, Debezium 이 읽어 이벤트 하나로 보내요 (op u).',
+      token: { along: ['tbl', 'wal', 'dbz', 'topic'], label: 'u' },
+      glow: ['wal'],
+    },
+    {
+      say: '기본 설정이면 UPDATE 의 **before 가 null**. 무엇에서 바뀌었는지 몰라요.',
+      relabel: [{ id: 'topic', label: 'before: null' }],
+      tone: [{ id: 'topic', tone: 'warn' }],
+    },
+    {
+      cmd: 'ALTER TABLE members REPLICA IDENTITY FULL',
+      say: '**REPLICA IDENTITY FULL** 이면 옛 줄 전체가 before 에 와요.',
+      relabel: [{ id: 'topic', label: 'before: BASIC → after: VIP' }],
+      tone: [{ id: 'topic', tone: 'sky' }],
+      token: { along: ['wal', 'dbz', 'topic'], label: 'u' },
+    },
+    {
+      say: '받는 쪽은 밤 덤프를 기다리지 않고 **바로** 따라가요. 지운 줄도 놓치지 않아요.',
+      token: { along: ['topic', 'dw'], count: 2 },
+      glow: ['dw'],
+    },
+  ],
+}
+
 /** Producers register a schema and send its id; the registry refuses a change old data can't be read with. */
 const schemaRegistry: DiagramDef = {
   id: 'schema-registry',
@@ -1028,6 +1077,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   cloudLifecycle,
   consumerRebalance,
   schemaRegistry,
+  cdcFlow,
   lakehouse,
   dwStar,
 ]
