@@ -1,5 +1,6 @@
 import { APP_HOSTS, appAnswer } from '../ci/deploy'
 import { PROM_HOSTS, PROM_PORT, prometheusApi } from '../metrics/api'
+import { REGISTRY_HOSTS, REGISTRY_PORT, registryApi } from '../registry/engine'
 import type { Disk } from '../terminal/fs'
 import { HOME } from '../terminal/fs'
 import { readState as readService, setting, textSetting } from '../terminal/server'
@@ -398,6 +399,11 @@ export async function send(disk: Disk, req: HttpRequest, now = Date.now()): Prom
     const app = await appAnswer(disk, req.host, req.method, req.path)
     if (!app || app === 'down') return { fail: refused(req.host, req.port) }
     a = { status: app.status, headers: [['Content-Type', 'application/json']], body: app.body, ms: 6 }
+    base.push(['Date', httpDate(now)])
+  } else if (REGISTRY_HOSTS.includes(req.host)) {
+    // Confluent Schema Registry (registry/engine.ts): plain http on 8081.
+    if (req.port !== REGISTRY_PORT || req.scheme === 'https') return { fail: refused(req.host, req.port) }
+    a = await registryApi(disk, req)
     base.push(['Date', httpDate(now)])
   } else {
     return { fail: { curlCode: 6, message: `Could not resolve host: ${req.host}` } }

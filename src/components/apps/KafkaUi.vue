@@ -13,6 +13,7 @@ import type { ConsumedRecord, GroupView, Kafka, Strategy, TopicView } from '../.
 import { runKafkaTool, splitArgs } from '../../kafka/cli'
 import { humanBytes } from '../../redis/engine'
 import { logCommand } from '../../terminal/workspace'
+import SchemaRegistryPage from './SchemaRegistryPage.vue'
 import type { Workspace } from '../../terminal/workspace'
 
 /**
@@ -31,6 +32,7 @@ type Page =
   | { at: 'topic'; name: string; tab: 'overview' | 'messages' | 'consumers' | 'settings' }
   | { at: 'groups' }
   | { at: 'group'; id: string }
+  | { at: 'schemas' }
 const page = ref<Page>({ at: 'topics' })
 
 const topics = ref<TopicView[]>([])
@@ -118,6 +120,7 @@ function readsFor(p: Page): string {
   if (p.at === 'topics') return `kafka-topics.sh ${B} --list`
   if (p.at === 'topic') return `kafka-topics.sh ${B} --describe --topic ${p.name}`
   if (p.at === 'groups') return `kafka-consumer-groups.sh ${B} --list`
+  if (p.at === 'schemas') return 'curl -s http://schema-registry:8081/subjects'
   return `kafka-consumer-groups.sh ${B} --describe --group ${p.id}`
 }
 async function viewed(p: Page) {
@@ -423,7 +426,8 @@ const retentionText = (ms: string) => {
       <button :class="{ on: page.at === 'groups' || page.at === 'group' }" @click="go({ at: 'groups' })">
         Consumers
       </button>
-      <p class="off">Schema Registry · Kafka Connect · KSQL DB 는 이 회사에서 쓰지 않아요</p>
+      <button :class="{ on: page.at === 'schemas' }" @click="go({ at: 'schemas' })">Schema Registry</button>
+      <p class="off">Kafka Connect · KSQL DB 는 이 회사에서 쓰지 않아요</p>
     </nav>
 
     <main class="main">
@@ -803,6 +807,14 @@ const retentionText = (ms: string) => {
           </div>
         </template>
       </section>
+
+      <!-- schema registry -->
+      <SchemaRegistryPage
+        v-else-if="page.at === 'schemas'"
+        :ws="ws"
+        :active="active && page.at === 'schemas'"
+        @ran="(cmd, out, bad) => (lastCmd = { cmd, out, bad })"
+      />
 
       <!-- consumer groups -->
       <section v-else-if="page.at === 'groups'" class="pad">

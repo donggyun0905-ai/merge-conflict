@@ -105,6 +105,7 @@ const HELP = `사내 PC 명령어
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
+  kafka-avro-console-producer · kafka-avro-console-consumer --property schema.registry.url=http://schema-registry:8081   Avro 로 보내고 읽기 (스키마는 curl http://schema-registry:8081/subjects)
   beeline -u jdbc:hive2://hive:10000 -e "SQL"   Hive (HDFS 위 표 · 파티션 · MSCK REPAIR TABLE)
   trino --catalog hive --schema default --execute "SQL"   같은 표를 Trino 로
   promtool query instant http://prometheus:9090 'PromQL'   회사 Prometheus 지표 조회 (query labels · range · series · check rules 도)

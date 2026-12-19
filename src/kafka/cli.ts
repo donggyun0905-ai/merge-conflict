@@ -1,6 +1,20 @@
 import type { Disk } from '../terminal/fs'
 import { BROKERS, KAFKA_VERSION, Kafka, KafkaError, TOPIC_DEFAULTS, brokerHost, splitTp, withKafka } from './engine'
 import type { ConsumedRecord } from './engine'
+import { AvroTypeError, decode, encode, fromJson, parseSchema, readWire, toJson, wireValue } from '../registry/avro'
+import type { Schema } from '../registry/avro'
+import {
+  REGISTRY_HOSTS,
+  REGISTRY_PORT,
+  isError,
+  lookup,
+  readRegistry,
+  register,
+  saveRegistry,
+  schemaText,
+  versionOf,
+} from '../registry/engine'
+import type { RegistryState } from '../registry/engine'
 
 /**
  * The command-line tools that ship with Kafka (bin/kafka-*.sh), with the same options and
@@ -14,6 +28,9 @@ export const KAFKA_TOOLS = [
   'kafka-console-consumer',
   'kafka-consumer-groups',
   'kafka-configs',
+  // Confluent's Avro tools (no .sh): values in the wire format, schemas in the Schema Registry (registry/).
+  'kafka-avro-console-producer',
+  'kafka-avro-console-consumer',
 ] as const
 export type KafkaTool = (typeof KAFKA_TOOLS)[number]
 
@@ -344,7 +361,7 @@ export function produceLines(k: Kafka, spec: ProducerSpec, lines: string[], firs
 
 // ─── kafka-console-consumer ────────────────────────────────────────────────────────────────
 
-function consumer(k: Kafka, argv: string[]): string[] {
+function consumer(k: Kafka, argv: string[], decodeValue?: (value: string) => string): string[] {
   const o = parse(
     argv,
     [
@@ -429,15 +446,22 @@ function consumer(k: Kafka, argv: string[]): string[] {
     }
     got = got.slice(0, limit)
   }
-  const out = got.map((r) => {
+  const out: string[] = []
+  for (const [i, r] of got.entries()) {
     const parts: string[] = []
     if (flag('print.timestamp')) parts.push(`CreateTime:${r.t}`)
     if (flag('print.partition')) parts.push(`Partition:${r.partition}`)
     if (flag('print.offset')) parts.push(`Offset:${r.offset}`)
     if (flag('print.key')) parts.push(r.key ?? 'null')
-    parts.push(r.value)
-    return parts.join(props['key.separator']?.replace(/\\t/g, '\t') ?? '\t')
-  })
+    try {
+      parts.push(decodeValue ? decodeValue(r.value) : r.value)
+    } catch (e) {
+      // The Avro consumer stops at the first value it cannot read, like the real one.
+      if (!(e instanceof AvroStop)) throw e
+      return [...out, ...e.lines, `Processed a total of ${i} messages`]
+    }
+    out.push(parts.join(props['key.separator']?.replace(/\\t/g, '\t') ?? '\t'))
+  }
   if (max === undefined)
     notes.push('(실제 컨슈머는 Ctrl+C 를 누를 때까지 새 메시지를 기다려요. 여기서는 지금까지 쌓인 것만 읽고 멈춰요)')
   return [...out, ...notes, `Processed a total of ${got.length} messages`]
@@ -697,6 +721,182 @@ function parseDuration(s: string) {
   return ((Number(m[1] ?? 0) * 24 + Number(m[2] ?? 0)) * 60 + Number(m[3] ?? 0)) * 60_000 + Number(m[4] ?? 0) * 1000
 }
 
+// ─── kafka-avro-console-producer / -consumer (Confluent) ──────────────────────────────────
+
+/** An Avro tool gave up: what it printed. */
+class AvroStop extends Error {
+  lines: string[]
+  constructor(lines: string[]) {
+    super(lines[0])
+    this.lines = lines
+  }
+}
+
+const SERIALIZE = 'org.apache.kafka.common.errors.SerializationException'
+
+/** schema.registry.url must point at the registry (http://schema-registry:8081). */
+function registryUrl(props: Record<string, string>) {
+  const url = props['schema.registry.url']
+  if (!url)
+    throw new AvroStop([
+      'org.apache.kafka.common.config.ConfigException: Missing required configuration "schema.registry.url" which has no default value.',
+    ])
+  const m = /^http:\/\/([^/:]+):(\d+)\/?$/.exec(url)
+  if (!m || !REGISTRY_HOSTS.includes(m[1]!) || Number(m[2]) !== REGISTRY_PORT)
+    throw new AvroStop([
+      `${SERIALIZE}: Error retrieving Avro schema`,
+      `Caused by: java.net.ConnectException: Connection refused (${url}, 레지스트리는 http://schema-registry:${REGISTRY_PORT} 이에요)`,
+    ])
+}
+
+interface AvroProducer {
+  topic: string
+  parseKey: boolean
+  separator: string
+  props: Record<string, string>
+}
+
+function avroProducerSpec(argv: string[]): AvroProducer {
+  const o = parse(argv, ['bootstrap-server', 'broker-list', 'topic', 'property', 'producer-property'], ['sync', 'help'])
+  checkBootstrap(o, 'broker-list')
+  const topic = o.get('topic')
+  if (!topic) throw new Usage('Missing required argument "[topic]"')
+  // value.schema is JSON with commas in it: one --property is one setting here.
+  const props: Record<string, string> = {}
+  for (const item of o.all('property')) {
+    const eq = item.indexOf('=')
+    if (eq < 1) throw new Usage(`Invalid config: ${item}. All configs to be added must be in the format "key=val".`)
+    props[item.slice(0, eq).trim()] = item.slice(eq + 1).trim()
+  }
+  return {
+    topic,
+    props,
+    parseKey: props['parse.key'] === 'true',
+    separator: (props['key.separator'] ?? '\t').replace(/\\t/g, '\t'),
+  }
+}
+
+/** The schema the producer writes with: registered (or looked up) under `<topic>-value`. */
+function producerSchema(
+  reg: RegistryState,
+  spec: AvroProducer,
+  fileText: string | null,
+): { id: number; schema: Schema; text: string } {
+  const p = spec.props
+  registryUrl(p)
+  const subject = `${spec.topic}-value`
+  if (p['value.schema.id'] !== undefined) {
+    const id = Number(p['value.schema.id'])
+    const text = schemaText(reg, id)
+    if (!text)
+      throw new AvroStop([
+        `${SERIALIZE}: Error retrieving Avro value schema for id ${p['value.schema.id']}`,
+        `Caused by: io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException: Schema ${p['value.schema.id']} not found; error code: 40403`,
+      ])
+    return { id, schema: parseSchema(text), text }
+  }
+  const autoRegister = p['auto.register.schemas'] !== 'false'
+  if (p['use.latest.version'] === 'true' && !autoRegister) {
+    const v = versionOf(reg, subject, 'latest')
+    if (isError(v))
+      throw new AvroStop([
+        `${SERIALIZE}: Error retrieving latest version of Avro schema`,
+        `Caused by: io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException: ${v.message}; error code: ${v.error_code}`,
+      ])
+    return { id: v.id, schema: parseSchema(v.schema), text: v.schema }
+  }
+  const text = fileText ?? p['value.schema']
+  if (text === undefined)
+    throw new AvroStop([
+      'org.apache.kafka.common.config.ConfigException: value.schema, value.schema.file 나 value.schema.id 중 하나가 있어야 해요',
+    ])
+  let schema: Schema
+  try {
+    schema = parseSchema(text)
+  } catch (e) {
+    throw new AvroStop([(e as Error).message])
+  }
+  const r = autoRegister ? register(reg, subject, text) : lookup(reg, subject, text)
+  if (isError(r))
+    throw new AvroStop([
+      `${SERIALIZE}: Error ${autoRegister ? 'registering' : 'retrieving'} Avro schema${text}`,
+      `Caused by: io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException: ${r.message}; error code: ${r.error_code}`,
+    ])
+  return { id: r.id, schema, text: JSON.stringify(JSON.parse(text)) }
+}
+
+/** Each line is a value in Avro's JSON encoding; it goes out as 0 + schema id + Avro binary. */
+function avroProduce(
+  k: Kafka,
+  reg: RegistryState,
+  spec: AvroProducer,
+  lines: string[],
+  fileText: string | null,
+): string[] {
+  if (!k.d.topics[spec.topic]) return produceLines(k, { topic: spec.topic, parseKey: false, separator: '\t' }, [])
+  let w: ReturnType<typeof producerSchema>
+  try {
+    w = producerSchema(reg, spec, fileText)
+  } catch (e) {
+    if (e instanceof AvroStop) return e.lines
+    throw e
+  }
+  for (const [i, line] of lines.entries()) {
+    let key: string | null = null
+    let json = line
+    if (spec.parseKey) {
+      const at = line.indexOf(spec.separator)
+      if (at < 0)
+        return [`org.apache.kafka.common.KafkaException: No key separator found on line number ${i + 1}: '${line}'`]
+      key = line.slice(0, at)
+      json = line.slice(at + spec.separator.length)
+    }
+    let value: string
+    try {
+      value = wireValue(w.id, encode(w.schema, fromJson(w.schema, JSON.parse(json))))
+    } catch (e) {
+      const cause =
+        e instanceof AvroTypeError
+          ? `org.apache.avro.AvroTypeException: ${e.message}`
+          : `com.fasterxml.jackson.core.JsonParseException: ${(e as Error).message}`
+      return [`${SERIALIZE}: Error deserializing json ${json} to Avro of schema ${w.text}`, `Caused by: ${cause}`]
+    }
+    k.produce(spec.topic, [{ key, value }])
+  }
+  return []
+}
+
+/** The Avro consumer's value printer: look the writer's schema up by the id in the value, print its JSON. */
+function avroDecoder(reg: RegistryState, argv: string[]) {
+  const props: Record<string, string> = {}
+  for (let i = 0; i < argv.length; i++)
+    if (argv[i] === '--property' && argv[i + 1]) {
+      const item = argv[++i]!
+      const eq = item.indexOf('=')
+      if (eq > 0) props[item.slice(0, eq).trim()] = item.slice(eq + 1).trim()
+    }
+  return (value: string) => {
+    registryUrl(props)
+    const wire = readWire(value)
+    if (!wire)
+      throw new AvroStop([
+        'ERROR Error processing message, terminating consumer process:',
+        `${SERIALIZE}: Error deserializing Avro message`,
+        `Caused by: ${SERIALIZE}: Unknown magic byte!`,
+      ])
+    const text = schemaText(reg, wire.id)
+    if (!text)
+      throw new AvroStop([
+        'ERROR Error processing message, terminating consumer process:',
+        `${SERIALIZE}: Error retrieving Avro value schema for id ${wire.id}`,
+        `Caused by: io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException: Schema ${wire.id} not found; error code: 40403`,
+      ])
+    const schema = parseSchema(text)
+    const json = JSON.stringify(toJson(schema, decode(schema, wire.body)))
+    return props['print.schema.ids'] === 'true' ? `${json}\t${wire.id}` : json
+  }
+}
+
 // ─── entry ─────────────────────────────────────────────────────────────────────────────────
 
 /** Run one tool. stdin is what was piped in (null: nothing, so the producer wants a prompt). */
@@ -708,6 +908,39 @@ export async function runKafkaTool(
   now?: () => number,
 ): Promise<ToolResult> {
   try {
+    if (tool === 'kafka-avro-console-producer') {
+      const spec = avroProducerSpec(argv)
+      if (stdin === null)
+        return {
+          lines: [
+            '대화형 입력(>)은 지원하지 않아요. `echo \'{"필드": 값}\' | kafka-avro-console-producer ...` 처럼 한 줄에 JSON 하나를 파이프로 넘겨요.',
+          ],
+        }
+      const file = spec.props['value.schema.file']
+      let fileText: string | null = null
+      if (file) {
+        try {
+          fileText = await disk.readText(file)
+        } catch {
+          return {
+            lines: [
+              `org.apache.kafka.common.config.ConfigException: value.schema.file ${file} 을 읽을 수 없어요 (java.nio.file.NoSuchFileException)`,
+            ],
+          }
+        }
+      }
+      const reg = await readRegistry(disk)
+      const lines = stdin.split('\n').filter((l) => l.trim() !== '')
+      const out = await withKafka(disk, (k) => avroProduce(k, reg, spec, lines, fileText), now)
+      await saveRegistry(disk, reg)
+      return { lines: out }
+    }
+    if (tool === 'kafka-avro-console-consumer') {
+      const reg = await readRegistry(disk)
+      const lines = await withKafka(disk, (k) => consumer(k, argv, avroDecoder(reg, argv)), now)
+      const status = (l: string) => l.startsWith('Processed a total of ') || l.startsWith('(실제 컨슈머는')
+      return { lines: lines.filter((l) => !status(l)), err: lines.filter(status) }
+    }
     if (tool === 'kafka-console-producer') {
       const spec = producerSpec(argv)
       if (Array.isArray(spec)) return { lines: spec }
