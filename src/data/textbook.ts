@@ -3250,6 +3250,33 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         },
       },
       {
+        id: 'lead-okr',
+        title: '분기 OKR: 할 일 말고 결과',
+        blocks: [
+          {
+            p: 'OKR 은 **Objective** (가고 싶은 방향, 숫자 없이 한 줄) 와 **Key Results** (거기 갔는지 알 수 있는 숫자 2 ~ 5개) 예요. 팀 OKR 은 회사 Objective 에 이어져야 해요.',
+          },
+          {
+            table: [
+              ['Objective', '출근길에 믿고 보는 버스 정보 (숫자 없음)'],
+              ['Key Result', 'p95 응답 시간 1150ms → 600ms (기준선 → 목표)'],
+              ['이니셔티브', '캐시 서버 도입, Kafka 올리기 (KR 을 움직이는 할 일)'],
+            ],
+          },
+          {
+            p: '기준선은 **지금 모습** 이에요. 분기 평균을 쓰면 나빠지는 추세가 가려져서, 최근 몇 주의 평균을 써요.',
+          },
+          { warn: '"도입 · 올리기 · 만들기" 는 KR 이 아니라 할 일이에요. 다 해도 결과가 그대로면 실패예요.' },
+          { anim: 'lead-okr' },
+        ],
+        check: {
+          question: '다음 중 Key Result 로 알맞은 것은?',
+          choices: ['Kafka 3.7 로 올리기', '버스 데이터 지연 10.5분 → 3분', '데이터를 더 빠르게', '대시보드 만들기'],
+          answer: 1,
+          explain: 'KR 은 기준선과 목표가 있는 결과예요. 나머지는 할 일이거나 잴 수 없어요.',
+        },
+      },
+      {
         id: 'lead-metrics',
         title: '팀을 숫자로 보기: 배포 지표 네 가지',
         blocks: [

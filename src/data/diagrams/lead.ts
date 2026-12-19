@@ -243,6 +243,48 @@ const leadPostmortem: DiagramDef = {
   ],
 }
 
+/** A to-do list becomes an OKR: one Objective, KRs from a baseline to a target, to-dos as initiatives. */
+const leadOkr: DiagramDef = {
+  id: 'lead-okr',
+  title: '할 일 → 결과',
+  width: 640,
+  height: 280,
+  nodes: [
+    item('d1', 0, 'KR1: Kafka 3.7 로 올리기'),
+    item('d2', 1, 'KR2: 캐시 서버 도입'),
+    item('d3', 2, 'KR3: 대시보드 만들기'),
+    item('d4', 3, 'KR4: 다들 열심히 하기'),
+  ],
+  steps: [
+    {
+      say: '팀 초안의 KR 은 모두 **할 일** 이에요. 다 해도 앱이 그대로일 수 있어요.',
+      glow: ['d1', 'd2', 'd3', 'd4'],
+    },
+    {
+      cmd: 'python3 okr.py',
+      say: '먼저 지금 모습. **기준선은 최근 4주 평균**: 분기 평균은 나빠지는 추세를 가려요.',
+      add: [box('base', 360, 40, 264, 'p95 1150ms · 오류 6.3 · 지연 10.5분', { tone: 'sky' })],
+      glow: ['base'],
+    },
+    {
+      say: 'KR 은 **결과를 숫자로**: 기준선 → 목표. Objective 는 숫자 없이 방향 한 줄.',
+      add: [box('kr', 360, 120, 264, 'p95 1150ms → 600ms', { tone: 'dark' }), edge('e1', 'base', 'kr')],
+      glow: ['kr'],
+    },
+    {
+      say: '할 일은 버리지 않고 **이니셔티브** 로. KR 을 움직이는 수단이에요.',
+      relabel: [
+        { id: 'd1', label: '이니셔티브: Kafka 3.7' },
+        { id: 'd2', label: '이니셔티브: 캐시 서버' },
+      ],
+      tone: [
+        { id: 'd1', tone: 'sky' },
+        { id: 'd2', tone: 'sky' },
+      ],
+    },
+  ],
+}
+
 const metric = (id: string, y: number, label: string, value: number, max: number) => ({
   id,
   kind: 'bar' as const,
@@ -580,6 +622,7 @@ export const leadDiagrams: DiagramDef[] = [
   leadOneOnOne,
   leadHiring,
   leadPostmortem,
+  leadOkr,
   leadMetrics,
   leadTechDebt,
   ctoAdr,

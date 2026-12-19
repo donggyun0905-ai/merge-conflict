@@ -89,6 +89,7 @@ import { incidentCommand } from './incidentCommand'
 import { oneOnOne } from './oneOnOne'
 import { leadHiring } from './leadHiring'
 import { leadPostmortem } from './leadPostmortem'
+import { leadOkr } from './leadOkr'
 import { ctoAdr } from './ctoAdr'
 import { cherryPickHotfix } from './cherryPickHotfix'
 import { orphanReports } from './orphanReports'
@@ -270,6 +271,7 @@ export const missions: MissionDef[] = [
   oneOnOne,
   leadHiring,
   leadPostmortem,
+  leadOkr,
   techDebt,
   leadRealtime,
   ctoAdr,
