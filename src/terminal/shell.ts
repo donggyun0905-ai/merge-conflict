@@ -955,7 +955,7 @@ export function createShell(io: TermIO, ws: Workspace) {
         println(
           io,
           (r.status === 'success' ? color.green : color.red)(
-            `remote: CI ${r.workflow} #${r.id} ${r.status === 'success' ? '통과' : '실패'} (gh run view ${r.id})`,
+            `remote: ${/^CI\b/i.test(r.workflow) ? '' : 'CI '}${r.workflow} #${r.id} ${r.status === 'success' ? '통과' : '실패'} (gh run view ${r.id})`,
           ),
         )
       // A branch with a PR is reviewed again (pr/engine.ts).

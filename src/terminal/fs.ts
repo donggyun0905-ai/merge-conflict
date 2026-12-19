@@ -62,7 +62,14 @@ export function createDisk(name: string, wipe = false): Disk {
     let current = ''
     for (const part of path.split('/').filter(Boolean)) {
       current += `/${part}`
-      if (!(await exists(current))) await pfs.mkdir(current)
+      if (await exists(current)) continue
+      try {
+        await pfs.mkdir(current)
+      } catch (e) {
+        // Two callers making the same folder at once (an app opening while a mission sets up):
+        // whoever came second finds it there, which is what both wanted.
+        if ((e as { code?: string }).code !== 'EEXIST') throw e
+      }
     }
   }
 

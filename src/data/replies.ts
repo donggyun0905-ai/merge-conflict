@@ -22,7 +22,7 @@ export const generalPrompts: Record<string, ReplyOption[]> = {
   // 두 상사의 길 (game/fork.ts): index 0 is 한결's way (a test first), 1 is 마도진's (ship today).
   'fork-way': [
     {
-      text: '한결 선임 말대로 테스트부터 쓰고 올릴게요.',
+      text: '테스트부터 쓰고 올릴게요.',
       effects: { angel: 3, devil: -2 },
       reactions: [
         { from: 'devil', text: '…오늘 안에만 끝내. 알아서 해.' },

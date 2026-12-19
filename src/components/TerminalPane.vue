@@ -98,6 +98,8 @@ onMounted(async () => {
       new Promise<void>((resolve) => {
         app = a
         appClosed = resolve
+        // Esc belongs to the program now (vim's normal mode), not to the game's pause (PauseOverlay).
+        if (host.value) host.value.dataset.holdsKeys = 'true'
         // The alternate screen: the shell's lines come back as they were when it closes.
         t.write('\x1b[?1049h' + a.render())
       }),
@@ -111,6 +113,7 @@ onMounted(async () => {
         if (!done) return t.write(app.render())
         t.write('\x1b[?1049l')
         app = null
+        if (host.value) delete host.value.dataset.holdsKeys
         appClosed?.()
         appClosed = null
       })
