@@ -1016,4 +1016,4 @@ export const blackSpecs: BlackSpec[] = [
   busFactor,
 ]
 
-export const blackMissions = blackSpecs.map(blackMission)
+export const blackMissions = blackSpecs.map((s) => blackMission(s))

@@ -7,6 +7,15 @@ import { aheadOfMain, fileAt, pushedFile, workBranch, workingFile } from './help
 import type { MissionDef } from './types'
 
 const BUS = 'src/BusService.java'
+const TEST = 'test/BusServiceTest.java'
+/** 한결's way: a test that pins the 10 seconds. */
+const pinsTen = (t: string) => t.includes('@Test') && /\b10\b|CACHE_SECONDS/.test(t)
+const TEST_LINES = [
+  'package commute;',
+  'class BusServiceTest {',
+  '    @Test void cacheIsTenSeconds() { assertEquals(10, BusService.cacheSeconds()); }',
+  '}',
+]
 /** 10 seconds: `new Cache<>(10)`, or a named constant that is 10 (what the review asks for). */
 function fixed(src: string | null): boolean {
   const arg = src && /new Cache<>\(\s*(\w+)\s*\)/.exec(src)?.[1]
@@ -42,6 +51,35 @@ export const busCache: MissionDef = {
   chapter: 'collab-message',
   parSeconds: 320,
   parCommands: 14,
+  fork: {
+    before: 'pr',
+    test: {
+      id: 'fork-test',
+      label: `테스트 먼저: ${TEST} 에 10초를 확인하는 테스트를 써서 같이 push 하기`,
+      hint: `\`mkdir -p test\` 다음 \`code ${TEST}\` 로 \`@Test\` 하나를 써요. 예) \`@Test void cacheIsTenSeconds() { assertEquals(10, BusService.cacheSeconds()); }\`. 저장하고 \`git add test\` → \`git commit -m "test: 버스 캐시 10초 테스트"\` → 같은 브랜치에 push.`,
+      check: (ws) => pushedFile(ws, TEST, pinsTen),
+      async stuck(ws) {
+        const here = await workingFile(ws, TEST)
+        if (here === null) return null
+        if (!pinsTen(here)) return '테스트 파일에 `@Test` 와 확인할 값 10 이 들어가야 해요.'
+        return '테스트 파일은 만들었어요. `git add test` → `git commit` → `git push` 까지 해야 PR 에 같이 올라가요.'
+      },
+    },
+    testSolution: {
+      title: '테스트 먼저 (한결 길)',
+      commands: [
+        'mkdir -p test',
+        ...TEST_LINES.map((line, i) => `echo '${line}' ${i ? '>>' : '>'} ${TEST}`),
+        'git add test',
+        'git commit -m "test: 버스 캐시 10초 테스트"',
+        'git push origin fix/bus-cache',
+      ],
+      text: '고친 값이 다시 바뀌면 바로 빨간불이 켜지게 테스트를 같이 올려요. 한 단계 더 들지만, 누가 나중에 숫자를 건드려도 CI 가 잡아 줘요.',
+    },
+    solutionBefore: 5,
+    followUp: 'bus-cache-regression',
+    chance: 0.6,
+  },
 
   async setup(disk) {
     await disk.mkdirp(HOME)

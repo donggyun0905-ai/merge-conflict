@@ -134,6 +134,14 @@ export function initialProgress() {
      * queued; the day the player turned down 본사's offer (asked again after `balance.black.offerAgainDays`).
      */
     black: { warned: false, transfer: false, hintDay: 0, stayDay: null as number | null },
+    /**
+     * 두 상사의 길 (game/fork.ts): the way each fork mission was done ('angel' = 한결, tests first;
+     * 'devil' = 마도진, ship today), and follow-up bugs waiting for their day.
+     */
+    fork: {
+      way: {} as Record<string, 'angel' | 'devil'>,
+      due: [] as { mission: string; day: number }[],
+    },
     /** 창업자 루트: the project, the fund and the demo days (src/game/founder.ts). */
     founder: {
       topic: null as string | null,

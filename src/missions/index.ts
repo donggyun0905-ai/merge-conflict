@@ -140,6 +140,7 @@ import { rebalanceStorm } from './rebalanceStorm'
 import { leadRealtime } from './leadRealtime'
 import { blackMissions } from './black'
 import { blackExit } from './blackExit'
+import { followUps } from './followUps'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -293,6 +294,8 @@ export const missions: MissionDef[] = [
   ...blackMissions,
   // 본사로 돌아가는 길의 면접 (G-9e, game/black.ts exitInterviewDue)
   blackExit,
+  // 마도진 길로 한 업무가 며칠 뒤 돌아오는 후속 버그 (G-9f, game/fork.ts)
+  ...followUps,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>

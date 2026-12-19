@@ -72,6 +72,11 @@ export interface MissionDef {
   path?: 'black'
   /** What changed at the company once it was done (the black ending's 바꾼 문화). */
   culture?: string
+  /**
+   * 두 상사의 길 (G-9f, missions/fork.ts): 한결's way adds a test step before `before`; 마도진's way
+   * skips it, and the work may come back as `followUp` a few days later.
+   */
+  fork?: ForkSpec
   /** Put a fresh copy of the starting files on a practice disk. */
   setup(disk: Disk): Promise<void>
   /**
@@ -84,4 +89,18 @@ export interface MissionDef {
   steps: MissionStep[]
   solution: SolutionStep[]
   story: MissionStory
+}
+
+/** 한결 길 (tests first, one more step) or 마도진 길 (ship today, quicker). See missions/fork.ts. */
+export interface ForkSpec {
+  /** The extra step on 한결's way, put in before the step with this id. */
+  before: string
+  test: MissionStep
+  /** Its model answer, put in before the walkthrough step at `solutionBefore` (index). */
+  testSolution: SolutionStep
+  solutionBefore: number
+  /** The mission that comes back when the untested change breaks (마도진's way only). */
+  followUp: string
+  /** How likely that is, 0..1 (rolled from the save, not at random each load). */
+  chance: number
 }

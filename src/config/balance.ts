@@ -249,6 +249,11 @@ export const balance = {
     /** 마도진's affinity once the player is back at 본사 (he stays at the subsidiary). */
     afterReturn: 40,
   },
+  /**
+   * 두 상사의 길 (G-9f, game/fork.ts): a follow-up bug from work done 마도진's way comes this many
+   * working days later (each mission sets its own chance).
+   */
+  fork: { afterDays: 3 },
   /** 창업자 루트 (docs/FOUNDER.md). */
   /** 2세 (STAGE8_PLAN.md 8-10, game/heir.ts): what the next generation costs and how much cash goes with them. */
   heir: {

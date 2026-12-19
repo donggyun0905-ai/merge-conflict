@@ -19,6 +19,25 @@ export interface ReplyOption {
 
 /** Reply choices that are not tied to one mission, keyed by prompt id. */
 export const generalPrompts: Record<string, ReplyOption[]> = {
+  // 두 상사의 길 (game/fork.ts): index 0 is 한결's way (a test first), 1 is 마도진's (ship today).
+  'fork-way': [
+    {
+      text: '한결 선임 말대로 테스트부터 쓰고 올릴게요.',
+      effects: { angel: 3, devil: -2 },
+      reactions: [
+        { from: 'devil', text: '…오늘 안에만 끝내. 알아서 해.' },
+        { from: 'angel', text: '좋아요! 업무에 테스트 단계가 하나 더 붙었어요. 고친 값을 테스트가 지켜 줄 거예요.' },
+      ],
+    },
+    {
+      text: '네, 오늘 바로 올리겠습니다.',
+      effects: { devil: 3, angel: -1 },
+      reactions: [
+        { from: 'devil', text: '그래, 그게 일이야.' },
+        { from: 'angel', text: '(조용히) 나중에 같은 문제로 다시 오지 않으면 좋겠네요…' },
+      ],
+    },
+  ],
   // after trying to push straight to main
   'd-mainpush': [
     {
