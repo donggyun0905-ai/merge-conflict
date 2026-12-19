@@ -320,6 +320,42 @@ const leadAppraisal: DiagramDef = {
   ],
 }
 
+/** A first month for a new hire: day one setup, a small first week, a 30-day check-in, read-only access. */
+const leadOnboarding: DiagramDef = {
+  id: 'lead-onboarding-plan',
+  title: '첫 달 계획',
+  width: 640,
+  height: 280,
+  nodes: [
+    item('day1', 0, '첫날 · T-1 개발 환경'),
+    item('week', 1, '첫 주 · T-2 · T-3 · T-8 (작은 PR)'),
+    item('month', 2, '30일 · T-6 · 리드와 1:1'),
+  ],
+  steps: [
+    {
+      say: '메모: "첫날부터 **결제 모듈 리팩터링**, 권한은 db-write 까지". 실패부터 배우는 첫 달이에요.',
+      add: [box('memo', 360, 40, 264, 'T-5 결제 모듈 · db-write', { tone: 'warn' })],
+      glow: ['memo'],
+    },
+    {
+      cmd: 'python3 plan.py',
+      say: '첫 주는 **위험 낮고, 운영 쓰기 없고, 5일 안에** 들어가는 일만. 목표는 첫 PR 이 머지되는 경험.',
+      glow: ['day1', 'week'],
+    },
+    {
+      say: '**멘토** 한 사람을 정해요. "누구에게 물어보지" 가 신입의 가장 큰 벽이에요.',
+      add: [box('mentor', 360, 120, 264, '멘토: 이서준', { tone: 'sky' })],
+      glow: ['mentor'],
+    },
+    {
+      say: '권한은 필요할 때 필요한 만큼 (db-read 부터). 30일 1:1 에서 다음 달을 정해요.',
+      relabel: [{ id: 'memo', label: '첫 달엔 안 줌: T-4 · T-5 · T-7 · db-write' }],
+      tone: [{ id: 'memo', tone: 'dark' }],
+      glow: ['month'],
+    },
+  ],
+}
+
 const metric = (id: string, y: number, label: string, value: number, max: number) => ({
   id,
   kind: 'bar' as const,
@@ -659,6 +695,7 @@ export const leadDiagrams: DiagramDef[] = [
   leadPostmortem,
   leadOkr,
   leadAppraisal,
+  leadOnboarding,
   leadMetrics,
   leadTechDebt,
   ctoAdr,
