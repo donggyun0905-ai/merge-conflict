@@ -97,6 +97,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'member-schema-migration',
     'batch-skew-salting',
     'mart-backfill-idempotent',
+    // dbt · 리니지 (docs/GAPS_PLAN.md G-6d-2): after the mart job, what a source change breaks.
+    'mart-lineage-impact',
     // Hive · Trino (docs/GAPS_PLAN.md G-6a): a year-long table, pruning and a missing partition.
     'hive-partition-scan',
     'spark-broadcast-join',
@@ -180,6 +182,7 @@ export const dataPlatformMissions = [
   'member-schema-migration',
   'batch-skew-salting',
   'mart-backfill-idempotent',
+  'mart-lineage-impact',
   'spark-broadcast-join',
   'csv-to-parquet',
   'dw-grade-history',
@@ -275,4 +278,5 @@ export const trainingBefore: Record<string, string[]> = {
   'late-events-watermark': ['edu-streaming-basics'],
   // CDC (docs/GAPS_PLAN.md G-6c-2): a connector on a practice table before the members table.
   'cdc-replace-batch': ['edu-cdc-basics'],
+  'mart-lineage-impact': ['edu-dbt-basics'],
 }

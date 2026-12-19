@@ -20,8 +20,8 @@ describe('데이터 플랫폼 업무 2차', () => {
     for (const id of dataPlatformMissions) expect(missionById[id], id).toBeTruthy()
     const req = promotions.find((p) => p.from === 'mid')!.requirements.map((r) => r.label)
     expect(req).toContain('데이터 플랫폼 업무 4개 이상 완료')
-    // The mid track alone has eight data missions (Spark, Docker · HDFS since G-9b, Parquet since G-11a), so finishing it is enough.
-    expect(rankTrack.mid!.filter((id) => dataPlatformMissions.includes(id))).toHaveLength(8)
+    // The mid track alone has eight data missions (Spark, Docker · HDFS since G-9b, Parquet since G-11a, dbt since G-6d-2), so finishing it is enough.
+    expect(rankTrack.mid!.filter((id) => dataPlatformMissions.includes(id))).toHaveLength(9)
   })
 
   it('쏠림은 진짜: 소금 없이 나누면 가장 큰 태스크가 평균의 2배를 넘는다', () => {
