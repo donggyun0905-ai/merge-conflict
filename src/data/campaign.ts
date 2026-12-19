@@ -81,6 +81,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
   ],
   mid: [
     'daily-stats-batch-crash',
+    // tar · gzip · cron (docs/GAPS_PLAN.md G-7c): right after the first batch job, the nightly log archive.
+    'log-archive-cron',
     'cherry-pick-hotfix',
     'slow-endpoint-report',
     // 네트워크 기초 (docs/GAPS_PLAN.md G-4c): name · path · port, before the first job on the live DB.
@@ -211,6 +213,7 @@ export const planFor = (day: number): DayPlan => campaign.find((p) => p.day === 
 export const trainingBefore: Record<string, string[]> = {
   // 서버 접속 (docs/GAPS_PLAN.md G-4b): the first job that reads a service's logs.
   'api-timeout-logs': ['edu-linux-logs', 'edu-ssh-basics'],
+  'log-archive-cron': ['edu-cron-basics'],
   'cache-ttl-stale': ['edu-redis-basics'],
   'mongo-chat-index': ['edu-mongo-basics'],
   'orders-quality-check': ['edu-duckdb-basics'],

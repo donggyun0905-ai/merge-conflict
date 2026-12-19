@@ -47,3 +47,12 @@ export async function passedSteps(def: MissionDef, ws: Workspace): Promise<numbe
   }
   return n
 }
+
+/** Let `minutes` of game time pass for cron on this PC (solution steps with `waitMinutes`, G-7c). */
+export async function letCronRun(ws: Workspace, minutes: number) {
+  const { tickCron } = await import('../cron/cron')
+  const { cronRunner } = await import('../cron/runner')
+  const t0 = Date.UTC(2026, 2, 3, 9, 0)
+  await tickCron(ws.disk, t0, cronRunner(ws))
+  await tickCron(ws.disk, t0 + minutes * 60_000, cronRunner(ws))
+}

@@ -182,6 +182,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             <ol class="solution compact">
               <li v-for="(s, i) in def.solution" :key="i">
                 <strong>{{ s.title }}</strong>
+                <p v-if="s.waitMinutes" class="wait">게임 시계로 {{ s.waitMinutes }}분쯤 기다린 뒤</p>
                 <pre v-if="s.commands"><code>{{ s.commands.join('\n') }}</code></pre>
                 <pre v-if="s.sql"><code>{{ s.sql.join('\n') }}</code></pre>
               </li>
@@ -267,6 +268,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
                 <template v-else>{{ seg.part }}</template>
               </template>
             </p>
+            <p v-if="s.waitMinutes" class="wait">게임 시계로 {{ s.waitMinutes }}분쯤 기다린 뒤</p>
             <pre v-if="s.commands"><code>{{ s.commands.join('\n') }}</code></pre>
             <pre v-if="s.sql"><code>{{ s.sql.join('\n') }}</code></pre>
           </div>
@@ -602,6 +604,11 @@ pre code {
 .solution li {
   display: flex;
   gap: 12px;
+}
+.solution .wait {
+  margin: 4px 0;
+  color: #6b7280;
+  font-size: 12px;
 }
 .solution li > div {
   flex: 1;

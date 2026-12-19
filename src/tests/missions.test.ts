@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { missions } from '../missions'
 import { runSql } from '../sql/console'
-import { freshDisk, passedSteps, testWorkspace } from './helpers'
+import { freshDisk, letCronRun, passedSteps, testWorkspace } from './helpers'
 
 // Every mission must be solvable by following its own walkthrough,
 // and must not count as done before the player does anything.
@@ -23,6 +23,7 @@ describe.each(missions.map((m) => [m.id, m] as const))('미션 %s', { timeout: 3
 
     let progress = 0
     for (const step of def.solution) {
+      if (step.waitMinutes) await letCronRun(ws, step.waitMinutes)
       for (const cmd of step.commands ?? []) await shell.run(cmd)
       for (const sql of step.sql ?? []) {
         const { error } = await runSql(ws, sql)

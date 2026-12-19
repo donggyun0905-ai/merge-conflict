@@ -121,3 +121,43 @@ describe('crontab · cron (G-7c)', () => {
     expect(await t.ws.disk.exists(`${HOME}/work/where.txt`)).toBe(false)
   })
 })
+
+describe('기초 교육 · 업무: cron (G-7c-2)', () => {
+  it('미들 첫 배치 업무 다음, 교육은 같은 아침, 오태식이 가르친다', async () => {
+    const { rankTrack, trainingBefore } = await import('../data/campaign')
+    const { expertFor } = await import('../data/staff')
+    const { cronTraining } = await import('../missions/training/cron')
+    const mid = rankTrack.mid!
+    expect(mid.indexOf('log-archive-cron')).toBe(mid.indexOf('daily-stats-batch-crash') + 1)
+    expect(trainingBefore['log-archive-cron']).toEqual(['edu-cron-basics'])
+    expect(expertFor(cronTraining.skill).id).toBe('taesik')
+  })
+
+  it('업무: rm 을 && 없이 쓰거나 최근 묶음까지 지우면 stuck 이 알려 준다', async () => {
+    const { logArchiveCron, SCRIPT } = await import('../missions/logArchiveCron')
+    const t = await ready()
+    await logArchiveCron.setup(t.ws.disk)
+    await t.run('mkdir -p ~/bin')
+    await t.ws.disk.writeText(
+      SCRIPT,
+      "cd /var/log/commute-api/old\ntar -czf /var/log/commute-api/archive/a.tar.gz *.log\nrm *.log\nfind /var/log/commute-api/archive -name '*.tar.gz' -mtime +7 -delete\n",
+    )
+    const script = logArchiveCron.steps.find((s) => s.id === 'script')!
+    expect(await script.stuck!(t.ws)).toContain('&&')
+    await t.run("find /var/log/commute-api/archive -name '*.tar.gz' -mtime +3 -delete")
+    const run = logArchiveCron.steps.find((s) => s.id === 'run')!
+    expect(await run.check(t.ws)).toBe(false)
+    expect(await run.stuck!(t.ws)).toContain('7일')
+  })
+
+  it('업무: 매시간 도는 줄은 새벽 하루 한 번이 아니라고 알려 준다', async () => {
+    const { logArchiveCron } = await import('../missions/logArchiveCron')
+    const t = await ready()
+    await logArchiveCron.setup(t.ws.disk)
+    await t.run("echo '0 * * * * /home/intern/bin/archive-logs.sh' | crontab -")
+    await t.run('crontab -l')
+    const step = logArchiveCron.steps.find((s) => s.id === 'cron')!
+    expect(await step.check(t.ws)).toBe(false)
+    expect(await step.stuck!(t.ws)).toContain('새벽')
+  })
+})
