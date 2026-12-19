@@ -37,6 +37,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'lead-sprint-plan',
       'lead-dora-metrics',
       'lead-one-on-one',
+      'lead-hiring',
       'lead-tech-debt',
       'lead-realtime-dashboard',
     ])
