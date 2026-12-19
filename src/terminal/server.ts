@@ -1,5 +1,7 @@
 import { HOME } from './fs'
 import type { Disk } from './fs'
+import { lookup } from '../net/hosts'
+import { tcp } from '../net/network'
 
 /**
  * The "commute-api" server the junior looks after. It lives on the same disk as the work PC:
@@ -82,11 +84,51 @@ export async function usage(disk: Disk, dir: string): Promise<number> {
 
 export const logUsage = async (disk: Disk) => (await usage(disk, LOG_MOUNT)) / LOG_CAPACITY
 
-/** systemctl restart: comes up unless the log volume is full. */
+/** The service runs on web-01: the database connection is opened from there (net/network.ts). */
+export const API_HOST = 'web-01'
+
+/**
+ * Why the configured database cannot be reached, as the JDBC driver says it, or null when it can (or
+ * no `spring.datasource.url` is set). Unknown name, refused port and firewall timeout differ (G-4d).
+ */
+export async function datasourceProblem(disk: Disk, config: string): Promise<string | null> {
+  const url = textSetting(config, 'spring.datasource.url')
+  if (!url) return null
+  const m = /^jdbc:postgresql:\/\/([^:/]+)(?::(\d+))?\//.exec(url)
+  if (!m) return `java.lang.IllegalArgumentException: 알 수 없는 JDBC 주소 형식: ${url}`
+  const [, name, portText] = m
+  const port = Number(portText ?? 5432)
+  const h = lookup(name!)
+  if (!h)
+    return `org.postgresql.util.PSQLException: The connection attempt failed. Caused by: java.net.UnknownHostException: ${name}`
+  const r = await tcp(disk, API_HOST, h, port)
+  if (r === 'refused')
+    return `org.postgresql.util.PSQLException: Connection to ${name}:${port} refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.`
+  if (r === 'timeout')
+    return `org.postgresql.util.PSQLException: The connection attempt failed. Caused by: java.net.SocketTimeoutException: Connect timed out (${name}:${port}, 30000ms)`
+  return null
+}
+
+function stamp() {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+/** systemctl restart: comes up unless the log volume is full or the database cannot be reached. */
 export async function restartService(disk: Disk): Promise<ServiceState> {
   const prev = await readState(disk)
   const full = (await logUsage(disk)) >= FULL_AT
   const config = (await disk.exists(CONF)) ? await disk.readText(CONF) : DEFAULT_CONF
+  const db = full ? null : await datasourceProblem(disk, config)
+  if (db) {
+    await disk.mkdirp(LOG_DIR)
+    const log = await disk.readText(APP_LOG).catch(() => '')
+    await disk.writeText(
+      APP_LOG,
+      `${log}${stamp()} INFO  HikariDataSource - HikariPool-1 - Starting...\n${stamp()} ERROR HikariPool - HikariPool-1 - Exception during pool initialization: ${db}\n`,
+    )
+  }
   const next: ServiceState = full
     ? {
         ...prev,
@@ -94,7 +136,9 @@ export async function restartService(disk: Disk): Promise<ServiceState> {
         reason: `java.io.IOException: No space left on device (${APP_LOG})`,
         restarts: prev.restarts + 1,
       }
-    : { ...prev, status: 'active', reason: '', config, restarts: prev.restarts + 1 }
+    : db
+      ? { ...prev, status: 'failed', reason: db, config, restarts: prev.restarts + 1 }
+      : { ...prev, status: 'active', reason: '', config, restarts: prev.restarts + 1 }
   if (!full && (await disk.exists(BUS_DTO))) next.busFields = jsonFieldsOf(await disk.readText(BUS_DTO))
   await writeState(disk, next)
   return next

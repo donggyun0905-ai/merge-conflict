@@ -9,6 +9,7 @@ import { recoverSpcDrift } from '../missions/spcDrift'
 import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
 import { recoverCloudPublic } from '../missions/cloudPublicBucket'
 import { recover5xx } from '../missions/api5xx'
+import { recoverDbHost } from '../missions/dbHostTypo'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 import type { AppId } from '../os/windows'
@@ -338,6 +339,34 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: '어느 경로가 아픈지 curl 로 좁히는 것부터예요. 기록실에서 다시 해 봐요.' },
     ],
     recover: recover5xx,
+  },
+  {
+    id: 'db-host-typo',
+    alert: { name: 'ApiDown', detail: 'commute-api 헬스 체크 실패 · 3분째 (13:30 배포 직후)' },
+    missionId: 'db-host-typo',
+    app: 'terminal',
+    // Mid rank comes long after day 2; 2 only keeps it from lining up behind the day-1 emergencies.
+    minDay: 2,
+    minRank: 'mid',
+    // 네트워크 교육 (edu-network-basics) comes first: dig · nc · ss are what tell the failures apart.
+    after: 'edu-network-basics',
+    // Just after the 13:30 deploy.
+    startAt: 13 * 60 + 33,
+    limitMinutes: 60,
+    reward: 450_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -12 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 설정을 옛 주소로 돌려놨어. 오타 하나에 한 시간 먹통이었고. 오류 글을 읽으면 이름 · 포트 · 방화벽은 바로 갈라져.',
+      },
+      {
+        from: 'angel',
+        text: 'UnknownHost 와 Connection refused 와 timed out, 셋만 구별해도 반은 풀려요. 기록실에서 다시 해 봐요.',
+      },
+    ],
+    recover: recoverDbHost,
   },
   {
     id: 'lead-command',
