@@ -138,6 +138,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'schema-evolution',
     // CDC (docs/GAPS_PLAN.md G-6c): the nightly full dump replaced by Debezium on the members table.
     'cdc-replace-batch',
+    // Iceberg (docs/GAPS_PLAN.md G-6e-2): a doubled load rolled back to the snapshot before it.
+    'iceberg-rollback',
     // 스트리밍 (docs/GAPS_PLAN.md G-6b): a watermark too short for a station that sends late.
     'late-events-watermark',
     'rebalance-storm',
@@ -203,6 +205,7 @@ export const dataPlatformMissions = [
   'payment-exactly-once',
   'schema-evolution',
   'cdc-replace-batch',
+  'iceberg-rollback',
   'rebalance-storm',
   'kafka-disk-retention',
   'lead-realtime-dashboard',
@@ -279,4 +282,5 @@ export const trainingBefore: Record<string, string[]> = {
   // CDC (docs/GAPS_PLAN.md G-6c-2): a connector on a practice table before the members table.
   'cdc-replace-batch': ['edu-cdc-basics'],
   'mart-lineage-impact': ['edu-dbt-basics'],
+  'iceberg-rollback': ['edu-iceberg-basics'],
 }

@@ -50,6 +50,7 @@ import { cloudTraining } from './training/cloud'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { cdcTraining } from './training/cdc'
 import { dbtTraining } from './training/dbt'
+import { icebergTraining } from './training/iceberg'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
 import { docPlanTraining } from './training/docPlan'
@@ -109,6 +110,7 @@ import { yarnContainerOom } from './yarnContainerOom'
 import { schemaEvolution } from './schemaEvolution'
 import { cdcReplaceBatch } from './cdcReplaceBatch'
 import { martLineageImpact } from './martLineageImpact'
+import { icebergRollback } from './icebergRollback'
 import { dwGradeHistory } from './dwGradeHistory'
 import { airflowSettlement } from './airflowSettlement'
 import { dockerBatchImage } from './dockerBatchImage'
@@ -224,6 +226,7 @@ export const missions: MissionDef[] = [
   schemaEvolution,
   cdcReplaceBatch,
   martLineageImpact,
+  icebergRollback,
   dwStarTraining,
   dwGradeHistory,
   airflowTraining,
@@ -256,6 +259,7 @@ export const missions: MissionDef[] = [
   kafkaOffsetsTraining,
   cdcTraining,
   dbtTraining,
+  icebergTraining,
   rebalanceStorm,
   leadReview,
   sprintPlan,
