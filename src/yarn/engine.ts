@@ -34,6 +34,9 @@ export interface YarnApp {
   finished: number | null
   diagnostics: string
   logs: string
+  /** What a Spark app asked for per executor (spark-submit), when known. */
+  executorMb?: number
+  overheadMb?: number
 }
 
 export interface YarnQueue {
@@ -144,6 +147,8 @@ export function submit(s: YarnState, ask: SubmitAsk, now = Date.now()): { app?: 
       ? ''
       : `[${stamp(now)}] Application is added to the scheduler and is not yet activated. Queue's AM resource limit exceeded. Details : AM Partition = <DEFAULT_PARTITION>; AM Resource Request = <memory:1408, vCores:1>; Queue Resource Limit for AM = <memory:${Math.round((CLUSTER_MB * q.maxCapacity) / 100)}, vCores:${queueCores(q)}>; User AM Resource Limit of the queue = <memory:0, vCores:0>; Queue AM Resource Usage = <memory:0, vCores:${usedCores(s, q.name)}>;`,
     logs: '',
+    executorMb: ask.executorMb,
+    overheadMb: ask.overheadMb,
   })
   return { app }
 }
