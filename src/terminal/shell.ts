@@ -111,6 +111,7 @@ const HELP = `사내 PC 명령어
   amtool check-config · amtool config routes test severity=page   알림을 누구에게 보낼지 (Alertmanager)
   psql · psql -c "SQL" · psql -f 파일.sql   회사 DB 를 터미널에서 (\\dt 표 목록 · \\d 표 구조 · \\q 나가기)
   erd check|sql|apply <파일.dbml> · erd import   ERD 검사 · SQL 만들기 · DB 에 적용 · DB 에서 가져오기 (erd help)
+  parquet meta|schema|head <파일.parquet>   Parquet 안 보기 (행 그룹 · 열마다 크기 · min/max, 폴더면 파일 목록)
   duckdb -c "SQL"        파일째 분석 SQL (예: duckdb -c "SELECT count(*) FROM '/srv/lake/orders.csv'")
   tr a-z A-Z · tr -d 글자 · tee [-a] 파일 · nl · rev · seq 1 10   글 바꾸기 · 저장하며 넘기기
   chmod +x <파일> · chmod 755 <파일>   실행 권한 주기 (./파일 · bash 파일 로 스크립트 실행)
@@ -1318,6 +1319,15 @@ export function createShell(io: TermIO, ws: Workspace) {
     async logcli(args, io) {
       const { logcli } = await import('../loki/engine')
       const r = await logcli(ws.disk, args)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** parquet: parquet-cli's meta · schema · head on the practice Spark's files (parquet/inspect.ts). */
+    async parquet(args, io) {
+      const { parquetCli } = await import('../parquet/inspect')
+      const r = await parquetCli(ws.disk, args, ws.cwd)
       if (r.out) println(io, r.out)
       if (r.err) println(screen, r.err)
       status = r.code

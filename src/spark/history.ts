@@ -8,6 +8,14 @@ export interface SparkStage {
   /** Rows each task (partition) handled. */
   tasks: number[]
   shuffleWrite: number
+  /** Bytes a file scan read, after skipping folders (partition pruning), row groups (min · max) and columns. */
+  input?: number
+  /** Files opened, of the files under the path. */
+  files?: number
+  filesTotal?: number
+  /** Parquet row groups read, of the row groups in the opened files. */
+  rowGroups?: number
+  rowGroupsTotal?: number
 }
 
 export interface SparkJob {

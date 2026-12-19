@@ -95,6 +95,9 @@ const bytes = (n: number) =>
             <span
               >줄 수 최소 {{ stageStats(s).min }} · 중앙 {{ stageStats(s).median }} · 최대 {{ stageStats(s).max }}</span
             >
+            <span v-if="s.input !== undefined">입력 {{ bytes(s.input) }}</span>
+            <span v-if="s.filesTotal">파일 {{ s.files }} / {{ s.filesTotal }}</span>
+            <span v-if="s.rowGroupsTotal">행 그룹 {{ s.rowGroups }} / {{ s.rowGroupsTotal }}</span>
             <span v-if="s.shuffleWrite">셔플 쓰기 {{ bytes(s.shuffleWrite) }}</span>
             <span v-if="stageStats(s).skewed" class="warn"
               >쏠림: 가장 큰 태스크가 중앙값의 {{ stageStats(s).ratio }}배</span
