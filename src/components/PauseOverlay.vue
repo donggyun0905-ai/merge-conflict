@@ -7,6 +7,7 @@ import { pathLabel } from '../game/path'
 import SoundSettings from './SoundSettings.vue'
 import SceneSettings from './SceneSettings.vue'
 import PlayStatsSetting from './PlayStatsSetting.vue'
+import PlaytestExport from './PlaytestExport.vue'
 import RestartDayButton from './RestartDayButton.vue'
 
 /**
@@ -56,6 +57,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <SoundSettings class="settings" />
         <SceneSettings class="settings" />
         <PlayStatsSetting class="settings" />
+        <PlaytestExport class="settings" />
         <RestartDayButton class="settings" />
         <button class="to-title" @click="backToTitle">타이틀 화면으로</button>
         <a class="about" href="/about.html" target="_blank" rel="noopener">이 게임에 대해</a>
@@ -78,6 +80,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* Many settings: on a short screen the card scrolls instead of running off it. */
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
   align-items: center;
   padding: 28px 40px;
   border-radius: var(--radius);

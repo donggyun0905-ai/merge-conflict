@@ -21,6 +21,8 @@ export interface GameEvents {
   'mission.tried': { missionId: string }
   /** 한결 gave a hint for a step of this mission (the first time for that step). */
   'mission.hinted': { missionId: string }
+  /** 한결 explained why a step is not done yet (a step's `stuck`, game/naming.ts). */
+  'mission.stuck': { missionId: string }
   /** 마도진 spelled out the solution. */
   'mission.revealed': { missionId: string }
   /** A daily mission (오늘의 문제) was solved. */

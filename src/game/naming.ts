@@ -2,6 +2,7 @@ import type { MissionDef } from '../missions/types'
 import { isTraining } from '../missions/onboarding'
 import { mainWorkspace } from './workspaces'
 import { say, store } from './store'
+import { emit } from './events'
 
 /**
  * Names at work: what must be typed exactly is said when the work is handed out and stays on the
@@ -46,5 +47,6 @@ export async function explainStuck(def: MissionDef, doneUpTo: number) {
   const key = `${def.id}:${step.id}:${reason}`
   if (store.nudged.includes(key)) return
   store.nudged.push(key)
+  emit('mission.stuck', { missionId: def.id })
   say('angel', reason)
 }
