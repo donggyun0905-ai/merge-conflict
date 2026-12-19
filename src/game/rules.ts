@@ -57,6 +57,7 @@ import { installEduCleanupRules } from './eduCleanup'
 import { installLegalRules } from './legal'
 import { installTicketRules } from './tickets'
 import { installLeaveRules, offToday } from './leave'
+import { installChangeRules } from './change'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -98,6 +99,7 @@ export function installRules() {
   installLegalRules()
   installTicketRules()
   installLeaveRules()
+  installChangeRules()
   installPromotionRules()
   installContestRules()
   installCapstoneRules()

@@ -32,6 +32,8 @@ import { store } from '../../game/store'
 import { dateLabel, dateOfDay, isoOf } from '../../data/calendar'
 import { balance } from '../../config/balance'
 import { leaveProblem, usedInQuarter } from '../../game/leave'
+import { FREEZES, changeProblem, noteFreezeSeen, readChanges, requestChange } from '../../groupware/change'
+import type { ChangeState } from '../../groupware/change'
 import { mainWorkspace } from '../../game/workspaces'
 
 /**
@@ -41,7 +43,7 @@ import { mainWorkspace } from '../../game/workspaces'
  */
 const ws = mainWorkspace
 const s = ref<GroupwareState | null>(null)
-const tab = ref<'account' | 'pledge' | 'vpn' | 'access' | 'legal' | 'leave'>('account')
+const tab = ref<'account' | 'pledge' | 'vpn' | 'access' | 'legal' | 'leave' | 'change'>('account')
 const msg = ref<{ ok: boolean; text: string } | null>(null)
 const open = ref<string | null>(PLEDGE[0]!.id)
 
@@ -73,7 +75,10 @@ async function submitCourse() {
 async function load() {
   s.value = await readGroupware(ws.disk)
 }
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadChanges()
+})
 
 async function done(r: { ok: boolean; message: string }) {
   msg.value = { ok: r.ok, text: r.message }
@@ -138,6 +143,41 @@ async function doLeave(iso: string) {
 }
 const doCancelLeave = async (iso: string) => done(await cancelLeave(ws.disk, iso))
 
+/** 배포 승인: change requests and the code freeze (groupware/change.ts, same file as `gw change`). */
+const ch = ref<ChangeState | null>(null)
+const chWhat = ref('')
+const chImpact = ref('')
+const chRollback = ref('')
+const chHotfix = ref(false)
+const loadChanges = async () => {
+  ch.value = await readChanges(ws.disk)
+}
+async function openChange() {
+  tab.value = 'change'
+  await noteFreezeSeen(ws.disk)
+  await loadChanges()
+  await ws.afterChange()
+}
+const changeRule = computed(() =>
+  chWhat.value || chImpact.value || chRollback.value
+    ? changeProblem(
+        { what: chWhat.value, impact: chImpact.value, rollback: chRollback.value, hotfix: chHotfix.value },
+        ch.value?.freeze ?? null,
+      )
+    : null,
+)
+async function doChangeRequest() {
+  const r = await requestChange(ws.disk, {
+    what: chWhat.value,
+    impact: chImpact.value,
+    rollback: chRollback.value,
+    hotfix: chHotfix.value,
+  })
+  if (r.ok) chWhat.value = chImpact.value = chRollback.value = ''
+  await done(r)
+  await loadChanges()
+}
+
 const locked = computed(() => (s.value?.failures ?? 0) >= MAX_FAILURES)
 const rule = computed(() => (next.value ? passwordProblem(next.value) : null))
 const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
@@ -196,6 +236,9 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
         </button>
         <button :class="{ on: tab === 'leave' }" @click="tab = 'leave'">
           연차 <span class="state">{{ leaveLeft }}일 남음</span>
+        </button>
+        <button :class="{ on: tab === 'change' }" @click="openChange">
+          배포 승인 <span class="state">{{ ch?.freeze ? '프리즈' : '' }}</span>
         </button>
         <button class="out" @click="doLogout">로그아웃</button>
       </aside>
@@ -269,6 +312,44 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
           </div>
           <p class="cli">
             터미널에서는 <code>gw access request db-read --days 90 --reason '사유'</code> · <code>gw access</code>
+          </p>
+        </section>
+
+        <section v-else-if="tab === 'change' && ch">
+          <h3>배포 승인 · 코드 프리즈</h3>
+          <p class="lead">
+            운영 배포 전에 변경 요청서 (무엇 · 영향 · 되돌리기 방법) 를 올리면 마도진 실장이 승인해요. 코드 프리즈
+            기간에는 장애 · 버그를 고치는 핫픽스만 나가요.
+          </p>
+          <p class="rule" :class="{ bad: !!ch.freeze }">
+            {{
+              ch.freeze
+                ? `오늘은 코드 프리즈예요 (${ch.freeze.to} 까지): ${ch.freeze.why}`
+                : '오늘은 코드 프리즈가 아니에요.'
+            }}
+          </p>
+          <div v-for="f in FREEZES" :key="f.from" class="item">
+            <b>{{ f.from }} ~ {{ f.to }}</b>
+            <p class="text">{{ f.why }}</p>
+          </div>
+          <form class="form" @submit.prevent="doChangeRequest">
+            <label>무엇을 바꾸나 <input v-model="chWhat" /></label>
+            <label>영향 (어느 서비스 · 누가 · 언제) <input v-model="chImpact" /></label>
+            <label>되돌리기 방법 <input v-model="chRollback" /></label>
+            <label class="check"><input v-model="chHotfix" type="checkbox" /> 핫픽스 (장애 · 버그 수정)</label>
+            <p class="rule" :class="{ bad: changeRule }">
+              {{ changeRule ?? '되돌리기는 어떻게인지 써요. 예) 이전 이미지 태그로 롤백, 커밋 revert 후 재배포' }}
+            </p>
+            <button class="primary" type="submit">요청</button>
+          </form>
+          <h4 class="list">요청 기록</h4>
+          <p v-if="!ch.requests.length" class="rule">아직 없어요.</p>
+          <div v-for="r in [...ch.requests].reverse()" :key="r.id" class="item">
+            <b>{{ r.id }} {{ r.status === 'approved' ? '승인' : '반려' }}{{ r.hotfix ? ' · 핫픽스' : '' }}</b>
+            <p class="text">{{ r.what }}<br />{{ r.note }}</p>
+          </div>
+          <p class="cli">
+            터미널에서는 <code>gw freeze</code> · <code>gw change request --what '…' --impact '…' --rollback '…'</code>
           </p>
         </section>
 

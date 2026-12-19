@@ -4,6 +4,7 @@ import { linuxTraining } from './training/linux'
 import { httpTraining } from './training/http'
 import { ciTraining } from './training/ci'
 import { ticketTraining } from './training/tickets'
+import { changeTraining } from './training/change'
 import { sshTraining } from './training/ssh'
 import { vimTraining } from './training/vim'
 import { psqlTraining } from './training/psql'
@@ -150,6 +151,7 @@ export const missions: MissionDef[] = [
   metricsTraining,
   alertsTraining,
   ticketTraining,
+  changeTraining,
   apiContract,
   api5xx,
   apiTimeoutLogs,

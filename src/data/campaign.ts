@@ -219,6 +219,8 @@ export const trainingBefore: Record<string, string[]> = {
   // 지표 (docs/GAPS_PLAN.md G-5a): the p95 before the slow-endpoint report from the logs.
   'slow-endpoint-report': ['edu-linux-pipes', 'edu-metrics-basics'],
   'rebalance-storm': ['edu-kafka-offsets'],
+  // 배포 승인 (docs/GAPS_PLAN.md G-2e): the first hotfix that goes to 운영.
+  'cherry-pick-hotfix': ['edu-change-request'],
   // 권한 신청 2 (docs/GAPS_PLAN.md G-2b): the first job that deletes rows on the live DB.
   'orphan-reports-join': ['edu-sql-join', 'edu-prod-write'],
   'chatbot-llm-fallback': ['edu-python-notebook'],
