@@ -58,6 +58,7 @@ import { installLegalRules } from './legal'
 import { installTicketRules } from './tickets'
 import { installLeaveRules, offToday } from './leave'
 import { installChangeRules } from './change'
+import { installCronRules } from './cron'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -100,6 +101,7 @@ export function installRules() {
   installTicketRules()
   installLeaveRules()
   installChangeRules()
+  installCronRules()
   installPromotionRules()
   installContestRules()
   installCapstoneRules()

@@ -334,4 +334,46 @@ const networkBasics: DiagramDef = {
   ],
 }
 
-export const linuxDiagrams: DiagramDef[] = [linuxLogs, linuxDisk, httpRequest, sshBastion, networkBasics]
+/** A nightly log archive with cron (docs/GAPS_PLAN.md G-7c): crontab line → tar · gzip → find -delete. */
+const cronArchive: DiagramDef = {
+  id: 'cron-archive',
+  title: '매일 새벽 로그 묶기',
+  width: 640,
+  height: 260,
+  nodes: [
+    { id: 'cron', kind: 'box', x: 20, y: 40, w: 140, h: 44, label: 'cron (03:00)' },
+    { id: 'logs', kind: 'box', x: 250, y: 40, w: 140, h: 44, label: '*.log' },
+    { id: 'arch', kind: 'box', x: 480, y: 40, w: 140, h: 44, label: 'archive/' },
+    { id: 'a', kind: 'edge', from: 'cron', to: 'logs' },
+    { id: 'b', kind: 'edge', from: 'logs', to: 'arch' },
+  ],
+  steps: [
+    {
+      cmd: '0 3 * * * /home/intern/bin/archive-logs.sh',
+      say: 'crontab 한 줄: **분 시 일 월 요일** 다음 명령. 매일 03:00 에 돌아요.',
+      glow: ['cron'],
+    },
+    {
+      cmd: 'tar -czf archive/app-2026-03-02.tar.gz app-2026-03-02.log',
+      say: '어제 로그를 **tar** 로 묶고 **gzip** (z) 으로 줄여요. 글 로그는 보통 10분의 1 이하.',
+      token: { along: ['cron', 'logs', 'arch'], label: '.tar.gz' },
+      glow: ['arch'],
+    },
+    {
+      cmd: 'find archive -name "*.tar.gz" -mtime +7 -delete',
+      say: '7일보다 오래된 묶음은 지워요. 먼저 -delete 없이 돌려 무엇이 지워질지 봐요.',
+      add: [{ id: 'old', kind: 'code', x: 330, y: 150, lines: ['app-2026-02-20.tar.gz (지움)'] }],
+      tone: [{ id: 'arch', tone: 'warn' }],
+    },
+    {
+      cmd: 'tail /var/log/cron.log',
+      say: 'cron 은 **집 폴더**에서, 화면 없이 돌아요. 돌았는지는 cron 로그, 출력은 메일 (/var/mail/dev) 로 봐요.',
+      add: [
+        { id: 'log', kind: 'code', x: 20, y: 190, lines: ['CRON[2412]: (dev) CMD (/home/intern/bin/archive-logs.sh)'] },
+      ],
+      glow: ['cron'],
+    },
+  ],
+}
+
+export const linuxDiagrams: DiagramDef[] = [linuxLogs, linuxDisk, httpRequest, sshBastion, networkBasics, cronArchive]

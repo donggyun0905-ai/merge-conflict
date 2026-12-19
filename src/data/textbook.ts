@@ -949,6 +949,44 @@ sudo ufw allow from 10.20.1.11 to any port 5432   # web-01 만 5432 허용`,
             '이름이 틀렸으면 Name or service not known, 꺼졌으면 Connection refused 가 바로 나와요. 듣고 있는데 timed out 이면 길 (방화벽) 이 막힌 거예요. ufw 규칙에 web-01 (10.20.1.11) 을 더해요.',
         },
       },
+      {
+        id: 'linux-cron',
+        title: '묶기 · 줄이기 · 정해진 시각에: tar · gzip · cron',
+        blocks: [
+          {
+            p: '로그는 매일 쌓여요. 오래된 것은 **묶어서 (tar) 줄이고 (gzip)**, 더 오래된 것은 지워요. 사람이 매일 할 일은 아니니 **cron** 에게 시각을 정해 맡겨요.',
+          },
+          {
+            code: `tar -czf logs.tar.gz logs/          # c 만들기 · z gzip · f 파일 이름
+tar -tzf logs.tar.gz                # t 목록 (풀지 않고 안 보기)
+tar -xzf logs.tar.gz -C /tmp/out    # x 풀기, -C 어디에
+gzip -k app.log                     # app.log.gz (-k: 원본도 둠)
+zcat app.log.gz | grep ERROR        # 풀지 않고 읽기
+find archive -name "*.gz" -mtime +7 -delete   # 7일보다 오래된 것 지우기`,
+          },
+          {
+            table: [
+              ['`0 3 * * *`', '매일 03:00 (분 시 일 월 요일)'],
+              ['`*/15 9-18 * * 1-5`', '평일 9시~18시, 15분마다'],
+              ['`0 0 1 * *`', '매달 1일 자정 (`@monthly`)'],
+              ['`crontab -l` · `-e` · `-r`', '보기 · 고치기 (vim) · 지우기. 파일로 넣기는 `crontab 파일`'],
+            ],
+          },
+          {
+            tip: 'cron 은 **집 폴더에서, 화면 없이** 돌아요. 스크립트 안의 경로는 `/home/intern/…` 처럼 처음부터 써요. 출력은 메일로 가니 `>> 로그파일` 로 남기는 습관을 들여요.',
+          },
+          {
+            p: '`find … -delete` 는 되돌릴 수 없어요. **`-delete` 를 빼고 먼저 돌려** 목록을 눈으로 확인한 다음 붙여요.',
+          },
+          { anim: 'cron-archive' },
+        ],
+        check: {
+          question: '`30 2 * * 1` 은 언제 도나?',
+          choices: ['매일 2시 30분', '매주 월요일 2시 30분', '매달 1일 2시 30분', '1월 2일 30분마다'],
+          answer: 1,
+          explain: '칸은 분 (30) · 시 (2) · 일 (*) · 월 (*) · 요일 (1 = 월요일) 순서예요. 일요일은 0 이나 7.',
+        },
+      },
     ],
   },
   {

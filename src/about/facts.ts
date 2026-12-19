@@ -9,7 +9,7 @@ export const numbers = {
   missions: 128,
   incidents: 16,
   books: 14,
-  chapters: 81,
+  chapters: 82,
   contestProblems: 12,
   ranks: 6,
   staff: 14,
