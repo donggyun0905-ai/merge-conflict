@@ -20,6 +20,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'analytics-masked-view',
       'dw-grade-history',
       'airflow-night-settlement',
+      'spark-slow-join',
       'ceo-ops-dashboard',
       'k8s-cronjob-deploy',
       'spc-yield-rootcause',
