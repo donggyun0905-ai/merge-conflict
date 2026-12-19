@@ -2643,6 +2643,56 @@ aws ce get-cost-and-usage --group-by Type=TAG,Key=team`,
         },
       },
       {
+        id: 'schema-registry',
+        title: '스키마 레지스트리와 호환성',
+        blocks: [
+          {
+            p: 'Kafka 메시지를 JSON 으로 보내면 누가 필드 하나를 바꿔도 막을 곳이 없어요. **Avro** 로 보내면 메시지 앞에 **스키마 id** 만 붙고, 스키마 자체는 **Schema Registry** 에 있어요. 프로듀서는 보내기 전에 스키마를 등록하고, 레지스트리는 그 스키마가 이전 버전과 **호환되는지** 검사해서 안 되면 거절해요 (409).',
+          },
+          {
+            code: `# 주제(subject) 이름은 보통 <토픽>-value
+curl -s http://schema-registry:8081/subjects
+curl -s http://schema-registry:8081/subjects/app-events-value/versions/latest
+# 등록 전에 검사 (verbose=true 면 이유까지)
+curl -s -X POST 'http://schema-registry:8081/compatibility/subjects/app-events-value/versions/latest?verbose=true' \\
+  -H 'Content-Type: application/vnd.schemaregistry.v1+json' -d '{"schema": "…스키마 JSON 을 문자열로…"}'`,
+          },
+          {
+            table: [
+              ['BACKWARD (기본)', '새 스키마로 옛 데이터를 읽을 수 있다: 컨슈머를 먼저 올림'],
+              ['FORWARD', '옛 스키마로 새 데이터를 읽을 수 있다: 프로듀서를 먼저 올림'],
+              ['FULL', '둘 다: 어느 쪽을 먼저 올려도 됨'],
+              ['…_TRANSITIVE', '바로 전 버전만이 아니라 모든 옛 버전과'],
+            ],
+          },
+          {
+            list: [
+              '필드 추가: **"default" 를 같이** 두면 FULL 에서도 통과 (옛 데이터엔 기본값, 옛 컨슈머는 새 필드를 무시)',
+              '기본값 없는 필드 추가: BACKWARD 위반 (READER_FIELD_MISSING_DEFAULT_VALUE)',
+              '이름 바꾸기 = 지우고 새로 더하기, 타입 바꾸기 (string → int): 거절. int → long 처럼 넓히는 건 됨',
+              '없어도 되는 값은 `["null", "string"]` 에 `"default": null`. Avro JSON 으로 보낼 때는 `{"string": "ios"}` 처럼 감싸요',
+            ],
+          },
+          {
+            code: `echo '{"user_id": 7, "event": "open", "ts": 1771000000000, "device": {"string": "ios"}}' | \\
+  kafka-avro-console-producer --bootstrap-server localhost:9092 --topic app-events \\
+  --property schema.registry.url=http://schema-registry:8081 --property value.schema.file=app_event.avsc`,
+          },
+          { anim: 'schema-registry' },
+        ],
+        check: {
+          question: '호환성이 FULL 인 주제에 "device" (string) 필드를 기본값 없이 더해 등록하면?',
+          choices: [
+            '등록된다',
+            '409 로 거절된다: 새 스키마로 옛 데이터를 읽을 때 device 값이 없다',
+            '옛 메시지가 지워진다',
+            '토픽이 새로 만들어진다',
+          ],
+          answer: 1,
+          explain: 'FULL 은 BACKWARD 도 포함해요. 옛 메시지엔 device 가 없어서 기본값이 있어야 읽을 수 있어요.',
+        },
+      },
+      {
         id: 'lakehouse',
         title: '레이크하우스: 파일 위의 테이블',
         blocks: [

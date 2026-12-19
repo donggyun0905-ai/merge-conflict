@@ -2231,6 +2231,20 @@ else:
     return parts.filter((p) => p.text.trim())
   }
 
+  /**
+   * A command's output put back into the line so the parser reads it as text, as bash does: quotes,
+   * `|` and `>` in it stay characters (JSON from `$(jq -c …)` keeps its quotes). Inside "…" it is
+   * one word; outside, spaces still split it into words.
+   */
+  function literal(text: string, inDouble: boolean): string {
+    const single = (t: string) => `'${t.replace(/'/g, `'"'"'`)}'`
+    if (inDouble) return /["'|>]/.test(text) ? `"${single(text)}"` : text
+    return text
+      .split(/(\s+)/)
+      .map((w) => (/["'|>]/.test(w) ? single(w) : w))
+      .join('')
+  }
+
   /** $NAME, ${NAME}, $? and $(명령) outside single quotes. Unknown names stay as typed. */
   async function substitute(line: string): Promise<string> {
     let out = ''
@@ -2258,7 +2272,7 @@ else:
         const inner = line.slice(i + 2, j - 1)
         let captured = ''
         await pipeline(await substitute(inner), { write: (t) => (captured += t), clear: () => {} })
-        out += plainText(captured).replace(/\r/g, '').trim().replace(/\n+/g, ' ')
+        out += literal(plainText(captured).replace(/\r/g, '').trim().replace(/\n+/g, ' '), quote === '"')
         i = j - 1
         continue
       }
