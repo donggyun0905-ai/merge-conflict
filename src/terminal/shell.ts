@@ -35,6 +35,8 @@ import { createPr, onPrPush, prChecks, prFor, prList, prView, readPrs } from '..
 import type { Pr } from '../pr/engine'
 import { connect, copyId, keygen, parseSsh, scp, serverWorkspace } from '../net/ssh'
 import { Vim } from './vim'
+import { gzip, tar } from './archive'
+import { crontabCommand, installCrontab, readCrontab } from '../cron/cron'
 import { jq } from '../http/jq'
 import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
@@ -66,11 +68,14 @@ const HELP = `사내 PC 명령어
   sed 's/찾을것/바꿀것/g' [파일]  바꿔서 출력 (-i: 파일 자체를 고치기)
   awk '{print $1}' [파일]  열 뽑기 · 조건 · 합계 (-F 구분자)
   diff [-u] <파일1> <파일2>  두 파일 비교
-  find [경로] -name "*.log" [-type f|d]  파일 찾기
+  find [경로] -name "*.log" [-type f|d] [-mtime +7] [-delete]  파일 찾기 (-mtime +7: 7일보다 오래된 것)
+  tar -czf 묶음.tar.gz 폴더 · tar -tzf 묶음.tar.gz · tar -xzf 묶음.tar.gz [-C 폴더]   여러 파일을 하나로 묶기 · 풀기
+  gzip [-k] <파일> · gunzip <파일.gz> · zcat <파일.gz>   파일 압축 · 풀기 · 풀어서 보기
+  crontab -l · crontab -e · crontab <파일> · crontab -r   정해진 시각마다 명령 돌리기 (분 시 일 월 요일 명령)
   tree [경로]           폴더 구조 보기
   xargs <명령>          앞 결과를 명령의 인자로 넘기기
   echo <글>             글 출력
-  touch <파일>          빈 파일 만들기
+  touch <파일>          빈 파일 만들기 (-d '10 days ago': 바뀐 시각 정하기)
   rm [-r] <파일...>     파일 지우기 (*.log 같은 패턴 가능, -r: 폴더째)
   mkdir [-p] <폴더>     폴더 만들기 (rmdir: 빈 폴더 지우기)
   cp <원본> <대상>      파일 복사
@@ -585,10 +590,34 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
 
     async touch(args, io) {
-      const files = args.filter((a) => !a.startsWith('-'))
+      const d = args.findIndex((a) => a === '-d' || a === '--date')
+      const files = args.filter((a, i) => !a.startsWith('-') && !(d >= 0 && i === d + 1))
       if (!files.length) return println(io, 'touch: 파일 이름을 입력하세요')
+      let when: Date | null = null
+      if (d >= 0) {
+        const text = args[d + 1] ?? ''
+        const ago = /^(\d+)\s+days?\s+ago$/.exec(text)
+        const iso = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(text)
+        when = ago ? new Date(Date.now() - Number(ago[1]) * 86_400_000) : iso ? new Date(text.replace(' ', 'T')) : null
+        if (!when || isNaN(when.getTime())) {
+          println(io, `touch: invalid date format '${text}' (이 터미널은 '10 days ago' 나 2026-03-01 을 알아들어요)`)
+          status = 1
+          return
+        }
+      }
       for (const f of files) {
         const path = resolvePath(f, ws.cwd)
+        if (when) {
+          if (!(await exists(path))) {
+            if (!(await isDir(parentOf(path)))) {
+              println(io, `touch: '${f}'를 만들 수 없음: 그런 디렉터리가 없습니다`)
+              continue
+            }
+            await ws.disk.writeText(path, '')
+          }
+          await pfs.utimes(path, when, when)
+          continue
+        }
         if (await exists(path)) continue
         if (!(await isDir(parentOf(path)))) {
           println(io, `touch: '${f}'를 만들 수 없음: 그런 디렉터리가 없습니다`)
@@ -643,6 +672,8 @@ export function createShell(io: TermIO, ws: Workspace) {
       const roots: string[] = []
       let name: RegExp | null = null
       let type: string | null = null
+      let mtime: string | null = null
+      let del = false
       for (let i = 0; i < args.length; i++) {
         const a = args[i]!
         if (a === '-name' || a === '-iname') {
@@ -653,15 +684,34 @@ export function createShell(io: TermIO, ws: Workspace) {
         } else if (a === '-type') {
           type = args[++i] ?? ''
           if (type !== 'f' && type !== 'd') throw new ToolError(`Unknown argument to -type: ${type}`)
-        } else if (a.startsWith('-')) throw new ToolError(`unknown predicate \`${a}'`)
+        } else if (a === '-mtime') {
+          const v = args[++i] ?? ''
+          if (!/^[+-]?\d+$/.test(v)) throw new ToolError(`invalid argument \`${v}' to \`-mtime'`)
+          mtime = v
+        } else if (a === '-delete') del = true
+        else if (a.startsWith('-')) throw new ToolError(`unknown predicate \`${a}'`)
         else roots.push(a)
       }
+      /** find's -mtime: whole days since the change, +n more than n, -n less than n. */
+      const ageOk = async (abs: string) => {
+        if (!mtime) return true
+        const days = Math.floor((Date.now() - (await pfs.stat(abs)).mtimeMs) / 86_400_000)
+        const n = Number(mtime.replace(/^[+-]/, ''))
+        return mtime.startsWith('+') ? days > n : mtime.startsWith('-') ? days < n : days === n
+      }
+      const gone: string[] = []
       const out: string[] = []
       const visit = async (abs: string, shown: string) => {
         const dir = await isDir(abs)
         const base = shown.split('/').pop()!
-        if ((!type || (type === 'd') === dir) && (!name || name.test(base === '.' ? abs.split('/').pop()! : base)))
-          out.push(shown)
+        if (
+          (!type || (type === 'd') === dir) &&
+          (!name || name.test(base === '.' ? abs.split('/').pop()! : base)) &&
+          (await ageOk(abs))
+        ) {
+          if (del) gone.push(abs)
+          else out.push(shown)
+        }
         if (!dir) return
         for (const child of (await pfs.readdir(abs)).sort()) {
           if (child === '.git') continue // the repository's own files would bury everything else
@@ -675,6 +725,12 @@ export function createShell(io: TermIO, ws: Workspace) {
           continue
         }
         await visit(abs, r.replace(/(.)\/+$/, '$1'))
+      }
+      // -delete works depth first, and like find it only removes empty folders
+      for (const p of gone.reverse()) {
+        if (!(await isDir(p))) await pfs.unlink(p)
+        else if (!(await pfs.readdir(p)).length) await pfs.rmdir(p)
+        else println(screen, `find: cannot delete '${displayPath(p)}': Directory not empty`)
       }
       if (out.length) println(io, out.join('\n'))
     },
@@ -997,6 +1053,70 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
     async scp(args, io) {
       status = await scp(ws, args, io)
+    },
+    /** tar · gzip · gunzip · zcat with real bytes (terminal/archive.ts, G-7c). */
+    async tar(args, io) {
+      net(io, await tar(ws, args))
+    },
+    async gzip(args, io) {
+      net(io, await gzip(ws, args, 'gzip'))
+    },
+    async gunzip(args, io) {
+      net(io, await gzip(ws, args, 'gunzip'))
+    },
+    async zcat(args, io) {
+      net(io, await gzip(ws, args, 'zcat'))
+    },
+    /** crontab (cron/cron.ts): -l · -r · a file · `-` from a pipe; -e opens vim and installs on close. */
+    async crontab(args, io, stdin) {
+      if (ws.host) {
+        println(
+          screen,
+          `crontab: 서버 ${ws.host.name} 의 cron 은 인프라팀이 관리해요. 내 작업은 PC 의 crontab 에 둬요.`,
+        )
+        status = 1
+        return
+      }
+      if (args.includes('-e')) {
+        if (!screen.attach) {
+          println(
+            screen,
+            color.dim('crontab -e 는 터미널 앱에서 vim 으로 열려요. 여기서는 파일에 써서 crontab 파일 로 넣어요.'),
+          )
+          status = 1
+          return
+        }
+        const tmp = `/tmp/crontab.${Math.floor(Math.random() * 900000 + 100000)}`
+        await ws.disk.mkdirp(tmp)
+        const path = `${tmp}/crontab`
+        const before =
+          (await readCrontab(ws.disk)) ??
+          '# 한 줄에 작업 하나: 분 시 일 월 요일 명령\n# 예) 매일 새벽 3시: 0 3 * * * /home/intern/bin/backup.sh\n'
+        await ws.disk.writeText(path, before)
+        if (!(await readCrontab(ws.disk))) println(screen, 'no crontab for dev - using an empty one')
+        await commands.vim!([path], io, null)
+        const after = await readText(path).catch(() => before)
+        if (after === before) {
+          println(screen, 'crontab: no changes made to crontab')
+          return
+        }
+        const problem = await installCrontab(ws.disk, after, path)
+        if (problem) {
+          println(screen, problem)
+          println(screen, color.dim('고친 내용은 설치되지 않았어요. crontab -e 로 다시 열어 그 줄을 고쳐요.'))
+          status = 1
+          return
+        }
+        println(screen, 'crontab: installing new crontab')
+        return
+      }
+      net(
+        io,
+        await crontabCommand(ws.disk, args, stdin, async (f) => {
+          const abs = resolvePath(f, ws.cwd)
+          return (await exists(abs)) && !(await isDir(abs)) ? readText(abs) : null
+        }),
+      )
     },
     /** Network tools (net/network.ts): ping · dig · nc · ss, and ufw (root only, so `sudo ufw`). */
     async ping(args, io) {
