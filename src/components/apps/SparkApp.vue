@@ -4,6 +4,8 @@ import { mainWorkspace } from '../../game/workspaces'
 import { parquetCli } from '../../parquet/inspect'
 import { HOME } from '../../terminal/fs'
 import { logCommand } from '../../terminal/workspace'
+import { ME, queueCores, readYarn, usedCores, yarnCli } from '../../yarn/engine'
+import type { YarnState } from '../../yarn/engine'
 import { SPARK_EVENT_DIR } from '../../python/pysparkShim'
 import { durationText, readSparkApps, stageStats } from '../../spark/history'
 import type { SparkAppLog } from '../../spark/history'
@@ -44,6 +46,29 @@ async function pqMeta() {
   pqOut.value = r.out || r.err
 }
 
+/** YARN: the cluster's applications and queues (yarn/engine.ts, the same as the terminal's `yarn`). */
+const yarnOpen = ref(false)
+const yarn = ref<YarnState | null>(null)
+const yarnPick = ref('')
+const yarnText = ref('')
+async function loadYarn() {
+  yarn.value = await readYarn(mainWorkspace.disk)
+}
+async function yarnShow(id: string, what: 'status' | 'logs') {
+  yarnPick.value = id
+  const args = what === 'status' ? ['application', '-status', id] : ['logs', '-applicationId', id]
+  const r = await yarnCli(mainWorkspace.disk, args)
+  logCommand(mainWorkspace, `yarn ${args.join(' ')}`, 'shell')
+  yarnText.value = r.out || r.err
+}
+async function yarnKill(id: string) {
+  const r = await yarnCli(mainWorkspace.disk, ['application', '-kill', id])
+  logCommand(mainWorkspace, `yarn application -kill ${id}`, 'shell')
+  yarnText.value = r.out || r.err
+  await loadYarn()
+}
+watch(yarnOpen, (on) => on && void loadYarn())
+
 const when = (t: number) => new Date(t * 1000).toLocaleTimeString('ko-KR', { hour12: false })
 const bytes = (n: number) =>
   n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MiB` : n >= 1024 ? `${(n / 1024).toFixed(1)} KiB` : `${n} B`
@@ -62,7 +87,51 @@ const bytes = (n: number) =>
       </select>
       <button @click="load">새로 고침</button>
       <button :class="{ on: pqOpen }" :aria-pressed="pqOpen" @click="pqOpen = !pqOpen">Parquet 보기</button>
+      <button :class="{ on: yarnOpen }" :aria-pressed="yarnOpen" @click="yarnOpen = !yarnOpen">YARN</button>
     </header>
+
+    <section v-if="yarnOpen && yarn" class="pq yarn">
+      <p class="queues">
+        <span v-for="q in yarn.queues" :key="q.name"
+          >큐 {{ q.name }}: 코어 {{ usedCores(yarn, q.name) }} / {{ queueCores(q) }}</span
+        >
+        <button @click="loadYarn">새로 고침</button>
+      </p>
+      <table v-if="yarn.apps.length">
+        <thead>
+          <tr>
+            <th>앱 id</th>
+            <th>이름</th>
+            <th>사용자</th>
+            <th>큐</th>
+            <th>상태</th>
+            <th>코어</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="a in [...yarn.apps].reverse()" :key="a.id" :class="{ on: a.id === yarnPick }">
+            <td>{{ a.id }}</td>
+            <td>{{ a.name }}</td>
+            <td>{{ a.user }}</td>
+            <td>{{ a.queue }}</td>
+            <td>{{ a.state }}{{ a.final !== 'UNDEFINED' && a.final !== a.state ? ` (${a.final})` : '' }}</td>
+            <td>{{ a.vcores }}</td>
+            <td class="acts">
+              <button @click="yarnShow(a.id, 'status')">상태</button>
+              <button @click="yarnShow(a.id, 'logs')">로그</button>
+              <button v-if="a.user === ME && (a.state === 'RUNNING' || a.state === 'ACCEPTED')" @click="yarnKill(a.id)">
+                kill
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="empty">
+        클러스터에 앱이 없어요. <code>spark-submit --master yarn …</code> 으로 보내면 여기 남아요.
+      </p>
+      <pre v-if="yarnText">{{ yarnText }}</pre>
+    </section>
 
     <section v-if="pqOpen" class="pq">
       <form @submit.prevent="pqMeta">
@@ -175,6 +244,31 @@ const bytes = (n: number) =>
   border-bottom: 1px solid var(--line);
   max-height: 50%;
   overflow: auto;
+}
+.yarn table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+}
+.yarn th,
+.yarn td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.yarn tr.on td {
+  background: #eef7fd;
+}
+.queues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+}
+.acts button {
+  padding: 2px 6px;
 }
 .pq form {
   display: flex;

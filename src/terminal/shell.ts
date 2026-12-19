@@ -83,6 +83,7 @@ const HELP = `사내 PC 명령어
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드", python3 -m 모듈 도 가능)
   pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
   spark-submit [--conf 키=값] [--num-executors 4 --executor-cores 2] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
+  spark-submit --master yarn --queue dataplatform …   회사 클러스터 (YARN) 에서 실행 · yarn application -list · yarn logs -applicationId <id>
   airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
   docker build -t 이름:태그 . · docker run --rm [-e 키=값] [-v 경로:/data] 이미지 · docker images · ps -a   연습용 Docker
   kubectl get pods [-n data] · describe pod · logs · apply -f 파일.yaml · scale · rollout · top   연습용 Kubernetes
@@ -1254,6 +1255,7 @@ export function createShell(io: TermIO, ws: Workspace) {
         else if (flag === '--executor-cores') conf['spark.executor.cores'] = value
         else if (flag === '--executor-memory') conf['spark.executor.memory'] = value
         else if (flag === '--driver-memory') conf['spark.driver.memory'] = value
+        else if (flag === '--queue') conf['spark.yarn.queue'] = value
         else if (flag !== '--deploy-mode')
           return println(
             io,
@@ -1276,7 +1278,81 @@ export function createShell(io: TermIO, ws: Workspace) {
       // Structured Streaming reads the company Kafka: a snapshot of its topics, seen only by this run.
       const app = await readText(script)
       const extra = /\breadStream\b/.test(app) ? [await kafkaSnapshot()] : undefined
-      await pyRun(io, ['-c', boot], stdin, script, ws.cwd, extra)
+      if (!(conf['spark.master'] ?? '').startsWith('yarn')) {
+        await pyRun(io, ['-c', boot], stdin, script, ws.cwd, extra)
+        return
+      }
+      // On YARN: ask the ResourceManager for room first, then run, then tell it how the run ended.
+      const y = await import('../yarn/engine')
+      const s = await y.readYarn(ws.disk)
+      const executorMb = y.mb(conf['spark.executor.memory'], 1024)
+      const ask = {
+        name: conf['spark.app.name'] ?? script.slice(script.lastIndexOf('/') + 1),
+        queue: conf['spark.yarn.queue'] ?? 'default',
+        executors: Number(conf['spark.executor.instances'] ?? 2) || 2,
+        cores: Number(conf['spark.executor.cores'] ?? 1) || 1,
+        executorMb,
+        overheadMb: y.mb(conf['spark.executor.memoryOverhead'], Math.max(384, Math.floor(executorMb * 0.1))),
+      }
+      const started = Date.now()
+      const r = y.submit(s, ask, started)
+      if (!r.app) {
+        println(screen, color.red(`Exception in thread "main" ${r.error}`))
+        status = 1
+        return
+      }
+      const id = r.app.id
+      println(io, `INFO Client: Requesting a new application from cluster with 8 NodeManagers`)
+      println(io, `INFO Client: Submitting application ${id} to ResourceManager (큐 ${ask.queue})`)
+      println(io, `INFO Client: Application report for ${id} (state: ${r.app.state})`)
+      if (r.app.state === 'ACCEPTED') {
+        await y.saveYarn(ws.disk, s)
+        println(io, `INFO Client: \t diagnostics: ${r.app.diagnostics}`)
+        println(
+          screen,
+          color.yellow(
+            `큐 ${ask.queue} 에 자리가 없어 ACCEPTED (대기) 로 멈춰 있어요: 코어 ${y.askCores(ask)}개를 원하는데 큐는 ${y.usedCores(s, ask.queue)} / ${y.queueCores(s.queues.find((q) => q.name === ask.queue)!)} 사용 중. 한참 기다리다 spark-submit 을 멈췄어요 (yarn application -list · yarn queue -status ${ask.queue} 로 봐요).`,
+          ),
+        )
+        status = 1
+        return
+      }
+      await y.saveYarn(ws.disk, s)
+      const result = await pyRun(io, ['-c', boot], stdin, script, ws.cwd, extra)
+      const after = await y.readYarn(ws.disk)
+      const { readSparkApps } = await import('../spark/history')
+      const ran = (await readSparkApps(ws.disk)).find((a) => a.time * 1000 >= started - 1000)
+      const mine = after.apps.find((a) => a.id === id)
+      if (mine && ran) mine.name = ran.name
+      const ok = result.exitCode === 0
+      const killed = /Container killed by YARN[^\n]*/.exec(result.stderr)?.[0]
+      const lost = killed ? `ERROR cluster.YarnScheduler: Lost executor 2 on node-03.dativus.internal: ${killed}\n` : ''
+      const logs = [
+        `Container: container_${after.clusterTs}_${id.slice(-4)}_01_000001 on node-01.dativus.internal:8041`,
+        'LogAggregationType: AGGREGATED',
+        '=======================================================================',
+        'LogType:stdout',
+        result.stdout.trimEnd(),
+        'End of LogType:stdout',
+        '',
+        'LogType:stderr',
+        `${lost}${result.stderr.trimEnd()}`,
+        'End of LogType:stderr',
+      ].join('\n')
+      const diag = ok ? '' : `User application exited with status 1${killed ? `. ${killed}` : ''}`
+      y.finish(after, id, ok, diag, logs)
+      await y.saveYarn(ws.disk, after)
+      println(io, `INFO Client: Application report for ${id} (state: ${ok ? 'FINISHED' : 'FAILED'})`)
+      if (!ok) status = 1
+    },
+
+    /** yarn: the cluster's resource manager (yarn/engine.ts), the same state the Spark UI app's YARN view shows. */
+    async yarn(args, io) {
+      const { yarnCli } = await import('../yarn/engine')
+      const r = await yarnCli(ws.disk, args)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
     },
 
     /** airflow: the small Airflow's command line (python/airflowShim.ts), the same `main` the Airflow app calls. */
