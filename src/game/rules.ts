@@ -60,6 +60,7 @@ import { installTicketRules } from './tickets'
 import { installLeaveRules, offToday } from './leave'
 import { installChangeRules } from './change'
 import { installCronRules } from './cron'
+import { installForkRules } from './fork'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -136,6 +137,8 @@ export function installRules() {
   })
   on('mission.step', ({ missionId, stepId }) => missionById[missionId]?.story.steps?.[stepId]?.forEach(post))
   on('mission.completed', ({ missionId }) => missionById[missionId]?.story.complete.forEach(post))
+  // 두 상사의 길 (G-9f): after the mission's own lines, 마도진 asks which way.
+  installForkRules()
   // 권한 신청 1 (G-2b): the approved DB 읽기 request is what opens the DB client.
   on('mission.completed', ({ missionId }) => {
     if (missionId === 'edu-db-access') store.flags.dbAccess = true

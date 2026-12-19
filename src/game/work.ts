@@ -9,14 +9,20 @@ import { store } from './store'
 import { explainStuck } from './naming'
 import { blackVariant } from '../missions/blackVariant'
 import { dueText, onBlack, startDeadline } from './black'
+import { forkVariant } from '../missions/fork'
+import type { ForkWay } from '../missions/fork'
 
-/** The mission as it was handed out: the black variant when it came from the subsidiary. */
-export const asHandedOut = (def: MissionDef, black: boolean): MissionDef => (black ? blackVariant(def) : def)
+/**
+ * The mission as it was handed out: the black variant when it came from the subsidiary, with the
+ * test step when it is done 한결's way (두 상사의 길, game/fork.ts).
+ */
+export const asHandedOut = (def: MissionDef, black: boolean, way: ForkWay | undefined): MissionDef =>
+  forkVariant(black ? blackVariant(def) : def, way)
 
 /** The mission currently assigned at work, if any. */
 export const currentMission = computed<MissionDef | null>(() => {
   const def = store.work.current ? missionById[store.work.current] : null
-  return def ? asHandedOut(def, !!store.work.black) : null
+  return def ? asHandedOut(def, !!store.work.black, store.fork.way[def.id]) : null
 })
 
 /** Today's ticket as the portal shows it. */
@@ -48,7 +54,7 @@ export function assign(missionId: string) {
     store.work.queue.push(missionId)
     return
   }
-  const def = asHandedOut(missionById[missionId], onBlack())
+  const def = asHandedOut(missionById[missionId], onBlack(), store.fork.way[missionId])
   store.work.current = missionId
   store.work.black = onBlack()
   store.work.done = def.steps.map(() => false)

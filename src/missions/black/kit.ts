@@ -54,13 +54,25 @@ export interface BlackSpec {
 
 export const blackDir = (id: string) => `${BLACK_DIR}/${id}`
 
+/**
+ * Where a kit mission's folder is and who hands it out. The subsidiary's by default; 본사 work in
+ * the same shape (a follow-up bug, missions/followUps.ts) has its own folder under home.
+ */
+export interface KitPlace {
+  /** The folder under home: `~/<folder>/<id>`. */
+  folder: string
+  service: string
+  black: boolean
+}
+
+const BLACK_PLACE: KitPlace = { folder: 'black', service: SUBSIDIARY, black: true }
+
 /** The folder as the player types it from home. */
-const relDir = (id: string) => `black/${id}`
+const relDir = (place: KitPlace, id: string) => `${place.folder}/${id}`
+const dirOf = (place: KitPlace, id: string) => `${HOME}/${relDir(place, id)}`
 
-const ctx = (ws: Workspace, id: string): DailyCtx => ({ ws, dir: blackDir(id) })
-
-async function layOut(disk: Disk, s: BlackSpec) {
-  const dir = blackDir(s.id)
+async function layOut(disk: Disk, s: BlackSpec, place: KitPlace) {
+  const dir = dirOf(place, s.id)
   await disk.mkdirp(dir)
   for (const [path, text] of Object.entries(s.files ?? {})) {
     const full = `${dir}/${path}`
@@ -68,17 +80,18 @@ async function layOut(disk: Disk, s: BlackSpec) {
     await disk.writeText(full, text)
   }
   // Git setup only touches the disk.
-  const c = ctx({ disk } as Workspace, s.id)
+  const c: DailyCtx = { ws: { disk } as Workspace, dir }
   for (const step of s.setup ?? []) if ('git' in step) await runSetup(c, step)
 }
 
-export function blackMission(s: BlackSpec): MissionDef {
+export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): MissionDef {
+  const ctx = (ws: Workspace): DailyCtx => ({ ws, dir: dirOf(place, s.id) })
   const sqlSetup = (s.setup ?? []).flatMap((step) => ('sql' in step ? [step.sql] : []))
   let cdDone = false
   const solution = s.steps.map((step) => {
     const commands = step.solve.flatMap((x) => ('sh' in x ? [x.sh] : []))
     if (commands.length && !cdDone) {
-      commands.unshift(`cd ${relDir(s.id)}`)
+      commands.unshift(`cd ${relDir(place, s.id)}`)
       cdDone = true
     }
     const sql = step.solve.flatMap((x) => ('sql' in x ? [x.sql] : []))
@@ -89,30 +102,29 @@ export function blackMission(s: BlackSpec): MissionDef {
       text: step.note,
     }
   })
-  const folder = `~/${relDir(s.id)}`
+  const folder = `~/${relDir(place, s.id)}`
   return {
     id: s.id,
     title: s.title,
     summary: s.summary,
     rank: rankById[s.rank].name,
     skill: s.skill,
-    service: SUBSIDIARY,
+    service: place.service,
     from: 'devil',
     chapter: s.chapter,
     names: [...(s.tool === 'sql' ? [] : [folder]), ...(s.names ?? [])],
     parSeconds: 120 + s.steps.length * 90,
     parCommands: solution.reduce((n, x) => n + (x.commands?.length ?? 0) + (x.sql?.length ?? 0), 0) + 2,
     ...(s.tool ? { tool: s.tool } : {}),
-    path: 'black',
-    culture: s.culture,
+    ...(place.black ? { path: 'black' as const, culture: s.culture } : {}),
 
     async setup(disk) {
       await disk.mkdirp(HOME)
-      await layOut(disk, s)
+      await layOut(disk, s, place)
     },
     async prepareWork(disk) {
-      if (await disk.exists(blackDir(s.id))) return
-      await layOut(disk, s)
+      if (await disk.exists(dirOf(place, s.id))) return
+      await layOut(disk, s, place)
     },
     ...(sqlSetup.length
       ? {
@@ -126,7 +138,7 @@ export function blackMission(s: BlackSpec): MissionDef {
       id: `b${i + 1}`,
       label: step.label,
       hint: step.hint,
-      check: (ws) => passes(ctx(ws, s.id), step.check, s.files),
+      check: (ws) => passes(ctx(ws), step.check, s.files),
     })),
     solution,
     story: {
