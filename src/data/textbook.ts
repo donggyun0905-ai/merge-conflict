@@ -2693,6 +2693,51 @@ curl -s -X POST 'http://schema-registry:8081/compatibility/subjects/app-events-v
         },
       },
       {
+        id: 'dbt',
+        title: 'dbt: SQL 모델을 쌓고 지키기',
+        blocks: [
+          {
+            p: '리포트 SQL 이 여러 개가 서로를 읽기 시작하면 "무엇을 먼저 돌려야 하나", "이 표를 바꾸면 누가 깨지나" 를 사람이 기억해야 해요. **dbt** 는 SELECT 하나를 **모델** 하나로 두고, 모델끼리 `{{ ref(\'이름\') }}` 로 읽게 해요. 그러면 dbt 가 순서를 알고, 테스트를 돌리고, 리니지 (누가 누구를 읽나) 를 그려 줘요.',
+          },
+          {
+            code: `models/staging/sources.yml        # 원천 표: source('app', 'trip_logs')
+models/staging/stg_trips.sql      # select … from {{ source('app', 'trip_logs') }}
+models/marts/fct_daily_distance.sql
+  select trip_date, sum(dist_m) as total_dist_m
+  from {{ ref('stg_trips') }} group by trip_date
+models/schema.yml                 # 열 테스트 · exposures (대시보드)`,
+          },
+          {
+            table: [
+              ['dbt run', '모델을 ref 순서대로 만들어요 (staging 은 뷰, marts 는 표처럼 폴더별 설정)'],
+              ['dbt test', 'not_null · unique · accepted_values · relationships: 틀린 줄을 세는 SQL, 0 이면 PASS'],
+              ['dbt build', 'run 과 test 를 같이, 실패하면 그 아래는 SKIP'],
+              ['dbt ls -s x+', 'x 아래로 이어진 모든 것 (+x 는 위로). source:app.t+ 는 원천에서부터'],
+              ['dbt docs generate', 'manifest.json 과 리니지 그림 (target/lineage.mmd)'],
+            ],
+          },
+          {
+            list: [
+              '표 이름을 직접 쓰지 말고 ref() · source(): 그래야 순서와 리니지가 이어져요',
+              '**exposure** 는 모델을 읽는 대시보드 · 리포트예요. 적어 두면 ls 로 "어느 대시보드가 깨지나" 까지 나와요',
+              '원천이 바뀌면 staging 한 곳에서 흡수해요 (`distance_m as dist_m`). 마트 열 이름은 대시보드와의 약속이에요',
+            ],
+          },
+          { anim: 'dbt-lineage' },
+        ],
+        check: {
+          question: 'stg_trips 가 실패했다. 거리 열을 쓰지 않는 fct_station_trips 는 어떻게 되나?',
+          choices: [
+            '상관없이 새로 만들어진다',
+            'stg_trips 를 읽으므로 SKIP 되어 옛 데이터에 머문다',
+            '자동으로 원천 표를 직접 읽는다',
+            '지워진다',
+          ],
+          answer: 1,
+          explain: 'dbt 는 실패한 모델 아래를 모두 건너뛰어요. 쓰는 열과 상관없이 ref 로 이어져 있으면 영향을 받아요.',
+        },
+      },
+      {
         id: 'cdc',
         title: 'CDC: DB 변경을 Kafka 로',
         blocks: [

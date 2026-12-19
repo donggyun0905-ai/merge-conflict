@@ -49,6 +49,7 @@ import { hdfsTraining } from './training/hdfs'
 import { cloudTraining } from './training/cloud'
 import { kafkaOffsetsTraining } from './training/kafkaOffsets'
 import { cdcTraining } from './training/cdc'
+import { dbtTraining } from './training/dbt'
 import { erdTraining } from './training/erd'
 import { erdMeetingRooms } from './erdMeetingRooms'
 import { docPlanTraining } from './training/docPlan'
@@ -107,6 +108,7 @@ import { sparkSlowJoin } from './sparkSlowJoin'
 import { yarnContainerOom } from './yarnContainerOom'
 import { schemaEvolution } from './schemaEvolution'
 import { cdcReplaceBatch } from './cdcReplaceBatch'
+import { martLineageImpact } from './martLineageImpact'
 import { dwGradeHistory } from './dwGradeHistory'
 import { airflowSettlement } from './airflowSettlement'
 import { dockerBatchImage } from './dockerBatchImage'
@@ -221,6 +223,7 @@ export const missions: MissionDef[] = [
   yarnContainerOom,
   schemaEvolution,
   cdcReplaceBatch,
+  martLineageImpact,
   dwStarTraining,
   dwGradeHistory,
   airflowTraining,
@@ -252,6 +255,7 @@ export const missions: MissionDef[] = [
   paymentOnce,
   kafkaOffsetsTraining,
   cdcTraining,
+  dbtTraining,
   rebalanceStorm,
   leadReview,
   sprintPlan,

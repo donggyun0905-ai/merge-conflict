@@ -201,23 +201,46 @@ export async function runDbt(disk: Disk, db: Db, cwd: string, args: string[], no
     ])
   }
 
+  // run · test · build also write target/run_results.json, like the real one (missions read it).
+  const results = async (r: DbtResult) => {
+    const id = (n: string) => (p.models.some((m) => m.name === n) ? `model.${p.name}.${n}` : `test.${p.name}.${n}`)
+    await put(
+      disk,
+      `${root}/target/run_results.json`,
+      JSON.stringify(
+        {
+          metadata: { dbt_version: DBT_VERSION, generated_at: new Date(now).toISOString() },
+          args: { which: sub, select: spec },
+          results: [
+            ...r.ok.map((n) => ({ unique_id: id(n), status: id(n).startsWith('model.') ? 'success' : 'pass' })),
+            ...r.failed.map((n) => ({ unique_id: id(n), status: id(n).startsWith('model.') ? 'error' : 'fail' })),
+          ],
+        },
+        null,
+        2,
+      ) + '\n',
+    )
+    return r
+  }
   if (sub === 'run') {
     const r = await run(p, db, spec, now)
-    return done(r.lines, r.code, r.ok, r.failed)
+    return results(done(r.lines, r.code, r.ok, r.failed))
   }
   if (sub === 'test') {
     const r = await test(p, db, spec, now)
-    return done(r.lines, r.code, r.ok, r.failed)
+    return results(done(r.lines, r.code, r.ok, r.failed))
   }
   // build: run, then the tests of what was built.
   const r = await run(p, db, spec, now)
   const built = r.ok
   const tr = built.length ? await test(p, db, built, now) : null
   const tail = tr ? tr.lines.slice(6) : []
-  return done(
-    [...r.lines, ...(tail.length ? ['', ...tail] : [])],
-    r.code || (tr?.code ?? 0),
-    [...r.ok, ...(tr?.ok ?? [])],
-    [...r.failed, ...(tr?.failed ?? [])],
+  return results(
+    done(
+      [...r.lines, ...(tail.length ? ['', ...tail] : [])],
+      r.code || (tr?.code ?? 0),
+      [...r.ok, ...(tr?.ok ?? [])],
+      [...r.failed, ...(tr?.failed ?? [])],
+    ),
   )
 }

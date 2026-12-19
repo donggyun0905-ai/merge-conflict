@@ -494,6 +494,72 @@ const cdcFlow: DiagramDef = {
   ],
 }
 
+/** dbt builds models in ref order; a source change breaks everything downstream, dashboards included. */
+const dbtLineage: DiagramDef = {
+  id: 'dbt-lineage',
+  title: 'dbt 리니지: 원천 열 하나가 어디까지 가나',
+  width: 680,
+  height: 300,
+  nodes: [
+    box('src', 16, 110, 130, 'trip_logs (원천)'),
+    box('stg', 186, 110, 130, 'stg_trips', { tone: 'sky' }),
+    box('st2', 186, 220, 130, 'stg_stations', { tone: 'sky' }),
+    box('f1', 356, 40, 150, 'fct_daily_distance'),
+    box('f2', 356, 150, 150, 'fct_station_trips'),
+    box('d1', 356, 240, 150, 'dim_stations'),
+    box('e1', 546, 40, 120, '걸음 KPI'),
+    box('e2', 546, 150, 120, '역 운영'),
+    box('e3', 546, 240, 120, '노선 지도'),
+    edge('a1', 'src', 'stg'),
+    edge('a2', 'stg', 'f1'),
+    edge('a3', 'stg', 'f2'),
+    edge('a4', 'st2', 'f2'),
+    edge('a5', 'st2', 'd1'),
+    edge('a6', 'f1', 'e1'),
+    edge('a7', 'f2', 'e2'),
+    edge('a8', 'd1', 'e3'),
+  ],
+  steps: [
+    {
+      cmd: 'dbt run',
+      say: '모델은 **ref()** 로 서로를 읽어요. dbt 는 그걸 보고 원천 → staging → marts 순서로 만들어요.',
+      token: { along: ['src', 'stg', 'f1'], count: 2 },
+    },
+    {
+      cmd: 'ALTER TABLE trip_logs RENAME COLUMN dist_m TO distance_m',
+      say: '원천 열 이름이 바뀌면 그 열을 읽는 **stg_trips** 가 먼저 실패해요.',
+      tone: [{ id: 'stg', tone: 'warn' }],
+      glow: ['src'],
+    },
+    {
+      cmd: 'dbt ls -s source:app.trip_logs+',
+      say: '실패한 모델 **아래는 모두 SKIP**. 거리를 안 쓰는 역 운영 대시보드도 어제 숫자에 멈춰요.',
+      tone: [
+        { id: 'f1', tone: 'warn' },
+        { id: 'f2', tone: 'warn' },
+        { id: 'e1', tone: 'warn' },
+        { id: 'e2', tone: 'warn' },
+      ],
+    },
+    {
+      say: '노선 지도는 stg_stations 만 읽어서 **상관없어요**. + 로 아래를 따라가면 영향 범위가 정확히 나와요.',
+      glow: ['e3'],
+    },
+    {
+      cmd: 'distance_m as dist_m',
+      say: 'staging 한 곳에서 새 이름을 받아 옛 이름으로 내보내면, 아래 모델과 대시보드는 손댈 필요가 없어요.',
+      tone: [
+        { id: 'stg', tone: 'sky' },
+        { id: 'f1', tone: 'sky' },
+        { id: 'f2', tone: 'sky' },
+        { id: 'e1', tone: 'sky' },
+        { id: 'e2', tone: 'sky' },
+      ],
+      token: { along: ['src', 'stg', 'f2', 'e2'] },
+    },
+  ],
+}
+
 /** Producers register a schema and send its id; the registry refuses a change old data can't be read with. */
 const schemaRegistry: DiagramDef = {
   id: 'schema-registry',
@@ -1078,6 +1144,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   consumerRebalance,
   schemaRegistry,
   cdcFlow,
+  dbtLineage,
   lakehouse,
   dwStar,
 ]
