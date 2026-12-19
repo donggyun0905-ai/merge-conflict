@@ -112,6 +112,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     // 리뷰 하기 (docs/GAPS_PLAN.md G-8c): a coworker's PR, long before the lead promotion review.
     'review-seojun-pr',
     'gateway-rate-limit',
+    // CD (docs/GAPS_PLAN.md G-3d): staging, a curl smoke test, the change request, then production.
+    'cd-staging-first',
     'support-agent-graph',
     'analytics-masked-view',
     'dw-grade-history',

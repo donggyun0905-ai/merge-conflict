@@ -1000,6 +1000,15 @@ export function createShell(io: TermIO, ws: Workspace) {
       status = 1
     },
 
+    /** deploy: only a CD job deploys (ci/deploy.ts). */
+    async deploy(args, io) {
+      const { deployCommand } = await import('../ci/deploy')
+      const r = await deployCommand(ws.disk, args, ws.cwd, (k) => env.get(k))
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
     exit(args) {
       status = Number(args[0] ?? 0) || 0
       exited = true

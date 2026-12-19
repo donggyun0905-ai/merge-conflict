@@ -1,5 +1,6 @@
 import git from 'isomorphic-git'
 import { parse } from 'yaml'
+import { deployAllowed, readChanges } from '../groupware/change'
 import type { Disk } from '../terminal/fs'
 
 /**
@@ -9,7 +10,7 @@ import type { Disk } from '../terminal/fs'
  * app's Actions tab and `gh run` read the same runs.
  *
  * Supported: `name` · `on: push` (with `branches`) · `on: pull_request` (counted as push here) · `jobs.<id>`
- * with `name` · `needs` · `env` · `steps` (`name` · `run` · `uses` · `if` · `env`). `uses` knows
+ * with `name` · `needs` · `env` · `environment` (G-3d: production needs an approved change request) · `steps` (`name` · `run` · `uses` · `if` · `env`). `uses` knows
  * actions/checkout · actions/setup-python · actions/setup-java · actions/cache. `if` knows success() ·
  * failure() · always() · `github.ref == 'refs/heads/…'` · `github.event_name == 'push'`.
  */
@@ -71,6 +72,8 @@ interface StepDef {
 interface JobDef {
   name?: string
   needs?: string | string[]
+  /** A deployment environment (G-3d): `production` needs a change request approved today. */
+  environment?: string | { name?: string; url?: string }
   env?: Record<string, string | number | boolean>
   steps?: StepDef[]
 }
@@ -321,15 +324,35 @@ async function runWorkflow(
       done.set(id, { id, name: def.name ?? id, status: 'skipped', steps: [] })
       continue
     }
+    const environment = typeof def.environment === 'string' ? def.environment : def.environment?.name
+    const gate = environment === 'production' ? deployAllowed(await readChanges(disk)) : null
+    if (gate && !gate.ok) {
+      done.set(id, {
+        id,
+        name: def.name ?? id,
+        status: 'failure',
+        steps: [
+          {
+            name: '환경 production 보호 규칙',
+            status: 'failure',
+            log: `Error: production 에 배포하려면 오늘 승인된 변경 요청이 있어야 해요. ${gate.why}\n승인받은 뒤 다시 돌려요: gh run rerun ${ctx.runId}`,
+          },
+        ],
+      })
+      continue
+    }
     const cwd = `${CI_DIR}/work/${ctx.runId}-${id}`
     await checkout(disk, ctx.dir, ctx.sha, cwd)
     const env = {
       ...{ CI: 'true', GITHUB_REF: ref, GITHUB_SHA: ctx.sha },
       ...{ GITHUB_RUN_ID: String(ctx.runId), GITHUB_RUN_ATTEMPT: String(ctx.attempt) },
+      ...(environment ? { DEPLOY_ENV: environment } : {}),
       ...asEnv(wf.env),
       ...asEnv(def.env),
     }
-    done.set(id, await runJob(id, def, env, { sha: ctx.sha, ref, cwd, exec: ctx.exec }))
+    const job = await runJob(id, def, env, { sha: ctx.sha, ref, cwd, exec: ctx.exec })
+    if (environment) job.steps[0]!.log += `\nEnvironment: ${environment}${gate ? ` (${gate.why})` : ''}`
+    done.set(id, job)
   }
   const list = ids.map((id) => done.get(id)!)
   return { status: list.some((j) => j.status === 'failure') ? 'failure' : 'success', jobs: list }

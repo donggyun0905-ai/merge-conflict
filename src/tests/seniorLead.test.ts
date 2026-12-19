@@ -13,6 +13,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'engram-outbox',
       'review-seojun-pr',
       'gateway-rate-limit',
+      'cd-staging-first',
       'support-agent-graph',
       'analytics-masked-view',
       'dw-grade-history',
