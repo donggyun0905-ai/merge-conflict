@@ -38,6 +38,7 @@ import { redisTypesTraining } from './training/redisTypes'
 import { mongoAggregateTraining } from './training/mongoAggregate'
 import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
+import { parquetTraining } from './training/parquet'
 import { dwStarTraining } from './training/dwStar'
 import { airflowTraining } from './training/airflow'
 import { dockerTraining } from './training/docker'
@@ -207,6 +208,7 @@ export const missions: MissionDef[] = [
   martBackfill,
   pipelineDesignDoc,
   sparkTraining,
+  parquetTraining,
   sparkJoin,
   dwStarTraining,
   dwGradeHistory,

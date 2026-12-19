@@ -123,7 +123,7 @@ describe('데이터노드 긴급', () => {
   })
 
   it('업무 순서: 교육 → 업무 (시니어 · 데이터 플랫폼)', () => {
-    expect(trainingBefore['hdfs-small-files']).toEqual(['edu-hdfs-basics'])
+    expect(trainingBefore['hdfs-small-files']).toEqual(['edu-hdfs-basics', 'edu-parquet-basics'])
     expect(rankTrack.mid).toContain('hdfs-small-files')
     expect(dataPlatformMissions).toEqual(expect.arrayContaining(['hdfs-small-files', 'hdfs-datanode-down']))
     expect(missionById['edu-hdfs-basics']).toBe(edu)

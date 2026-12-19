@@ -252,7 +252,8 @@ export const trainingBefore: Record<string, string[]> = {
   'docker-batch-image': ['edu-docker-basics'],
   'k8s-cronjob-deploy': ['edu-k8s-basics'],
   'spc-yield-rootcause': ['edu-spc-basics'],
-  'hdfs-small-files': ['edu-hdfs-basics'],
+  // Parquet (docs/GAPS_PLAN.md G-11a): files per task × folder, before the small-files emergency.
+  'hdfs-small-files': ['edu-hdfs-basics', 'edu-parquet-basics'],
   'cloud-log-lifecycle': ['edu-cloud-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
   // psql (docs/GAPS_PLAN.md G-7b): the same DB from the terminal, \d shows the index the job adds.
