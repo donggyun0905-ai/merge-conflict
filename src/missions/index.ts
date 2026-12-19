@@ -88,6 +88,7 @@ import { sprintPlan } from './sprintPlan'
 import { incidentCommand } from './incidentCommand'
 import { oneOnOne } from './oneOnOne'
 import { leadHiring } from './leadHiring'
+import { leadPostmortem } from './leadPostmortem'
 import { ctoAdr } from './ctoAdr'
 import { cherryPickHotfix } from './cherryPickHotfix'
 import { orphanReports } from './orphanReports'
@@ -268,6 +269,7 @@ export const missions: MissionDef[] = [
   doraMetrics,
   oneOnOne,
   leadHiring,
+  leadPostmortem,
   techDebt,
   leadRealtime,
   ctoAdr,

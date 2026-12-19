@@ -208,6 +208,41 @@ const leadHiring: DiagramDef = {
   ],
 }
 
+/** A blaming draft becomes a blameless postmortem: the system that didn't stop it, owners and dates. */
+const leadPostmortem: DiagramDef = {
+  id: 'lead-postmortem',
+  title: '누구 탓 → 무엇 탓',
+  width: 640,
+  height: 280,
+  nodes: [
+    item('t1', 0, '13:58 설정 PR 머지 (리뷰 없음)'),
+    item('t2', 1, '14:01 파이프라인이 바로 적용'),
+    item('t3', 2, '14:02 ~ 14:24 502 (23분)'),
+    item('t4', 3, '14:25 손으로 되돌려 복구'),
+  ],
+  steps: [
+    {
+      say: '초안: "**이서준 씨의 실수**". 이렇게 쓰면 다음엔 아무도 사고를 말하지 않아요.',
+      add: [box('blame', 380, 40, 244, '원인: 사람 (X)', { tone: 'warn' })],
+      glow: ['blame'],
+    },
+    {
+      say: '타임라인을 다시 봐요. **무엇이 막지 못했나**: 리뷰 규칙이 없었고, 값 검증이 없었고, 되돌리기가 손이었어요.',
+      glow: ['t1', 't2', 't4'],
+    },
+    {
+      say: '원인은 시스템으로. 영향은 숫자로 (23분, 실패한 요청 수).',
+      relabel: [{ id: 'blame', label: '원인: 리뷰 · 검증 없음' }],
+      tone: [{ id: 'blame', tone: 'sky' }],
+    },
+    {
+      say: '액션 아이템마다 **담당과 기한**. 누가 해도 같은 실수가 막히게.',
+      add: [box('act', 380, 140, 244, '리뷰 필수 (최유나, 3/19)', { tone: 'dark' }), edge('e', 'blame', 'act')],
+      glow: ['act'],
+    },
+  ],
+}
+
 const metric = (id: string, y: number, label: string, value: number, max: number) => ({
   id,
   kind: 'bar' as const,
@@ -544,6 +579,7 @@ export const leadDiagrams: DiagramDef[] = [
   incidentCommand,
   leadOneOnOne,
   leadHiring,
+  leadPostmortem,
   leadMetrics,
   leadTechDebt,
   ctoAdr,
