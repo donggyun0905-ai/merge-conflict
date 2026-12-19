@@ -14,6 +14,7 @@ import DiagramPane from './DiagramPane.vue'
 import DashboardPane from './DashboardPane.vue'
 import ExplorePane from './ExplorePane.vue'
 import AlertsPane from './AlertsPane.vue'
+import LogsPane from './LogsPane.vue'
 
 /**
  * 문서 작업실 (Confluence · Notion 처럼): a company document made from a template, one box per section,
@@ -50,7 +51,7 @@ const review = ref<DocReview | null>(null)
 const notice = ref('')
 const view = ref<'form' | 'raw'>('form')
 /** 문서 (계획서 · 회의록 …) or 다이어그램 (Mermaid). */
-const tab = ref<'doc' | 'diagram' | 'dashboard' | 'explore' | 'alerts'>('doc')
+const tab = ref<'doc' | 'diagram' | 'dashboard' | 'explore' | 'logs' | 'alerts'>('doc')
 /** The dashboard tab loads DuckDB: mount it the first time it is opened, then keep it. */
 const dashboardSeen = ref(false)
 watch(tab, (t) => t === 'dashboard' && (dashboardSeen.value = true))
@@ -186,6 +187,7 @@ function onKeydown(e: KeyboardEvent) {
         <button :class="{ on: tab === 'diagram' }" @click="tab = 'diagram'">다이어그램</button>
         <button :class="{ on: tab === 'dashboard' }" @click="tab = 'dashboard'">대시보드</button>
         <button :class="{ on: tab === 'explore' }" @click="tab = 'explore'">탐색</button>
+        <button :class="{ on: tab === 'logs' }" @click="tab = 'logs'">로그</button>
         <button :class="{ on: tab === 'alerts' }" @click="tab = 'alerts'">알림</button>
       </nav>
       <label v-show="tab === 'doc'" class="new">
@@ -210,6 +212,7 @@ function onKeydown(e: KeyboardEvent) {
       :ws="ws"
     />
     <ExplorePane v-show="tab === 'explore'" :active="active && tab === 'explore'" :ws="ws" />
+    <LogsPane v-if="tab === 'logs'" :active="active && tab === 'logs'" :ws="ws" />
     <AlertsPane v-if="tab === 'alerts'" :active="active && tab === 'alerts'" :ws="ws" />
     <div v-show="tab === 'doc'" class="body">
       <aside>

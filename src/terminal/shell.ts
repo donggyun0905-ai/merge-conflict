@@ -107,6 +107,7 @@ const HELP = `사내 PC 명령어
   beeline -u jdbc:hive2://hive:10000 -e "SQL"   Hive (HDFS 위 표 · 파티션 · MSCK REPAIR TABLE)
   trino --catalog hive --schema default --execute "SQL"   같은 표를 Trino 로
   promtool query instant http://prometheus:9090 'PromQL'   회사 Prometheus 지표 조회 (query labels · range · series · check rules 도)
+  logcli query '{job="nginx"} |= " 502 "' [--since=1h]   회사 로그 검색 (Loki · LogQL, logcli labels · series 도)
   amtool check-config · amtool config routes test severity=page   알림을 누구에게 보낼지 (Alertmanager)
   psql · psql -c "SQL" · psql -f 파일.sql   회사 DB 를 터미널에서 (\\dt 표 목록 · \\d 표 구조 · \\q 나가기)
   erd check|sql|apply <파일.dbml> · erd import   ERD 검사 · SQL 만들기 · DB 에 적용 · DB 에서 가져오기 (erd help)
@@ -1308,6 +1309,15 @@ export function createShell(io: TermIO, ws: Workspace) {
     /** promtool query …: PromQL on the company Prometheus (metrics/cli.ts), the same engine as the 탐색 tab. */
     async promtool(args, io) {
       const r = await promtool(ws.disk, args, Date.now(), ws.cwd)
+      if (r.out) println(io, r.out)
+      if (r.err) println(screen, r.err)
+      status = r.code
+    },
+
+    /** logcli: the company log search (loki/engine.ts), the same engine as the 문서 작업실 로그 tab. */
+    async logcli(args, io) {
+      const { logcli } = await import('../loki/engine')
+      const r = await logcli(ws.disk, args)
       if (r.out) println(io, r.out)
       if (r.err) println(screen, r.err)
       status = r.code

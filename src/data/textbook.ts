@@ -1227,6 +1227,15 @@ amtool config routes test severity=page            # 누가 받나`,
             warn: '울려도 할 일이 없는 알림은 지워요. 하루 수십 번 울리는 알림은 아무도 안 봐서, 진짜 장애 때도 안 봐요 (알림 피로). 사람을 깨우는 page 는 "지금 사용자가 아프다" 일 때만.',
           },
           { anim: 'incident-alerts' },
+          {
+            p: '**로그 검색** (Loki · Grafana): 서버마다 들어가 grep 하는 대신, 모든 서버의 로그를 한 곳에 모아 라벨 (`host` · `job`) 로 고르고 시간순으로 봐요. 장애 때는 "그 시각에 다른 서버는 무엇을 남겼나" 를 바로 맞출 수 있어요. 터미널은 `logcli`, 문서 작업실은 `로그` 탭.',
+          },
+          {
+            code: `logcli labels job                                         # 어떤 프로그램 로그가 있나
+logcli query '{job="nginx"} |= " 502 "' --since=1h --forward  # 고르고 (|=) 거르기, 오래된 것부터
+logcli query '{host=~"web-01|db-01"} |~ "ERROR|FATAL"'         # 정규식 (|~), 여러 서버 한 번에
+logcli query 'sum by (host) (count_over_time({host=~".+"} |= "ERROR" [5m]))'  # 5분마다 몇 줄`,
+          },
         ],
         check: {
           question: '배치 서버 부하가 5분마다 1분씩 튀어서 `node_load1 > 4` 알림이 한 시간에 12번 울린다. 어떻게 할까?',
