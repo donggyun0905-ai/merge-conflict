@@ -92,7 +92,7 @@ function blackLook(): BlackLook {
     .filter((id) => store.records[id])
     .map((id) => ({ title: missionById[id]!.title, line: missionById[id]!.culture ?? '' }))
   return {
-    ...blackEndingOf(culture.length),
+    ...blackEndingOf(culture.length, all.length),
     since: store.path.since,
     how: store.path.how === 'transfer' ? 'transfer' : 'start',
     lateDays: store.log.lateDays,

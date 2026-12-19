@@ -25,10 +25,10 @@ const record = (id: string) =>
 const RANKS: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
 
 describe('블랙기업 전용 업무', () => {
-  it('열 개가 있고, 직급마다 두 개씩, 모두 그 루트 전용이며 바꾼 문화 한 줄이 있다', () => {
-    expect(blackMissions).toHaveLength(10)
+  it('열세 개가 있고, 직급마다 둘 · 셋, 모두 그 루트 전용이며 바꾼 문화 한 줄이 있다', () => {
+    expect(blackMissions).toHaveLength(13)
     expect(blackTrackUpTo('cto')).toEqual(blackMissions.map((m) => m.id))
-    for (const ids of Object.values(blackTrack)) expect(ids).toHaveLength(2)
+    for (const ids of Object.values(blackTrack)) expect(ids.length).toBeGreaterThanOrEqual(2)
     for (const m of blackMissions) {
       expect(missionById[m.id]).toBe(m)
       expect(m.path).toBe('black')
@@ -72,29 +72,29 @@ describe('블랙기업 CTO 엔딩', () => {
   }
 
   it('블랙기업 루트에서 CTO 가 되면 블랙기업 회고가 열린다: 야근 일수 · 바꾼 문화 · 편지', () => {
-    blackCto(9)
+    blackCto(11)
     maybeShowEnding()
     expect(ending.open).toBe(true)
     expect(ending.mode).toBe('black')
     const r = retrospective()
     expect(r.black?.title).toBe('문화를 바꾼 블랙기업 CTO')
     expect(r.black?.lateDays).toBe(41)
-    expect(r.black?.culture).toHaveLength(9)
-    expect(r.black?.cultureTotal).toBe(10)
+    expect(r.black?.culture).toHaveLength(11)
+    expect(r.black?.cultureTotal).toBe(13)
     expect(r.black?.culture[0]!.line).toBe(missionById['black-crunch-schedule']!.culture)
     expect(r.black?.how).toBe('start')
     expect(r.letters.find((l) => l.from === 'angel')!.text).toContain(SUBSIDIARY)
   })
 
   it('바꾼 문화가 적으면 다른 제목', () => {
-    blackCto(5)
+    blackCto(6)
     expect(retrospective().black?.title).toBe('버티며 바꾼 블랙기업 CTO')
     store.records = {}
     expect(retrospective().black?.title).toBe('끝까지 남은 블랙기업 CTO')
   })
 
   it('처음 닫으면 마도진이 한마디 하고, 갤러리에 블랙기업 엔딩으로 남는다', () => {
-    blackCto(10)
+    blackCto(13)
     openEnding()
     closeEnding()
     expect(store.ending.seen).toBe(true)
@@ -105,7 +105,7 @@ describe('블랙기업 CTO 엔딩', () => {
   })
 
   it('블랙기업 루트에는 CTO 1년 차 회고가 없고, CTO 루트 회고는 그대로', () => {
-    blackCto(10)
+    blackCto(13)
     store.ending.seen = true
     for (const id of rankTrack.cto ?? []) record(id)
     expect(epilogueDue()).toBe(false)

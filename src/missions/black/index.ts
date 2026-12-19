@@ -2,7 +2,7 @@ import { blackMission } from './kit'
 import type { BlackSpec } from './kit'
 
 /**
- * 블랙기업 전용 업무 10개: 마도진 wants it done tonight; the player does it, and leaves the
+ * 블랙기업 전용 업무 (직급마다 둘 · 셋): 마도진 wants it done tonight; the player does it, and leaves the
  * company a little better (each one's `culture` is a line in the black ending).
  */
 
@@ -647,13 +647,233 @@ const workingAgreement: BlackSpec = {
   ],
 }
 
+// ── 인수인계 없는 퇴사자 코드 (G-9e) ──
+
+const CRONTAB = '30 2 * * * /opt/settle/settle.sh\n'
+const MANUAL = '# 매월 1일: rates.csv 를 재무팀 메일 받아 손으로 바꿔야 함 (안 하면 지난달 요율)'
+const SETTLE_SH = `#!/bin/sh
+# 정산 배치 (만든 사람: 퇴사)
+${MANUAL}
+cat rates.csv > /tmp/rates
+echo "정산 끝" >> out/settle.log
+`
+const HANDOVER = ['- 실행: 매일 02:30', '- 입력: rates.csv', '- 수동: 매월 1일 rates.csv 갱신']
+
+const noHandover: BlackSpec = {
+  id: 'black-no-handover',
+  title: '인수인계 없는 퇴사자 코드',
+  summary:
+    '말없이 떠난 사람의 정산 배치를 떠안았다. 언제 돌고, 무엇을 읽고, 손으로 할 일이 무엇인지 찾아 HANDOVER.md 에 남긴다.',
+  rank: 'intern',
+  skill: 'Linux',
+  chapter: 'linux-cron',
+  culture: '퇴사할 때는 인수인계 문서를 남긴다',
+  names: ['HANDOVER.md'],
+  order:
+    '정산 배치 만든 사람 그만뒀어요. 인수인계? 그런 거 없어요. 오늘부터 당신 거예요. 내일 아침 정산 틀리면 당신 책임이에요.',
+  advice:
+    '`crontab.txt` 가 언제 도는지, `settle.sh` 의 주석이 손으로 할 일을 알려 줘요. 찾은 걸 문서로 남기면 다음 사람은 같은 고생을 안 해요.',
+  done: [
+    '…매월 1일에 손으로? 몰랐어요. 그 문서 팀 위키에도 올려요.',
+    '이제 누가 떠나도 HANDOVER.md 부터 쓰자고 했어요. 첫 문서가 당신 거예요.',
+  ],
+  files: { ...ANSWERS, 'crontab.txt': CRONTAB, 'settle.sh': SETTLE_SH, 'rates.csv': 'grade,rate\nA,0.012\nB,0.018\n' },
+  steps: [
+    {
+      label: '배치가 도는 시각 (HH:MM) → answers/time.txt',
+      hint: 'crontab 은 "분 시 일 월 요일" 순서예요. `cat crontab.txt` 의 "30 2" 는 2시 30분: `echo 02:30 > answers/time.txt`',
+      check: [{ answer: '02:30', file: 'answers/time.txt' }],
+      solve: [{ sh: 'cat crontab.txt' }, { sh: 'echo 02:30 > answers/time.txt' }],
+      note: '매일 새벽 2시 30분. 첫 칸이 분, 둘째 칸이 시예요.',
+    },
+    {
+      label: '손으로 해야 하는 일이 적힌 줄 → answers/manual.txt',
+      hint: "`grep '손으로' settle.sh > answers/manual.txt`",
+      check: [{ answer: MANUAL, file: 'answers/manual.txt' }],
+      solve: [{ sh: "grep '손으로' settle.sh > answers/manual.txt" }],
+      note: '자동인 줄 알았던 배치에 사람이 할 일이 숨어 있었어요. 이걸 모르면 다음 달 정산이 틀려요.',
+    },
+    {
+      label: `HANDOVER.md 세 줄: "${HANDOVER.join('", "')}"`,
+      hint: `\`echo "${HANDOVER[0]}" > HANDOVER.md\` 다음 두 줄은 \`>>\` 로 덧붙여요.`,
+      check: [{ lines: { file: 'HANDOVER.md', equals: HANDOVER } }],
+      solve: [
+        { sh: `echo "${HANDOVER[0]}" > HANDOVER.md` },
+        { sh: `echo "${HANDOVER[1]}" >> HANDOVER.md` },
+        { sh: `echo "${HANDOVER[2]}" >> HANDOVER.md` },
+      ],
+      note: '언제 · 무엇을 · 사람이 할 일. 세 줄이면 다음 사람이 새벽에 전화받지 않아요.',
+    },
+  ],
+}
+
+// ── 문서 없는 레거시 (G-9e) ──
+
+const MAIN_PY =
+  "import os\n\nPORT = int(os.environ.get('PORT', '8080'))\n\nif __name__ == '__main__':\n    print('정산 리포트', PORT)\n"
+const OLD_PY = "if __name__ == '__main__':\n    print('옛 마이그레이션')\n"
+const README = ['# 정산 리포트', '실행: python3 app/main.py', '포트: PORT (기본 8080)']
+const README_TEXT = README.join('\n') + '\n'
+
+const legacyNoDoc: BlackSpec = {
+  id: 'black-legacy-nodoc',
+  title: '문서 없는 레거시',
+  summary:
+    'README 하나 없는 정산 리포트 저장소를 받았다. 진짜 진입점과 설정을 찾아 README.md 를 쓰고 main 에 커밋한다.',
+  rank: 'junior',
+  skill: 'Git',
+  chapter: 'git-commands',
+  culture: '저장소에는 README 부터 둔다',
+  names: ['README.md'],
+  order: '리포트 저장소 이거 어떻게 돌리는지 아는 사람이 없어요. 내일 데모예요. 돌려 놔요.',
+  advice:
+    '`__main__` 이 있는 파일이 둘이에요. 어느 쪽이 살아 있는지는 `git log --oneline` 이 알려 줘요. 찾은 건 README 로 남겨요.',
+  done: [
+    '돌아가네요. …README 도 있네? 다음부터 저장소 만들면 README 부터 쓰라고 해요.',
+    '"어떻게 돌려요?" 질문이 이 저장소에선 사라졌어요.',
+  ],
+  files: ANSWERS,
+  setup: [
+    {
+      git: {
+        commits: [
+          { message: 'feat: 정산 마이그레이션', files: { 'scripts/old_migrate.py': OLD_PY } },
+          {
+            message: 'feat: 정산 리포트 서버',
+            files: { 'app/main.py': MAIN_PY, 'app/util.py': 'def won(n):\n    return f"{n}원"\n' },
+          },
+          {
+            message: 'chore: scripts/old_migrate.py 는 더 이상 안 씀 (app/main.py 로 옮김)',
+            files: { 'scripts/DEPRECATED': 'old_migrate.py 안 씀\n' },
+          },
+        ],
+      },
+    },
+  ],
+  steps: [
+    {
+      label: '진짜 진입점 파일 경로 → answers/entry.txt',
+      hint: '`grep -rl __main__ .` 로 후보를 찾고, `git log --oneline` 에서 안 쓰는 쪽을 빼요. 답: `echo app/main.py > answers/entry.txt`',
+      check: [{ answer: 'app/main.py', file: 'answers/entry.txt' }],
+      solve: [
+        { sh: 'grep -rl __main__ .' },
+        { sh: 'git log --oneline' },
+        { sh: 'echo app/main.py > answers/entry.txt' },
+      ],
+      note: '후보는 둘, 살아 있는 건 하나. 커밋 기록이 문서 대신이었어요.',
+    },
+    {
+      label: `README.md 세 줄: "${README.join('", "')}"`,
+      hint: `\`cat app/main.py\` 로 PORT 기본값을 보고, \`echo "${README[0]}" > README.md\` 다음 줄은 \`>>\`.`,
+      check: [{ file: 'README.md', equals: README_TEXT }],
+      solve: [
+        { sh: 'cat app/main.py' },
+        { sh: `echo "${README[0]}" > README.md` },
+        { sh: `echo "${README[1]}" >> README.md` },
+        { sh: `echo "${README[2]}" >> README.md` },
+      ],
+      note: '무엇인지 · 어떻게 돌리는지 · 무엇을 설정하는지.',
+    },
+    {
+      label: 'README.md 를 main 에 커밋',
+      hint: '`git add README.md` → `git commit -m "docs: README 추가"`',
+      check: [{ git: { ref: 'main', file: 'README.md', equals: README_TEXT } }],
+      solve: [{ sh: 'git add README.md' }, { sh: 'git commit -m "docs: README 추가"' }],
+      note: '다음 사람은 저장소를 열자마자 돌릴 수 있어요.',
+    },
+  ],
+}
+
+// ── 운영 DB 직접 수정 지시 (G-9e) ──
+
+const CUSTOMERS: [number, string, number, string][] = [
+  [1, '가람', 720000, 'BASIC'],
+  [2, '나래', 130000, 'BASIC'],
+  [3, '다솜', 510000, 'BASIC'],
+  [4, '라온', 480000, 'BASIC'],
+  [5, '마루', 900000, 'BASIC'],
+  [6, '바다', 20000, 'BASIC'],
+  [7, '사랑', 500000, 'BASIC'],
+  [8, '아라', 260000, 'BASIC'],
+]
+const VIP_MIN = 500000
+const VIPS = CUSTOMERS.filter((c) => c[2] >= VIP_MIN)
+const VIP_SQL = `UPDATE black_customers SET grade = 'VIP' WHERE spent >= ${VIP_MIN};`
+const CUSTOMERS_SQL = `DROP TABLE IF EXISTS black_customers_backup;
+DROP TABLE IF EXISTS black_customers;
+CREATE TABLE black_customers (id INT, name TEXT, spent INT, grade TEXT);
+INSERT INTO black_customers VALUES ${CUSTOMERS.map((c) => `(${c[0]}, '${c[1]}', ${c[2]}, '${c[3]}')`).join(', ')};`
+
+const prodDbOrder: BlackSpec = {
+  id: 'black-prod-db-order',
+  title: '운영 DB, 지금 바로 고쳐요',
+  summary:
+    '"지난달 50만원 이상 쓴 고객을 VIP 로, 운영 DB 에서 지금 바로" 라는 지시. 바로 UPDATE 하는 대신 대상 수를 세고, 백업 표를 만들고, 변경 SQL 을 파일로 남긴 뒤 실행한다.',
+  rank: 'mid',
+  skill: 'SQL',
+  chapter: 'sql-change',
+  tool: 'sql',
+  culture: '운영 DB 는 백업과 기록이 있는 변경으로만 바꾼다',
+  names: ['black_customers_backup', 'migrations/001_vip.sql'],
+  order:
+    "VIP 이벤트 오늘 시작이에요. 운영 DB 들어가서 `UPDATE black_customers SET grade = 'VIP'` 바로 쳐요. 리뷰? 그럴 시간 없어요.",
+  advice:
+    '그 문장엔 WHERE 가 없어서 전부 VIP 가 돼요. 거절하지 말고 안전하게 해요: 대상을 세고, 백업하고, 변경을 파일로 남긴 다음에 실행해요. 5분이면 돼요.',
+  done: [
+    '…WHERE 없었으면 여덟 명 다 VIP 될 뻔했네요. 백업 표 있으니 됐어요.',
+    '운영 DB 는 이제 migrations/ 에 파일이 있어야 바꾼다는 규칙이 생겼어요.',
+  ],
+  files: { ...ANSWERS, 'migrations/README.md': '운영 DB 변경 SQL 을 여기에 둬요.\n' },
+  setup: [{ sql: CUSTOMERS_SQL }],
+  steps: [
+    {
+      label: `바꿀 고객 수 (spent ≥ ${VIP_MIN}) → answers/count.txt`,
+      hint: `SQL: \`SELECT COUNT(*) FROM black_customers WHERE spent >= ${VIP_MIN};\` 그 숫자를 터미널에서 \`echo ${VIPS.length} > answers/count.txt\``,
+      check: [{ answer: String(VIPS.length), file: 'answers/count.txt' }],
+      solve: [
+        { sql: `SELECT COUNT(*) FROM black_customers WHERE spent >= ${VIP_MIN};` },
+        { sh: `echo ${VIPS.length} > answers/count.txt` },
+      ],
+      note: `여덟 명 중 ${VIPS.length}명. WHERE 없는 UPDATE 는 여덟 명을 다 바꿔요.`,
+    },
+    {
+      label: '백업 표 black_customers_backup (지금 그대로)',
+      hint: '`CREATE TABLE black_customers_backup AS SELECT * FROM black_customers;`',
+      check: [
+        {
+          sql: "SELECT COUNT(*), SUM(CASE WHEN grade = 'BASIC' THEN 1 ELSE 0 END) FROM black_customers_backup",
+          rows: [[String(CUSTOMERS.length), String(CUSTOMERS.length)]],
+        },
+      ],
+      solve: [{ sql: 'CREATE TABLE black_customers_backup AS SELECT * FROM black_customers;' }],
+      note: '되돌릴 길을 먼저 만들어요.',
+    },
+    {
+      label: 'migrations/001_vip.sql 에 변경 SQL 을 남기고, 그대로 실행',
+      hint: `터미널: \`echo "${VIP_SQL}" > migrations/001_vip.sql\` → SQL 콘솔에서 같은 문장 실행.`,
+      check: [
+        { file: 'migrations/001_vip.sql', contains: `WHERE spent >= ${VIP_MIN}` },
+        {
+          sql: "SELECT name FROM black_customers WHERE grade = 'VIP' ORDER BY id",
+          rows: VIPS.map((c) => [c[1]]),
+        },
+      ],
+      solve: [{ sh: `echo "${VIP_SQL}" > migrations/001_vip.sql` }, { sql: VIP_SQL }],
+      note: '파일로 남긴 변경은 리뷰할 수 있고, 다음 사람이 무엇이 언제 바뀌었는지 알아요.',
+    },
+  ],
+}
+
 export const blackSpecs: BlackSpec[] = [
   crunchSchedule,
   silentSpec,
+  noHandover,
   nightDeploy,
   overtimeLedger,
+  legacyNoDoc,
   weekendHotfix,
   requestFlood,
+  prodDbOrder,
   oncallRoster,
   hiddenOutage,
   hiringCase,
