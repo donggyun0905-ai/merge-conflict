@@ -1,6 +1,8 @@
 import { APP_HOSTS, appAnswer } from '../ci/deploy'
 import { PROM_HOSTS, PROM_PORT, prometheusApi } from '../metrics/api'
 import { REGISTRY_HOSTS, REGISTRY_PORT, registryApi } from '../registry/engine'
+import { CONNECT_HOSTS, CONNECT_PORT, connectApi } from '../cdc/engine'
+import type { Db } from '../sql/db'
 import type { Disk } from '../terminal/fs'
 import { HOME } from '../terminal/fs'
 import { readState as readService, setting, textSetting } from '../terminal/server'
@@ -350,7 +352,7 @@ const refused = (host: string, port: number): HttpFailure => ({
 })
 
 /** Send one request to the PC's network. */
-export async function send(disk: Disk, req: HttpRequest, now = Date.now()): Promise<Outcome> {
+export async function send(disk: Disk, req: HttpRequest, now = Date.now(), db?: Db): Promise<Outcome> {
   let a: Answer
   let version: HttpResponse['version'] = 'HTTP/1.1'
   const base: [string, string][] = []
@@ -404,6 +406,11 @@ export async function send(disk: Disk, req: HttpRequest, now = Date.now()): Prom
     // Confluent Schema Registry (registry/engine.ts): plain http on 8081.
     if (req.port !== REGISTRY_PORT || req.scheme === 'https') return { fail: refused(req.host, req.port) }
     a = await registryApi(disk, req)
+    base.push(['Date', httpDate(now)])
+  } else if (CONNECT_HOSTS.includes(req.host)) {
+    // Kafka Connect with Debezium (cdc/engine.ts): plain http on 8083, needs the company DB.
+    if (req.port !== CONNECT_PORT || req.scheme === 'https') return { fail: refused(req.host, req.port) }
+    a = await connectApi(disk, db, req, now)
     base.push(['Date', httpDate(now)])
   } else {
     return { fail: { curlCode: 6, message: `Could not resolve host: ${req.host}` } }

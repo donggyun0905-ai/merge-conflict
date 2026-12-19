@@ -18,6 +18,7 @@ import { executable, modeString } from './perms'
 import { formatReply, unsupportedHint, withRedis } from '../redis/cli'
 import { globToRegExp, newSession } from '../redis/engine'
 import { KAFKA_TOOLS, runKafkaTool } from '../kafka/cli'
+import { pumpCdc } from '../cdc/engine'
 import { docker } from '../docker/engine'
 import { kubectl } from '../k8s/engine'
 import { spc } from '../spc/engine'
@@ -106,6 +107,7 @@ const HELP = `사내 PC 명령어
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
   kafka-topics.sh --bootstrap-server localhost:9092 --list   Kafka 도구 (kafka-console-consumer · kafka-consumer-groups · kafka-configs 도)
   kafka-avro-console-producer · kafka-avro-console-consumer --property schema.registry.url=http://schema-registry:8081   Avro 로 보내고 읽기 (스키마는 curl http://schema-registry:8081/subjects)
+  curl -s http://connect:8083/connectors   Kafka Connect (Debezium: 회사 DB 변경을 Kafka 로, POST /connectors 로 만들기)
   beeline -u jdbc:hive2://hive:10000 -e "SQL"   Hive (HDFS 위 표 · 파티션 · MSCK REPAIR TABLE)
   trino --catalog hive --schema default --execute "SQL"   같은 표를 Trino 로
   promtool query instant http://prometheus:9090 'PromQL'   회사 Prometheus 지표 조회 (query labels · range · series · check rules 도)
@@ -1444,7 +1446,7 @@ export function createShell(io: TermIO, ws: Workspace) {
     /** curl: HTTP requests to the PC's servers (http/curl.ts), the same engine the API client app calls. */
     async curl(args, io, stdin) {
       await ensureToken(ws.disk)
-      const r = await curl(ws.disk, args, ws.cwd, toScreen.has(io), stdin)
+      const r = await curl(ws.disk, args, ws.cwd, toScreen.has(io), stdin, Date.now(), ws.db)
       noteHttp(ws, r.exchanges)
       if (r.out) io.write(r.out.replace(/\r?\n/g, '\r\n') + (toScreen.has(io) && !r.out.endsWith('\n') ? '\r\n' : ''))
       if (r.err) println(screen, r.err)
@@ -2385,13 +2387,20 @@ else:
     await interact(line)
     // A line typed on a server is logged with its name: "[web-01] hostname".
     ws.onCommand?.(host ? `[${host}] ${line}` : line, 'shell')
+    await cdc()
     await ws.afterChange()
+  }
+
+  /** Database changes since the last command → Debezium events on Kafka (cdc/engine.ts), when a connector runs. */
+  async function cdc() {
+    await pumpCdc(ws).catch((e) => console.error(e))
   }
 
   /** One pipeline (a | b > file); returns its exit status. */
   async function pipeline(line: string, io: TermIO): Promise<number> {
     const { stages, redirect } = parseLine(line.trim())
     if (!stages[0]?.length) return 0
+    await cdc()
     let failed = false
     let lastName = ''
     let lastOut = ''

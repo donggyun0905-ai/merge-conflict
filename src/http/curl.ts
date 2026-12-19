@@ -1,4 +1,5 @@
 import type { Disk } from '../terminal/fs'
+import type { Db } from '../sql/db'
 import { resolvePath } from '../terminal/io'
 import { REASON, send } from './server'
 import type { HttpFailure, HttpRequest, HttpResponse } from './server'
@@ -284,6 +285,7 @@ export async function curl(
   tty: boolean,
   stdin: string | null = null,
   now = Date.now(),
+  db?: Db,
 ): Promise<CurlResult> {
   const parsed = parseArgs(args)
   if ('result' in parsed) return parsed.result
@@ -379,7 +381,7 @@ export async function curl(
       const ip = target.host === 'localhost' || target.host === '127.0.0.1' ? '127.0.0.1' : '10.20.0.15'
       errOut.push(`*   Trying ${ip}:${target.port}...`)
     }
-    const r = await send(disk, req, now)
+    const r = await send(disk, req, now, db)
     if ('fail' in r) {
       exchanges.push({ req, res: null, fail: r.fail })
       if (!tty && !o.silent) errOut.push(progress(0, 0))

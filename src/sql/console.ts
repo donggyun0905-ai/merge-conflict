@@ -1,5 +1,6 @@
 import type { Workspace } from '../terminal/workspace'
 import type { SqlResult } from './db'
+import { pumpCdc } from '../cdc/engine'
 
 const HISTORY_SIZE = 50
 
@@ -19,6 +20,8 @@ export async function runSql(ws: Workspace, sql: string): Promise<{ results: Sql
     error = e instanceof Error ? e.message : String(e)
   }
   await ws.afterSql?.().catch((e) => console.error(e))
+  // A running Debezium connector sends the change to Kafka (cdc/engine.ts).
+  await pumpCdc(ws).catch((e) => console.error(e))
   await ws.afterChange()
   return { results, error }
 }
