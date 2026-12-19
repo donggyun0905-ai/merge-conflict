@@ -14,6 +14,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'review-seojun-pr',
       'gateway-rate-limit',
       'cd-staging-first',
+      'alert-noise',
       'support-agent-graph',
       'analytics-masked-view',
       'dw-grade-history',

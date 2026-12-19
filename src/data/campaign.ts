@@ -114,6 +114,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'gateway-rate-limit',
     // CD (docs/GAPS_PLAN.md G-3d): staging, a curl smoke test, the change request, then production.
     'cd-staging-first',
+    // 알림 줄이기 (docs/GAPS_PLAN.md G-5c): after the alerts lesson, a rules file nobody trusts any more.
+    'alert-noise',
     'support-agent-graph',
     'analytics-masked-view',
     'dw-grade-history',

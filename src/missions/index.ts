@@ -24,6 +24,7 @@ import { stationSearchReview } from './stationSearchReview'
 import { reviewSeojunPr } from './reviewSeojunPr'
 import { ciFlakyTest } from './ciFlakyTest'
 import { cdStagingFirst } from './cdStagingFirst'
+import { alertNoise } from './alertNoise'
 import { linuxPipesTraining } from './training/linuxPipes'
 import { sqlJoinTraining } from './training/sqlJoin'
 import { redisTraining } from './training/redis'
@@ -168,6 +169,7 @@ export const missions: MissionDef[] = [
   reviewSeojunPr,
   ciFlakyTest,
   cdStagingFirst,
+  alertNoise,
   apiContract,
   api5xx,
   apiTimeoutLogs,
