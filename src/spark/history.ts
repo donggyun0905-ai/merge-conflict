@@ -16,6 +16,9 @@ export interface SparkStage {
   /** Parquet row groups read, of the row groups in the opened files. */
   rowGroups?: number
   rowGroupsTotal?: number
+  /** Each task's time in ms (the practice Spark's model: start-up + rows), and the stage's (tasks on the slots). */
+  taskMs?: number[]
+  ms?: number
 }
 
 export interface SparkJob {
@@ -23,6 +26,20 @@ export interface SparkJob {
   action: string
   time: number
   stages: SparkStage[]
+  /** Executors × cores: how many tasks run at once. */
+  executors?: number
+  cores?: number
+  /** The job's time in ms (its stages one after another). */
+  ms?: number
+}
+
+/** 1.2초 · 3분 4초 */
+export function durationText(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)}ms`
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}초`
+  const m = Math.floor(ms / 60_000)
+  const sec = Math.round((ms % 60_000) / 1000)
+  return sec ? `${m}분 ${sec}초` : `${m}분`
 }
 
 export interface SparkAppLog {

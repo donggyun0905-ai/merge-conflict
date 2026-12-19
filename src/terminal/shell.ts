@@ -82,7 +82,7 @@ const HELP = `사내 PC 명령어
   code <파일>           코드 에디터로 열기
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드", python3 -m 모듈 도 가능)
   pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
-  spark-submit [--conf 키=값] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
+  spark-submit [--conf 키=값] [--num-executors 4 --executor-cores 2] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
   airflow dags list · dags trigger <dag> -e 날짜 · dags backfill · tasks clear   Airflow (DAG 파일은 ~/airflow/dags)
   docker build -t 이름:태그 . · docker run --rm [-e 키=값] [-v 경로:/data] 이미지 · docker images · ps -a   연습용 Docker
   kubectl get pods [-n data] · describe pod · logs · apply -f 파일.yaml · scale · rollout · top   연습용 Kubernetes
@@ -1250,8 +1250,15 @@ export function createShell(io: TermIO, ws: Workspace) {
           conf[value.slice(0, at)] = value.slice(at + 1)
         } else if (flag === '--master') conf['spark.master'] = value
         else if (flag === '--name') conf['spark.app.name'] = value
-        else if (!['--deploy-mode', '--driver-memory', '--executor-memory', '--num-executors'].includes(flag))
-          return println(io, `spark-submit: ${flag} 옵션은 지원하지 않아요 (--conf · --master · --name)`)
+        else if (flag === '--num-executors') conf['spark.executor.instances'] = value
+        else if (flag === '--executor-cores') conf['spark.executor.cores'] = value
+        else if (flag === '--executor-memory') conf['spark.executor.memory'] = value
+        else if (flag === '--driver-memory') conf['spark.driver.memory'] = value
+        else if (flag !== '--deploy-mode')
+          return println(
+            io,
+            `spark-submit: ${flag} 옵션은 지원하지 않아요 (--conf · --master · --name · --num-executors · --executor-cores · --executor-memory)`,
+          )
         args = args.slice(2)
       }
       if (!args[0]) return println(io, '사용법: spark-submit [--conf 키=값] <앱.py> [인자...]')

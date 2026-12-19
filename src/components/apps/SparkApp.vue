@@ -5,7 +5,7 @@ import { parquetCli } from '../../parquet/inspect'
 import { HOME } from '../../terminal/fs'
 import { logCommand } from '../../terminal/workspace'
 import { SPARK_EVENT_DIR } from '../../python/pysparkShim'
-import { readSparkApps, stageStats } from '../../spark/history'
+import { durationText, readSparkApps, stageStats } from '../../spark/history'
 import type { SparkAppLog } from '../../spark/history'
 
 /**
@@ -91,6 +91,7 @@ const bytes = (n: number) =>
               <th>액션</th>
               <th>스테이지</th>
               <th>태스크</th>
+              <th>시간</th>
               <th>시각</th>
             </tr>
           </thead>
@@ -105,6 +106,7 @@ const bytes = (n: number) =>
               <td>{{ j.action }}</td>
               <td>{{ j.stages.length }}</td>
               <td>{{ j.stages.reduce((n, s) => n + s.tasks.length, 0) }}</td>
+              <td>{{ j.ms === undefined ? '-' : durationText(j.ms) }}</td>
               <td>{{ when(j.time) }}</td>
             </tr>
           </tbody>
@@ -112,7 +114,13 @@ const bytes = (n: number) =>
       </section>
 
       <section v-if="job" class="stages">
-        <h3>잡 {{ job.job }} 의 스테이지 · {{ job.action }}</h3>
+        <h3>
+          잡 {{ job.job }} 의 스테이지 · {{ job.action }}
+          <span v-if="job.executors" class="slots"
+            >· 실행기 {{ job.executors }}개 × 코어 {{ job.cores }}개 = 동시에 태스크 {{ job.executors * job.cores! }}개
+            · {{ durationText(job.ms ?? 0) }}</span
+          >
+        </h3>
         <article v-for="s in job.stages" :key="s.id" class="stage" :class="{ skew: stageStats(s).skewed }">
           <div class="s-head">
             <b>스테이지 {{ s.id }}</b>
@@ -120,6 +128,11 @@ const bytes = (n: number) =>
           </div>
           <div class="nums">
             <span>태스크 {{ s.tasks.length }}개</span>
+            <span v-if="s.ms !== undefined">시간 {{ durationText(s.ms) }}</span>
+            <span v-if="s.taskMs?.length"
+              >태스크 시간 중앙 {{ durationText(stageStats({ tasks: s.taskMs }).median) }} · 최대
+              {{ durationText(stageStats({ tasks: s.taskMs }).max) }}</span
+            >
             <span>빈 태스크 {{ stageStats(s).empty }}</span>
             <span
               >줄 수 최소 {{ stageStats(s).min }} · 중앙 {{ stageStats(s).median }} · 최대 {{ stageStats(s).max }}</span
@@ -153,6 +166,10 @@ const bytes = (n: number) =>
 </template>
 
 <style scoped>
+.slots {
+  font-weight: normal;
+  color: var(--muted);
+}
 .pq {
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
