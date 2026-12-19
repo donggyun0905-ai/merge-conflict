@@ -613,6 +613,55 @@ const ctoNotice: DiagramDef = {
   ],
 }
 
+const tcoBar = (id: string, y: number, label: string, value: number) => ({
+  id,
+  kind: 'bar' as const,
+  x: 200,
+  y,
+  w: 300,
+  value,
+  max: 27000,
+  label,
+})
+
+/** Three-year cost of buy, build and open source, with the people who run it counted. */
+const ctoBuyBuild: DiagramDef = {
+  id: 'cto-build-or-buy',
+  title: '3년 총비용',
+  width: 640,
+  height: 260,
+  nodes: [
+    tcoBar('saas', 50, 'buy-saas', 11300),
+    tcoBar('build', 110, 'build', 8880),
+    tcoBar('oss', 170, 'open-source', 6320),
+  ],
+  steps: [
+    {
+      say: '메모는 **이용료와 만드는 비용만** 봤어요. 그러면 만드는 쪽이 싸 보여요.',
+      glow: ['build'],
+    },
+    {
+      cmd: 'python3 tco.py',
+      say: '**운영하는 사람** 을 넣어요. build 는 0.5명이 3년 내내 묶여요.',
+      bars: [
+        { id: 'saas', value: 14900 },
+        { id: 'build', value: 26880 },
+        { id: 'oss', value: 17120 },
+      ],
+      glow: ['build', 'oss'],
+    },
+    {
+      say: '차별점이 아닌 것은 **사고**, 대신 **벤더 종속** 에 대응해요: API 래퍼 하나, 기록 내보내기.',
+      add: [box('exit', 380, 210, 244, '래퍼 · 내보내기 · 가격 상한', { tone: 'sky' })],
+      glow: ['saas', 'exit'],
+    },
+    {
+      say: '언제 다시 볼지도 **숫자로**: 월 5천만 건, 가격 연 10%.',
+      tone: [{ id: 'exit', tone: 'dark' }],
+    },
+  ],
+}
+
 const ctoErrorBudget: DiagramDef = {
   id: 'cto-error-budget',
   title: '에러 예산과 동결',
@@ -796,6 +845,7 @@ export const leadDiagrams: DiagramDef[] = [
   ctoErrorBudget,
   ctoIsms,
   ctoNotice,
+  ctoBuyBuild,
   ctoFinops,
   ctoRoadmap,
 ]
