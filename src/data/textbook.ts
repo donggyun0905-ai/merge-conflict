@@ -414,6 +414,27 @@ pytest -v -p no:randomly                  # 섞지 않고
 def test_custom(monkeypatch):             # 공용 값은 monkeypatch 로: 테스트가 끝나면 되돌려요
     monkeypatch.setitem(grades.BOUNDARIES, 'normal', 75)`,
           },
+          {
+            p: '**CD** (지속적 배포) 는 CI 를 통과한 커밋을 잡이 서버에 내보내는 거예요. 사람이 손으로 배포하지 않아요. 순서는 **스테이징** (운영과 같은 설정의 연습 서버) → **스모크 테스트** (살아 있나 curl 몇 번) → **운영**. 단위 테스트는 설정 오타 · DB 주소 같은 환경 문제를 못 보지만, 스테이징에 띄워 보면 바로 보여요. 운영 잡에는 `environment: production` 을 써서 보호 규칙 (승인된 변경 요청) 을 걸어요.',
+          },
+          {
+            code: `  staging:
+    needs: test
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - run: deploy staging
+  smoke:
+    needs: staging
+    steps:
+      - run: curl -fsS https://commute-staging.dativus.internal/actuator/health   # -f: 503 이면 실패
+  production:
+    needs: smoke                       # 스모크가 통과해야
+    environment: production            # 승인된 변경 요청이 있어야
+    steps:
+      - uses: actions/checkout@v4
+      - run: deploy production`,
+          },
         ],
         check: {
           question: 'push 했더니 CI 의 test 잡은 "건너뜀", lint 잡은 실패였다. test 잡이 안 돈 이유는?',

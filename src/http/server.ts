@@ -1,3 +1,4 @@
+import { APP_HOSTS, appAnswer } from '../ci/deploy'
 import { PROM_HOSTS, PROM_PORT, prometheusApi } from '../metrics/api'
 import type { Disk } from '../terminal/fs'
 import { HOME } from '../terminal/fs'
@@ -391,6 +392,13 @@ export async function send(disk: Disk, req: HttpRequest, now = Date.now()): Prom
     a = gateway(req)
     a.headers = a.headers.map(([k, v]) => [k.toLowerCase(), v])
     base.push(['server', 'nginx'], ['date', httpDate(now)])
+  } else if (Object.values(APP_HOSTS).includes(req.host)) {
+    // The CD-deployed app servers (ci/deploy.ts): nothing there until a job deploys.
+    if (req.port !== (req.scheme === 'https' ? 443 : 80)) return { fail: refused(req.host, req.port) }
+    const app = await appAnswer(disk, req.host, req.method, req.path)
+    if (!app || app === 'down') return { fail: refused(req.host, req.port) }
+    a = { status: app.status, headers: [['Content-Type', 'application/json']], body: app.body, ms: 6 }
+    base.push(['Date', httpDate(now)])
   } else {
     return { fail: { curlCode: 6, message: `Could not resolve host: ${req.host}` } }
   }
