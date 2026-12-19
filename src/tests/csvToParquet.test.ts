@@ -41,7 +41,7 @@ const BEELINE = 'beeline -u jdbc:hive2://hive:10000'
 describe('업무 csv-to-parquet (G-11a-3)', { timeout: 120_000 }, () => {
   it('미들 순번 hdfs-small-files 다음, 데이터 플랫폼 일', () => {
     expect(missionById[job.id]).toBe(job)
-    const mid = rankTrack.mid
+    const mid = rankTrack.mid!
     expect(mid.indexOf(job.id)).toBe(mid.indexOf('hdfs-small-files') + 1)
     expect(dataPlatformMissions).toContain(job.id)
     expect(expectedReport().size).toBe(6)
