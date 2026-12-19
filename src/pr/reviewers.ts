@@ -1,5 +1,5 @@
 import { REPO_DIR } from '../terminal/fs'
-import type { ReviewRule } from './engine'
+import type { PrComment, ReviewContext, ReviewRule } from './engine'
 import { KEY_RE, PROJECT } from '../tickets/tracker'
 
 /**
@@ -81,4 +81,92 @@ const ticketKey: ReviewRule = {
   },
 }
 
-export const reviewers: ReviewRule[] = [magicCache, revertReason, ticketKey]
+/** Lines of `path` this PR added (not on main), with their 1-based line numbers. */
+async function addedLines(ctx: ReviewContext, path: string): Promise<{ line: number; text: string }[]> {
+  const head = ((await ctx.file(path)) ?? '').split('\n')
+  const base = new Set(((await ctx.base(path)) ?? '').split('\n'))
+  return head.flatMap((text, i) => (base.has(text) ? [] : [{ line: i + 1, text }]))
+}
+
+const javaSources = (ctx: ReviewContext) =>
+  ctx.changed.filter((p) => p.endsWith('.java') && !/(^|\/)test\/|Test\.java$/.test(p))
+
+/**
+ * 주니어 리뷰 (docs/GAPS_PLAN.md G-8b): SQL built by gluing a value into the string. 강보라 (보안)
+ * asks for a placeholder (`?`) and `PreparedStatement`, the one fix that stops injection.
+ */
+const sqlInjection: ReviewRule = {
+  id: 'sql-injection',
+  from: '강보라',
+  async check(ctx) {
+    if (ctx.dir !== REPO_DIR) return []
+    const out: Omit<PrComment, 'rule' | 'resolved'>[] = []
+    for (const path of javaSources(ctx))
+      for (const l of await addedLines(ctx, path))
+        if (/"[^"]*\b(SELECT|INSERT|UPDATE|DELETE|WHERE)\b[^"]*"\s*\+/i.test(l.text))
+          out.push({
+            file: path,
+            line: l.line,
+            text: '사용자가 넣은 값을 SQL 글자에 그대로 이어 붙였어요. 검색어에 `\' OR \'1\'=\'1` 같은 걸 넣으면 쿼리가 바뀌어요 (SQL 인젝션).\n자리 표시자 `?` 와 PreparedStatement 로 바꿔 주세요.\n예) PreparedStatement ps = conn.prepareStatement("SELECT name FROM stations WHERE name LIKE ?");\n    ps.setString(1, "%" + keyword + "%");',
+          })
+    return out
+  },
+}
+
+/** Names that say nothing about what they hold. */
+const VAGUE =
+  /\b(?:String|int|long|boolean|var|List<[^>]*>|ResultSet|Map<[^>]*>)\s+(tmp|temp|data\d*|foo|bar|aaa|res\d+|list\d+|x)\b/
+
+/** 주니어 리뷰 (G-8b): a variable named `tmp` · `data2` on a line this PR added. */
+const vagueName: ReviewRule = {
+  id: 'vague-name',
+  from: '박지훈',
+  async check(ctx) {
+    if (ctx.dir !== REPO_DIR) return []
+    const out: Omit<PrComment, 'rule' | 'resolved'>[] = []
+    for (const path of javaSources(ctx))
+      for (const l of await addedLines(ctx, path)) {
+        const m = VAGUE.exec(l.text)
+        if (m)
+          out.push({
+            file: path,
+            line: l.line,
+            text: `\`${m[1]}\` 만 봐서는 무엇이 들었는지 몰라요. 담긴 것을 이름으로 써 주세요.\n예) 검색어면 keyword, 찾은 이름 목록이면 names. 쓰는 곳도 같이 바꿔요.`,
+          })
+      }
+    return out
+  },
+}
+
+/** 주니어 리뷰 (G-8b): a new class with public methods and no test changed alongside it. */
+const missingTest: ReviewRule = {
+  id: 'missing-test',
+  from: '박지훈',
+  async check(ctx) {
+    if (ctx.dir !== REPO_DIR) return []
+    if (ctx.changed.some((p) => /(^|\/)test\/|Test\.java$/.test(p))) return []
+    for (const path of javaSources(ctx)) {
+      // A new class: changes to old classes that never had tests are not this rule's to judge.
+      if ((await ctx.base(path)) !== null) continue
+      const added = (await addedLines(ctx, path)).find(
+        (l) => /^\s*public\s+[\w<>,\s]+\s+(\w+)\s*\(/.test(l.text) && !/\bclass\b/.test(l.text),
+      )
+      if (!added) continue
+      const name = /(\w+)\s*\(/.exec(added.text)![1]
+      const cls = path
+        .split('/')
+        .pop()!
+        .replace(/\.java$/, '')
+      return [
+        {
+          file: path,
+          line: added.line,
+          text: `새 메서드 ${name} 에 테스트가 없어요. 다음 사람이 고칠 때 깨진 걸 알 수 있게 test/${cls}Test.java 에 하나 넣어 주세요.\n예) @Test void ${name}_찾는다() { … assertEquals(…) }  (빈 결과 · 특수 문자도 하나씩 있으면 좋아요)`,
+        },
+      ]
+    }
+    return []
+  },
+}
+
+export const reviewers: ReviewRule[] = [magicCache, revertReason, ticketKey, sqlInjection, vagueName, missingTest]
