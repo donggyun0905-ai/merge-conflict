@@ -139,6 +139,7 @@ import { kafkaDisk } from './kafkaDisk'
 import { rebalanceStorm } from './rebalanceStorm'
 import { leadRealtime } from './leadRealtime'
 import { blackMissions } from './black'
+import { blackExit } from './blackExit'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -290,6 +291,8 @@ export const missions: MissionDef[] = [
   ctoRoadmap,
   // 블랙기업 전용 (blackTrack in data/campaign.ts)
   ...blackMissions,
+  // 본사로 돌아가는 길의 면접 (G-9e, game/black.ts exitInterviewDue)
+  blackExit,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>
