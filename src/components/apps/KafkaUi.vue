@@ -14,6 +14,8 @@ import { runKafkaTool, splitArgs } from '../../kafka/cli'
 import { humanBytes } from '../../redis/engine'
 import { logCommand } from '../../terminal/workspace'
 import SchemaRegistryPage from './SchemaRegistryPage.vue'
+import KafkaConnectPage from './KafkaConnectPage.vue'
+import { pumpCdc } from '../../cdc/engine'
 import type { Workspace } from '../../terminal/workspace'
 
 /**
@@ -33,6 +35,7 @@ type Page =
   | { at: 'groups' }
   | { at: 'group'; id: string }
   | { at: 'schemas' }
+  | { at: 'connect' }
 const page = ref<Page>({ at: 'topics' })
 
 const topics = ref<TopicView[]>([])
@@ -45,6 +48,8 @@ const lastCmd = ref<{ cmd: string; out: string; bad: boolean } | null>(null)
 const B = '--bootstrap-server localhost:9092'
 
 async function refresh() {
+  // Changes in the company DB since the last look, sent by a running Debezium connector.
+  await pumpCdc(props.ws).catch((e) => console.error(e))
   const snap = await withKafka(props.ws.disk, (k) => ({
     topics: k.topicNames().map((n) => k.topicView(n)),
     groups: k.groupIds().map((id) => k.groupView(id)),
@@ -121,6 +126,7 @@ function readsFor(p: Page): string {
   if (p.at === 'topic') return `kafka-topics.sh ${B} --describe --topic ${p.name}`
   if (p.at === 'groups') return `kafka-consumer-groups.sh ${B} --list`
   if (p.at === 'schemas') return 'curl -s http://schema-registry:8081/subjects'
+  if (p.at === 'connect') return 'curl -s http://connect:8083/connectors'
   return `kafka-consumer-groups.sh ${B} --describe --group ${p.id}`
 }
 async function viewed(p: Page) {
@@ -427,7 +433,8 @@ const retentionText = (ms: string) => {
         Consumers
       </button>
       <button :class="{ on: page.at === 'schemas' }" @click="go({ at: 'schemas' })">Schema Registry</button>
-      <p class="off">Kafka Connect · KSQL DB 는 이 회사에서 쓰지 않아요</p>
+      <button :class="{ on: page.at === 'connect' }" @click="go({ at: 'connect' })">Kafka Connect</button>
+      <p class="off">KSQL DB 는 이 회사에서 쓰지 않아요</p>
     </nav>
 
     <main class="main">
@@ -813,6 +820,14 @@ const retentionText = (ms: string) => {
         v-else-if="page.at === 'schemas'"
         :ws="ws"
         :active="active && page.at === 'schemas'"
+        @ran="(cmd, out, bad) => (lastCmd = { cmd, out, bad })"
+      />
+
+      <!-- kafka connect -->
+      <KafkaConnectPage
+        v-else-if="page.at === 'connect'"
+        :ws="ws"
+        :active="active && page.at === 'connect'"
         @ran="(cmd, out, bad) => (lastCmd = { cmd, out, bad })"
       />
 
