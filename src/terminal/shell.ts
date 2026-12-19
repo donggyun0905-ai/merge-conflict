@@ -28,6 +28,7 @@ import { aws } from '../objstore/engine'
 import { curl } from '../http/curl'
 import { gwCommand, vpnCommand } from '../groupware/groupware'
 import { ticketCommand } from '../tickets/tracker'
+import { dig, nc, ping, ss, ufw } from '../net/network'
 import { onPush, readRuns, rerun, runList, runView } from '../ci/engine'
 import type { Exec } from '../ci/engine'
 import { createPr, onPrPush, prChecks, prFor, prList, prView, readPrs } from '../pr/engine'
@@ -250,6 +251,12 @@ export function createShell(io: TermIO, ws: Workspace) {
     for (const f of files) ws.pythonRuns.push({ script: f, exitCode: result.exitCode })
   }
 
+  /** A network tool's answer: what it prints, its errors on the screen, its exit code. */
+  const net = (io: TermIO, r: { out: string; err: string; code: number }) => {
+    if (r.out) println(io, r.out)
+    if (r.err) println(screen, r.err)
+    status = r.code
+  }
   const commands: Record<string, Command> = {
     help: (_, io) => println(io, HELP),
     pwd: (_, io) => println(io, ws.cwd),
@@ -990,6 +997,41 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
     async scp(args, io) {
       status = await scp(ws, args, io)
+    },
+    /** Network tools (net/network.ts): ping · dig · nc · ss, and ufw (root only, so `sudo ufw`). */
+    async ping(args, io) {
+      net(io, await ping(ws, args))
+    },
+    dig(args, io) {
+      net(io, dig(ws, args))
+    },
+    async nc(args, io) {
+      net(io, await nc(ws, args))
+    },
+    ss(args, io) {
+      net(io, ss(ws, args))
+    },
+    async ufw(args, io) {
+      net(io, await ufw(ws, args, false))
+    },
+    /**
+     * sudo: on a server your account may run the firewall as root (`sudo ufw`, G-4c); anything else,
+     * and anything on the PC, is refused the way an account outside sudoers is.
+     */
+    async sudo(args, io) {
+      const [name, ...rest] = args
+      if (name === 'ufw') return net(io, await ufw(ws, rest, true))
+      println(
+        io,
+        color.red(`${PLAYER.user} 은(는) sudoers 파일에 없습니다. 이 시도는 보고됩니다.`) +
+          '\r\n' +
+          color.dim(
+            ws.host
+              ? '서버에서 이 계정이 root 로 할 수 있는 건 방화벽 (sudo ufw) 뿐이에요.'
+              : '인턴 계정이라 관리자 권한이 없어요. 내 서비스(systemctl · kill)는 sudo 없이 다룰 수 있어요.',
+          ),
+      )
+      status = 1
     },
     true() {
       status = 0

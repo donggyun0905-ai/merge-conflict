@@ -83,6 +83,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'daily-stats-batch-crash',
     'cherry-pick-hotfix',
     'slow-endpoint-report',
+    // 네트워크 기초 (docs/GAPS_PLAN.md G-4c): name · path · port, before the first job on the live DB.
+    'edu-network-basics',
     'orphan-reports-join',
     'chatbot-llm-fallback',
     'walk-weekly-ranking',
