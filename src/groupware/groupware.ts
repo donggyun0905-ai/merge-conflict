@@ -1,6 +1,7 @@
 import type { Disk } from '../terminal/fs'
 import { LEGAL_PASS, legalCourseById, legalCourses } from '../data/legalTraining'
 import type { LegalCourse } from '../data/legalTraining'
+import { CHANGE_HELP, changeCommand } from './change'
 
 /**
  * 그룹웨어 (docs/GAPS_PLAN.md G-2a): the company's intranet on the first morning. Three things HR
@@ -495,6 +496,7 @@ export const GW_HELP = [
   '  gw leave                              내 연차 · 반차 신청 목록',
   "  gw leave request <YYYY-MM-DD> [--half am|pm] [--reason '…']   연차 (반차) 신청, 팀장이 결재해요",
   '  gw leave cancel <YYYY-MM-DD>          신청 취소',
+  ...CHANGE_HELP,
   '  gw unlock                             잠긴 계정 풀어 달라고 인사팀에 요청',
   '  gw logout                             로그아웃',
 ].join('\n')
@@ -586,6 +588,7 @@ export async function gwCommand(disk: Disk, args: string[], stdin: string | null
     const res = await requestAccess(disk, kind, rest[r + 1] ?? '', Number(rest[d + 1]), now)
     return res.ok ? ok(res.message) : fail(res.message)
   }
+  if (sub === 'change' || sub === 'freeze') return changeCommand(disk, sub, rest, now)
   if (sub === 'leave') {
     const [act, date] = rest
     if (!act) {
