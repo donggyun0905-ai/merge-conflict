@@ -107,6 +107,8 @@ export interface ReplOptions {
   trinoFormat?: TrinoFormat
   /** Trino's session schema (`--schema`); without one, a bare table name is an error. */
   schema?: string | null
+  /** Trino's session catalog (`--catalog`): `iceberg` sends every statement to iceberg/engine.ts. */
+  catalog?: string | null
   /** Beeline is connected (`-u`, `!connect`). */
   connected?: boolean
   /** Hide beeline's INFO lines (`--silent=true`). */
@@ -117,7 +119,7 @@ export interface ReplOptions {
 export class HiveRepl {
   buffer = ''
   failed = false
-  readonly o: Required<Omit<ReplOptions, 'schema'>> & { schema: string | null }
+  readonly o: Required<Omit<ReplOptions, 'schema' | 'catalog'>> & { schema: string | null; catalog: string | null }
 
   constructor(o: ReplOptions) {
     this.o = {
@@ -126,6 +128,7 @@ export class HiveRepl {
       header: true,
       trinoFormat: o.interactive ? 'ALIGNED' : 'CSV',
       schema: null,
+      catalog: null,
       connected: true,
       silent: false,
       ...o,
@@ -210,8 +213,12 @@ export class HiveRepl {
     }
     const started = performance.now()
     let r: HiveResult
+    const iceberg = engine === 'trino' && (this.o.catalog === 'iceberg' || /\biceberg\./i.test(sql))
     try {
-      r = await runHive(this.o.disk, sql, engine)
+      if (iceberg) {
+        const { runIceberg } = await import('../iceberg/engine')
+        r = await runIceberg(this.o.disk, sql, this.o.catalog === 'iceberg' ? this.o.schema : null)
+      } else r = await runHive(this.o.disk, sql, engine)
     } catch (e) {
       this.failed = true
       this.o.err(engine === 'trino' ? trinoError(e) : hiveError(e))
@@ -232,7 +239,8 @@ export class HiveRepl {
       } else if (!this.o.silent) this.o.err(`No rows affected (${secs} seconds)`)
       return
     }
-    for (const l of r.lines) this.o.out(l)
+    // Trino's CLI prints an update's type ("INSERT: 3 rows") to stderr when not at a prompt.
+    for (const l of r.lines) (iceberg && !this.o.interactive ? this.o.err : this.o.out)(l)
     if (r.query && r.columns.length) for (const l of trinoTable(r, this.o.trinoFormat)) this.o.out(l)
     else if (!r.lines.length && this.o.interactive) this.o.out(/^\s*call\b/i.test(sql) ? 'CALL' : 'USE')
     if (this.o.interactive && r.query) {
