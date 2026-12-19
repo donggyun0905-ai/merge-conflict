@@ -44,4 +44,5 @@ Claude 의 기억 (memory) 은 계정마다 따로라서 다른 계정은 모르
 - 레퍼런스 책 (src/data/reference) 의 예시는 테스트가 엔진으로 실제 실행해서 결과를 비교해요. 항목 수를 바꾸면 `src/tests/reference.test.ts` 의 개수도 바꿔요. 문자열의 줄바꿈은 `\n` 으로 써요 (스크립트로 넣으면 진짜 줄바꿈이 들어가기 쉬워요).
 - Pages Functions (`functions/`, `src/cloud/`) 는 브라우저 모듈을 import 하면 Cloudflare 빌드가 깨져요.
 - `founderPath` 의 "주제를 고르면 키트가 깔리고" 테스트는 CI 에서 5초를 넘기곤 해서 20초 제한을 줬어요 (2026-12-12).
+- `.gitignore` 에 `logs/` 가 있어서 `src/logs` 같은 폴더는 커밋에서 조용히 빠져요 (로그 엔진은 `src/loki`). 새 폴더를 만들면 `git check-ignore -v 경로` 로 확인해요.
 - 개발 서버: `npx vite --port 5174 --strictPort`, 주소 `http://app.localhost:5174/`.
