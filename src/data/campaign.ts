@@ -181,6 +181,7 @@ export const dataPlatformMissions = [
   'dw-grade-history',
   'airflow-night-settlement',
   'spark-slow-join',
+  'yarn-container-oom',
   'docker-batch-image',
   'k8s-cronjob-deploy',
   'k8s-oom-batch',

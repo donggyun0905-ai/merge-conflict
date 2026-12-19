@@ -10,6 +10,7 @@ import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
 import { recoverCloudPublic } from '../missions/cloudPublicBucket'
 import { recover5xx } from '../missions/api5xx'
 import { recoverDbHost } from '../missions/dbHostTypo'
+import { recoverYarnOom } from '../missions/yarnContainerOom'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 import type { AppId } from '../os/windows'
@@ -292,6 +293,33 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'hdfs fsck 가 어떤 파일이 블록을 잃었는지 알려 줘요. 다음엔 같이 봐요.' },
     ],
     recover: recoverHdfsDatanode,
+  },
+  {
+    id: 'yarn-oom',
+    alert: {
+      name: 'BatchJobFailed',
+      detail: 'station-hourly (YARN 큐 dataplatform) 03:10 FAILED · 9:30 대시보드가 이 결과를 읽어요',
+    },
+    missionId: 'yarn-container-oom',
+    app: 'spark',
+    minDay: 30,
+    minRank: 'senior',
+    // Spark 튜닝 (spark-slow-join) comes first: executors · cores · memory are what this is about.
+    after: 'spark-slow-join',
+    // Before 9:20 (redis-oom, also from day 30), and before the 9:30 dashboard reads it.
+    startAt: 9 * 60 + 12,
+    limitMinutes: 90,
+    reward: 700_000,
+    success: { devil: 10, angel: 3 },
+    failure: { devil: -15 },
+    failLines: [
+      {
+        from: 'devil',
+        text: '시간 끝. 오태식 책임이 overhead 올리고 네 노트북 끄고 다시 돌렸어. 대시보드는 11시에야 떴다.',
+      },
+      { from: 'angel', text: 'YARN 에서 죽으면 yarn logs 부터예요. 다음엔 같이 봐요.' },
+    ],
+    recover: recoverYarnOom,
   },
   {
     id: 'public-bucket',
