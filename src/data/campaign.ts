@@ -124,6 +124,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'analytics-masked-view',
     'dw-grade-history',
     'airflow-night-settlement',
+    // Spark 튜닝 (docs/GAPS_PLAN.md G-11b): cache · AQE · executors on a job where broadcast is banned.
+    'spark-slow-join',
     'ceo-ops-dashboard',
     'k8s-cronjob-deploy',
     'spc-yield-rootcause',
@@ -178,6 +180,7 @@ export const dataPlatformMissions = [
   'csv-to-parquet',
   'dw-grade-history',
   'airflow-night-settlement',
+  'spark-slow-join',
   'docker-batch-image',
   'k8s-cronjob-deploy',
   'k8s-oom-batch',

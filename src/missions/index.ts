@@ -102,6 +102,7 @@ import { couponLock } from './couponLock'
 import { dataQuality } from './dataQuality'
 import { batchSkew } from './batchSkew'
 import { sparkJoin } from './sparkJoin'
+import { sparkSlowJoin } from './sparkSlowJoin'
 import { dwGradeHistory } from './dwGradeHistory'
 import { airflowSettlement } from './airflowSettlement'
 import { dockerBatchImage } from './dockerBatchImage'
@@ -212,6 +213,7 @@ export const missions: MissionDef[] = [
   sparkTraining,
   parquetTraining,
   sparkJoin,
+  sparkSlowJoin,
   dwStarTraining,
   dwGradeHistory,
   airflowTraining,
