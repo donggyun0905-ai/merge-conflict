@@ -11,6 +11,7 @@ import { vimTraining } from './training/vim'
 import { psqlTraining } from './training/psql'
 import { hiveTraining } from './training/hive'
 import { hivePartitionScan } from './hivePartitionScan'
+import { csvToParquet } from './csvToParquet'
 import { streamingTraining } from './training/streaming'
 import { lateEventsWatermark } from './lateEvents'
 import { metricsTraining } from './training/metrics'
@@ -157,6 +158,7 @@ export const missions: MissionDef[] = [
   psqlTraining,
   hiveTraining,
   hivePartitionScan,
+  csvToParquet,
   streamingTraining,
   lateEventsWatermark,
   metricsTraining,

@@ -19,7 +19,8 @@ export interface ParquetColumnChunk {
 export interface ParquetRowGroup {
   num_rows: number
   columns: ParquetColumnChunk[]
-  data: Record<string, unknown[]>
+  /** Values by column; a dictionary-encoded column keeps each distinct value once and small ids. */
+  data: Record<string, unknown[] | { dict: unknown[]; ids: number[] }>
 }
 
 export interface ParquetFile {
@@ -93,13 +94,29 @@ export function schemaText(f: ParquetFile): string {
   ].join('\n')
 }
 
-export function headText(f: ParquetFile, n: number): string {
+/** A column's values in a row group, dictionary ids expanded. */
+export function columnValues(g: ParquetRowGroup, name: string): unknown[] {
+  const d = g.data[name]
+  if (!d) return Array.from({ length: g.num_rows }, () => null)
+  return Array.isArray(d) ? d : d.ids.map((i) => d.dict[i])
+}
+
+/** Every row of a file as objects, in schema order (`limit` rows at most). */
+export function parquetRows(f: ParquetFile, limit = Infinity): Record<string, unknown>[] {
   const names = f.schema.map((c) => c.name)
-  const rows: string[] = []
-  for (const g of f.row_groups)
-    for (let i = 0; i < g.num_rows && rows.length < n; i++)
-      rows.push(JSON.stringify(Object.fromEntries(names.map((c) => [c, g.data[c]?.[i] ?? null]))))
-  return rows.join('\n')
+  const rows: Record<string, unknown>[] = []
+  for (const g of f.row_groups) {
+    const cols = names.map((c) => columnValues(g, c))
+    for (let i = 0; i < g.num_rows && rows.length < limit; i++)
+      rows.push(Object.fromEntries(names.map((c, j) => [c, cols[j]![i] ?? null])))
+  }
+  return rows
+}
+
+export function headText(f: ParquetFile, n: number): string {
+  return parquetRows(f, n)
+    .map((r) => JSON.stringify(r))
+    .join('\n')
 }
 
 /** The .parquet files of a path (a folder is walked, partition folders included). */

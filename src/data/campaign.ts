@@ -104,6 +104,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     // image and the small-files jobs are groundwork (K8s · the DataNode emergency build on them).
     'docker-batch-image',
     'hdfs-small-files',
+    // Parquet (docs/GAPS_PLAN.md G-11a): the week of CSV moved to a Parquet table beside it.
+    'csv-to-parquet',
     // 회사 문서 업무 (docs/DOCS_PLAN.md D-4): a design doc reviewed before building.
     'pipeline-design-doc',
   ],
@@ -173,6 +175,7 @@ export const dataPlatformMissions = [
   'batch-skew-salting',
   'mart-backfill-idempotent',
   'spark-broadcast-join',
+  'csv-to-parquet',
   'dw-grade-history',
   'airflow-night-settlement',
   'docker-batch-image',
