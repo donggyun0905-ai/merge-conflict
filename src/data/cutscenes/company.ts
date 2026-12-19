@@ -1,11 +1,11 @@
-import { transferScene } from '../black'
+import { returnScene, transferScene } from '../black'
 import { companyEvents } from '../calendar'
 import { resignScene } from '../founder'
 import type { CutsceneEntry } from './index'
 
 /**
  * Scenes the game already had, put in the album too (8-4 "기록만 더해요"): the company events
- * (calendar.ts), the transfer to the subsidiary and the talk about resigning. They are played
+ * (calendar.ts), the transfer to the subsidiary, the talk about resigning and 본사's offer (G-9e). They are played
  * where they always were; game/discipline.ts and game/founder.ts now also record them.
  */
 export const companyCutscenes: CutsceneEntry[] = [
@@ -31,5 +31,13 @@ export const companyCutscenes: CutsceneEntry[] = [
     place: 'bossRoom',
     people: ['eunbi'],
     make: () => resignScene(null),
+  },
+  {
+    id: 'black-return',
+    group: 'big',
+    title: '본사 입사 제안',
+    place: 'meetingRoom',
+    people: ['eunbi', 'devil'],
+    make: () => returnScene(null),
   },
 ]

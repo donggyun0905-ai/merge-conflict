@@ -1,12 +1,16 @@
 import { balance } from '../config/balance'
-import { blackTexts, SUBSIDIARY } from '../data/black'
+import { blackTexts, returnScene, returnTexts, SUBSIDIARY } from '../data/black'
 import { paths } from '../data/paths'
-import { rankById } from '../data/ranks'
+import { rankById, ranks } from '../data/ranks'
 import { on } from './events'
-import { cannotEnter, enterPath, onPath } from './path'
+import { cannotEnter, enterPath, onPath, returnToCto } from './path'
 import { adjustAffinity, note, say, stamp, store } from './store'
 import { watch } from 'vue'
 import { blackLeadTexts, cast } from '../data/blackCast'
+import { blackTrackUpTo } from '../data/campaign'
+import { recordScene } from './gallery'
+import { playScene } from './scene'
+import type { PlayOptions } from './scene'
 
 /**
  * 블랙기업 루트: how a slot gets there, and what is harder once it is.
@@ -18,6 +22,9 @@ import { blackLeadTexts, cast } from '../data/blackCast'
  * - On the path: lower pay, the day ends later, the PC wears you down faster, emergencies come
  *   closer together; handed-out work gets the black variant (blackVariant.ts), the path has its
  *   own work (src/missions/black) and ends at 블랙기업 CTO (ending.ts).
+ * - The way back (G-9e): from `balance.black.exitRank`, once that rank's black work is done, the
+ *   interview work `black-exit-interview` comes; after it 본사 makes an offer (portal), and taking
+ *   it puts the slot back on the CTO path for good (`returnToHq`).
  */
 
 const B = () => balance.black
@@ -156,4 +163,56 @@ export function installBlackRules() {
       store.discipline.queue.push({ type: 'transfer' })
     }
   })
+}
+
+// ── 본사로 돌아가는 길 (G-9e) ──
+
+export const EXIT_MISSION = 'black-exit-interview'
+
+const rankIndex = (id: string) => ranks.findIndex((r) => r.id === id)
+
+/** The interview work is due: on the path, at the exit rank or above, with the black work so far done. */
+export function exitInterviewDue(): boolean {
+  if (!onBlack() || store.records[EXIT_MISSION]) return false
+  if (rankIndex(store.career.rank) < rankIndex(B().exitRank) || store.career.rank === 'cto') return false
+  return blackTrackUpTo(store.career.rank).every((id) => store.records[id])
+}
+
+/** Why 본사's offer cannot be talked about today, or null if it can. */
+export function returnBlocker(): string | null {
+  if (!onBlack()) return '블랙기업 루트에서만 있어요.'
+  if (!store.records[EXIT_MISSION]) return '이직 면접 업무를 먼저 끝내요.'
+  if (store.career.rank === 'cto') return 'CTO 가 된 뒤에는 옮기지 않아요.'
+  const stay = store.black.stayDay ?? null
+  if (stay !== null && store.career.day - stay < B().offerAgainDays)
+    return `얼마 전 남기로 했어요. Day ${stay + B().offerAgainDays}부터 다시 이야기할 수 있어요.`
+  return null
+}
+
+/** Back to 본사: the CTO path again, 본사 pay for the rank, the subsidiary's people gone. */
+export function returnToHq(): boolean {
+  if (returnBlocker() || !returnToCto()) return false
+  store.wallet.salary = Math.max(
+    Math.round(store.wallet.salary / B().salaryRate / 10_000) * 10_000,
+    rankById[store.career.rank].salary,
+  )
+  note('angel', `본사 데이터플랫폼팀 · 연봉 ${Math.round(store.wallet.salary / 10_000).toLocaleString('ko-KR')}만 원`)
+  store.affinity.devil = B().afterReturn
+  store.work.deadline = null
+  store.work.late = false
+  store.work.black = false
+  say('devil', returnTexts.devil)
+  say('angel', returnTexts.welcome)
+  return true
+}
+
+/** The talk with 본사 HR: going back (asked twice) or staying (asked again some days later). */
+export async function askToReturn(opts: PlayOptions = {}): Promise<boolean> {
+  if (returnBlocker()) return false
+  const r = await playScene(returnScene(store.profile.name), opts)
+  recordScene('black-return', store.career.day, store.career.rank)
+  if (r.picked.includes('confirm')) return returnToHq()
+  store.black.stayDay = store.career.day
+  if (r.picked.includes('stay')) lead(returnTexts.stayAngel)
+  return false
 }

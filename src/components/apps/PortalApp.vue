@@ -35,6 +35,7 @@ import { stacks } from '../../data/stacks'
 import { ranks } from '../../data/ranks'
 import FounderBoard from './FounderBoard.vue'
 import { askToResign, canAskToResign, onFounder, portfolio, resignBlockers } from '../../game/founder'
+import { askToReturn, EXIT_MISSION, onBlack, returnBlocker } from '../../game/black'
 import { onPath } from '../../game/path'
 import RestartDayButton from '../RestartDayButton.vue'
 
@@ -83,6 +84,8 @@ const resignShown = computed(
       balance.founder.fundItems.some((id) => store.shop.owned[id] !== undefined)),
 )
 const resignInfo = computed(() => ({ items: portfolio(), blockers: resignBlockers(), open: canAskToResign() }))
+/** 본사's offer on the black path, once the interview work is done (G-9e). */
+const returnInfo = computed(() => (onBlack() && store.records[EXIT_MISSION] ? { blocker: returnBlocker() } : null))
 const services = computed(() => [
   { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
   { name: 'Engram', desc: '데이터 파이프라인', uptime: 100 },
@@ -336,6 +339,14 @@ const services = computed(() => [
           <p v-else-if="!resignInfo.open" class="retry">얼마 전 남기로 했어요. 조금 뒤에 다시 신청할 수 있어요.</p>
           <button class="primary-btn resign-btn" :disabled="!resignInfo.open" @click="askToResign()">
             퇴사 상담 신청
+          </button>
+        </section>
+        <section v-if="returnInfo" class="card">
+          <h2>본사 입사 제안</h2>
+          <p class="retry">이직 면접에 합격했어요. 본사로 가면 연봉은 본사 기준, 블랙기업 CTO 로 가는 길은 닫혀요.</p>
+          <p v-if="returnInfo.blocker" class="retry">{{ returnInfo.blocker }}</p>
+          <button class="primary-btn" :disabled="!!returnInfo.blocker" @click="askToReturn()">
+            인사팀과 이야기하기
           </button>
         </section>
         <section v-if="store.ending.seen" class="card">

@@ -129,8 +129,11 @@ export function initialProgress() {
      * CTO path is for good in that slot.
      */
     path: { id: 'cto' as PathId, since: 1, how: 'start' as PathHow },
-    /** 블랙기업 루트 (game/black.ts): the warning at low 마도진 affinity was given; the transfer is queued. */
-    black: { warned: false, transfer: false, hintDay: 0 },
+    /**
+     * 블랙기업 루트 (game/black.ts): the warning at low 마도진 affinity was given; the transfer is
+     * queued; the day the player turned down 본사's offer (asked again after `balance.black.offerAgainDays`).
+     */
+    black: { warned: false, transfer: false, hintDay: 0, stayDay: null as number | null },
     /** 창업자 루트: the project, the fund and the demo days (src/game/founder.ts). */
     founder: {
       topic: null as string | null,

@@ -115,3 +115,80 @@ export function blackLetter(from: 'angel' | 'devil', changed: number): string {
 /** 마도진, the first time the black ending closes. */
 export const blackEndingLine =
   '오늘부로 자회사 기술은 당신이 맡아요. 내가 만든 규칙들, 마음에 안 들면 바꿔요. …이미 꽤 바꿨지만.'
+
+// ── 본사로 돌아가는 길 (G-9e) ──
+
+export const returnTexts = {
+  /** 한결 (본사), in the messenger the morning after. */
+  welcome: '다시 본사예요! 자리 그대로 비워 뒀어요. 저쪽에서 바꾼 것들, 여기서도 들려 주세요.',
+  /** 마도진, staying behind at the subsidiary. */
+  devil: '…가요. 거기서도 마감은 지켜요. 여기서 배운 거 써먹고.',
+  /** 한결, when the player says no to the offer. */
+  stayAngel: '남기로 했군요. 그 회사가 조금씩 바뀌는 게 여기서도 보여요. 다음에 또 자리 나면 말해 줄게요.',
+}
+
+/** 본사 HR makes the offer after the interview; the player goes back or stays. */
+export function returnScene(name: string | null): SceneDef {
+  const who = name ?? '당신'
+  return {
+    id: 'black-return',
+    title: '본사 입사 제안',
+    steps: [
+      { place: 'meetingRoom' },
+      { enter: 'eunbi', at: 'center', mood: 'neutral' },
+      { enter: 'player', at: 'right', from: 'right' },
+      {
+        say: 'eunbi',
+        text: `${who} 님, 면접 결과 나왔어요. 합격이에요. 본사 데이터플랫폼팀으로 지금 직급 그대로 와 주셨으면 해요.`,
+      },
+      {
+        say: 'eunbi',
+        text: `연봉은 본사 기준으로 돌아가요. 대신 ${SUBSIDIARY}에서 끝까지 가는 길 (블랙기업 CTO) 은 이 슬롯에서 닫혀요. 한 번 오면 다시 자회사로 가지 않아요.`,
+      },
+      { enter: 'devil', at: 'left', from: 'left', mood: 'angry' },
+      { gesture: 'devil', is: 'crossArms' },
+      { say: 'devil', text: '여기서 이제 막 뭔가 바뀌기 시작했는데. …가요?' },
+      {
+        choose: [
+          {
+            id: 'return',
+            label: '본사로 간다',
+            then: [
+              { say: 'player', text: '네. 여기서 배운 걸 본사에서도 써 보겠습니다.' },
+              { say: 'eunbi', text: '규정이라 한 번 더 여쭤요. 이 슬롯에서는 되돌릴 수 없어요.' },
+              {
+                choose: [
+                  {
+                    id: 'confirm',
+                    label: '확정한다',
+                    then: [
+                      { say: 'eunbi', text: '알겠어요. 다음 주 월요일부터 본사 출근이에요. 환영해요!' },
+                      { gesture: 'devil', is: 'none' },
+                      { say: 'devil', text: '…마감은 거기서도 마감이에요.' },
+                    ],
+                  },
+                  {
+                    id: 'back',
+                    label: '조금 더 생각해 본다',
+                    then: [{ say: 'eunbi', text: '네, 자리는 한동안 열어 둘게요. 다시 연락드릴게요.' }],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'stay',
+            label: '남는다',
+            then: [
+              { say: 'player', text: '아직 여기서 바꿀 게 남았습니다.' },
+              { gesture: 'devil', is: 'none' },
+              { say: 'devil', text: '…그럼 내일도 9시예요. 마감은 그대로고.' },
+            ],
+          },
+        ],
+      },
+      { exit: 'devil', to: 'left' },
+      { exit: 'eunbi', to: 'left' },
+    ],
+  }
+}

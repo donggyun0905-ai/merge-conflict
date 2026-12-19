@@ -7,7 +7,7 @@ import {
   rankTrack,
   trainingBefore,
 } from '../data/campaign'
-import { blackAssignLine, installBlackRules, onBlack } from './black'
+import { blackAssignLine, EXIT_MISSION, exitInterviewDue, installBlackRules, onBlack } from './black'
 import { installFounderRules, onFounder } from './founder'
 import type { BossId, Line } from '../data/messages'
 import { missionById } from '../missions'
@@ -159,6 +159,8 @@ export function nextTrackMission(): string | null {
   const taken = new Set([store.work.current, ...store.work.queue])
   // On the black path its own work comes first, up to this rank (a late transfer still gets the earlier ones).
   const black = onBlack() ? blackTrackUpTo(store.career.rank) : []
+  // From the exit rank, with that work done, the interview for 본사 comes next (G-9e).
+  if (exitInterviewDue() && !taken.has(EXIT_MISSION)) black.push(EXIT_MISSION)
   const moved = movedDown[store.career.rank] ?? []
   return (
     [...black, ...moved, ...(rankTrack[store.career.rank] ?? [])].find((id) => !store.records[id] && !taken.has(id)) ??

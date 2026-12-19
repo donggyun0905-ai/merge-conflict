@@ -19,6 +19,7 @@ export const onPath = (id: PathId) => pathId() === id
 export function cannotEnter(to: PathId): string | null {
   if (!paths[to].playable) return '아직 열리지 않은 루트예요.'
   if (pathId() === to) return '이미 이 루트예요.'
+  if (to === 'black' && store.path.how === 'return') return '본사로 돌아온 슬롯은 다시 자회사로 가지 않아요.'
   if (pathId() !== 'cto') return '이 슬롯은 이미 다른 루트로 갈라졌어요.'
   return null
 }
@@ -32,6 +33,17 @@ export function enterPath(to: PathId, how: PathHow): boolean {
   const from = pathId()
   store.path = { id: to, since: store.career.day, how }
   emit('path.entered', { from, to, how })
+  return true
+}
+
+/**
+ * The one way back (G-9e): a 블랙기업 slot returns to the CTO path, for good. Returns false (and
+ * changes nothing) on any other path.
+ */
+export function returnToCto(): boolean {
+  if (pathId() !== 'black') return false
+  store.path = { id: 'cto', since: store.career.day, how: 'return' }
+  emit('path.entered', { from: 'black', to: 'cto', how: 'return' })
   return true
 }
 

@@ -243,6 +243,11 @@ export const balance = {
     latePenalty: 5,
     /** 한결's hints per day there. */
     hintsPerDay: 1,
+    /** 본사's offer (G-9e): after the interview work at this rank or above; asked again this many days after a no. */
+    exitRank: 'senior' as const,
+    offerAgainDays: 20,
+    /** 마도진's affinity once the player is back at 본사 (he stays at the subsidiary). */
+    afterReturn: 40,
   },
   /** 창업자 루트 (docs/FOUNDER.md). */
   /** 2세 (STAGE8_PLAN.md 8-10, game/heir.ts): what the next generation costs and how much cash goes with them. */

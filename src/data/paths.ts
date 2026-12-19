@@ -1,7 +1,8 @@
 /**
  * 세 갈래 엔딩: the career a save slot is on. Every game starts on the CTO path; the other two
- * are entered once and never left in that slot (블랙기업 by the new-game mode or 마도진's
- * affinity reaching 0, 창업자 by resigning at a senior rank or above).
+ * are entered once (블랙기업 by the new-game mode or 마도진's affinity reaching 0, 창업자 by
+ * resigning at a senior rank or above). The one way back: a 블랙기업 slot that passes the
+ * interview for 본사 (G-9e) may return to the CTO path, once, and is never sent away again.
  *
  * Kept free of game state, so the title screen can read it without starting the game.
  */
@@ -9,7 +10,7 @@
 export type PathId = 'cto' | 'black' | 'founder'
 
 /** How a slot came onto its path. */
-export type PathHow = 'start' | 'transfer' | 'resign'
+export type PathHow = 'start' | 'transfer' | 'resign' | 'return'
 
 export interface PathInfo {
   id: PathId
