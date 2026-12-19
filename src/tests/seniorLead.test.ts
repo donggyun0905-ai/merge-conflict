@@ -29,6 +29,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'payment-exactly-once',
       'schema-evolution',
       'cdc-replace-batch',
+      'iceberg-rollback',
       'late-events-watermark',
       'rebalance-storm',
     ])

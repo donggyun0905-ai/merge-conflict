@@ -2788,6 +2788,52 @@ models/schema.yml                 # 열 테스트 · exposures (대시보드)`,
         },
       },
       {
+        id: 'iceberg',
+        title: 'Iceberg: 스냅샷 · 타임 트래블 · 되돌리기',
+        blocks: [
+          {
+            p: '**Iceberg** 표는 파일을 고치지 않아요. 쓰기 (INSERT · DELETE) 를 할 때마다 새 파일을 쓰고, "지금 표는 이 파일들" 이라는 목록 (**스냅샷**) 을 하나 더 만들어 한 번에 바꿔요. 옛 스냅샷과 그 파일이 남아 있으니 예전 표를 그대로 읽을 수 있고 (**타임 트래블**), 잘못 쓴 커밋 앞으로 **되돌릴** 수도 있어요.',
+          },
+          {
+            code: `trino --catalog iceberg --schema lake
+SELECT committed_at, snapshot_id, operation, summary FROM "store_sales$snapshots";
+SELECT count(*) FROM store_sales FOR VERSION AS OF 3051729675574597004;
+SELECT count(*) FROM store_sales FOR TIMESTAMP AS OF TIMESTAMP '2026-03-06 03:00:00 Asia/Seoul';
+CALL iceberg.system.rollback_to_snapshot('lake', 'store_sales', 3051729675574597004);`,
+          },
+          {
+            table: [
+              ['"t$snapshots"', '커밋 목록: 시각 · id · 부모 · append/delete/replace · 몇 줄 더했나'],
+              ['"t$history"', '언제 어느 스냅샷이 현재가 됐나 (되돌리기도 남음, is_current_ancestor)'],
+              ['"t$files"', '현재 스냅샷의 데이터 파일 (작은 파일이 많은지)'],
+              ['ADD · RENAME COLUMN', '열마다 id 가 있어서 파일을 다시 쓰지 않아요 (옛 파일의 새 열은 NULL)'],
+              ['EXECUTE optimize', '작은 파일을 합친 새 스냅샷 (replace)'],
+              ['EXECUTE expire_snapshots', '오래된 스냅샷과 그 파일을 지움: 그 뒤로는 거기로 못 돌아가요'],
+            ],
+          },
+          {
+            list: [
+              '되돌리기는 "현재" 표시를 옮길 뿐이라, 잘못된 커밋 **뒤에** 들어온 정상 데이터도 같이 빠져요. 옛 스냅샷에서 그 부분만 다시 넣어요',
+              '셸에서 `--execute` 로 쓸 때 `"t$snapshots"` 의 `$` 는 작은따옴표로 감싸야 셸이 안 건드려요',
+              '재시도해도 안전하게 하려면 적재를 append 가 아니라 "그 날짜 덮어쓰기" 로 만들어요',
+            ],
+          },
+          { anim: 'iceberg-snapshots' },
+        ],
+        check: {
+          question: 'rollback_to_snapshot 으로 3시 커밋 앞으로 되돌렸다. 6시에 들어온 정상 데이터는?',
+          choices: [
+            '그대로 남는다',
+            '표의 현재 줄기에서 빠진다 (옛 스냅샷에는 있다)',
+            '영원히 지워진다',
+            '자동으로 다시 들어간다',
+          ],
+          answer: 1,
+          explain:
+            '되돌리기는 현재 표시만 옮겨요. 6시 커밋의 파일은 남아 있으니 FOR VERSION AS OF 로 읽어 다시 넣을 수 있어요 (expire 전까지).',
+        },
+      },
+      {
         id: 'lakehouse',
         title: '레이크하우스: 파일 위의 테이블',
         blocks: [

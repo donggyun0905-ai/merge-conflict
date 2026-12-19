@@ -63,6 +63,8 @@ export interface IcebergTable {
   metadataVersion: number
   files: Record<string, DataFile>
   nextFile: number
+  /** Snapshots ever made (ids stay unique after expire_snapshots). */
+  made?: number
 }
 interface Catalog {
   tables: Record<string, IcebergTable>
@@ -115,9 +117,10 @@ function fnv(s: string): number {
   }
   return h
 }
+const snapshotId = (t: IcebergTable) => snapshotIdFor(t.schema, t.name, t.made ?? t.snapshots.length)
 /** A 19-digit snapshot id, like Iceberg's random longs (stable for the same table and count). */
-function snapshotId(t: IcebergTable): string {
-  const seed = `${t.schema}.${t.name}#${t.snapshots.length}`
+export function snapshotIdFor(schema: string, name: string, n: number): string {
+  const seed = `${schema}.${name}#${n}`
   return `${1 + (fnv(seed) % 8)}${String(fnv(seed + 'a')).padStart(10, '0')}${String(fnv(seed + 'b') % 1e8).padStart(8, '0')}`
 }
 
@@ -321,6 +324,7 @@ function commit(
     },
   }
   t.snapshots.push(snap)
+  t.made = (t.made ?? t.snapshots.length - 1) + 1
   t.current = id
   t.history.push({ at, id })
   writeMetadata(s, t, at)
@@ -578,8 +582,39 @@ function valuesRows(text: string): (string | null)[][] {
   return rows
 }
 
-/** One Trino statement on the iceberg catalog. */
+export const QUERY_LOG = '/var/lib/mc/iceberg/queries.json'
+export interface IcebergQuery {
+  sql: string
+  ok: boolean
+}
+export async function readIcebergLog(disk: Disk): Promise<IcebergQuery[]> {
+  try {
+    return JSON.parse(await disk.readText(QUERY_LOG)) as IcebergQuery[]
+  } catch {
+    return []
+  }
+}
+
+/** One Trino statement on the iceberg catalog; every statement is logged (missions read it). */
 export async function runIceberg(
+  disk: Disk,
+  statement: string,
+  schema: string | null = null,
+  now = Date.now(),
+): Promise<HiveResult> {
+  let ok = false
+  try {
+    const r = await statementOn(disk, statement, schema, now)
+    ok = true
+    return r
+  } finally {
+    const log = [...(await readIcebergLog(disk)), { sql: statement.trim(), ok }].slice(-200)
+    await disk.mkdirp(QUERY_LOG.slice(0, QUERY_LOG.lastIndexOf('/')))
+    await disk.writeText(QUERY_LOG, JSON.stringify(log))
+  }
+}
+
+async function statementOn(
   disk: Disk,
   statement: string,
   schema: string | null = null,
@@ -872,7 +907,7 @@ export async function seedIcebergTable(
   const key = `${def.schema}.${def.name}`
   await forgetIcebergTable(disk, key)
   const first = batches[0]?.at ?? Date.now()
-  await runIceberg(
+  await statementOn(
     disk,
     `CREATE TABLE iceberg.${key} (${def.columns.map(([n, ty]) => `${n} ${ty}`).join(', ')})${
       def.partitionBy?.length ? ` WITH (partitioning = ARRAY[${def.partitionBy.map((p) => `'${p}'`).join(', ')}])` : ''
@@ -906,3 +941,16 @@ export async function seedIcebergTable(
   await saveState(disk, s)
   await saveCatalog(disk, c)
 }
+
+/** The rows of a table's current snapshot, by column name (for missions). */
+export async function currentRows(disk: Disk, key: string): Promise<Record<string, Value>[]> {
+  const t = (await readCatalog(disk)).tables[key]
+  if (!t) return []
+  const s = await readState(disk)
+  return (currentSnapshot(t)?.files ?? []).flatMap((f) =>
+    readFile(s, f).map((r) => Object.fromEntries(t.fields.map((x) => [x.name, r[x.id] ?? null]))),
+  )
+}
+
+/** Whether a snapshot is the current one or one of its parents. */
+export const isCurrentAncestor = (t: IcebergTable, id: string) => ancestors(t).has(id)

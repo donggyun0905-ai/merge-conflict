@@ -494,6 +494,57 @@ const cdcFlow: DiagramDef = {
   ],
 }
 
+/** An Iceberg table is a chain of snapshots; a rollback moves "current" back, a later commit is left aside. */
+const icebergSnapshots: DiagramDef = {
+  id: 'iceberg-snapshots',
+  title: 'Iceberg: 스냅샷과 되돌리기',
+  width: 680,
+  height: 280,
+  nodes: [
+    box('s1', 16, 40, 140, '스냅샷 1: 3/4'),
+    box('s2', 186, 40, 140, '스냅샷 2: 3/5'),
+    box('s3', 356, 40, 140, '스냅샷 3: 3/5 또'),
+    box('s4', 526, 40, 140, '스냅샷 4: 3/6 아침'),
+    box('cur', 526, 150, 140, '현재 → 스냅샷 4', { tone: 'sky' }),
+    box('files', 186, 200, 310, 'data/ 파일 (절대 안 고침)'),
+    edge('e1', 's1', 's2'),
+    edge('e2', 's2', 's3'),
+    edge('e3', 's3', 's4'),
+  ],
+  steps: [
+    {
+      cmd: 'INSERT … (매일 새벽 적재)',
+      say: '커밋마다 **스냅샷** 하나. 스냅샷은 그때 표를 이루던 **파일 목록 전체**예요. 파일은 더하기만 해요.',
+      token: { along: ['s1', 's2', 's3', 's4'] },
+    },
+    {
+      cmd: 'SELECT … FROM "t$snapshots"',
+      say: '재시도가 3/5 를 **또** 넣었어요 (스냅샷 3). 대시보드 매출이 두 배.',
+      tone: [{ id: 's3', tone: 'warn' }],
+    },
+    {
+      cmd: 'SELECT … FOR VERSION AS OF <스냅샷 2>',
+      say: '**타임 트래블**: 옛 목록을 읽으면 그때 표가 그대로 나와요. 비교해서 확인.',
+      glow: ['s2'],
+    },
+    {
+      cmd: "CALL iceberg.system.rollback_to_snapshot('lake', 't', <스냅샷 2>)",
+      say: '되돌리기는 **현재 표시만** 스냅샷 2 로 옮겨요. 새 파일도, 지운 파일도 없어요.',
+      relabel: [{ id: 'cur', label: '현재 → 스냅샷 2' }],
+      tone: [
+        { id: 's3', tone: 'warn' },
+        { id: 's4', tone: 'warn' },
+      ],
+    },
+    {
+      cmd: 'INSERT … SELECT … FOR VERSION AS OF <스냅샷 4> WHERE dt = 3/6',
+      say: '그 뒤에 들어온 3/6 아침도 줄기에서 빠졌어요. 옛 스냅샷에서 **그 날짜만** 다시 넣어요.',
+      token: { along: ['s4', 'files'] },
+      tone: [{ id: 's4', tone: 'sky' }],
+    },
+  ],
+}
+
 /** dbt builds models in ref order; a source change breaks everything downstream, dashboards included. */
 const dbtLineage: DiagramDef = {
   id: 'dbt-lineage',
@@ -1145,6 +1196,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   schemaRegistry,
   cdcFlow,
   dbtLineage,
+  icebergSnapshots,
   lakehouse,
   dwStar,
 ]
