@@ -20,6 +20,7 @@ import { api5xx } from './api5xx'
 import { dbHostTypo } from './dbHostTypo'
 import { cronTraining } from './training/cron'
 import { logArchiveCron } from './logArchiveCron'
+import { stationSearchReview } from './stationSearchReview'
 import { linuxPipesTraining } from './training/linuxPipes'
 import { sqlJoinTraining } from './training/sqlJoin'
 import { redisTraining } from './training/redis'
@@ -160,6 +161,7 @@ export const missions: MissionDef[] = [
   dbHostTypo,
   cronTraining,
   logArchiveCron,
+  stationSearchReview,
   apiContract,
   api5xx,
   apiTimeoutLogs,

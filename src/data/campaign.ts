@@ -66,6 +66,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'erd-meeting-rooms',
     // CI 기초 (docs/GAPS_PLAN.md G-3b): push, a red run, its log, green, before review-bound fixes.
     'edu-ci-basics',
+    // 리뷰 받기 (docs/GAPS_PLAN.md G-8b): right after CI, the first PR with three review comments.
+    'station-search-review',
     'api-timeout-logs',
     // HTTP · API 기초 (docs/GAPS_PLAN.md G-1b): calling the team's own service with curl.
     'edu-http-basics',
