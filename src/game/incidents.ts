@@ -138,7 +138,7 @@ export function checkIncident(): Promise<void> {
 }
 
 /** Not resolved yet: never happened, or failed long enough ago to come back. */
-function canHappen(id: string): boolean {
+export function canHappen(id: string): boolean {
   const log = store.incidentLog[id]
   if (!log) return true
   if (log === 'resolved') return false
@@ -146,6 +146,13 @@ function canHappen(id: string): boolean {
 }
 
 const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
+
+/** May this emergency happen today (leaving out the time of day)? */
+export const eligible = (i: IncidentDef) =>
+  canHappen(i.id) &&
+  store.career.day >= i.minDay &&
+  (!i.after || !!store.records[i.after]) &&
+  (!i.minRank || rankIndex(store.career.rank) >= rankIndex(i.minRank))
 const atWork = (m: number) => m >= balance.workStart && m < workEnd()
 
 export function installIncidentRules() {
@@ -157,14 +164,7 @@ export function installIncidentRules() {
     // No incidents at your own company: there is no service running yet.
     if (store.home.at || store.visit || !atWork(minute) || !workingNow(minute) || onPath('founder')) return
     if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < incidentGapDays()) return
-    const due = incidents.find(
-      (i) =>
-        canHappen(i.id) &&
-        store.career.day >= i.minDay &&
-        minute >= i.startAt &&
-        (!i.after || !!store.records[i.after]) &&
-        (!i.minRank || rankIndex(store.career.rank) >= rankIndex(i.minRank)),
-    )
+    const due = incidents.find((i) => eligible(i) && minute >= i.startAt)
     if (due) void startIncident(due.id)
   })
 

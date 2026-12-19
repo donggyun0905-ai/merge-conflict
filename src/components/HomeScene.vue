@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onCallToday } from '../game/oncall'
 import GameIcon from './GameIcon.vue'
 import { computed, ref } from 'vue'
 import { statNames } from '../data/home'
@@ -332,6 +333,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
         </div>
       </div>
       <div class="hud-box right">
+        <span v-if="onCallToday()" class="pill" title="밤 10시 30분 넘어 장애 호출이 올 수 있어요">온콜 주간</span>
         <span class="pill">Day {{ store.career.day }}</span>
         <span class="pill time">{{ stamp() }}</span>
       </div>

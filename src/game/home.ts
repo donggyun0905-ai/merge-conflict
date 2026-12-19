@@ -9,6 +9,7 @@ import { emit, on } from './events'
 import { adjustAffinity, say, store } from './store'
 import { spend, won } from './wallet'
 import { hasOpenWork } from './work'
+import { pagedTonight } from './oncall'
 
 /** Activities offered tonight. */
 export function availableActivities(): HomeActivity[] {
@@ -74,7 +75,8 @@ export function sleepRecovery(bedtime = store.clock): number {
 export function installHomeRules() {
   // Work finished from home earns a grudging nod.
   on('mission.completed', () => {
-    if (!store.home.at) return
+    // A night on-call page (game/oncall.ts) is the job, not overtime.
+    if (!store.home.at || pagedTonight()) return
     say('devil', '…집에서까지 했어? 확인했어. 내일은 근무 시간에 끝내.')
     adjustAffinity('devil', balance.remoteWorkBonus)
   })

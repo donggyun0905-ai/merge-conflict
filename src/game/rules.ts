@@ -37,6 +37,7 @@ import { installBondSceneRules } from './bondScenes'
 import { installNewsRules } from './news'
 import { installHomeRules } from './home'
 import { installIncidentRules } from './incidents'
+import { installOnCallRules } from './oncall'
 import { installAccidentRules } from './accidents'
 import { installDisciplineRules } from './discipline'
 import { installCalendarRules } from './calendar'
@@ -96,6 +97,7 @@ export function installRules() {
   installDeskRules()
   installPcRules()
   installIncidentRules()
+  installOnCallRules()
   installReviewRules()
   installLegalRules()
   installTicketRules()
