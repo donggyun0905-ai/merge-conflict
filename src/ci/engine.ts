@@ -82,6 +82,20 @@ interface WorkflowDef {
   jobs?: Record<string, JobDef>
 }
 
+/** FNV-1a (32 bit) of a text's UTF-8 bytes: the hash the pytest shim orders tests by (pytest-randomly). */
+export function fnv(text: string): number {
+  let h = 0x811c9dc5
+  for (const b of new TextEncoder().encode(text)) h = Math.imul(h ^ b, 0x01000193) >>> 0
+  return h
+}
+
+/** The order `pytest -p randomly --randomly-seed=N` runs test files in (relative paths). */
+export const fileOrder = (files: string[], seed: number) =>
+  [...files].sort((a, b) => fnv(`${seed}:${a}`) - fnv(`${seed}:${b}`))
+
+/** The seed a CI run gives `pytest -p randomly` (a different one each run and attempt, like a fresh runner). */
+export const runSeed = (runId: number, attempt: number) => ((runId * 7919 + attempt * 104729) % 9000) + 1000
+
 export async function readRuns(disk: Disk): Promise<CiRun[]> {
   try {
     return JSON.parse(await disk.readText(RUNS_FILE)) as CiRun[]
@@ -275,7 +289,7 @@ async function runWorkflow(
   disk: Disk,
   file: string,
   wf: WorkflowDef,
-  ctx: { dir: string; branch: string; sha: string; exec: Exec; runId: number },
+  ctx: { dir: string; branch: string; sha: string; exec: Exec; runId: number; attempt: number },
 ): Promise<Pick<CiRun, 'status' | 'jobs' | 'error'>> {
   const jobs = wf.jobs ?? {}
   const ids = Object.keys(jobs)
@@ -309,7 +323,12 @@ async function runWorkflow(
     }
     const cwd = `${CI_DIR}/work/${ctx.runId}-${id}`
     await checkout(disk, ctx.dir, ctx.sha, cwd)
-    const env = { CI: 'true', GITHUB_REF: ref, GITHUB_SHA: ctx.sha, ...asEnv(wf.env), ...asEnv(def.env) }
+    const env = {
+      ...{ CI: 'true', GITHUB_REF: ref, GITHUB_SHA: ctx.sha },
+      ...{ GITHUB_RUN_ID: String(ctx.runId), GITHUB_RUN_ATTEMPT: String(ctx.attempt) },
+      ...asEnv(wf.env),
+      ...asEnv(def.env),
+    }
     done.set(id, await runJob(id, def, env, { sha: ctx.sha, ref, cwd, exec: ctx.exec }))
   }
   const list = ids.map((id) => done.get(id)!)
@@ -342,7 +361,7 @@ export async function onPush(disk: Disk, dir: string, branch: string, sha: strin
     }
     if (!triggers(wf.on, branch)) continue
     const id = (runs.at(-1)?.id ?? 0) + 1
-    const result = await runWorkflow(disk, file, wf, { dir, branch, sha, exec, runId: id })
+    const result = await runWorkflow(disk, file, wf, { dir, branch, sha, exec, runId: id, attempt: 1 })
     const run: CiRun = {
       id,
       workflow: wf.name ?? file,
@@ -373,7 +392,7 @@ export async function rerun(disk: Disk, id: number, exec: Exec): Promise<CiRun |
   let result: Pick<CiRun, 'status' | 'jobs' | 'error'>
   try {
     result = await runWorkflow(disk, old.file, (parse(text) ?? {}) as WorkflowDef, {
-      ...{ dir: old.dir, branch: old.branch, sha: old.sha, exec, runId: id },
+      ...{ dir: old.dir, branch: old.branch, sha: old.sha, exec, runId: id, attempt: old.attempt + 1 },
     })
   } catch (e) {
     result = {

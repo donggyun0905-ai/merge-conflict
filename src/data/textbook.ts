@@ -403,6 +403,17 @@ gh run rerun 12                 # 같은 커밋으로 다시`,
             tip: '`run` 은 `bash -e` 로 돌아서 **한 줄이라도 실패하면 그 단계가 멈춰요**. 내 PC 에서는 되는데 CI 에서 안 되면 대개 러너에 없는 파일 (커밋 안 한 파일 · .gitignore 된 파일) 이나 환경 변수 때문이에요.',
           },
           { anim: 'ci-pipeline' },
+          {
+            p: '**가끔만 실패하는 테스트** (flaky test) 는 코드가 그대로인데 실행마다 결과가 달라요. 흔한 원인은 테스트 순서 (앞 테스트가 공용 값을 바꾸고 안 되돌림) · 시간 (자정 · 시간대) · 바깥 서비스예요. "다시 돌리면 초록" 은 고친 게 아니고, 테스트를 끄는 것도 아니에요. 실패한 실행과 통과한 실행의 로그를 나란히 놓고 다른 점을 찾아요.',
+          },
+          {
+            code: `pytest -v -p randomly                     # 순서를 섞어서 (pytest-randomly), 첫 줄에 시드
+pytest -v -p randomly --randomly-seed=1307 # 그 시드의 순서 그대로: 가끔 → 언제나 실패
+pytest -v -p no:randomly                  # 섞지 않고
+
+def test_custom(monkeypatch):             # 공용 값은 monkeypatch 로: 테스트가 끝나면 되돌려요
+    monkeypatch.setitem(grades.BOUNDARIES, 'normal', 75)`,
+          },
         ],
         check: {
           question: 'push 했더니 CI 의 test 잡은 "건너뜀", lint 잡은 실패였다. test 잡이 안 돈 이유는?',

@@ -22,6 +22,7 @@ import { cronTraining } from './training/cron'
 import { logArchiveCron } from './logArchiveCron'
 import { stationSearchReview } from './stationSearchReview'
 import { reviewSeojunPr } from './reviewSeojunPr'
+import { ciFlakyTest } from './ciFlakyTest'
 import { linuxPipesTraining } from './training/linuxPipes'
 import { sqlJoinTraining } from './training/sqlJoin'
 import { redisTraining } from './training/redis'
@@ -164,6 +165,7 @@ export const missions: MissionDef[] = [
   logArchiveCron,
   stationSearchReview,
   reviewSeojunPr,
+  ciFlakyTest,
   apiContract,
   api5xx,
   apiTimeoutLogs,
