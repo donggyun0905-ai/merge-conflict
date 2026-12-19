@@ -11,6 +11,7 @@ describe('시니어 · 리드 순번 업무', () => {
   it('시니어 아홉 개(Redis 락 · 리밸런스 · 등급 이력 · 정산 배치 포함), 리드 다섯 개', () => {
     expect(rankTrack.senior).toEqual([
       'engram-outbox',
+      'review-seojun-pr',
       'gateway-rate-limit',
       'support-agent-graph',
       'analytics-masked-view',

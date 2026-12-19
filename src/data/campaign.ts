@@ -107,6 +107,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
   ],
   senior: [
     'engram-outbox',
+    // 리뷰 하기 (docs/GAPS_PLAN.md G-8c): a coworker's PR, long before the lead promotion review.
+    'review-seojun-pr',
     'gateway-rate-limit',
     'support-agent-graph',
     'analytics-masked-view',
