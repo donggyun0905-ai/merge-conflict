@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { mainWorkspace } from '../../game/workspaces'
+import { parquetCli } from '../../parquet/inspect'
+import { HOME } from '../../terminal/fs'
+import { logCommand } from '../../terminal/workspace'
 import { SPARK_EVENT_DIR } from '../../python/pysparkShim'
 import { readSparkApps, stageStats } from '../../spark/history'
 import type { SparkAppLog } from '../../spark/history'
@@ -28,6 +31,19 @@ const app = computed(() => apps.value.find((a) => a.id === appId.value) ?? null)
 const job = computed(() => app.value?.jobs.find((j) => j.job === jobId.value) ?? null)
 watch(appId, () => (jobId.value = app.value?.jobs.at(-1)?.job ?? null))
 
+/** Parquet 보기: the terminal's `parquet meta` (parquet/inspect.ts) on a file or folder. */
+const pqOpen = ref(false)
+const pqPath = ref('~/edu-parquet/lake')
+const pqOut = ref('')
+async function pqMeta() {
+  const path = pqPath.value.trim()
+  if (!path) return
+  const ws = mainWorkspace
+  const r = await parquetCli(ws.disk, ['meta', path.replace(/^~(?=\/|$)/, HOME)], ws.cwd || HOME)
+  logCommand(ws, `parquet meta ${path}`, 'shell')
+  pqOut.value = r.out || r.err
+}
+
 const when = (t: number) => new Date(t * 1000).toLocaleTimeString('ko-KR', { hour12: false })
 const bytes = (n: number) =>
   n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MiB` : n >= 1024 ? `${(n / 1024).toFixed(1)} KiB` : `${n} B`
@@ -45,7 +61,20 @@ const bytes = (n: number) =>
         </option>
       </select>
       <button @click="load">새로 고침</button>
+      <button :class="{ on: pqOpen }" :aria-pressed="pqOpen" @click="pqOpen = !pqOpen">Parquet 보기</button>
     </header>
+
+    <section v-if="pqOpen" class="pq">
+      <form @submit.prevent="pqMeta">
+        <input v-model="pqPath" aria-label="Parquet 파일이나 폴더" placeholder="~/edu-parquet/lake" />
+        <button type="submit">parquet meta</button>
+      </form>
+      <pre v-if="pqOut">{{ pqOut }}</pre>
+      <p v-else class="empty">
+        파일이나 폴더 경로를 넣고 parquet meta 를 누르면 행 그룹 · 열마다 크기 · min/max 가 보여요 (터미널의
+        <code>parquet meta</code> 와 같아요).
+      </p>
+    </section>
 
     <p v-if="!apps.length" class="empty">
       아직 실행한 Spark 앱이 없어요. 터미널에서 <code>spark-submit 앱.py</code> 로 실행하면 잡마다 여기에 남아요 (로그
@@ -124,6 +153,32 @@ const bytes = (n: number) =>
 </template>
 
 <style scoped>
+.pq {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  max-height: 50%;
+  overflow: auto;
+}
+.pq form {
+  display: flex;
+  gap: 8px;
+}
+.pq input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
+.pq pre {
+  margin: 8px 0 0;
+  font-size: 12px;
+  white-space: pre;
+}
+button.on {
+  background: #dff1fc;
+}
 .ui {
   display: flex;
   flex-direction: column;
