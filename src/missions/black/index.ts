@@ -2,7 +2,7 @@ import { blackMission } from './kit'
 import type { BlackSpec } from './kit'
 
 /**
- * 블랙기업 전용 업무 (직급마다 둘 · 셋): 마도진 wants it done tonight; the player does it, and leaves the
+ * 블랙기업 전용 업무 (직급마다 셋): 마도진 wants it done tonight; the player does it, and leaves the
  * company a little better (each one's `culture` is a line in the black ending).
  */
 
@@ -864,6 +864,140 @@ const prodDbOrder: BlackSpec = {
   ],
 }
 
+// ── 한 번도 복구해 본 적 없는 백업 (G-9e) ──
+
+/** Twelve orders, every other day from 2026-11-20. */
+const ORDERS: [number, string, number][] = Array.from({ length: 12 }, (_, i) => [
+  i + 1,
+  new Date(Date.UTC(2026, 10, 20 + i * 2)).toISOString().slice(0, 10),
+  12000 + ((i * 3700) % 9000),
+])
+const BACKUP_UNTIL = '2026-11-26'
+const BACKED = ORDERS.filter((o) => o[1] <= BACKUP_UNTIL)
+const LAST_BACKUP = BACKED.at(-1)![1]
+const MISSING = ORDERS.length - BACKED.length
+const ORDERS_SQL = `DROP TABLE IF EXISTS black_orders_backup_new;
+DROP TABLE IF EXISTS black_orders_backup;
+DROP TABLE IF EXISTS black_orders;
+CREATE TABLE black_orders (id INT, day TEXT, amount INT);
+INSERT INTO black_orders VALUES ${ORDERS.map((o) => `(${o[0]}, '${o[1]}', ${o[2]})`).join(', ')};
+CREATE TABLE black_orders_backup AS SELECT * FROM black_orders WHERE day <= '${BACKUP_UNTIL}';`
+
+const untestedBackup: BlackSpec = {
+  id: 'black-untested-backup',
+  title: '백업 정상이라고 써요',
+  summary:
+    '감사 자료에 "백업 정상" 이라고 쓰라는 지시. 백업 표를 원본과 맞춰 보니 2주 전에 멈춰 있다. 멈춘 날과 빠진 주문 수를 찾고, 새 백업을 떠서 원본과 같은지 확인한다.',
+  rank: 'senior',
+  skill: 'SQL',
+  chapter: 'sql-restore',
+  tool: 'sql',
+  culture: '백업은 복구해 봐야 백업이다',
+  names: ['black_orders_backup_new'],
+  order: '감사 자료에 "백업: 매일 정상" 한 줄만 쓰면 돼요. 백업 매일 돈다고 들었어요. 확인? 그럴 시간 없어요.',
+  advice: '"돈다" 와 "되살릴 수 있다" 는 달라요. 백업 표의 마지막 날짜를 원본과 비교해 보세요. 숫자 두 개면 충분해요.',
+  done: [
+    '…2주 동안 백업이 없었다고요? 감사에 그대로 쓰면 지적받겠네요. 새 백업 있으니 조치 완료로 써요.',
+    '이제 매주 금요일 복구 확인이 당번 일이 됐어요.',
+  ],
+  files: ANSWERS,
+  setup: [{ sql: ORDERS_SQL }],
+  steps: [
+    {
+      label: '백업 표의 마지막 날짜 → answers/last_backup.txt',
+      hint: `SQL: \`SELECT MAX(day) FROM black_orders_backup;\` 터미널: \`echo ${LAST_BACKUP} > answers/last_backup.txt\``,
+      check: [{ answer: LAST_BACKUP, file: 'answers/last_backup.txt' }],
+      solve: [
+        { sql: 'SELECT MAX(day) FROM black_orders_backup;' },
+        { sh: `echo ${LAST_BACKUP} > answers/last_backup.txt` },
+      ],
+      note: `원본은 ${ORDERS.at(-1)![1]} 까지 있는데 백업은 ${LAST_BACKUP} 에서 멈췄어요.`,
+    },
+    {
+      label: '백업에 없는 주문 수 → answers/missing.txt',
+      hint: `\`SELECT COUNT(*) FROM black_orders WHERE id NOT IN (SELECT id FROM black_orders_backup);\` → \`echo ${MISSING} > answers/missing.txt\``,
+      check: [{ answer: String(MISSING), file: 'answers/missing.txt' }],
+      solve: [
+        { sql: 'SELECT COUNT(*) FROM black_orders WHERE id NOT IN (SELECT id FROM black_orders_backup);' },
+        { sh: `echo ${MISSING} > answers/missing.txt` },
+      ],
+      note: `${MISSING}건. 오늘 원본이 날아가면 이만큼 사라져요.`,
+    },
+    {
+      label: '새 백업 표 black_orders_backup_new: 원본과 건수 · 합계가 같게',
+      hint: '`CREATE TABLE black_orders_backup_new AS SELECT * FROM black_orders;` 다음 `SELECT COUNT(*), SUM(amount)` 를 둘에 돌려 비교해요.',
+      check: [
+        {
+          sql: 'SELECT COUNT(*), SUM(amount) FROM black_orders_backup_new',
+          rows: [[String(ORDERS.length), String(ORDERS.reduce((a, o) => a + o[2], 0))]],
+        },
+      ],
+      solve: [
+        { sql: 'CREATE TABLE black_orders_backup_new AS SELECT * FROM black_orders;' },
+        { sql: 'SELECT COUNT(*), SUM(amount) FROM black_orders;' },
+        { sql: 'SELECT COUNT(*), SUM(amount) FROM black_orders_backup_new;' },
+      ],
+      note: '건수와 합계가 같아야 "되살릴 수 있다" 고 말할 수 있어요.',
+    },
+  ],
+}
+
+// ── 한 사람만 아는 코드 (G-9e) ──
+
+const MODULES: [string, number, string][] = [
+  ['정산', 1, '유나'],
+  ['결제', 3, '지훈 서준 태식'],
+  ['알림', 2, '서준 태식'],
+  ['배치', 1, '태식'],
+  ['관리자', 2, '지훈 유나'],
+  ['검색', 1, '지훈'],
+]
+const ALONE = MODULES.filter((m) => m[1] === 1).map((m) => m[0])
+const PAIRS = ['- 정산: 유나 → 서준', '- 배치: 태식 → 지훈', '- 검색: 지훈 → 유나']
+
+const busFactor: BlackSpec = {
+  id: 'black-bus-factor',
+  title: '그 사람 없으면 아무도 몰라요',
+  summary:
+    '유나가 휴가 간 날 정산이 멈췄다. 모듈마다 아는 사람 수를 보고 한 사람만 아는 모듈을 찾아, 짝을 지어 나누는 계획 PAIRS.md 를 쓴다.',
+  rank: 'lead',
+  skill: 'Linux',
+  chapter: 'lead-planning',
+  culture: '한 사람만 아는 코드는 짝을 지어 나눈다',
+  names: ['PAIRS.md'],
+  order: '유나 씨 휴가 취소시켜요. 정산 아는 사람이 그 사람뿐이잖아요. 휴가는 다음 분기에 가라고 해요.',
+  advice:
+    '휴가를 막으면 다음엔 퇴사로 와요. 한 사람만 아는 모듈이 몇 개인지 세고, 짝을 지어 나누면 누구든 쉴 수 있어요. `modules.csv` 의 둘째 열이 아는 사람 수예요.',
+  done: [
+    '…세 군데나요? 유나 씨 휴가는 그대로 가요. 대신 다음 주부터 짝 지어서 넘겨요.',
+    '휴가 가는 사람이 미안해하지 않아도 되는 팀이 됐어요.',
+  ],
+  files: {
+    ...ANSWERS,
+    'modules.csv': MODULES.map((m) => m.join(',')).join('\n') + '\n',
+  },
+  steps: [
+    {
+      label: '아는 사람이 한 명뿐인 모듈 → answers/alone.txt (한 줄에 하나)',
+      hint: "`awk -F, '$2 == 1 {print $1}' modules.csv > answers/alone.txt`",
+      check: [{ lines: { file: 'answers/alone.txt', equals: ALONE } }],
+      solve: [{ sh: 'cat modules.csv' }, { sh: "awk -F, '$2 == 1 {print $1}' modules.csv > answers/alone.txt" }],
+      note: `${ALONE.join(' · ')}. 이 사람들이 아프면 그 모듈이 멈춰요. 이 숫자를 버스 팩터라고 불러요.`,
+    },
+    {
+      label: `PAIRS.md 세 줄: "${PAIRS.join('", "')}"`,
+      hint: `\`echo "${PAIRS[0]}" > PAIRS.md\` 다음 두 줄은 \`>>\` 로.`,
+      check: [{ lines: { file: 'PAIRS.md', equals: PAIRS } }],
+      solve: [
+        { sh: `echo "${PAIRS[0]}" > PAIRS.md` },
+        { sh: `echo "${PAIRS[1]}" >> PAIRS.md` },
+        { sh: `echo "${PAIRS[2]}" >> PAIRS.md` },
+      ],
+      note: '아는 사람 → 배울 사람. 한 분기면 세 모듈 모두 두 사람이 알게 돼요.',
+    },
+  ],
+}
+
 export const blackSpecs: BlackSpec[] = [
   crunchSchedule,
   silentSpec,
@@ -876,8 +1010,10 @@ export const blackSpecs: BlackSpec[] = [
   prodDbOrder,
   oncallRoster,
   hiddenOutage,
+  untestedBackup,
   hiringCase,
   workingAgreement,
+  busFactor,
 ]
 
 export const blackMissions = blackSpecs.map(blackMission)

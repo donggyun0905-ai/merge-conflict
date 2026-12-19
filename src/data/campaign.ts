@@ -162,14 +162,14 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
 
 /**
  * 블랙기업 전용 업무 (src/missions/black): on the black path, handed out before the rank's own
- * work, two or three a rank. Never on the other paths.
+ * work, three a rank. Never on the other paths.
  */
 export const blackTrack: Partial<Record<RankId, string[]>> = {
   intern: ['black-crunch-schedule', 'black-silent-spec', 'black-no-handover'],
   junior: ['black-night-deploy', 'black-overtime-ledger', 'black-legacy-nodoc'],
   mid: ['black-weekend-hotfix', 'black-request-flood', 'black-prod-db-order'],
-  senior: ['black-oncall-roster', 'black-hidden-outage'],
-  lead: ['black-hiring-case', 'black-working-agreement'],
+  senior: ['black-oncall-roster', 'black-hidden-outage', 'black-untested-backup'],
+  lead: ['black-hiring-case', 'black-working-agreement', 'black-bus-factor'],
 }
 
 /**
