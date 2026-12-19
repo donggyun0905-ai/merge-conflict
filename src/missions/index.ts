@@ -91,6 +91,7 @@ import { leadHiring } from './leadHiring'
 import { leadPostmortem } from './leadPostmortem'
 import { leadOkr } from './leadOkr'
 import { leadAppraisal } from './leadAppraisal'
+import { leadOnboarding } from './leadOnboarding'
 import { ctoAdr } from './ctoAdr'
 import { cherryPickHotfix } from './cherryPickHotfix'
 import { orphanReports } from './orphanReports'
@@ -274,6 +275,7 @@ export const missions: MissionDef[] = [
   leadPostmortem,
   leadOkr,
   leadAppraisal,
+  leadOnboarding,
   techDebt,
   leadRealtime,
   ctoAdr,

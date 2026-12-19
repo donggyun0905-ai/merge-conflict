@@ -152,6 +152,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'lead-postmortem',
     'lead-okr',
     'lead-appraisal',
+    'lead-onboarding-plan',
     'lead-tech-debt',
     'lead-realtime-dashboard',
   ],
