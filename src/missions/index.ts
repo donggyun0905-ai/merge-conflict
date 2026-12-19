@@ -100,6 +100,7 @@ import { maskedView } from './maskedView'
 import { doraMetrics } from './doraMetrics'
 import { techDebt } from './techDebt'
 import { ctoSlo } from './ctoSlo'
+import { ctoIsms } from './ctoIsms'
 import { ctoCloudCost } from './ctoCloudCost'
 import { ctoRoadmap } from './ctoRoadmap'
 import { cacheTtl } from './cacheTtl'
@@ -280,6 +281,7 @@ export const missions: MissionDef[] = [
   leadRealtime,
   ctoAdr,
   ctoSlo,
+  ctoIsms,
   ctoCloudCost,
   ctoRoadmap,
   // 블랙기업 전용 (blackTrack in data/campaign.ts)

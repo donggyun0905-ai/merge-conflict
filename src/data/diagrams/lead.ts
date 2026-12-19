@@ -519,6 +519,54 @@ const ctoAdr: DiagramDef = {
 }
 
 /** A month's error budget shrinks with each outage; past zero, only that service freezes features. */
+/** An audit answered from evidence: two controls pass, two are admitted with a fix, nothing is fabricated. */
+const ctoIsms: DiagramDef = {
+  id: 'cto-isms-audit',
+  title: '증적으로 답하기',
+  width: 640,
+  height: 280,
+  nodes: [
+    item('c1', 0, '2.5.6 접근권한 검토'),
+    item('c2', 1, '2.9.4 접속기록 관리'),
+    item('c3', 2, '2.9.3 백업 및 복구'),
+    item('c4', 3, '2.12.2 재해 복구 시험'),
+  ],
+  steps: [
+    {
+      say: '심사는 말이 아니라 **증적** 으로 해요. 질문마다 evidence/ 의 파일을 찾아요.',
+      add: [box('ev', 360, 40, 264, 'evidence/ 파일 6개', { tone: 'sky' })],
+      glow: ['ev'],
+    },
+    {
+      say: '최근 권한 검토 기록, 실제 복구 시험 기록이 있어요: **적합**.',
+      relabel: [
+        { id: 'c1', label: '2.5.6 적합 · 2026-Q3 검토' },
+        { id: 'c3', label: '2.9.3 적합 · 11월 복구 시험' },
+      ],
+      glow: ['c1', 'c3'],
+    },
+    {
+      cmd: 'python3 retention.py',
+      say: '이용자 120만 명이면 접속기록은 **2년**. 지금 180일이에요. 재해 복구 훈련은 2024년이 마지막.',
+      tone: [
+        { id: 'c2', tone: 'warn' },
+        { id: 'c4', tone: 'warn' },
+      ],
+    },
+    {
+      say: '증적을 지금 만들어 날짜를 앞당기면 **허위 증적**. 결함으로 인정하고 담당 · 기한이 있는 조치를 내요.',
+      relabel: [
+        { id: 'c2', label: '2.9.4 결함 · 730일로 (강보라, 1/15)' },
+        { id: 'c4', label: '2.12.2 결함 · 훈련 (오태식, 2/20)' },
+      ],
+      tone: [
+        { id: 'c2', tone: 'dark' },
+        { id: 'c4', tone: 'dark' },
+      ],
+    },
+  ],
+}
+
 const ctoErrorBudget: DiagramDef = {
   id: 'cto-error-budget',
   title: '에러 예산과 동결',
@@ -700,6 +748,7 @@ export const leadDiagrams: DiagramDef[] = [
   leadTechDebt,
   ctoAdr,
   ctoErrorBudget,
+  ctoIsms,
   ctoFinops,
   ctoRoadmap,
 ]

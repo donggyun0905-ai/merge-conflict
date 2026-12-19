@@ -40,7 +40,7 @@ function newCto() {
 
 describe('CTO 가 된 뒤의 업무', () => {
   it('CTO 업무 셋이 하루 하나씩 차례로 온다', () => {
-    expect(rankTrack.cto).toEqual(['cto-error-budget', 'cto-cloud-cost', 'cto-roadmap'])
+    expect(rankTrack.cto).toEqual(['cto-error-budget', 'cto-isms-audit', 'cto-cloud-cost', 'cto-roadmap'])
     newCto()
     // Days 301–303 have no review, contest or capstone round on them.
     for (const [i, id] of (rankTrack.cto ?? []).entries()) {
@@ -60,6 +60,7 @@ describe('CTO 가 된 뒤의 업무', () => {
     const r = retrospective()
     expect(r.decisions.map((d) => d.title)).toEqual([
       '에러 예산: 어디를 멈춰 세우나',
+      'ISMS-P 심사: 없는 증적은 만들지 않는다',
       '클라우드 청구서 30% 줄이기',
       '내년 로드맵: 대표님 아이디어를 거절하기',
     ])
