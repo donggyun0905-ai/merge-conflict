@@ -895,6 +895,57 @@ scp -r ./conf web-01:/tmp/conf                                  # 폴더를 서�
             'timed out 은 길이 막혔다는 뜻이에요. 안쪽 서버는 bastion 에서만 열리니 -J bastion 으로 거쳐 가요. 키 문제였다면 Permission denied (publickey) 가 나와요. 개인 키는 누구에게도 보내지 않아요.',
         },
       },
+      {
+        id: 'linux-network',
+        title: '네트워크 기초: ping · dig · nc · ss · ufw',
+        blocks: [
+          {
+            p: '"DB 에 안 붙어요" 는 원인이 셋 중 하나예요. **이름** 이 안 풀리거나 (DNS), **길** 이 막혔거나 (방화벽 · 라우팅), 그 포트에 **듣는 프로그램** 이 없거나. 도구 하나씩 차례로 써서 어디서 끊겼는지 좁혀요.',
+          },
+          {
+            code: `ping -c 3 bastion                     # 서버가 살아 있고 길이 있나 (ICMP)
+dig +short db-01.dativus.internal     # 이름 → IP (회사 DNS)
+nc -zv db-01 5432                     # 그 포트가 열렸나 (TCP)
+ss -tlnp                              # 이 서버가 듣고 있는 포트와 프로그램
+sudo ufw status numbered              # 이 서버의 방화벽 규칙
+sudo ufw allow from 10.20.1.11 to any port 5432   # web-01 만 5432 허용`,
+          },
+          {
+            table: [
+              ['`Name or service not known` · `NXDOMAIN`', '이름이 틀렸어요 (오타 · 없는 서버). DNS 문제'],
+              [
+                '`Connection refused`',
+                '길은 있는데 그 포트에 듣는 프로그램이 없어요 (서비스가 꺼짐 · 포트가 다름). 바로 실패해요',
+              ],
+              [
+                '`timed out` · `100% packet loss`',
+                '길이 막혔어요 (방화벽이 버림 · 라우팅 없음). 한참 기다리다 실패해요',
+              ],
+              [
+                '`127.0.0.1:8080`',
+                '`ss` 에서 이 주소로 들으면 그 서버 안에서만 붙어요. 밖에서는 `0.0.0.0` 이어야 해요',
+              ],
+            ],
+          },
+          {
+            tip: '방화벽 규칙은 **필요한 곳만** 열어요. `ufw allow 5432` (어디서든) 대신 `from 10.20.1.11` 처럼 붙는 서버의 주소를 써요.',
+          },
+          { anim: 'network-basics' },
+        ],
+        check: {
+          question:
+            'web-01 에서 `nc -zv db-01 5432` 가 한참 기다리다 timed out 이 났다. db-01 의 `ss -tlnp` 에는 `0.0.0.0:5432 postgres` 가 있다. 원인은?',
+          choices: [
+            'DNS 에 db-01 이 없다',
+            'PostgreSQL 이 꺼져 있다',
+            'db-01 의 방화벽이 web-01 에서 오는 5432 를 막는다',
+            'web-01 의 개인 키가 없다',
+          ],
+          answer: 2,
+          explain:
+            '이름이 틀렸으면 Name or service not known, 꺼졌으면 Connection refused 가 바로 나와요. 듣고 있는데 timed out 이면 길 (방화벽) 이 막힌 거예요. ufw 규칙에 web-01 (10.20.1.11) 을 더해요.',
+        },
+      },
     ],
   },
   {

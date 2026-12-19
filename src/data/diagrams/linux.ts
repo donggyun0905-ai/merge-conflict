@@ -292,4 +292,46 @@ const sshBastion: DiagramDef = {
   ],
 }
 
-export const linuxDiagrams: DiagramDef[] = [linuxLogs, linuxDisk, httpRequest, sshBastion]
+/** Telling the three network failures apart (docs/GAPS_PLAN.md G-4c): DNS, the path, the port. */
+const networkBasics: DiagramDef = {
+  id: 'network-basics',
+  title: '이름 · 길 · 포트',
+  width: 640,
+  height: 260,
+  nodes: [
+    { id: 'web', kind: 'box', x: 20, y: 40, w: 140, h: 44, label: 'web-01' },
+    { id: 'dns', kind: 'box', x: 250, y: 40, w: 140, h: 44, label: 'DNS' },
+    { id: 'db', kind: 'box', x: 480, y: 40, w: 140, h: 44, label: 'db-01 :5432' },
+    { id: 'a', kind: 'edge', from: 'web', to: 'dns' },
+    { id: 'b', kind: 'edge', from: 'dns', to: 'db' },
+  ],
+  steps: [
+    {
+      cmd: 'dig +short db-01',
+      say: '먼저 **이름**. DNS 가 db-01 을 IP 로 풀어 줘요. 오타면 NXDOMAIN.',
+      token: { along: ['web', 'dns'], label: 'db-01?' },
+      add: [{ id: 'ip', kind: 'code', x: 250, y: 110, lines: ['10.20.3.31'] }],
+      glow: ['dns'],
+    },
+    {
+      cmd: 'nc -zv db-01 5432',
+      say: '그다음 **길**. 기다리다 timed out 이면 방화벽이 버린 거예요.',
+      token: { along: ['web', 'dns', 'db'], label: 'timeout' },
+      tone: [{ id: 'db', tone: 'warn' }],
+    },
+    {
+      cmd: 'ss -tlnp',
+      say: '**포트**. postgres 는 5432 로 듣고 있어요. 꺼졌다면 refused 예요.',
+      add: [{ id: 'ss', kind: 'code', x: 330, y: 190, lines: ['LISTEN 0.0.0.0:5432 postgres'] }],
+      glow: ['db'],
+    },
+    {
+      cmd: 'sudo ufw allow from 10.20.1.11 to any port 5432',
+      say: '방화벽에 **web-01 만** 허용을 더해요. 다시 nc 는 succeeded.',
+      token: { along: ['web', 'dns', 'db'], label: 'succeeded' },
+      tone: [{ id: 'db', tone: 'sky' }],
+    },
+  ],
+}
+
+export const linuxDiagrams: DiagramDef[] = [linuxLogs, linuxDisk, httpRequest, sshBastion, networkBasics]
