@@ -110,6 +110,7 @@ const HELP = `사내 PC 명령어
   curl -s http://connect:8083/connectors   Kafka Connect (Debezium: 회사 DB 변경을 Kafka 로, POST /connectors 로 만들기)
   beeline -u jdbc:hive2://hive:10000 -e "SQL"   Hive (HDFS 위 표 · 파티션 · MSCK REPAIR TABLE)
   trino --catalog hive --schema default --execute "SQL"   같은 표를 Trino 로
+  trino --catalog iceberg --schema lake   Iceberg 표 ("표$snapshots" · FOR VERSION AS OF · CALL iceberg.system.rollback_to_snapshot)
   promtool query instant http://prometheus:9090 'PromQL'   회사 Prometheus 지표 조회 (query labels · range · series · check rules 도)
   logcli query '{job="nginx"} |= " 502 "' [--since=1h]   회사 로그 검색 (Loki · LogQL, logcli labels · series 도)
   amtool check-config · amtool config routes test severity=page   알림을 누구에게 보낼지 (Alertmanager)
@@ -2039,11 +2040,11 @@ else:
         `Error running command: java.net.UnknownHostException: ${server.split(':')[0]}\r\n${color.dim('(회사 Trino 는 trino:8080 이에요)')}`,
       )
     }
-    if (catalog !== null && catalog !== 'hive') {
+    if (catalog !== null && catalog !== 'hive' && catalog !== 'iceberg') {
       status = 1
       return println(
         screen,
-        `Query failed: Catalog '${catalog}' does not exist\r\n${color.dim('(이 연습의 카탈로그는 hive 하나예요)')}`,
+        `Query failed: Catalog '${catalog}' does not exist\r\n${color.dim('(카탈로그는 hive · iceberg 둘이에요)')}`,
       )
     }
     const FORMATS = ['ALIGNED', 'CSV', 'CSV_HEADER', 'CSV_UNQUOTED', 'TSV', 'TSV_HEADER']
@@ -2060,6 +2061,7 @@ else:
       err: (l) => println(screen, color.dim(l)),
       interactive,
       schema: catalog && schema ? schema : null,
+      catalog,
       ...(format ? { trinoFormat: format as 'CSV' } : {}),
     })
     if (!interactive) {
