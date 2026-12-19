@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { missions } from '../missions'
 import { blackVariant, handoverDone, handoverPath, handoverTemplate, placeHandover } from '../missions/blackVariant'
 import { runSql } from '../sql/console'
-import { freshDisk, passedSteps, testWorkspace } from './helpers'
+import { freshDisk, letCronRun, passedSteps, testWorkspace } from './helpers'
 
 describe('인수인계 문서 판정', () => {
   const ticked = ['- [x] 원인: 캐시 만료 없음', '- [x] 조치: TTL 설정', '- [X] 확인: TTL 30 확인'].join('\n')
@@ -39,6 +39,7 @@ describe.each(missions.map((m) => [m.id, blackVariant(m)] as const))('블랙 변
     expect(await def.steps.at(-1)!.check(ws)).toBe(false)
 
     for (const step of def.solution) {
+      if (step.waitMinutes) await letCronRun(ws, step.waitMinutes)
       for (const cmd of step.commands ?? []) await shell.run(cmd)
       for (const sql of step.sql ?? []) {
         const { error } = await runSql(ws, sql)

@@ -30,6 +30,8 @@ export interface SolutionStep {
   sql?: string[]
   /** A file change the player makes in the editor (applied after `commands`). Used by tests to auto-solve. */
   edit?: { file: string; find: string; replace: string }
+  /** Game minutes to let pass before the commands (cron jobs run meanwhile, G-7c). Tests advance cron by it. */
+  waitMinutes?: number
   text: string
 }
 
