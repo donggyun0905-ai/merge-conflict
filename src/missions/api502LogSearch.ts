@@ -1,4 +1,4 @@
-import { readLogQueries, readStreams, logClock, parseQuery } from '../logs/loki'
+import { readLogQueries, readStreams, logClock, parseQuery } from '../loki/engine'
 import { HOSTS, ensureHost, hostRoot } from '../net/hosts'
 import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'

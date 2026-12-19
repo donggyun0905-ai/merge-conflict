@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rankTrack } from '../data/campaign'
-import { LogQLError, lineTime, parseQuery } from '../logs/loki'
+import { LogQLError, lineTime, parseQuery } from '../loki/engine'
 import { REPORT, api502LogSearch } from '../missions/api502LogSearch'
 import { plainText } from '../terminal/io'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'

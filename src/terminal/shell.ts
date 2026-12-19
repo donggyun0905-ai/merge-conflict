@@ -1314,9 +1314,9 @@ export function createShell(io: TermIO, ws: Workspace) {
       status = r.code
     },
 
-    /** logcli: the company log search (logs/loki.ts), the same engine as the 문서 작업실 로그 tab. */
+    /** logcli: the company log search (loki/engine.ts), the same engine as the 문서 작업실 로그 tab. */
     async logcli(args, io) {
-      const { logcli } = await import('../logs/loki')
+      const { logcli } = await import('../loki/engine')
       const r = await logcli(ws.disk, args)
       if (r.out) println(io, r.out)
       if (r.err) println(screen, r.err)

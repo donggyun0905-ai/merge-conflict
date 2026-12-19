@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { LOKI_URL } from '../../logs/loki'
+import { LOKI_URL } from '../../loki/engine'
 import { plainText } from '../../terminal/io'
 import { createShell } from '../../terminal/shell'
 import { shellWord } from '../../terminal/gitView'
@@ -9,7 +9,7 @@ import type { Workspace } from '../../terminal/workspace'
 /**
  * 문서 작업실 · 로그 (Grafana 의 Loki 탐색처럼, docs/GAPS_PLAN.md G-5c-2): a LogQL box over every
  * server's logs. 실행 runs `logcli query` in the shell, so the terminal and this tab share the engine
- * (logs/loki.ts) and the query log the missions read.
+ * (loki/engine.ts) and the query log the missions read.
  */
 const props = defineProps<{ active: boolean; ws: Workspace }>()
 const ws = props.ws
