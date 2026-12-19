@@ -27,6 +27,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'cloud-log-lifecycle',
       'coupon-redis-lock',
       'payment-exactly-once',
+      'schema-evolution',
       'late-events-watermark',
       'rebalance-storm',
     ])

@@ -132,6 +132,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'cloud-log-lifecycle',
     'coupon-redis-lock',
     'payment-exactly-once',
+    // 스키마 관리 (docs/GAPS_PLAN.md G-11d): a field added to an Avro topic old consumers still read.
+    'schema-evolution',
     // 스트리밍 (docs/GAPS_PLAN.md G-6b): a watermark too short for a station that sends late.
     'late-events-watermark',
     'rebalance-storm',
@@ -194,6 +196,7 @@ export const dataPlatformMissions = [
   'redis-oom-sessions',
   'coupon-redis-lock',
   'payment-exactly-once',
+  'schema-evolution',
   'rebalance-storm',
   'kafka-disk-retention',
   'lead-realtime-dashboard',

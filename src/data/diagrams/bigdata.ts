@@ -445,6 +445,57 @@ const orchestration: DiagramDef = {
 const part = (n: number): DNode => box(`p${n}`, 16, 20 + n * 54, 120, `파티션 ${n}`, { h: 36 })
 const reads = (p: number, c: number, id = `r${p}`): DNode => edge(id, `p${p}`, `c${c}`)
 
+/** Producers register a schema and send its id; the registry refuses a change old data can't be read with. */
+const schemaRegistry: DiagramDef = {
+  id: 'schema-registry',
+  title: '스키마 레지스트리와 호환성',
+  width: 640,
+  height: 300,
+  nodes: [
+    box('app', 16, 40, 140, '앱 (프로듀서)', { tone: 'sky' }),
+    box('reg', 236, 20, 170, 'Schema Registry'),
+    box('v1', 246, 60, 150, 'v1 (id 2)', { h: 30 }),
+    box('topic', 236, 180, 170, 'app-events', { h: 60 }),
+    box('stats', 476, 150, 150, 'app-stats (v1)'),
+    box('ml', 476, 220, 150, 'ml-features (v1)'),
+    edge('e-app-reg', 'app', 'reg'),
+    edge('e-app-topic', 'app', 'topic'),
+    edge('e-topic-stats', 'topic', 'stats'),
+    edge('e-topic-ml', 'topic', 'ml'),
+  ],
+  steps: [
+    {
+      say: 'Avro 메시지에는 스키마 대신 **스키마 id** 만 붙어요. 스키마는 레지스트리에.',
+      token: { along: ['app', 'topic', 'stats'], label: 'id 2' },
+      glow: ['v1'],
+    },
+    {
+      cmd: 'PUT /config/app-events-value {"compatibility": "FULL"}',
+      say: '컨슈머가 여럿인 주제는 **FULL**: 새 스키마로 옛 데이터, 옛 스키마로 새 데이터 둘 다.',
+      relabel: [{ id: 'reg', label: 'Schema Registry · FULL' }],
+      glow: ['reg'],
+    },
+    {
+      cmd: '{"name": "device", "type": "string"}',
+      say: '기본값 없이 더하면 **409**. 옛 메시지엔 device 가 없어 새 스키마로 못 읽어요.',
+      token: { along: ['app', 'reg'], label: '409' },
+      tone: [{ id: 'app', tone: 'warn' }],
+    },
+    {
+      cmd: '{"name": "device", "type": ["null", "string"], "default": null}',
+      say: '**기본값**을 두면 통과. 새 버전 v2 (id 3) 가 생겨요.',
+      add: [box('v2', 246, 100, 150, 'v2 (id 3)', { h: 30, tone: 'sky' })],
+      tone: [{ id: 'app', tone: 'sky' }],
+      glow: ['v2'],
+    },
+    {
+      say: '옛 컨슈머는 v2 메시지에서 **모르는 필드 device 를 건너뛰고** 읽어요.',
+      token: { along: ['app', 'topic', 'stats'], label: 'id 3', count: 2 },
+      glow: ['stats', 'ml'],
+    },
+  ],
+}
+
 /** A batch longer than max.poll.interval.ms gets a live consumer kicked out again and again. */
 const consumerRebalance: DiagramDef = {
   id: 'consumer-rebalance',
@@ -976,6 +1027,7 @@ export const bigdataDiagrams: DiagramDef[] = [
   hivePartitions,
   cloudLifecycle,
   consumerRebalance,
+  schemaRegistry,
   lakehouse,
   dwStar,
 ]
