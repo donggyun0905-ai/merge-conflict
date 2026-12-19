@@ -73,17 +73,17 @@ export interface BlackEnding {
   desc: string
 }
 
-/** Culture changes it takes for each ending, most first. */
+/** Share of the black-only work done (바꾼 문화) it takes for each ending, most first. */
 export const blackEndings: { atLeast: number; ending: BlackEnding }[] = [
   {
-    atLeast: 8,
+    atLeast: 0.8,
     ending: {
       title: '문화를 바꾼 블랙기업 CTO',
       desc: '마감과 야근뿐이던 회사를, 기록하고 합의하고 사람을 뽑는 회사로 바꿨어요.',
     },
   },
   {
-    atLeast: 4,
+    atLeast: 0.4,
     ending: {
       title: '버티며 바꾼 블랙기업 CTO',
       desc: '모든 걸 바꾸진 못했어요. 그래도 몇 가지 규칙은 다음 사람에게 남겼어요.',
@@ -98,7 +98,8 @@ export const blackEndings: { atLeast: number; ending: BlackEnding }[] = [
   },
 ]
 
-export const blackEndingOf = (changed: number): BlackEnding => blackEndings.find((e) => changed >= e.atLeast)!.ending
+export const blackEndingOf = (changed: number, total: number): BlackEnding =>
+  blackEndings.find((e) => changed >= e.atLeast * total)!.ending
 
 /** The bosses' last letters on the black path (the 팀장's is from 구태호, the subsidiary's). */
 export function blackLetter(from: 'angel' | 'devil', changed: number): string {
