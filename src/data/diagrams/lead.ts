@@ -567,6 +567,52 @@ const ctoIsms: DiagramDef = {
   ],
 }
 
+/** A softened, blaming draft becomes a public notice: apology, numbers, our cause, dated fixes. */
+const ctoNotice: DiagramDef = {
+  id: 'cto-outage-notice',
+  title: '사과문 고쳐 쓰기',
+  width: 640,
+  height: 280,
+  nodes: [
+    item('n1', 0, '"일시적인 지연"'),
+    item('n2', 1, '"일부 이용자"'),
+    item('n3', 2, '"외부 클라우드 업체의 문제"'),
+    item('n4', 3, '"현재는 정상"'),
+  ],
+  steps: [
+    {
+      say: '초안은 **줄이고 (일시적 · 일부)**, **남을 탓하고 (외부 업체)**, 앞으로의 약속이 없어요.',
+      tone: [
+        { id: 'n1', tone: 'warn' },
+        { id: 'n2', tone: 'warn' },
+        { id: 'n3', tone: 'warn' },
+      ],
+    },
+    {
+      cmd: 'python3 impact.py',
+      say: '숫자로 바꿔요: 07:41 ~ 09:55, 실패를 겪은 이용자 수, 개인정보 유출 여부.',
+      relabel: [
+        { id: 'n1', label: '07:41 ~ 09:55 (2시간 14분)' },
+        { id: 'n2', label: '이용자 수 · 유출 없음' },
+      ],
+      tone: [
+        { id: 'n1', tone: 'sky' },
+        { id: 'n2', tone: 'sky' },
+      ],
+    },
+    {
+      say: '원인은 **저희** 작업. 클라우드는 멀쩡했어요. 직원 이름은 쓰지 않아요: 책임은 회사가 져요.',
+      relabel: [{ id: 'n3', label: '저희 DB 변경 절차의 문제' }],
+      tone: [{ id: 'n3', tone: 'sky' }],
+    },
+    {
+      say: '**재발 방지는 날짜와 함께**, 그리고 보상. 기한 없는 약속은 믿기 어려워요.',
+      relabel: [{ id: 'n4', label: '재발 방지 (4/1 · 4/30) · 보상' }],
+      tone: [{ id: 'n4', tone: 'dark' }],
+    },
+  ],
+}
+
 const ctoErrorBudget: DiagramDef = {
   id: 'cto-error-budget',
   title: '에러 예산과 동결',
@@ -749,6 +795,7 @@ export const leadDiagrams: DiagramDef[] = [
   ctoAdr,
   ctoErrorBudget,
   ctoIsms,
+  ctoNotice,
   ctoFinops,
   ctoRoadmap,
 ]

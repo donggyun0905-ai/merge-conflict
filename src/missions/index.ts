@@ -101,6 +101,7 @@ import { doraMetrics } from './doraMetrics'
 import { techDebt } from './techDebt'
 import { ctoSlo } from './ctoSlo'
 import { ctoIsms } from './ctoIsms'
+import { ctoNotice } from './ctoNotice'
 import { ctoCloudCost } from './ctoCloudCost'
 import { ctoRoadmap } from './ctoRoadmap'
 import { cacheTtl } from './cacheTtl'
@@ -282,6 +283,7 @@ export const missions: MissionDef[] = [
   ctoAdr,
   ctoSlo,
   ctoIsms,
+  ctoNotice,
   ctoCloudCost,
   ctoRoadmap,
   // 블랙기업 전용 (blackTrack in data/campaign.ts)
