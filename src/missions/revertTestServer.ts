@@ -2,7 +2,7 @@ import { prFor, readPrs } from '../pr/engine'
 import { HOME, REPO_DIR } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import { COWORKER, HANGYEOL, branchExists, commitToBranch, seedCommuteApp } from '../terminal/seed'
-import { aheadOfMain, commitsOn, fileInCommit, onBranch, pushedFile } from './helpers'
+import { aheadOfMain, commitsOn, fileInCommit, onBranch, pushedFile, workingFile } from './helpers'
 import type { Workspace } from '../terminal/workspace'
 import type { MissionDef } from './types'
 
@@ -11,6 +11,15 @@ const CONFIG = 'src/ApiConfig.java'
 const BUS = 'src/BusService.java'
 const REAL = 'https://apis.data.go.kr'
 const TEST = 'http://localhost:8080/mock'
+/** 한결's way: a test that fails if the test server comes back. */
+const CONFIG_TEST = 'test/ApiConfigTest.java'
+const guardsUrl = (t: string) => t.includes('@Test') && t.includes(REAL)
+const CONFIG_TEST_LINES = [
+  'package commute;',
+  'class ApiConfigTest {',
+  `    @Test void weatherUsesRealServer() { assertTrue(ApiConfig.WEATHER_BASE.startsWith("${REAL}")); }`,
+  '}',
+]
 
 const config = (url: string) => `package commute;
 
@@ -99,6 +108,34 @@ export const revertTestServer: MissionDef = {
   names: ['hotfix/weather'],
   parSeconds: 360,
   parCommands: 13,
+  fork: {
+    // After the review: the reason is amended into the revert commit, so the test goes on top.
+    test: {
+      id: 'fork-test',
+      label: `테스트 더하기: 운영 주소를 확인하는 ${CONFIG_TEST} 를 같은 PR 에 push 하기`,
+      hint: `\`mkdir -p test\` 다음 \`code ${CONFIG_TEST}\` 로 \`@Test\` 하나를 써요. 예) \`@Test void weatherUsesRealServer() { assertTrue(ApiConfig.WEATHER_BASE.startsWith("${REAL}")); }\`. \`git add test\` → \`git commit -m "test: 날씨 API 운영 주소 확인"\` → \`git push origin ${BRANCH}\`.`,
+      check: (ws) => pushedFile(ws, CONFIG_TEST, guardsUrl, BRANCH),
+      async stuck(ws) {
+        const here = await workingFile(ws, CONFIG_TEST)
+        if (here === null) return null
+        if (!guardsUrl(here)) return `테스트 파일에 \`@Test\` 와 운영 주소 ${REAL} 가 들어가야 해요.`
+        return `테스트 파일은 만들었어요. \`git add test\` → \`git commit\` → \`git push origin ${BRANCH}\` 까지 해야 PR 에 올라가요.`
+      },
+    },
+    testSolution: {
+      title: '테스트 더하기 (한결 길)',
+      commands: [
+        'mkdir -p test',
+        ...CONFIG_TEST_LINES.map((line, i) => `echo '${line}' ${i ? '>>' : '>'} ${CONFIG_TEST}`),
+        'git add test',
+        'git commit -m "test: 날씨 API 운영 주소 확인"',
+        `git push origin ${BRANCH}`,
+      ],
+      text: '누가 다시 테스트 서버 주소를 커밋하면 이 테스트가 실패해요. 되돌린 이유는 커밋 메시지에, 다시 안 일어나게 하는 건 테스트에.',
+    },
+    followUp: 'weather-test-server-again',
+    chance: 0.6,
+  },
 
   async setup(disk) {
     await disk.mkdirp(HOME)

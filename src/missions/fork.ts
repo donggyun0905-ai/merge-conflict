@@ -15,12 +15,13 @@ export const FORK_PROMPT = 'fork-way'
 export function forkVariant(def: MissionDef, way: ForkWay | undefined): MissionDef {
   const f = def.fork
   if (!f || way !== 'angel') return def
-  const at = def.steps.findIndex((s) => s.id === f.before)
+  const at = f.before === undefined ? def.steps.length : def.steps.findIndex((s) => s.id === f.before)
   if (at < 0) return def
+  const sol = f.solutionBefore ?? def.solution.length
   return {
     ...def,
     steps: [...def.steps.slice(0, at), f.test, ...def.steps.slice(at)],
-    solution: [...def.solution.slice(0, f.solutionBefore), f.testSolution, ...def.solution.slice(f.solutionBefore)],
+    solution: [...def.solution.slice(0, sol), f.testSolution, ...def.solution.slice(sol)],
   }
 }
 
