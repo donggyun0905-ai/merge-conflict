@@ -930,6 +930,9 @@ sudo ufw allow from 10.20.1.11 to any port 5432   # web-01 만 5432 허용`,
           {
             tip: '방화벽 규칙은 **필요한 곳만** 열어요. `ufw allow 5432` (어디서든) 대신 `from 10.20.1.11` 처럼 붙는 서버의 주소를 써요.',
           },
+          {
+            p: '앱 로그에도 같은 세 가지가 다른 이름으로 나와요. Java 라면 `UnknownHostException` (이름), `Connection refused` (포트), `SocketTimeoutException: Connect timed out` (방화벽). 하나를 고치고 다시 띄웠을 때 **오류가 바뀌면** 한 칸 나아간 거예요.',
+          },
           { anim: 'network-basics' },
         ],
         check: {

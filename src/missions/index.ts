@@ -17,6 +17,7 @@ import { metricsTraining } from './training/metrics'
 import { alertsTraining } from './training/alerts'
 import { apiContract } from './apiContract'
 import { api5xx } from './api5xx'
+import { dbHostTypo } from './dbHostTypo'
 import { linuxPipesTraining } from './training/linuxPipes'
 import { sqlJoinTraining } from './training/sqlJoin'
 import { redisTraining } from './training/redis'
@@ -154,6 +155,7 @@ export const missions: MissionDef[] = [
   ticketTraining,
   changeTraining,
   networkTraining,
+  dbHostTypo,
   apiContract,
   api5xx,
   apiTimeoutLogs,
