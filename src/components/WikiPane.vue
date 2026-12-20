@@ -4,6 +4,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { books, chapterById, chapters, chapterText } from '../data/textbook'
 import { answerCheck, isLearned, isRead, learnedCount, markRead, wiki } from '../game/textbook'
 import RichText from './RichText.vue'
+import CodeText from './CodeText.vue'
 import DiagramPlayer from './diagram/DiagramPlayer.vue'
 import { refEntries } from '../data/reference'
 import { openReference } from '../game/reference'
@@ -100,7 +101,7 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
       <h1>{{ chapter.title }}</h1>
       <template v-for="(b, i) in chapter.blocks" :key="i">
         <p v-if="'p' in b"><RichText :text="b.p" /></p>
-        <pre v-else-if="'code' in b">{{ b.code }}</pre>
+        <pre v-else-if="'code' in b"><CodeText :code="b.code" /></pre>
         <p v-else-if="'tip' in b" class="tip"><GameIcon name="bulb" /> <RichText :text="b.tip" /></p>
         <p v-else-if="'warn' in b" class="warn"><GameIcon name="warn" /> <RichText :text="b.warn" /></p>
         <ol v-else-if="'list' in b && b.ordered">

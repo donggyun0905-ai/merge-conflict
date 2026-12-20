@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import CodeText from './CodeText.vue'
 
-/** Text with `code` and **bold** spans. */
+/**
+ * Text with `code` and **bold** spans. In code the parts to replace are blue (CodeText); bold is a
+ * key phrase, drawn with a sky marker (and in the warning colour inside a warning).
+ */
 const props = defineProps<{ text: string }>()
 const parts = computed(() =>
   props.text
@@ -18,17 +22,8 @@ const parts = computed(() =>
 
 <template>
   <template v-for="(p, i) in parts" :key="i">
-    <code v-if="p.kind === 'code'">{{ p.t }}</code>
-    <b v-else-if="p.kind === 'b'">{{ p.t }}</b>
+    <code v-if="p.kind === 'code'" class="rt-code"><CodeText :code="p.t" inline /></code>
+    <b v-else-if="p.kind === 'b'" class="rt-key">{{ p.t }}</b>
     <template v-else>{{ p.t }}</template>
   </template>
 </template>
-
-<style scoped>
-/* Here, not in the parent: a parent's scoped style does not reach into this component's spans. */
-code {
-  font-family: var(--mono);
-  color: var(--code);
-  font-size: 0.92em;
-}
-</style>
