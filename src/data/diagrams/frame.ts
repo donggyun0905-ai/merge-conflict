@@ -1,4 +1,4 @@
-import type { DiagramDef, DNode, DStep, Tone } from './types'
+import type { ChartNode, DiagramDef, DNode, DStep, Tone } from './types'
 
 const isArea = (n: DNode) => n.kind === 'box' && !!n.top
 
@@ -16,7 +16,7 @@ export interface Frame {
 }
 
 /**
- * Applies steps 0..index. `add` · `remove` · `move` · `bars` · `relabel` · `tone` stay;
+ * Applies steps 0..index. `add` · `remove` · `move` · `bars` · `relabel` · `tone` · `chart` stay;
  * `glow` · `dim` · `lines` · `token` are only for their own step.
  */
 export function frameAt(def: DiagramDef, index: number): Frame {
@@ -38,6 +38,10 @@ export function frameAt(def: DiagramDef, index: number): Frame {
     for (const r of s.relabel ?? []) {
       const n = nodes.get(r.id)
       if (n && 'label' in n) nodes.set(n.id, { ...n, label: r.label } as DNode)
+    }
+    for (const c of s.chart ?? []) {
+      const n = nodes.get(c.id)
+      if (n?.kind === 'chart') nodes.set(n.id, { ...n, ...c, kind: 'chart' })
     }
     for (const t of s.tone ?? []) {
       const n = nodes.get(t.id)
@@ -95,6 +99,8 @@ export function rectOf(n: DNode, all: Map<string, DNode>): Rect | null {
     }
     case 'bar':
       return { x: n.x, y: n.y, w: n.w, h: 16 }
+    case 'chart':
+      return { x: n.x, y: n.y, w: n.w, h: n.h }
     case 'ref': {
       const c = all.get(n.at)
       if (!c || c.kind !== 'commit') return null
@@ -141,3 +147,62 @@ export function edgeEnds(e: Extract<DNode, { kind: 'edge' }>, all: Map<string, D
 }
 
 export const toneOf = (n: DNode): Tone => ('tone' in n && n.tone) || 'plain'
+
+// ---- Charts ----
+
+const CHART_TOP = 26
+const CHART_BOTTOM = 18
+const CHART_LEFT = 22
+/** Room at the right for reference line labels. */
+const CHART_RIGHT = 64
+
+export interface ChartPoint {
+  x: number
+  y: number
+  value: number
+  label: string | null
+  marked: boolean
+}
+
+/** Where everything in a chart goes, relative to its top-left corner. */
+export function chartLayout(n: ChartNode) {
+  const lines = n.lines ?? []
+  const all = [...n.values, ...lines.map((l) => l.value)]
+  const lo0 = n.min ?? Math.min(...all)
+  const hi0 = n.max ?? Math.max(...all)
+  const pad = n.min === undefined || n.max === undefined ? (hi0 - lo0 || 1) * 0.12 : 0
+  const lo = n.min ?? (n.type === 'column' ? Math.min(0, lo0) : lo0 - pad)
+  const hi = n.max ?? hi0 + pad
+  const plot = {
+    x: CHART_LEFT,
+    y: CHART_TOP,
+    w: n.w - CHART_LEFT - (lines.length ? CHART_RIGHT : CHART_LEFT),
+    h: n.h - CHART_TOP - CHART_BOTTOM,
+  }
+  const yOf = (v: number) => plot.y + plot.h - ((v - lo) / (hi - lo || 1)) * plot.h
+  const count = n.values.length
+  const slot = plot.w / Math.max(1, count)
+  const xOf = (i: number) =>
+    n.type === 'column' ? plot.x + slot * (i + 0.5) : plot.x + (count > 1 ? (i / (count - 1)) * plot.w : plot.w / 2)
+  const shown = Math.max(0, Math.min(count, n.show ?? count))
+  const few = count <= 8
+  const marks = new Set(n.mark ?? [])
+  const points: ChartPoint[] = n.values.slice(0, shown).map((value, i) => ({
+    x: xOf(i),
+    y: yOf(value),
+    value,
+    label: n.labels?.[i] !== undefined && (few || i === 0 || i === count - 1) ? n.labels[i]! : null,
+    marked: marks.has(i),
+  }))
+  return {
+    plot,
+    points,
+    base: yOf(Math.max(lo, Math.min(hi, 0))),
+    column: Math.min(36, slot * 0.6),
+    lines: lines.map((l) => ({ ...l, y: yOf(l.value) })),
+    split: n.split
+      ? { x: n.split.at > 0 ? (xOf(n.split.at - 1) + xOf(n.split.at)) / 2 : xOf(0), label: n.split.label }
+      : null,
+    showValues: n.valueLabels ?? (n.type === 'column' && few),
+  }
+}

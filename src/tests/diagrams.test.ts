@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { diagramById, diagrams } from '../data/diagrams'
-import { edgeEnds, frameAt, rectOf } from '../data/diagrams/frame'
+import { chartLayout, edgeEnds, frameAt, rectOf } from '../data/diagrams/frame'
 import type { Rect } from '../data/diagrams/frame'
 import { SAY_MAX, tones } from '../data/diagrams/types'
-import type { DiagramDef, DNode } from '../data/diagrams/types'
+import type { ChartNode, DiagramDef, DNode } from '../data/diagrams/types'
 import { gitSources } from '../data/diagrams/gitSources'
 import { chapters, chapterText } from '../data/textbook'
 import { refEntries } from '../data/reference'
@@ -94,10 +94,12 @@ describe.each(diagrams.map((d) => [d.id, d] as [string, DiagramDef]))('그림 %s
         ...(s.tone ?? []).map((t) => t.id),
         ...(s.token?.along ?? []),
         ...(s.lines ? [s.lines.node] : []),
+        ...(s.chart ?? []).map((c) => c.id),
       ]
       for (const id of ids) expect(now.has(id), `${i}: ${id}`).toBe(true)
       if (s.token) expect(s.token.along.length, `${i}: token`).toBeGreaterThanOrEqual(2)
       for (const b of s.bars ?? []) expect(now.get(b.id)!.kind, `${i}: ${b.id}`).toBe('bar')
+      for (const c of s.chart ?? []) expect(now.get(c.id)!.kind, `${i}: ${c.id}`).toBe('chart')
       if (s.lines) {
         const code = now.get(s.lines.node)!
         expect(code.kind).toBe('code')
@@ -207,5 +209,60 @@ describe('frameAt', () => {
     expect(b.y).toBeLessThan(a.y)
     expect(a.y + a.h).toBeLessThan(80 - 11)
     expect(rectOf({ id: 'x', kind: 'ref', at: 'nope', label: 'x' }, all)).toBeNull()
+  })
+})
+
+describe('차트 (chart)', () => {
+  const d: DiagramDef = {
+    id: 'c',
+    title: 'c',
+    width: 300,
+    height: 200,
+    nodes: [
+      {
+        id: 'ch',
+        kind: 'chart',
+        x: 0,
+        y: 0,
+        w: 300,
+        h: 160,
+        title: '실패율',
+        type: 'line',
+        values: [1, 2, 3, 9],
+        labels: ['a', 'b', 'c', 'd'],
+        min: 0,
+        max: 10,
+        show: 2,
+        lines: [{ value: 5, label: '기준', tone: 'warn' }],
+      },
+    ],
+    steps: [
+      { say: '1' },
+      { say: '2', chart: [{ id: 'ch', show: 4, mark: [3] }] },
+      { say: '3', chart: [{ id: 'ch', split: { at: 3, label: '배포' } }] },
+    ],
+  }
+  const chart = (i: number) => frameAt(d, i).nodes.find((n) => n.id === 'ch') as ChartNode
+
+  it('보이는 점은 show 만큼, 바꾼 것은 다음 단계에도 남아요', () => {
+    expect(chartLayout(chart(0)).points).toHaveLength(2)
+    expect(chartLayout(chart(1)).points.map((p) => p.marked)).toEqual([false, false, false, true])
+    const last = chartLayout(chart(2))
+    expect(last.points).toHaveLength(4)
+    expect(last.points[3]!.marked).toBe(true)
+    expect(last.split!.label).toBe('배포')
+  })
+
+  it('점과 기준선은 그림 칸 안에, 큰 값일수록 위에', () => {
+    const l = chartLayout(chart(2))
+    for (const p of l.points) {
+      expect(p.x >= l.plot.x && p.x <= l.plot.x + l.plot.w).toBe(true)
+      expect(p.y >= l.plot.y && p.y <= l.plot.y + l.plot.h).toBe(true)
+    }
+    expect(l.points[3]!.y).toBeLessThan(l.points[0]!.y)
+    expect(l.lines[0]!.y).toBeLessThan(l.points[2]!.y)
+    expect(l.lines[0]!.y).toBeGreaterThan(l.points[3]!.y)
+    expect(l.split!.x).toBeGreaterThan(l.points[2]!.x)
+    expect(l.split!.x).toBeLessThan(l.points[3]!.x)
   })
 })
