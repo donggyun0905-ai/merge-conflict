@@ -20,6 +20,44 @@ export type DNode =
   | { id: string; kind: 'code'; x: number; y: number; lines: string[] }
   /** A bar that grows to value / max of its width w, for speed and count comparisons. */
   | { id: string; kind: 'bar'; x: number; y: number; w: number; value: number; max: number; label: string }
+  /** A small chart in a frame (a dashboard panel, a control chart): see ChartNode. */
+  | ChartNode
+
+/**
+ * A line or column chart inside a w × h frame, with its title at the top. `show` reveals the first
+ * points one step at a time; `lines` are reference lines (a threshold, UCL · CL · LCL) labelled at
+ * the right; `mark` lights points (out of control, over the threshold) in the warning colour.
+ */
+export interface ChartNode {
+  id: string
+  kind: 'chart'
+  x: number
+  y: number
+  w: number
+  h: number
+  title: string
+  type: 'line' | 'column'
+  values: number[]
+  /** Under the points; with more than 8 points only the first and last are written. */
+  labels?: string[]
+  /** The value range drawn (default: the values and lines, with a little room). */
+  min?: number
+  max?: number
+  /** How many points are drawn (default all). */
+  show?: number
+  lines?: { value: number; label: string; tone?: 'sky' | 'dark' | 'warn' | 'muted' }[]
+  /** Indexes of points drawn in the warning colour. */
+  mark?: number[]
+  /** A dashed vertical line just before point `at` (where a pattern starts, a deploy, a cut-over). */
+  split?: { at: number; label: string }
+  /** Write each value above its point (columns: default true). */
+  valueLabels?: boolean
+}
+
+/** What a step may change on a chart; the rest stays. */
+export type ChartPatch = { id: string } & Partial<
+  Pick<ChartNode, 'values' | 'labels' | 'show' | 'lines' | 'mark' | 'split' | 'title' | 'min' | 'max'>
+>
 
 export interface DStep {
   /** The line under the picture (RichText: `code`, **bold**). At most 80 characters. */
@@ -40,6 +78,8 @@ export interface DStep {
   relabel?: { id: string; label: string }[]
   /** Recolour a box or commit. */
   tone?: { id: string; tone: Tone }[]
+  /** Change a chart: reveal points, mark them, add reference lines. */
+  chart?: ChartPatch[]
 }
 
 export interface DiagramDef {

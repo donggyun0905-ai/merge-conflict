@@ -928,44 +928,67 @@ const k8sPods: DiagramDef = {
   ],
 }
 
-const spcPt = (i: number, label: string) => box(`p${i}`, 16 + i * 68, 110, 60, label, { h: 30, tone: 'sky' })
+/** The control chart's points: 25 in the baseline, then nine climbing above the centre line, then one past UCL. */
+const SPC_VALUES = [
+  99.6, 100.4, 99.1, 100.8, 100.2, 99.4, 100.9, 99.8, 100.3, 98.9, 100.6, 99.7, 100.1, 101.2, 99.3, 100.5, 99.9, 98.8,
+  100.7, 100.0, 99.5, 101.0, 99.6, 100.2, 99.8, 100.4, 100.7, 101.0, 101.3, 101.6, 101.9, 102.2, 102.5, 102.8, 103.6,
+]
+const SPC_RISE = Array.from({ length: 9 }, (_, i) => 25 + i)
 
-/** A control chart: limits from a base period, a run rule before 3σ, hold from where the run began, then why. */
+/** A control chart (G-6 spc): baseline limits, rule 2 (nine on one side), rule 1 (past 3σ), where the pattern starts, the cause. */
 const spcChart: DiagramDef = {
   id: 'spc-chart',
   title: '관리도: 기준 구간 · 3σ · 규칙 · 원인',
   width: 640,
-  height: 226,
+  height: 240,
   nodes: [
-    box('base', 16, 20, 290, '기준 구간 25점 → CL · σ', { h: 36, tone: 'dark' }),
-    box('limits', 330, 20, 294, 'UCL = CL + 3σ · LCL = CL − 3σ', { h: 36, tone: 'muted' }),
+    {
+      id: 'cc',
+      kind: 'chart',
+      x: 16,
+      y: 12,
+      w: 608,
+      h: 166,
+      title: '막 두께 (nm), 로트 순서대로',
+      type: 'line',
+      values: SPC_VALUES,
+      min: 96,
+      max: 104.4,
+      show: 25,
+      lines: [
+        { value: 103, label: 'UCL +3σ', tone: 'warn' },
+        { value: 100, label: 'CL 중심', tone: 'dark' },
+        { value: 97, label: 'LCL −3σ', tone: 'warn' },
+      ],
+    },
   ],
   steps: [
     {
       cmd: 'spc thickness.csv thickness --where chamber=B',
-      say: '처음 (괜찮던) 구간으로 중심선 CL 과 σ 를 정하고, ±3σ 를 관리 한계로 그어요.',
-      glow: ['base', 'limits'],
+      say: '처음 (괜찮던) 25점으로 중심선 CL 과 σ 를 정하고, ±3σ 를 관리 한계로 그어요.',
+      glow: ['cc'],
     },
     {
       say: '그다음 점이 9개 연속 중심선 위에 있으면 규칙 2. 3σ 안이어도 이상이에요.',
-      add: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => spcPt(i, `+${(0.3 + i * 0.25).toFixed(1)}σ`)),
-      glow: ['p8'],
+      chart: [{ id: 'cc', show: 34, mark: SPC_RISE }],
     },
     {
       say: '3σ 를 넘는 점 (규칙 1) 은 마지막 경보예요. 그때는 이미 여러 개가 두꺼워요.',
-      add: [box('r1', 16, 170, 290, '규칙 1: 3σ 밖 → 늦은 경보', { h: 36, tone: 'muted' })],
+      chart: [{ id: 'cc', show: 35, mark: [...SPC_RISE, 34] }],
+      add: [box('r1', 16, 192, 290, '규칙 1: 3σ 밖 → 늦은 경보', { h: 36, tone: 'muted' })],
       glow: ['r1'],
     },
     {
-      say: '멈출 범위는 규칙이 울린 점이 아니라 패턴이 시작된 점부터예요.',
-      tone: [{ id: 'p0', tone: 'dark' }],
-      relabel: [{ id: 'p0', label: '시작' }],
-      glow: ['p0'],
+      say: '멈출 범위는 규칙이 울린 점이 아니라 패턴이 시작된 점 (26번째) 부터예요.',
+      chart: [{ id: 'cc', split: { at: 25, label: '여기부터 멈춤' } }],
+      relabel: [{ id: 'r1', label: '멈출 범위: 26번째 로트부터' }],
+      tone: [{ id: 'r1', tone: 'dark' }],
+      glow: ['cc', 'r1'],
     },
     {
       cmd: "bad['defects'].cov(bad['temp']) / bad['temp'].var()",
       say: '원인은 그 챔버 안에서 corr 로 찾고, 기울기 (cov / var) 로 크기를 말해요.',
-      add: [box('reg', 330, 170, 294, '불량 ≈ a + 1.7 × 온도 (r 0.96)', { h: 36, tone: 'sky' })],
+      add: [box('reg', 330, 192, 294, '불량 ≈ a + 1.7 × 온도 (r 0.96)', { h: 36, tone: 'sky' })],
       glow: ['reg'],
     },
   ],

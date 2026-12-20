@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { diagramById } from '../../data/diagrams'
-import { CODE_LINE, CODE_PAD, edgeEnds, frameAt, rectOf, centre, toneOf } from '../../data/diagrams/frame'
+import { CODE_LINE, CODE_PAD, chartLayout, edgeEnds, frameAt, rectOf, centre, toneOf } from '../../data/diagrams/frame'
 import type { DNode } from '../../data/diagrams/types'
 import { prefersReducedMotion } from '../../game/scene'
 import RichText from '../RichText.vue'
@@ -215,6 +215,84 @@ const ends = (n: DNode) => (n.kind === 'edge' ? edgeEnds(n, all.value) : null)
             />
             <text class="bar-value" :x="n.w + 6" y="12.5">{{ n.value.toLocaleString() }}</text>
           </g>
+          <g v-else-if="n.kind === 'chart'" class="chart move" :class="cls(n)" :style="at(n.x, n.y)">
+            <rect class="frame" :width="n.w" :height="n.h" rx="8" />
+            <text class="chart-title" x="10" y="17">{{ n.title }}</text>
+            <template v-for="(l, j) in chartLayout(n).lines" :key="`l${j}`">
+              <line
+                class="ref-line"
+                :class="`r-${l.tone ?? 'dark'}`"
+                :x1="chartLayout(n).plot.x"
+                :x2="chartLayout(n).plot.x + chartLayout(n).plot.w"
+                :y1="l.y"
+                :y2="l.y"
+              />
+              <text
+                class="ref-label"
+                :class="`r-${l.tone ?? 'dark'}`"
+                :x="chartLayout(n).plot.x + chartLayout(n).plot.w + 6"
+                :y="l.y + 4"
+              >
+                {{ l.label }}
+              </text>
+            </template>
+            <template v-if="chartLayout(n).split">
+              <line
+                class="split"
+                :x1="chartLayout(n).split!.x"
+                :x2="chartLayout(n).split!.x"
+                :y1="chartLayout(n).plot.y - 4"
+                :y2="chartLayout(n).plot.y + chartLayout(n).plot.h"
+              />
+              <text class="split-label" :x="chartLayout(n).split!.x + 5" :y="chartLayout(n).plot.y + 6">
+                {{ chartLayout(n).split!.label }}
+              </text>
+            </template>
+            <template v-if="n.type === 'line'">
+              <polyline
+                class="series"
+                :points="
+                  chartLayout(n)
+                    .points.map((p) => `${p.x},${p.y}`)
+                    .join(' ')
+                "
+              />
+              <circle
+                v-for="(p, j) in chartLayout(n).points"
+                :key="`p${j}`"
+                class="pt"
+                :class="{ marked: p.marked }"
+                :cx="p.x"
+                :cy="p.y"
+                :r="p.marked ? 4.5 : 3"
+              />
+            </template>
+            <template v-else>
+              <rect
+                v-for="(p, j) in chartLayout(n).points"
+                :key="`c${j}`"
+                class="col"
+                :class="{ marked: p.marked }"
+                :x="p.x - chartLayout(n).column / 2"
+                :y="Math.min(p.y, chartLayout(n).base)"
+                :width="chartLayout(n).column"
+                :height="Math.abs(chartLayout(n).base - p.y)"
+                rx="3"
+              />
+            </template>
+            <template v-for="(p, j) in chartLayout(n).points" :key="`t${j}`">
+              <text
+                v-if="chartLayout(n).showValues"
+                class="pt-value"
+                :class="{ marked: p.marked }"
+                :x="p.x"
+                :y="p.y - 6"
+              >
+                {{ p.value.toLocaleString() }}
+              </text>
+              <text v-if="p.label" class="pt-label" :x="p.x" :y="n.h - 5">{{ p.label }}</text>
+            </template>
+          </g>
         </template>
       </g>
       <g v-for="(t, j) in tokens" v-show="t.show" :key="`tok-${index}-${j}`" class="token">
@@ -392,6 +470,97 @@ text {
 
 .code > rect:first-child {
   fill: var(--surface-2);
+}
+
+/* Charts: a panel frame, reference lines labelled at the right, points or columns. */
+.chart .frame {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.chart.glow .frame {
+  stroke: var(--sky-strong);
+}
+.chart-title {
+  text-anchor: start;
+  font-weight: 600;
+  font-size: 11.5px;
+  fill: var(--muted);
+}
+.ref-line {
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+.ref-label {
+  text-anchor: start;
+  font-size: 10.5px;
+}
+.r-dark {
+  stroke: var(--accent);
+  fill: var(--accent);
+}
+.r-sky {
+  stroke: var(--sky-strong);
+  fill: var(--sky-strong);
+}
+.r-warn {
+  stroke: var(--warn);
+  fill: var(--warn);
+}
+.r-muted {
+  stroke: var(--faint);
+  fill: var(--muted);
+}
+text.ref-label {
+  stroke: none;
+}
+.split {
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+.split-label {
+  text-anchor: start;
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--accent);
+}
+.series {
+  fill: none;
+  stroke: var(--sky-strong);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.pt {
+  fill: var(--surface);
+  stroke: var(--sky-strong);
+  stroke-width: 1.6;
+  transition: r 0.3s ease;
+}
+.pt.marked {
+  fill: var(--warn);
+  stroke: var(--warn);
+}
+.col {
+  fill: var(--sky);
+  transition:
+    height 0.5s ease,
+    y 0.5s ease;
+}
+.col.marked {
+  fill: var(--warn);
+}
+.pt-value {
+  font-size: 10.5px;
+  fill: var(--text);
+}
+.pt-value.marked {
+  fill: var(--warn);
+  font-weight: 700;
+}
+.pt-label {
+  font-size: 10px;
+  fill: var(--muted);
 }
 .code .lit {
   fill: var(--sky-soft);
