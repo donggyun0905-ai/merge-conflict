@@ -84,6 +84,20 @@ async function layOut(disk: Disk, s: BlackSpec, place: KitPlace) {
   for (const step of s.setup ?? []) if ('git' in step) await runSetup(c, step)
 }
 
+/**
+ * A step's hint as a player reading only the hints needs it: where to start (the first terminal
+ * step) and, for a step judged by an answer file, how the answer gets there.
+ */
+function hintOf(step: BlackStep, startIn: string | null): string {
+  let hint = startIn ? `먼저 \`cd ${startIn}\`. ${step.hint}` : step.hint
+  for (const c of step.check) {
+    if (!('answer' in c)) continue
+    const file = c.file ?? 'answer.txt'
+    if (!hint.includes(file)) hint += ` 나온 답은 \`echo 답 > ${file}\` 로 적어요.`
+  }
+  return hint
+}
+
 export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): MissionDef {
   const ctx = (ws: Workspace): DailyCtx => ({ ws, dir: dirOf(place, s.id) })
   const sqlSetup = (s.setup ?? []).flatMap((step) => ('sql' in step ? [step.sql] : []))
@@ -103,6 +117,9 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
     }
   })
   const folder = `~/${relDir(place, s.id)}`
+  // The first step typed in the terminal says where: a player reading only the hints starts there.
+  const usesShell = s.steps.some((step) => step.solve.some((x) => 'sh' in x))
+  const firstShell = s.steps.findIndex((step) => step.solve.some((x) => 'sh' in x))
   return {
     id: s.id,
     title: s.title,
@@ -112,7 +129,7 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
     service: place.service,
     from: 'devil',
     chapter: s.chapter,
-    names: [...(s.tool === 'sql' ? [] : [folder]), ...(s.names ?? [])],
+    names: [...(usesShell ? [folder] : []), ...(s.names ?? [])],
     parSeconds: 120 + s.steps.length * 90,
     parCommands: solution.reduce((n, x) => n + (x.commands?.length ?? 0) + (x.sql?.length ?? 0), 0) + 2,
     ...(s.tool ? { tool: s.tool } : {}),
@@ -137,7 +154,7 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
     steps: s.steps.map((step, i) => ({
       id: `b${i + 1}`,
       label: step.label,
-      hint: step.hint,
+      hint: hintOf(step, i === firstShell ? folder : null),
       check: (ws) => passes(ctx(ws), step.check, s.files),
     })),
     solution,
@@ -146,7 +163,7 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
         {
           from: 'devil',
           at: '09:01',
-          text: s.tool === 'sql' ? s.order : `${s.order}\n작업 폴더: \`${folder}\``,
+          text: usesShell ? `${s.order}\n작업 폴더: \`${folder}\`` : s.order,
         },
         { from: 'angel', at: '09:04', text: s.advice },
       ],

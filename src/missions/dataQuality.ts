@@ -151,7 +151,7 @@ export const dataQuality: MissionDef = {
     {
       id: 'report',
       label: '규칙 4개의 위반 줄 수를 ~/dq/report.csv 로 (rule, bad_rows)',
-      hint: "`cd ~/dq` → `cat rules.md`. 규칙마다 `SELECT 'negative_amount' AS rule, count(*) AS bad_rows FROM 'orders_0307.csv' WHERE amount <= 0` 같은 줄을 만들고 UNION ALL 로 붙여 `COPY (…) TO 'report.csv'` 해요. 중복은 `count(*) - count(DISTINCT order_id)`.",
+      hint: "`cd ~/dq` → `cat rules.md`. SQL 은 터미널에서 `duckdb -c \"…\"` 로 돌려요. 규칙마다 `SELECT 'negative_amount' AS rule, count(*) AS bad_rows FROM 'orders_0307.csv' WHERE amount <= 0` 같은 줄을 만들고 UNION ALL 로 붙여 `COPY (…) TO 'report.csv'` 해요. 중복은 `count(*) - count(DISTINCT order_id)`.",
       check: reportOk,
     },
     {
