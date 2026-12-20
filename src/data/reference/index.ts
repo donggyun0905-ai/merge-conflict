@@ -8,6 +8,7 @@ import { kafkaEntries } from './kafka'
 import { duckEntries } from './duck'
 import { pipelineEntries } from './pipeline'
 import { docsEntries } from './docs'
+import { infraEntries } from './infra'
 import type { RefBook, RefBookId, RefEntry } from './types'
 
 export type { RefBook, RefBookId, RefEntry, RefExample, RefStep } from './types'
@@ -92,6 +93,14 @@ export const refBooks: RefBook[] = [
     color: '#8fcdf0',
     ink: '#121417',
     entries: docsEntries,
+  },
+  {
+    id: 'infra',
+    title: '클러스터 · 배포',
+    subtitle: 'HDFS · YARN · Spark · Docker · k8s · S3 · dbt · Airflow · CI · 로그',
+    color: '#2f8fd0',
+    ink: '#ffffff',
+    entries: infraEntries,
   },
 ]
 

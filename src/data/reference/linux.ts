@@ -872,4 +872,102 @@ export const linuxEntries: RefEntry[] = [
     chapters: ['incident-metrics'],
     seeAlso: ['curl'],
   },
+  {
+    id: 'dig-nc',
+    name: 'ping · dig · nc',
+    summary: '이름 · 길 · 포트: 어디서 막혔나',
+    syntax: ['ping -c 3 <서버>', 'dig +short <이름>', 'nc -zv <서버> <포트>'],
+    body: '"DB 에 안 붙어요" 는 세 군데 중 하나예요. 이름이 주소로 안 풀리거나 (dig), 길이 없거나 (ping · nc 가 timed out), 포트에 아무도 안 듣거나 (nc 가 refused). 순서대로 보면 어디를 고칠지 나와요.',
+    options: [
+      ['ping -c 3', '길이 있나 (안쪽 서버는 PC 에서 막혀 있어요)'],
+      ['dig +short', '이름 → 주소만'],
+      ['nc -zv', '그 포트에 붙나: succeeded · refused (안 들음) · timed out (방화벽)'],
+      ['ss -tlnp', '서버 안에서: 어느 포트를 누가 듣나'],
+      ['sudo ufw allow from <주소> to any port <포트>', '서버 방화벽에 한 곳만 열기'],
+    ],
+    examples: [
+      {
+        title: '이름 · 길 · 포트',
+        steps: [
+          { cmd: 'dig +short db-01.dativus.internal', out: '10.20.3.31' },
+          {
+            cmd: 'ping -c 2 bastion',
+            out: 'PING bastion (10.20.0.10) 56(84) bytes of data.\n64 bytes from 10.20.0.10: icmp_seq=1 ttl=64 time=0.40 ms\n64 bytes from 10.20.0.10: icmp_seq=2 ttl=64 time=0.60 ms\n\n--- bastion ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss, time 1000ms',
+          },
+          {
+            cmd: 'nc -zv db-01 5432',
+            out: 'nc: connect to db-01 (10.20.3.31) port 5432 (tcp) timed out (130초 기다림): Operation now in progress',
+          },
+        ],
+      },
+    ],
+    cautions: ['방화벽은 필요한 곳 (web-01 의 주소) 만 열어요. `allow 5432` 처럼 모두에게 열지 않아요.'],
+    chapters: ['linux-network'],
+    seeAlso: ['ssh', 'curl'],
+    pattern: /\b(dig|nc -z|ufw)\b/,
+  },
+  {
+    id: 'tar',
+    name: 'tar · gzip',
+    summary: '파일 묶기 · 줄이기',
+    syntax: ['tar -czf <묶음.tar.gz> <폴더>', 'tar -tzf <묶음.tar.gz>', 'tar -xzf <묶음.tar.gz>', 'gzip -k <파일>'],
+    body: '로그를 오래 둘 때는 묶어서 (tar) 줄여요 (gzip). `c` 만들기 · `t` 목록 · `x` 풀기, `z` 는 gzip, `f` 다음이 파일 이름이에요.',
+    options: [
+      ['-czf', '묶어서 줄이기'],
+      ['-tzf', '안에 뭐가 있나 (풀지 않고)'],
+      ['-xzf [-C 폴더]', '풀기 (그 폴더에)'],
+      ['gzip -k', '파일 하나 줄이기 (원본 남김)'],
+    ],
+    examples: [
+      {
+        title: '묶고 목록 보기',
+        steps: [
+          { cmd: 'tar -czf logs.tar.gz logs', out: '' },
+          {
+            cmd: 'tar -tzf logs.tar.gz',
+            out: 'logs/\nlogs/access.log\nlogs/app.log\nlogs/old/\nlogs/old/app-0301.log',
+          },
+        ],
+      },
+      {
+        title: '파일 하나 줄이기',
+        steps: [
+          { cmd: 'gzip -k notes.txt', out: '' },
+          { cmd: 'ls', out: 'commute-app/  data/  logs/  notes.txt  notes.txt.gz' },
+        ],
+      },
+    ],
+    cautions: ['묶은 뒤 원본을 지울 때는 `tar -tzf` 로 묶음이 멀쩡한지 먼저 봐요.'],
+    chapters: ['linux-cron'],
+    seeAlso: ['crontab', 'find'],
+    pattern: /\b(tar|gzip)\b/,
+  },
+  {
+    id: 'crontab',
+    name: 'crontab',
+    summary: '정해진 시각에 저절로 돌리기',
+    syntax: ['crontab -l', 'crontab <파일>', '분 시 일 월 요일 명령'],
+    body: 'cron 은 "분 시 일 월 요일" 다섯 칸이 맞는 때마다 명령을 돌려요. `0 2 * * *` 는 매일 새벽 2시. 출력은 아무 데도 안 남으니 `>> 로그파일 2>&1` 로 남겨요.',
+    options: [
+      ['-l', '지금 등록된 줄'],
+      ['crontab 파일', '그 파일 내용으로 통째로 바꾸기'],
+      ['*/5 * * * *', '5분마다'],
+      ['0 9 * * 1-5', '평일 9시'],
+    ],
+    examples: [
+      {
+        title: '등록하고 보기',
+        steps: [
+          { cmd: "echo '0 2 * * * /home/dev/bin/backup.sh' > my.cron", out: '' },
+          { cmd: 'crontab -l', out: 'no crontab for dev' },
+          { cmd: 'crontab my.cron', out: '' },
+          { cmd: 'crontab -l', out: '0 2 * * * /home/dev/bin/backup.sh' },
+        ],
+      },
+    ],
+    cautions: ['cron 은 내 셸 설정 (PATH · 폴더) 을 모르는 채로 돌아요. 명령과 파일은 절대 경로로 써요.'],
+    chapters: ['linux-cron'],
+    seeAlso: ['tar'],
+    pattern: /\bcrontab\b/,
+  },
 ]

@@ -234,6 +234,7 @@ const books: { x: number; h: number; c: string; ref?: RefBookId; label?: string;
   { x: 928, h: 74, c: '#ffffff', ref: 'duck', label: '분석', ink: '#2f8fd0' },
   { x: 948, h: 66, c: '#121417', ref: 'pipeline', label: 'ETL', ink: '#8fcdf0' },
   { x: 968, h: 58, c: '#8fcdf0', ref: 'docs', label: '문서', ink: '#121417' },
+  { x: 988, h: 70, c: '#2f8fd0', ref: 'infra', label: '인프라', ink: '#ffffff' },
 ]
 // ── The season outside the window: blossoms, leaves or snow (fixed spots, no motion) ──
 const blossoms = [
@@ -512,7 +513,7 @@ const buildings = [
           <rect
             v-for="i in 6"
             :key="'pp' + i"
-            :x="1004 + (i % 2) * 3"
+            :x="1010 + (i % 2) * 3"
             :y="300 - i * 7"
             width="58"
             height="6"
@@ -520,7 +521,7 @@ const buildings = [
             stroke="#8e979f"
             stroke-width="1.5"
           />
-          <rect x="1016" y="252" width="34" height="8" fill="#121417" />
+          <rect x="1022" y="252" width="34" height="8" fill="#121417" />
         </g>
         <g
           v-else-if="!store.desk.placed.shelf"
