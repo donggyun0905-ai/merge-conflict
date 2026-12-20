@@ -47,3 +47,6 @@ tools/art/out/
 
 # Voice takes (tools/voice)
 tools/voice/out/
+
+# 답지 (npm run answers): the repository is public, so it is never committed
+answers-out/
