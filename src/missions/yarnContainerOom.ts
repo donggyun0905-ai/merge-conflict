@@ -221,7 +221,7 @@ export const yarnContainerOom: MissionDef = {
   skill: 'Spark · 장애 대응',
   service: 'Dativus',
   from: 'devil',
-  chapter: 'spark-jobs',
+  chapter: 'yarn-resources',
   names: ['~/batch/station-hourly/run.sh', '~/batch/station-hourly/out'],
   parSeconds: 600,
   parCommands: 9,
