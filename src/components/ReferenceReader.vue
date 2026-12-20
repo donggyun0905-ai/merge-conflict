@@ -18,6 +18,7 @@ import { openChapter } from '../game/textbook'
 import { store } from '../game/store'
 import { createShell } from '../terminal/shell'
 import DiagramPlayer from './diagram/DiagramPlayer.vue'
+import CodeText from './CodeText.vue'
 import RichText from './RichText.vue'
 import TerminalPane from './TerminalPane.vue'
 import SqlApp from './apps/SqlApp.vue'
@@ -149,7 +150,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
           <b>회사에서 이러면 불려 가요</b>
           <RichText :text="entry.danger" />
         </p>
-        <pre class="syntax"><code v-for="s in entry.syntax" :key="s">{{ s }}
+        <pre class="syntax"><code v-for="s in entry.syntax" :key="s"><CodeText :code="s" inline />
 </code></pre>
         <p class="text"><RichText :text="entry.body" /></p>
         <DiagramPlayer v-if="entry.anim" :id="entry.anim" />
