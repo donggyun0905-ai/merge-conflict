@@ -90,7 +90,22 @@ const eventConsumerLag: DiagramDef = {
   nodes: [
     { id: 'in', kind: 'bar', x: 16, y: 40, w: 250, value: 100, max: 120, label: '들어오는 속도 (초당)' },
     { id: 'out', kind: 'bar', x: 16, y: 100, w: 250, value: 60, max: 120, label: '처리 속도 (초당)' },
-    { id: 'lag', kind: 'bar', x: 16, y: 170, w: 250, value: 0, max: 3000, label: 'Lag (밀린 메시지)' },
+    {
+      id: 'lag',
+      kind: 'chart',
+      x: 16,
+      y: 150,
+      w: 300,
+      h: 124,
+      title: 'Lag (밀린 메시지)',
+      type: 'line',
+      values: [0, 300, 600, 900, 1600, 2400, 1400, 500],
+      labels: ['0분', '1', '2', '3', '4', '5', '6', '7분'],
+      min: 0,
+      max: 2800,
+      show: 1,
+      valueLabels: true,
+    },
     part(0),
     part(1),
     part(2),
@@ -104,13 +119,13 @@ const eventConsumerLag: DiagramDef = {
     {
       say: '들어오는 속도 > 처리 속도면 lag 이 **계속** 커져요.',
       token: { along: ['p1', 'c1'], count: 3 },
-      bars: [{ id: 'lag', value: 900 }],
+      chart: [{ id: 'lag', show: 4 }],
       glow: ['in', 'out'],
     },
     {
       cmd: 'python3 lag.py',
       say: '모든 파티션이 천천히 늘면 컨슈머 수 · 처리 속도가 부족한 거예요.',
-      bars: [{ id: 'lag', value: 2400 }],
+      chart: [{ id: 'lag', show: 6, mark: [5] }],
       glow: ['lag'],
     },
     {
@@ -118,10 +133,8 @@ const eventConsumerLag: DiagramDef = {
       remove: ['r11', 'r21'],
       move: [{ id: 'c1', y: 20 }],
       add: [consumer(2, 80), consumer(3, 140), read(1, 2), read(2, 3)],
-      bars: [
-        { id: 'out', value: 120 },
-        { id: 'lag', value: 500 },
-      ],
+      bars: [{ id: 'out', value: 120 }],
+      chart: [{ id: 'lag', show: 8, mark: [], split: { at: 6, label: '컨슈머 3' } }],
       glow: ['c2', 'c3', 'out'],
     },
     {
