@@ -1977,6 +1977,28 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic bus.delay \\
 SELECT category, sum(amount) FROM 'orders.parquet' GROUP BY category;  -- 두 열만 읽어요`,
           },
           {
+            p: 'Spark 로 쓸 때는 `partitionBy("dt")` 로 **날짜마다 폴더** (`dt=2026-03-12/`) 를 나눠요. "하루치만" 조회하면 Spark 가 그 폴더만 열어요 (파티션 가지치기, explain 의 `PartitionFilters`). 파일 안에서는 **행 그룹**마다 열의 min · max 가 있어서 조건에 안 맞는 행 그룹도 건너뛰어요 (`PushedFilters`).',
+          },
+          {
+            code: `(df.repartition("dt")                       # 날짜마다 파일 하나로 모으고
+   .write.mode("overwrite")
+   .partitionBy("dt")                        # dt=… 폴더로 나눠
+   .option("compression", "zstd")            # 기본은 snappy
+   .parquet("lake/visits"))
+parquet meta lake/visits/dt=2026-03-12      # 행 그룹 · 열마다 min/max · 크기`,
+          },
+          {
+            table: [
+              ['snappy', '기본값. 빠르고 적당히 줄어요 (매일 읽는 표)'],
+              ['zstd', '더 많이 줄어요. 오래 두고 가끔 읽는 표'],
+              ['gzip', '많이 줄지만 느려요. 다른 시스템이 이것만 읽을 때'],
+              ['ORC', 'Parquet 와 같은 열 저장 형식. Hive 쪽에서 많이 써요. 둘 중 회사가 정한 하나로'],
+            ],
+          },
+          {
+            warn: '`partitionBy` 만 쓰면 **태스크 수 × 날짜 수** 만큼 작은 파일이 생겨요. 쓰기 전에 `repartition("dt")` 로 날짜마다 한 태스크에 모으고, 날짜처럼 값 종류가 적은 열로만 나눠요 (user_id 로 나누면 폴더가 수십만 개).',
+          },
+          {
             tip: '원천은 받은 그대로(CSV · JSON) 보관하고, 분석용 사본을 Parquet 로 만들어요. 변환 규칙이 바뀌면 원천에서 다시 만들면 돼요.',
           },
           { anim: 'columnar-storage' },
@@ -2082,6 +2104,12 @@ daily.write.mode("overwrite").csv("out/daily", header=True)  # 액션: 여기서
               ['spark.sql.shuffle.partitions', '셔플 뒤 파티션 수. 기본 200'],
               ['coalesce(n)', '셔플 없이 이웃 파티션을 붙여 n 개로 (파일 수 줄이기)'],
               ['F.broadcast(df)', '작은 표를 태스크마다 복사해 큰 쪽을 셔플하지 않는 조인'],
+              [
+                'df.cache() · persist()',
+                '처음 계산한 결과를 익스큐터 메모리에 둬요. 같은 df 를 두 번 이상 쓸 때만 (Spark UI 에 InMemoryTableScan)',
+              ],
+              ['df.unpersist()', '다 쓴 캐시를 비워요. 안 비우면 다른 일이 쓸 메모리를 계속 잡아요'],
+              ['spark.sql.adaptive.enabled', 'AQE: 실행 중에 작은 셔플 파티션을 합치고 쏠린 조인 파티션을 쪼개요'],
             ],
           },
           {
@@ -2112,6 +2140,54 @@ daily.write.mode("overwrite").csv("out/daily", header=True)  # 액션: 여기서
           answer: 1,
           explain:
             '한쪽이 작으면 태스크마다 복사하는 게 싸요. 큰 쪽이 셔플되지 않으니 몰린 키가 한 태스크에 모일 일도 없어요. 파티션을 늘려도 같은 키는 한 태스크로 가요.',
+        },
+      },
+      {
+        id: 'yarn-resources',
+        title: 'YARN: 큐 · 컨테이너 · 메모리 초과',
+        blocks: [
+          {
+            p: '회사 클러스터에서는 Spark 가 혼자 서버를 쓰지 않아요. **YARN** 이 클러스터의 코어와 메모리를 나눠 줘요. `spark-submit --master yarn` 을 치면 **ResourceManager** 에 자리를 달라고 하고, 받은 **컨테이너** (서버 한 대의 코어 몇 개 + 메모리) 마다 드라이버나 익스큐터가 떠요.',
+          },
+          {
+            table: [
+              ['큐 (queue)', '팀마다 나눈 몫. dataplatform 50% 면 클러스터 코어 64개 중 32개까지'],
+              ['ACCEPTED', '접수했지만 아직 자리가 없어 기다리는 중. 큐가 꽉 찼다는 뜻'],
+              ['RUNNING · FINISHED', '도는 중 · 끝남 (끝난 상태는 SUCCEEDED · FAILED · KILLED)'],
+              ['컨테이너 메모리', '`--executor-memory` + `spark.executor.memoryOverhead` (기본 10%, 최소 384MB)'],
+            ],
+          },
+          {
+            code: `yarn application -list                       # 도는 중 · 기다리는 중인 앱
+yarn application -list -appStates ALL        # 끝난 앱까지
+yarn application -status <앱 id>             # 큐 · 상태 · 진단 메시지
+yarn logs -applicationId <앱 id> | grep -i killed
+yarn queue -status dataplatform              # 큐 몫과 지금 쓰는 양
+yarn application -kill <앱 id>               # 내 앱만!`,
+          },
+          {
+            p: '`Container killed by YARN for exceeding memory limits` 는 익스큐터가 **힙 밖 메모리** (파이썬 작업자, 셔플 버퍼, collect_list 로 모은 값) 까지 합쳐 한도를 넘었다는 뜻이에요. 힙 (`--executor-memory`) 을 늘려도 안 고쳐져요. `--conf spark.executor.memoryOverhead=2g` 로 겉 메모리를 늘리거나, 한 태스크가 드는 양을 줄여요 (파티션 수를 늘리기, 몰린 키 나누기).',
+          },
+          {
+            p: '앱이 ACCEPTED 에서 안 움직이면 `yarn queue -status` 로 큐를 봐요. 대개 누가 몫을 다 쓰고 있어요: 금요일에 켜 둔 노트북 세션, 끝난 줄 알았던 테스트 잡. 내 것이면 끄고, 남의 것이면 그 사람에게 물어요.',
+          },
+          {
+            warn: '`yarn application -kill` 은 남의 앱도 끌 수 있어요. 밤새 돈 다른 팀 배치를 죽이면 그 팀이 처음부터 다시 돌려야 해요. **내 앱인지 (User 열) 먼저** 봐요.',
+          },
+          { anim: 'yarn-containers' },
+        ],
+        check: {
+          question:
+            '새벽 배치가 "Container killed by YARN for exceeding memory limits. 4.6 GB of 4.4 GB physical memory used" 로 실패했다. 먼저 고칠 것은?',
+          choices: [
+            '--executor-memory 를 4g 에서 8g 로 올린다',
+            'spark.executor.memoryOverhead 를 늘리거나 한 태스크가 드는 양을 줄인다',
+            '큐를 adhoc 으로 바꾼다',
+            'yarn application -kill 로 다른 앱을 모두 끈다',
+          ],
+          answer: 1,
+          explain:
+            '한도를 넘은 것은 힙 밖 메모리 (overhead) 예요. 힙을 늘리면 컨테이너가 커져 자리만 더 차지하고 같은 곳에서 또 죽을 수 있어요. 남의 앱을 끄는 건 답이 아니에요.',
         },
       },
       {

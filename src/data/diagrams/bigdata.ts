@@ -1201,7 +1201,87 @@ const sparkStreaming: DiagramDef = {
   ],
 }
 
+/** YARN (G-11c): a queue's cores, a container's memory = heap + overhead, killed past the limit, ACCEPTED while the queue is full. */
+const yarnContainers: DiagramDef = {
+  id: 'yarn-containers',
+  title: 'YARN: 큐 몫 · 컨테이너 메모리 · ACCEPTED',
+  width: 640,
+  height: 300,
+  nodes: [
+    box('rm', 16, 16, 170, 'ResourceManager', { tone: 'dark' }),
+    { id: 'q', kind: 'bar', x: 440, y: 32, w: 130, value: 0, max: 32, label: '큐 dataplatform 코어 (32)' },
+  ],
+  steps: [
+    {
+      cmd: 'spark-submit --master yarn --queue dataplatform --num-executors 8 --executor-memory 4g job.py',
+      say: '큐 몫 안에서 자리를 받아요: 익스큐터 8개 × 코어 2 + 드라이버 1 = 코어 17개.',
+      add: [box('app', 220, 16, 190, 'station-hourly: RUNNING', { tone: 'sky' }), edge('e1', 'rm', 'app')],
+      bars: [{ id: 'q', value: 17 }],
+      token: { along: ['rm', 'app'] },
+    },
+    {
+      say: '컨테이너 한도 = 힙 4g + overhead 409MB (10%) = 4.4GB. 대부분은 한참 밑이에요.',
+      add: [
+        {
+          id: 'mem',
+          kind: 'chart',
+          x: 16,
+          y: 80,
+          w: 400,
+          h: 200,
+          title: '익스큐터별 컨테이너 메모리 (MB)',
+          type: 'column',
+          values: [2100, 2300, 2200, 4720, 2150, 2250, 2050, 2300],
+          labels: ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'],
+          min: 0,
+          max: 6600,
+          lines: [{ value: 4505, label: '한도 4.4G', tone: 'warn' }],
+        },
+      ],
+      glow: ['mem'],
+    },
+    {
+      say: '몰린 측정소를 맡은 e4 만 힙 밖 메모리가 커져 한도를 넘어요. YARN 이 컨테이너를 죽여요.',
+      chart: [{ id: 'mem', mark: [3] }],
+      add: [box('why', 432, 96, 192, 'Container killed: memory', { tone: 'warn' })],
+      relabel: [{ id: 'app', label: 'station-hourly: FAILED' }],
+      tone: [{ id: 'app', tone: 'warn' }],
+      bars: [{ id: 'q', value: 0 }],
+    },
+    {
+      cmd: '--conf spark.executor.memoryOverhead=2g',
+      say: '힙이 아니라 **overhead** 를 늘려요. 한도가 6.1GB 로 올라 e4 도 들어가요.',
+      chart: [{ id: 'mem', lines: [{ value: 6144, label: '한도 6.1G', tone: 'sky' }], mark: [] }],
+      add: [box('fix', 432, 150, 192, 'overhead 2g', { tone: 'sky' })],
+      glow: ['fix'],
+    },
+    {
+      say: '다시 돌리면 ACCEPTED: 금요일에 켜 둔 내 노트북 세션이 큐 코어 20개를 잡고 있어요.',
+      add: [box('wait', 432, 204, 192, 'ACCEPTED (자리 없음)', { h: 34, tone: 'warn' })],
+      relabel: [{ id: 'app', label: 'station-hourly: ACCEPTED' }],
+      tone: [{ id: 'app', tone: 'muted' }],
+      bars: [{ id: 'q', value: 20 }],
+      glow: ['q', 'wait'],
+    },
+    {
+      cmd: 'yarn application -kill application_…_0007',
+      say: '**내 앱인지** 보고 끄면 자리가 나요. 배치가 RUNNING 을 거쳐 끝나요.',
+      relabel: [
+        { id: 'wait', label: '노트북 KILLED → 자리 남' },
+        { id: 'app', label: 'station-hourly: FINISHED' },
+      ],
+      tone: [
+        { id: 'wait', tone: 'plain' },
+        { id: 'app', tone: 'sky' },
+      ],
+      bars: [{ id: 'q', value: 17 }],
+      glow: ['app'],
+    },
+  ],
+}
+
 export const bigdataDiagrams: DiagramDef[] = [
+  yarnContainers,
   columnarStorage,
   partitioning,
   shuffle,

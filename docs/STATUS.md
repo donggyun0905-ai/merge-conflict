@@ -1,7 +1,7 @@
 # 지금 상황 (인수인계 문서)
 
 여러 계정이 이어서 작업하기 위한 문서예요. PR 을 머지할 때마다 이 문서도 같이 고쳐요.
-마지막 갱신: 2026-12-20, 글 강조 (코드 안 바꿔 쓸 곳 파란색 · 주석 회색 · 굵게는 형광, `src/text/codeParts.ts`) · 힌트만 보고 풀기 검사 (`npm run audit:hints`) · 화면 점검 (테스트로만 확인한 화면 12곳을 Playwright 로 눌러 봄) · 플레이 기록 (G-10a) · 두 상사의 길 (G-9f) · 블랙기업 복귀 길 (G-9e). 그 전 기록은 아래 "최근 PR" 과 각 항목에 있어요.
+마지막 갱신: 2026-12-20, 글 강조 (코드 안 바꿔 쓸 곳 파란색 · 주석 회색 · 굵게는 형광, `src/text/codeParts.ts`) · 교과서 빈 곳 채우기 (새 장 `yarn-resources` + 그림 `yarn-containers`, 업무 `yarn-container-oom` 의 장을 이리로. `columnar-storage` 에 partitionBy · 압축 · 행 그룹 · ORC, `spark-jobs` 에 cache · persist · unpersist · AQE, 95장) · 힌트만 보고 풀기 검사 (`npm run audit:hints`) · 화면 점검 (테스트로만 확인한 화면 12곳을 Playwright 로 눌러 봄) · 플레이 기록 (G-10a) · 두 상사의 길 (G-9f) · 블랙기업 복귀 길 (G-9e). 그 전 기록은 아래 "최근 PR" 과 각 항목에 있어요.
 
 ## 한 줄 요약
 
