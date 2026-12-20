@@ -92,7 +92,7 @@ export const networkTraining: MissionDef = {
     {
       id: 'ufw',
       label: 'db-01 방화벽에 web-01 만 5432 허용하고 다시 nc 로 확인하기',
-      hint: `\`ssh -J bastion db-01 sudo ufw status numbered\` 로 규칙을 보고 \`ssh -J bastion db-01 sudo ufw allow from ${WEB_IP} to any port 5432\`. 그다음 web-01 에서 다시 \`nc -zv db-01 5432\` → succeeded.`,
+      hint: `\`ssh -J bastion db-01 sudo ufw status numbered\` 로 규칙을 보고 \`ssh -J bastion db-01 sudo ufw allow from ${WEB_IP} to any port 5432\`. 그다음 web-01 에서 다시: \`ssh -J bastion web-01 nc -zv db-01 5432\` → succeeded.`,
       gui: `서버 관리 앱의 db-01 터미널 탭에서 \`sudo ufw allow from ${WEB_IP} to any port 5432\`, web-01 탭에서 \`nc -zv db-01 5432\`.`,
       check: async (ws) =>
         (await dbOpenFromWeb(ws)) &&

@@ -118,7 +118,7 @@ export const batchSkew: MissionDef = {
     {
       id: 'hot',
       label: '이벤트가 몰린 사용자 상위 5명을 ~/skew/hot.csv 로',
-      hint: `\`cd ~/skew\` → \`cat job.md\`. \`COPY (SELECT user_id, count(*) AS n FROM ${EVENTS} GROUP BY user_id ORDER BY n DESC LIMIT 5) TO 'hot.csv'\``,
+      hint: `\`cd ~/skew\` → \`cat job.md\`. SQL 은 터미널에서 DuckDB 로 돌려요: \`${Q(`COPY (SELECT user_id, count(*) AS n FROM ${EVENTS} GROUP BY user_id ORDER BY n DESC LIMIT 5) TO 'hot.csv'`)}\``,
       check: hotFound,
     },
     {
