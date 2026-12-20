@@ -1,6 +1,7 @@
 import {
   currentRows,
   isCurrentAncestor,
+  parseTime,
   readCatalog,
   readIcebergLog,
   seedIcebergTable,
@@ -20,12 +21,10 @@ import type { MissionDef } from '../types'
 export const EDU_TABLE = 'edu_visits'
 export const EDU_KEY = `lake.${EDU_TABLE}`
 export const TRINO = 'trino --catalog iceberg --schema lake'
-const H = 3600_000
 /** The practice table's snapshot ids, in commit order (they are stable: see snapshotIdFor). */
 export const EDU_SNAP = [0, 1, 2, 3].map((n) => snapshotIdFor('lake', EDU_TABLE, n))
 
 async function prepare(disk: Disk) {
-  const now = Date.now()
   await seedIcebergTable(
     disk,
     {
@@ -40,7 +39,7 @@ async function prepare(disk: Disk) {
     },
     [
       {
-        at: now - 26 * H,
+        at: parseTime('2026-03-05 03:10')!,
         rows: [
           [1, '2026-03-02', '판교점'],
           [2, '2026-03-02', '강남점'],
@@ -48,7 +47,7 @@ async function prepare(disk: Disk) {
         ],
       },
       {
-        at: now - 2 * H,
+        at: parseTime('2026-03-06 03:10')!,
         rows: [
           [4, '2026-03-03', '강남점'],
           [5, '2026-03-03', '판교점'],
@@ -157,7 +156,7 @@ export const icebergTraining: MissionDef = {
     {
       title: '옛 스냅샷 읽기',
       commands: [`${TRINO} --execute 'SELECT count(*) FROM ${EDU_TABLE} FOR VERSION AS OF ${EDU_SNAP[0]}'`],
-      text: "첫 커밋 때는 3줄만 있었어요. 시각으로도 돼요: FOR TIMESTAMP AS OF TIMESTAMP '2026-03-06 09:00:00 Asia/Seoul'.",
+      text: "첫 커밋 때는 3줄만 있었어요. 시각으로도 돼요: FOR TIMESTAMP AS OF TIMESTAMP '2026-03-05 12:00:00 Asia/Seoul'.",
     },
     {
       title: '지우고 되돌리기',

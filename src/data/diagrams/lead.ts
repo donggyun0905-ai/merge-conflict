@@ -518,7 +518,6 @@ const ctoAdr: DiagramDef = {
   ],
 }
 
-/** A month's error budget shrinks with each outage; past zero, only that service freezes features. */
 /** An audit answered from evidence: two controls pass, two are admitted with a fix, nothing is fabricated. */
 const ctoIsms: DiagramDef = {
   id: 'cto-isms-audit',
@@ -662,14 +661,42 @@ const ctoBuyBuild: DiagramDef = {
   ],
 }
 
+const DAYS = ['1일', '5일', '9일', '13일', '17일', '21일', '25일']
+const budgetChart = (
+  id: string,
+  x: number,
+  title: string,
+  values: number[],
+  show: number,
+  min: number,
+  max: number,
+) => ({
+  id,
+  kind: 'chart' as const,
+  x,
+  y: 16,
+  w: 296,
+  h: 170,
+  title,
+  type: 'line' as const,
+  values,
+  labels: DAYS,
+  min,
+  max,
+  show,
+  valueLabels: true,
+  lines: [{ value: 0, label: '0분', tone: 'warn' as const }],
+})
+
+/** A month's error budget burns down with each outage; past zero, only that service freezes features. */
 const ctoErrorBudget: DiagramDef = {
   id: 'cto-error-budget',
   title: '에러 예산과 동결',
   width: 640,
   height: 260,
   nodes: [
-    { id: 'a', kind: 'bar', x: 16, y: 50, w: 280, value: 43.2, max: 43.2, label: 'A 남은 예산 (분, SLO 99.9%)' },
-    box('deployA', 400, 34, 224, 'A 기능 배포: 진행', { tone: 'sky' }),
+    budgetChart('a', 16, 'A 남은 예산 (분) · SLO 99.9%', [43.2, 43.2, 23.2, 23.2, 23.2, -16.8, -16.8], 2, -30, 55),
+    box('deployA', 16, 204, 296, 'A 기능 배포: 진행', { tone: 'sky' }),
   ],
   steps: [
     {
@@ -677,22 +704,23 @@ const ctoErrorBudget: DiagramDef = {
       glow: ['a'],
     },
     {
-      say: '장애 20분. 예산이 23.2분 남았어요. 남으면 새 기능을 과감히 내보내요.',
-      add: [box('i1', 16, 110, 140, 'A 장애 20분', { h: 36 })],
-      bars: [{ id: 'a', value: 23.2 }],
+      say: '9일에 장애 20분. 예산이 23.2분 남았어요. 남으면 새 기능을 과감히 내보내요.',
+      chart: [{ id: 'a', show: 5, split: { at: 2, label: '장애 20분' } }],
     },
     {
-      say: '장애 40분이 더. 16.8분을 넘었어요: **약속 위반**, A 는 기능 배포 동결.',
-      add: [box('i2', 170, 110, 140, 'A 장애 40분', { h: 36, tone: 'warn' })],
-      bars: [{ id: 'a', value: 0 }],
+      say: '21일에 장애 40분. 0 아래로 16.8분: **약속 위반**, A 는 기능 배포 동결.',
+      chart: [{ id: 'a', show: 7, mark: [5, 6], split: { at: 5, label: '장애 40분' } }],
       relabel: [{ id: 'deployA', label: 'A 기능 배포: 동결' }],
       tone: [{ id: 'deployA', tone: 'warn' }],
     },
     {
-      say: 'B 는 99.5% 라 예산이 216분. 75분 멈춰도 141분 남아요.',
+      say: 'B 는 99.5% 라 예산이 216분. 13일에 75분 멈춰도 141분 남아요.',
       add: [
-        { id: 'b', kind: 'bar', x: 16, y: 210, w: 280, value: 141, max: 216, label: 'B 남은 예산 (분, SLO 99.5%)' },
-        box('deployB', 400, 194, 224, 'B 기능 배포: 진행', { tone: 'sky' }),
+        {
+          ...budgetChart('b', 328, 'B 남은 예산 (분) · SLO 99.5%', [216, 216, 216, 141, 141, 141, 141], 7, -40, 250),
+          split: { at: 3, label: '장애 75분' },
+        },
+        box('deployB', 328, 204, 296, 'B 기능 배포: 진행', { tone: 'sky' }),
       ],
       glow: ['b', 'deployB'],
     },

@@ -680,7 +680,22 @@ const consumerRebalance: DiagramDef = {
     reads(1, 1),
     reads(2, 2),
     reads(3, 2),
-    { id: 'batch', kind: 'bar', x: 16, y: 270, w: 220, value: 0, max: 600, label: '배치 하나 처리 시간 (초)' },
+    {
+      id: 'batch',
+      kind: 'chart',
+      x: 486,
+      y: 86,
+      w: 146,
+      h: 170,
+      title: '배치 하나 (초)',
+      type: 'column',
+      values: [500, 100],
+      labels: ['전', '후'],
+      min: 0,
+      max: 600,
+      show: 0,
+      lines: [{ value: 300, label: '한도 300', tone: 'warn' }],
+    },
   ],
   steps: [
     {
@@ -690,7 +705,7 @@ const consumerRebalance: DiagramDef = {
     {
       cmd: 'max.poll.records=500 · 한 건 1초',
       say: '500건 × 1초 = **500초**. `max.poll.interval.ms` 300초를 넘어요.',
-      bars: [{ id: 'batch', value: 500 }],
+      chart: [{ id: 'batch', show: 1, mark: [0] }],
       glow: ['batch', 'c1'],
     },
     {
@@ -718,7 +733,7 @@ const consumerRebalance: DiagramDef = {
     {
       cmd: 'max.poll.records=100',
       say: '먼저 한 번에 가져오는 양을 줄여요. 100 × 1초 = 100초, 300초의 절반 안.',
-      bars: [{ id: 'batch', value: 100 }],
+      chart: [{ id: 'batch', show: 2 }],
       relabel: [
         { id: 'c1', label: 'c1: 처리 중' },
         { id: 'state', label: 'Stable' },

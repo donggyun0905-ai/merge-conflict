@@ -1,7 +1,7 @@
 /**
  * 힌트만 보고 풀기 검사의 실행기. Skipped in ordinary test runs; `npm run audit:hints` sets
  * HINT_AUDIT=1 and writes the table to HINT_AUDIT_OUT (default /tmp/hint-audit.tsv).
- * HINT_AUDIT_IDS=a,b limits it to some missions.
+ * HINT_AUDIT_IDS=a,b limits it to some missions; HINT_AUDIT_DEBUG=1 prints the commands and output.
  */
 import { writeFileSync } from 'node:fs'
 import { describe, it } from 'vitest'
@@ -21,7 +21,7 @@ describe.skipIf(!env.HINT_AUDIT)('힌트만 보고 풀기', () => {
     for (const def of picked) {
       const disk = freshDisk()
       await def.setup(disk)
-      const { ws, shell } = testWorkspace(disk)
+      const { ws, shell, output } = testWorkspace(disk)
       const dir = startDir(def)
       if (dir && (await disk.exists(dir.replace('~', '/home/intern')))) await shell.run(`cd ${dir}`)
       else if (await disk.exists('/home/intern/commute-app')) await shell.run('cd ~/commute-app')
@@ -44,7 +44,9 @@ describe.skipIf(!env.HINT_AUDIT)('힌트만 보고 풀기', () => {
                 await shell.run(`duckdb -c "${c.replace(/"/g, '\\"')}"`)
               } else await runSql(ws, c)
             } else {
+              output.length = 0
               await shell.run(c)
+              if (env.HINT_AUDIT_DEBUG) process.stderr.write(`$ ${c}\n${output.join('').slice(-600)}\n`)
               if (SESSION.test(c)) inSession = true
             }
           }
