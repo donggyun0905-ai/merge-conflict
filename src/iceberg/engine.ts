@@ -125,6 +125,15 @@ export function snapshotIdFor(schema: string, name: string, n: number): string {
 }
 
 const KST = 9 * 3600_000
+/**
+ * The iceberg stories happen on the morning of 2026-03-06 (KST), whatever the game day: the seeds
+ * are dated then, and a statement the player runs is stamped that morning plus the time since the
+ * page loaded, so it always comes after the seeds and `FOR TIMESTAMP AS OF` the dates in the
+ * README · textbook works. (The machine clock put commits in the player's real year and month.)
+ */
+const STORY_START = Date.parse('2026-03-06T09:30:00+09:00')
+const LOADED = Date.now()
+export const icebergNow = () => STORY_START + (Date.now() - LOADED)
 /** `2026-03-06 03:10:00.000 Asia/Seoul` */
 export function showTime(ms: number): string {
   return `${new Date(ms + KST).toISOString().replace('T', ' ').replace('Z', '')} Asia/Seoul`
@@ -600,7 +609,7 @@ export async function runIceberg(
   disk: Disk,
   statement: string,
   schema: string | null = null,
-  now = Date.now(),
+  now = icebergNow(),
 ): Promise<HiveResult> {
   let ok = false
   try {
@@ -618,7 +627,7 @@ async function statementOn(
   disk: Disk,
   statement: string,
   schema: string | null = null,
-  now = Date.now(),
+  now = icebergNow(),
 ): Promise<HiveResult> {
   const sql = statement
     .replace(/--[^\n]*/g, ' ')
@@ -906,7 +915,7 @@ export async function seedIcebergTable(
 ) {
   const key = `${def.schema}.${def.name}`
   await forgetIcebergTable(disk, key)
-  const first = batches[0]?.at ?? Date.now()
+  const first = batches[0]?.at ?? icebergNow()
   await statementOn(
     disk,
     `CREATE TABLE iceberg.${key} (${def.columns.map(([n, ty]) => `${n} ${ty}`).join(', ')})${

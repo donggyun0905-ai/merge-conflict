@@ -1,6 +1,7 @@
 import {
   currentRows,
   isCurrentAncestor,
+  parseTime,
   readCatalog,
   readIcebergLog,
   seedIcebergTable,
@@ -26,7 +27,8 @@ export const TRINO = 'trino --catalog iceberg --schema lake'
 /** Snapshot ids in commit order: 03-04 load, 03-05 load, the bad retry, 03-06 early rows. */
 export const SNAP = [0, 1, 2, 3].map((n) => snapshotIdFor('lake', TABLE, n))
 export const BAD = SNAP[2]!
-const H = 3600_000
+/** A KST time of the story morning (see icebergNow). */
+const at = (t: string) => parseTime(t)!
 
 const day5: [number, string, string, number, string][] = [
   [11, '2026-03-05', '판교점', 182000, 'L0305'],
@@ -51,7 +53,6 @@ const README = `# 어제 매출이 두 배로 보여요 (경영 대시보드)
 `
 
 async function prepare(disk: Disk) {
-  const now = Date.now()
   await disk.mkdirp(DIR)
   await disk.writeText(`${DIR}/README.md`, README)
   if (await disk.exists(`${DIR}/cause.txt`)) await disk.pfs.unlink(`${DIR}/cause.txt`)
@@ -71,17 +72,17 @@ async function prepare(disk: Disk) {
     },
     [
       {
-        at: now - 29 * H,
+        at: at('2026-03-05 03:10'),
         rows: [
           [1, '2026-03-04', '판교점', 171000, 'L0304'],
           [2, '2026-03-04', '강남점', 238000, 'L0304'],
           [3, '2026-03-04', '정자점', 102000, 'L0304'],
         ],
       },
-      { at: now - 5 * H, rows: day5 },
-      { at: now - 4.5 * H, rows: day5.map((r) => [r[0], r[1], r[2], r[3], 'L0305-retry']) },
+      { at: at('2026-03-06 03:10'), rows: day5 },
+      { at: at('2026-03-06 03:40'), rows: day5.map((r) => [r[0], r[1], r[2], r[3], 'L0305-retry']) },
       {
-        at: now - 1 * H,
+        at: at('2026-03-06 08:20'),
         rows: [
           [21, '2026-03-06', '판교점', 43000, 'L0306-early'],
           [22, '2026-03-06', '강남점', 58000, 'L0306-early'],
