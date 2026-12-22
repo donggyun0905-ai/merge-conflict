@@ -1,5 +1,6 @@
 import { basicQuestions } from './basics'
 import { dataQuestions } from './data'
+import { designQuestions } from './design'
 import { projectQuestions } from './project'
 import type { InterviewTopic, InterviewTopicId, PracticeQuestion } from './types'
 
@@ -16,6 +17,7 @@ export const interviewTopics: InterviewTopic[] = [
   { id: 'kafka', name: 'Kafka', desc: '중복 · 밀림 · 늦은 이벤트', from: 'jiyoon' },
   { id: 'pipeline', name: '파이프라인', desc: '다시 돌리기 · 품질 · 웨어하우스', from: 'jaehyun' },
   { id: 'cs', name: 'CS 기초', desc: '프로세스 · 네트워크 · 자료 구조 · 리눅스', from: 'taesik' },
+  { id: 'design', name: '시스템 설계', desc: '짧은 주소 · 선착순 쿠폰 · 로그 파이프라인', from: 'devil' },
   { id: 'people', name: '인성', desc: '지원 동기 · 실패 · 갈등', from: 'eunbi' },
 ]
 export const interviewTopicById = Object.fromEntries(interviewTopics.map((t) => [t.id, t])) as Record<
@@ -23,4 +25,9 @@ export const interviewTopicById = Object.fromEntries(interviewTopics.map((t) => 
   InterviewTopic
 >
 
-export const practiceQuestions: PracticeQuestion[] = [...projectQuestions, ...dataQuestions, ...basicQuestions]
+export const practiceQuestions: PracticeQuestion[] = [
+  ...projectQuestions,
+  ...dataQuestions,
+  ...basicQuestions,
+  ...designQuestions,
+]
