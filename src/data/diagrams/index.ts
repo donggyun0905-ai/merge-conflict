@@ -1,3 +1,4 @@
+import { algorithmDiagrams } from './algorithms'
 import { bigdataDiagrams } from './bigdata'
 import { collabDiagrams } from './collab'
 import { docsDiagrams } from './docs'
@@ -29,6 +30,7 @@ export const diagrams: DiagramDef[] = [
   ...incidentDiagrams,
   ...securityDiagrams,
   ...pythonDiagrams,
+  ...algorithmDiagrams,
   ...eventDiagrams,
   ...aiDiagrams,
   ...dataplatformDiagrams,
