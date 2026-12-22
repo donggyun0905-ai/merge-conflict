@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ArchiveApp from '../apps/ArchiveApp.vue'
 import GalleryAlbum from './GalleryAlbum.vue'
+import LessonShelf from '../LessonShelf.vue'
 import FaceAvatar from '../FaceAvatar.vue'
 import PersonAvatar from '../PersonAvatar.vue'
 import {
@@ -20,6 +21,7 @@ import type { StaffId } from '../../data/staff'
 import { deptById, staff } from '../../data/staff'
 import { defaultLook, outfits } from '../../data/looks'
 import { rankById } from '../../data/ranks'
+import { lessonCount } from '../../data/lessonShelf'
 import { achievements, groupNames } from '../../data/achievements'
 import type { AchievementGroup } from '../../data/achievements'
 import { leavePractice } from '../../game/practice'
@@ -30,7 +32,7 @@ import { leavePractice } from '../../game/practice'
  */
 const emit = defineEmits<{ close: [] }>()
 
-type Tab = 'missions' | 'hard' | 'people' | 'outfits' | 'achievements' | 'endings' | 'album'
+type Tab = 'missions' | 'hard' | 'people' | 'outfits' | 'achievements' | 'endings' | 'album' | 'lessons'
 const tab = ref<Tab>('missions')
 const opened = ref<StaffId | null>(null)
 
@@ -56,6 +58,8 @@ const tabs = computed(() => [
   },
   { id: 'endings' as const, name: '엔딩', found: counts.value.found.endings, total: counts.value.total.endings },
   { id: 'album' as const, name: '앨범', found: counts.value.found.scenes, total: counts.value.total.scenes },
+  // Open to everyone from the start, so there is nothing to collect.
+  { id: 'lessons' as const, name: '교육 영상', found: null, total: lessonCount },
 ])
 
 /** Endings of the built paths: the day a slot first reached one. */
@@ -134,7 +138,7 @@ const bestAffinity = (id: StaffId) => gallery.people[id]?.affinity ?? null
         :class="{ on: tab === t.id }"
         @click="tab = t.id"
       >
-        {{ t.name }} <span class="count">{{ t.found }} / {{ t.total }}</span>
+        {{ t.name }} <span class="count">{{ t.found === null ? t.total : `${t.found} / ${t.total}` }}</span>
       </button>
     </nav>
 
@@ -142,6 +146,11 @@ const bestAffinity = (id: StaffId) => gallery.people[id]?.affinity ?? null
       <ArchiveApp v-if="tab === 'missions'" :active="true" gallery />
 
       <GalleryAlbum v-else-if="tab === 'album'" />
+
+      <section v-else-if="tab === 'lessons'" class="grid-wrap" aria-label="교육 영상">
+        <p class="note">진행도와 상관없이 모두 볼 수 있어요. 자막은 영상의 자막 단추로 끄고 켜요.</p>
+        <LessonShelf />
+      </section>
 
       <section v-else-if="tab === 'people'" class="grid-wrap" aria-label="인물 도감">
         <ul class="grid people">
@@ -327,8 +336,11 @@ h1 {
   padding: 0 22px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
+  overflow-x: auto;
 }
 .tabs button {
+  flex: none;
+  white-space: nowrap;
   padding: 12px 14px 11px;
   border: 0;
   border-bottom: 3px solid transparent;

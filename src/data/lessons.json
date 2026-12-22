@@ -98,5 +98,110 @@
     "title": "적어도 한 번과 멱등 컨슈머",
     "seconds": 56,
     "v": "5a1c4c65"
+  },
+  "term-move": {
+    "title": "폴더 돌아다니기",
+    "seconds": 58,
+    "v": "d44703d3"
+  },
+  "linux-network": {
+    "title": "네트워크 기초",
+    "seconds": 49,
+    "v": "ea26447c"
+  },
+  "security-login": {
+    "title": "로그인을 지키는 법",
+    "seconds": 54,
+    "v": "df15b68f"
+  },
+  "python-rate-limit": {
+    "title": "요청 제한: 토큰 버킷",
+    "seconds": 56,
+    "v": "e0adb1f3"
+  },
+  "redis-cache": {
+    "title": "Redis 캐시와 TTL",
+    "seconds": 53,
+    "v": "f96ea4c5"
+  },
+  "incident-metrics": {
+    "title": "모니터링: 카운터와 p95",
+    "seconds": 56,
+    "v": "e01ecba8"
+  },
+  "cto-error-budget": {
+    "title": "SLO 와 에러 예산",
+    "seconds": 55,
+    "v": "716cf34c"
+  },
+  "partitioning": {
+    "title": "파티셔닝과 작은 파일",
+    "seconds": 57,
+    "v": "6b5f6af4"
+  },
+  "hdfs-blocks": {
+    "title": "HDFS: 블록과 복제",
+    "seconds": 49,
+    "v": "5847cdae"
+  },
+  "spark-streaming": {
+    "title": "스트리밍: 창과 워터마크",
+    "seconds": 60,
+    "v": "115ea4e6"
+  },
+  "cdc": {
+    "title": "CDC: 바뀐 것만 보내기",
+    "seconds": 61,
+    "v": "20c7d59b"
+  },
+  "iceberg": {
+    "title": "Iceberg: 스냅샷과 되돌리기",
+    "seconds": 56,
+    "v": "f74245f1"
+  },
+  "iv-minute": {
+    "title": "면접 1: 내 프로젝트를 1분에",
+    "seconds": 59,
+    "v": "69483098"
+  },
+  "iv-choose": {
+    "title": "면접 2: 왜 그 기술을 골랐나",
+    "seconds": 72,
+    "v": "a68c349d"
+  },
+  "iv-trouble": {
+    "title": "면접 3: 가장 어려웠던 문제",
+    "seconds": 70,
+    "v": "c8d9150b"
+  },
+  "iv-scale": {
+    "title": "면접 4: 데이터가 10배가 되면",
+    "seconds": 62,
+    "v": "b2bf1ada"
+  },
+  "iv-index": {
+    "title": "면접 5: 인덱스는 왜 빠를까",
+    "seconds": 62,
+    "v": "eebdceea"
+  },
+  "iv-slow-query": {
+    "title": "면접 6: 느린 쿼리를 고치는 순서",
+    "seconds": 63,
+    "v": "346e7856"
+  },
+  "iv-skew": {
+    "title": "면접 7: 데이터 쏠림 풀기",
+    "seconds": 65,
+    "v": "4cec9e19"
+  },
+  "iv-duplicate": {
+    "title": "면접 8: 메시지가 두 번 오면",
+    "seconds": 63,
+    "v": "d9f43575"
+  },
+  "iv-rerun": {
+    "title": "면접 9: 다시 돌려도 같은 결과",
+    "seconds": 66,
+    "v": "85933c39"
   }
 }

@@ -6,11 +6,15 @@ import { answerCheck, isLearned, isRead, learnedCount, markRead, wiki } from '..
 import RichText from './RichText.vue'
 import CodeText from './CodeText.vue'
 import LessonVideo from './LessonVideo.vue'
+import LessonShelf from './LessonShelf.vue'
 import DiagramPlayer from './diagram/DiagramPlayer.vue'
+import { lessonCount } from '../data/lessonShelf'
 import { refEntries } from '../data/reference'
 import { openReference } from '../game/reference'
 
 const query = ref('')
+/** The page of all films, in place of a chapter. */
+const shelf = ref(false)
 const chapter = computed(() => chapterById[wiki.chapter] ?? chapters[0]!)
 const index = computed(() => chapters.findIndex((c) => c.id === chapter.value.id))
 
@@ -28,6 +32,7 @@ const body = ref<HTMLElement | null>(null)
 watch(
   () => wiki.chapter,
   (id) => {
+    shelf.value = false
     markRead(id)
     picked.value = null
     right.value = false
@@ -43,6 +48,7 @@ watch(
   () => wiki.toDiagram,
   (on) => {
     if (!on) return
+    shelf.value = false
     wiki.toDiagram = false
     void nextTick(() => body.value?.querySelector('figure.diagram')?.scrollIntoView({ block: 'start' }))
   },
@@ -55,6 +61,7 @@ function pick(i: number) {
   right.value = answerCheck(chapter.value.id, i)
 }
 const go = (id: string) => {
+  shelf.value = false
   wiki.chapter = id
   query.value = ''
 }
@@ -71,6 +78,9 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
         익힌 장 <b>{{ learnedCount }}</b> / {{ chapters.length }}
         <span class="bar"><span :style="{ width: `${(learnedCount / chapters.length) * 100}%` }" /></span>
       </p>
+      <button class="ch films" :class="{ on: shelf }" @click="shelf = true">
+        <span class="mark" /><span>교육 영상 모아 보기 ({{ lessonCount }})</span>
+      </button>
       <nav v-if="results">
         <p v-if="!results.length" class="empty">검색 결과가 없어요</p>
         <button v-for="c in results" :key="c.id" class="ch" @click="go(c.id)">
@@ -87,7 +97,7 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
             v-for="c in b.chapters"
             :key="c.id"
             class="ch"
-            :class="{ on: c.id === chapter.id, learned: isLearned(c.id) }"
+            :class="{ on: !shelf && c.id === chapter.id, learned: isLearned(c.id) }"
             @click="go(c.id)"
           >
             <span class="mark">{{ status(c.id) }}</span>
@@ -97,7 +107,12 @@ const status = (id: string) => (isLearned(id) ? '✓' : isRead(id) ? '•' : '')
       </nav>
     </aside>
 
-    <article ref="body">
+    <article v-if="shelf">
+      <p class="crumb">사내 위키 › 교육 영상</p>
+      <h1>교육 영상 모아 보기</h1>
+      <LessonShelf />
+    </article>
+    <article v-else ref="body">
       <p class="crumb">사내 위키 › {{ chapter.book.title }} — {{ chapter.book.subtitle }}</p>
       <h1>{{ chapter.title }}</h1>
       <template v-for="(b, i) in chapter.blocks" :key="i">

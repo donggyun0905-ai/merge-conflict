@@ -307,3 +307,27 @@ export function clock(script, lengths, lead = 0.7) {
     },
   }
 }
+
+/** The teacher's two pictures, for a film's `images`. */
+export const faces = (who) => ({
+  calm: `src/assets/sprites/${who}-neutral.webp`,
+  smile: `src/assets/sprites/${who}-smile.webp`,
+})
+/** An empty sheet to draw on. */
+export function sheet(ctx) {
+  ctx.fillStyle = color.paper
+  ctx.fillRect(0, 0, W, H)
+}
+/** The teacher opens the film, walks off at `leave` and is back, smiling, at `bye`. */
+export function host(ctx, t, img, name, leave, bye) {
+  const back = ramp(t, bye, 0.8)
+  teacher(ctx, t, back > 0 ? img.smile : img.calm, name, back > 0 ? back : 1 - ramp(t, leave, 0.7))
+}
+/** One part of the film: fades in at `from` and out at `to`. */
+export function scene(ctx, t, from, to, fn, len = 0.45) {
+  layer(ctx, { alpha: timers(t).during(from, to, len) }, fn)
+}
+/** Pops in at `at` around its own middle. */
+export function popIn(ctx, t, at, x, y, fn) {
+  layer(ctx, { alpha: ramp(t, at, 0.35), scale: pop(t, at), x, y }, fn)
+}
