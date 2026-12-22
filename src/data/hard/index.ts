@@ -1,9 +1,12 @@
 import { blackFriday } from './blackFriday'
 import { commuteBatch } from './commuteBatch'
+import { couponOpen } from './couponOpen'
 import { eventMigration } from './eventMigration'
 import { nightOutage } from './nightOutage'
+import { paymentOutage } from './paymentOutage'
 import { releaseRescue } from './releaseRescue'
 import { settlement } from './settlement'
+import { slowDashboard } from './slowDashboard'
 import { companyMissions } from './company'
 import type { HardMission } from './types'
 
@@ -15,6 +18,9 @@ export const hardMissions: HardMission[] = [
   settlement,
   commuteBatch,
   blackFriday,
+  slowDashboard,
+  couponOpen,
+  paymentOutage,
   eventMigration,
   releaseRescue,
 ]
