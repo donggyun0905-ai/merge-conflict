@@ -37,7 +37,9 @@ import { stacks } from '../../data/stacks'
 import { ranks } from '../../data/ranks'
 import FounderBoard from './FounderBoard.vue'
 import { askToResign, canAskToResign, onFounder, portfolio, resignBlockers } from '../../game/founder'
-import { askToReturn, EXIT_MISSION, onBlack, returnBlocker } from '../../game/black'
+import { allTraining } from '../../data/campaign'
+import { archiveView, TRAINING_FILTER } from '../../game/practice'
+import { askToReturn, careerHire, EXIT_MISSION, onBlack, returnBlocker } from '../../game/black'
 import { onPath } from '../../game/path'
 import RestartDayButton from '../RestartDayButton.vue'
 
@@ -88,6 +90,14 @@ const resignShown = computed(
 const resignInfo = computed(() => ({ items: portfolio(), blockers: resignBlockers(), open: canAskToResign() }))
 /** 본사's offer on the black path, once the interview work is done (G-9e). */
 const returnInfo = computed(() => (onBlack() && store.records[EXIT_MISSION] ? { blocker: returnBlocker() } : null))
+/** The 기초 교육 a 경력직 slot skipped, open in the 기록실. */
+const trainingInfo = computed(() =>
+  careerHire() ? { done: allTraining.filter((id) => store.records[id]).length, total: allTraining.length } : null,
+)
+function openTraining() {
+  archiveView.skill = TRAINING_FILTER
+  openApp('archive')
+}
 const services = computed(() => [
   { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
   { name: 'Engram', desc: '데이터 파이프라인', uptime: 100 },
@@ -260,6 +270,14 @@ const services = computed(() => [
             </li>
           </ul>
         </section>
+        <section v-if="trainingInfo" class="card training">
+          <h2>기초 교육 (선택)</h2>
+          <p class="retry">
+            경력직이라 교육 없이 시작했어요. 처음 쓰는 도구가 있으면 기록실에서 골라 들을 수 있어요. 들은 교육
+            {{ trainingInfo.done }}/{{ trainingInfo.total }}
+          </p>
+          <button class="ghost-btn" @click="openTraining">교육 고르기</button>
+        </section>
         <section class="card">
           <h2>내 급여 · 컨디션</h2>
           <dl class="pay">
@@ -355,7 +373,7 @@ const services = computed(() => [
         </section>
         <section v-if="store.ending.seen" class="card">
           <h2>커리어 회고</h2>
-          <p class="retry">인턴 첫날부터 CTO 까지, Day {{ store.ending.day }}에 남긴 기록이에요.</p>
+          <p class="retry">첫날부터 CTO 까지, Day {{ store.ending.day }}에 남긴 기록이에요.</p>
           <button class="primary-btn" @click="openEnding">회고 다시 보기</button>
         </section>
         <section class="card">
@@ -418,6 +436,11 @@ const services = computed(() => [
 .reqs li.met .check {
   border-color: var(--ok);
   background: var(--ok);
+}
+.training .retry {
+  margin: 0 0 12px;
+  font-weight: 400;
+  color: var(--muted);
 }
 .retry {
   margin: 10px 0 0;

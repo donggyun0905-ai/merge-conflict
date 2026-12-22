@@ -2,12 +2,13 @@ import { balance } from '../config/balance'
 import { blackTexts, returnScene, returnTexts, SUBSIDIARY } from '../data/black'
 import { paths } from '../data/paths'
 import { rankById, ranks } from '../data/ranks'
+import type { RankId } from '../data/ranks'
 import { on } from './events'
 import { cannotEnter, enterPath, onPath, returnToCto } from './path'
 import { adjustAffinity, note, say, stamp, store } from './store'
 import { watch } from 'vue'
 import { blackLeadTexts, cast } from '../data/blackCast'
-import { blackTrackUpTo } from '../data/campaign'
+import { allTraining, blackTrackUpTo } from '../data/campaign'
 import { recordScene } from './gallery'
 import { playScene } from './scene'
 import type { PlayOptions } from './scene'
@@ -15,7 +16,8 @@ import type { PlayOptions } from './scene'
 /**
  * 블랙기업 루트: how a slot gets there, and what is harder once it is.
  *
- * - The new-game mode puts a slot on it from the first morning (`startBlack`).
+ * - The new-game mode puts a slot on it from the first morning as a 경력직 (`startBlack`): 미들 from
+ *   Day 1, without the 기초 교육 and the intern and junior work. The basics stay in the 기록실 (optional).
  * - On the CTO path, 마도진's affinity at `balance.black.warnAt` or below brings one warning
  *   (한결, and the rumour from a coworker); at 0 the transfer scene is queued, and after it the
  *   slot is on the path for good (`transferToSubsidiary`).
@@ -127,9 +129,23 @@ function arrive(how: 'start' | 'transfer') {
   }
 }
 
-/** A new game in 블랙기업 mode: the slot is on the path from Day 1. */
+/** This slot started as a 경력직 (it stays one back at 본사): no 기초 교육, no intern or junior work. */
+export const careerHire = () => !!store.black?.career
+
+/** A 기초 교육 this slot can take in the 기록실 whenever it likes, never handed out. */
+export const optionalTraining = (id: string) => careerHire() && allTraining.includes(id)
+
+/** The black-only work this slot is given up to `rank`. */
+export const blackWork = (rank: RankId) => blackTrackUpTo(rank, careerHire() ? B().startRank : 'intern')
+
+/** A new game in 블랙기업 mode: the slot is on the path from Day 1, as a 경력직 미들. */
 export function startBlack(): boolean {
   if (!enterPath('black', 'start')) return false
+  store.black.career = true
+  store.career.rank = B().startRank
+  store.wallet.salary = rankById[B().startRank].salary
+  // The access requests are part of the training it skips.
+  store.flags.dbAccess = true
   arrive('start')
   return true
 }
@@ -175,7 +191,7 @@ const rankIndex = (id: string) => ranks.findIndex((r) => r.id === id)
 export function exitInterviewDue(): boolean {
   if (!onBlack() || store.records[EXIT_MISSION]) return false
   if (rankIndex(store.career.rank) < rankIndex(B().exitRank) || store.career.rank === 'cto') return false
-  return blackTrackUpTo(store.career.rank).every((id) => store.records[id])
+  return blackWork(store.career.rank).every((id) => store.records[id])
 }
 
 /** Why 본사's offer cannot be talked about today, or null if it can. */

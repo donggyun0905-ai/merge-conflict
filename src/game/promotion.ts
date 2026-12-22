@@ -8,7 +8,7 @@ import { rankById } from '../data/ranks'
 import { emit, on } from './events'
 import { note, post, say, store } from './store'
 import { onPath } from './path'
-import { rankFloor } from './black'
+import { careerHire, optionalTraining, rankFloor } from './black'
 import { won } from './wallet'
 import { staffLabel } from '../data/staff'
 import { assign } from './work'
@@ -21,11 +21,15 @@ const MA = balance.mastery
 /** The next step up from the current rank, if the game has one. */
 export const nextPromotion = computed<PromotionDef | null>(() => promotionFrom[store.career.rank] ?? null)
 
+/** Days worked before joining, counted for a 경력직 slot's promotions. */
+const creditDays = () => (careerHire() ? balance.black.creditDays : 0)
+
 export function promotionContext(): PromotionContext {
   const stars = Object.values(store.records).reduce((sum, r) => sum + r.stars, 0)
   return {
-    day: store.career.day,
-    done: (id) => !!store.records[id],
+    day: store.career.day + creditDays(),
+    // A 경력직 slot passes the 기초 교육 among a rank's work without taking it.
+    done: (id) => !!store.records[id] || optionalTraining(id),
     stars,
     affinity: store.affinity,
     lastGrade: store.review.history.at(-1)?.grade ?? null,
@@ -41,7 +45,10 @@ export function requirementStatus(): { label: string; met: boolean }[] {
   const def = nextPromotion.value
   if (!def) return []
   const ctx = promotionContext()
-  return def.requirements.map((r) => ({ label: r.label, met: r.met(ctx) }))
+  return def.requirements.map((r) => ({
+    label: r.days && creditDays() ? `${r.label} (경력 ${creditDays()}일 포함)` : r.label,
+    met: r.met(ctx),
+  }))
 }
 
 export function eligible(): boolean {
