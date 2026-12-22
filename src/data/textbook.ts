@@ -623,6 +623,11 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         title: '느린 쿼리와 인덱스',
         blocks: [
           {
+            video: 'sql-index',
+            caption:
+              '연습 표처럼 줄이 몇백 개뿐이면 인덱스를 만들어도 `Seq Scan` 이 나올 수 있어요. 작은 표는 다 읽는 게 더 싸다고 DB 가 판단한 거예요.',
+          },
+          {
             code: "EXPLAIN SELECT * FROM commute_reports WHERE station = '강남';\nCREATE INDEX idx_reports_station ON commute_reports (station);",
           },
           {
@@ -676,6 +681,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'sql-join',
         title: '두 테이블 잇기: JOIN',
         blocks: [
+          { video: 'sql-join', caption: '영상의 9002번 제보는 업무 "탈퇴 회원의 제보 정리" 에서 직접 찾아요.' },
           {
             code: '-- 제보마다 회원 등급 붙이기\nSELECT r.station, m.grade\nFROM commute_reports r\nJOIN members m ON m.id = r.member_id;\n\n-- 짝이 없는 행 찾기: LEFT JOIN 후 오른쪽이 비어 있는 것\nSELECT r.*\nFROM commute_reports r\nLEFT JOIN members m ON m.id = r.member_id\nWHERE m.id IS NULL;',
           },

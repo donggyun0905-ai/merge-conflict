@@ -184,6 +184,33 @@ export function terminal(ctx, t, { x, y, w, rows, size = 34 }) {
   })
   return h
 }
+/** The film's teacher at the right edge, `p` of the way in (0 = off the picture), with their name. */
+export function teacher(ctx, t, img, name, p) {
+  if (p <= 0) return
+  const x = (1 - p) * 700
+  ctx.drawImage(img, 1275 + x, 150 + Math.sin(t * 1.3) * 3, 740, 1110)
+  layer(ctx, { alpha: p }, () => chip(ctx, name, 1640 + x, 868, { size: 32 }))
+}
+
+/** A query in a black strip. parts: { s, on, off?, line?, hot? }: each opens its own room when it comes. */
+export function query(ctx, t, { x, y, w, h, parts, size = 34 }) {
+  box(ctx, { x, y, w, h, r: 16 }, { fill: color.ink })
+  const f = { size, font: MONO, weight: 600 }
+  const lines = [0, 1].map((n) => parts.filter((p) => (p.line ?? 0) === n))
+  lines.forEach((row, n) => {
+    let cx = x + size
+    for (const p of row) {
+      const here = arrive(t, p.on, 0.45) * (p.off === undefined ? 1 : 1 - ramp(t, p.off, 0.4))
+      if (here <= 0) continue
+      const full = widthOf(ctx, p.s, f)
+      layer(ctx, { alpha: here ** 2 }, () =>
+        text(ctx, p.s, cx, y + size * 1.55 + n * size * 1.55, { ...f, fill: p.hot ? color.skyMid : color.white }),
+      )
+      cx += full * here
+    }
+  })
+}
+
 /** Letters a second in the terminal. */
 export const TYPE_SPEED = 30
 
