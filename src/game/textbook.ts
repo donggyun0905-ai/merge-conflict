@@ -7,6 +7,7 @@ import type { MissionDef } from '../missions'
 import { openApp } from '../os/windows'
 import { emit, on } from './events'
 import { note, store } from './store'
+import { addWeak, easeWeak } from './weak'
 
 /** Which chapter the wiki window shows (other systems open it at a chapter). */
 export const wiki = reactive({
@@ -47,6 +48,8 @@ export function answerCheck(id: string, choice: number): boolean {
     store.stats.study += 1
     emit('textbook.learned', { chapterId: id })
   }
+  if (right) easeWeak(id)
+  else addWeak(id, 'check')
   return right
 }
 

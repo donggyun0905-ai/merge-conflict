@@ -19,6 +19,7 @@ import StepHint from './StepHint.vue'
 import NamingNote from './NamingNote.vue'
 import CapstoneCard from './CapstoneCard.vue'
 import DailyCard from './DailyCard.vue'
+import WeakCard from './WeakCard.vue'
 import HardCard from './HardCard.vue'
 import TeamCard from './TeamCard.vue'
 import InterviewCard from './InterviewCard.vue'
@@ -195,6 +196,7 @@ const services = computed(() => [
 
     <CapstoneCard />
     <DailyCard />
+    <WeakCard />
     <TeamCard v-if="store.career.rank !== 'intern'" />
     <HardCard v-if="store.career.day >= 2" />
     <HardCard v-if="companyBoard.length" company />
