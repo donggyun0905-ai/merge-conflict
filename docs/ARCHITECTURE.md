@@ -163,7 +163,7 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 
 1. `src/missions/<이름>.ts` 에 `MissionDef` 작성 (판정, 힌트, 풀이, `story`)
 2. `src/missions/index.ts` 의 `missions` 에 추가
-3. `src/data/campaign.ts` 에 그 업무를 줄 날짜 추가 — 또는 직급 순번(`rankTrack`)에 넣으면 그 직급이 된 뒤 빈 아침마다 하나씩 배정
+3. `src/data/campaign.ts` 에 그 업무를 줄 날짜 추가 — 또는 직급 순번(`rankTrack`)에 넣으면 그 직급이 된 뒤 빈 아침마다 하나씩 배정. 블랙기업 전용이면 `blackTrack` 에 (경력직 슬롯은 미들 것부터, `game/black.ts` `blackWork`). 기초 교육 (`edu-…`) 은 경력직 슬롯에 배정되지 않고 업무 기록실에서 골라 들어요 (`allTraining`)
 4. 시험 문제가 있으면 `data/exam.ts` 에 `missionId` 와 함께 추가 (그 업무를 끝낸 뒤에만 출제)
 
 업무를 줄 때 회사 PC를 준비해야 하면(동료 브랜치, 남겨진 파일 …) `prepareWork(disk)` 를 씁니다.

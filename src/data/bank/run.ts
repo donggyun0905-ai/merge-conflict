@@ -140,6 +140,10 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
     if (got === null || k.git.equals === null) return got === k.git.equals
     return sameCode(k.git.file, got, k.git.equals)
   }
+  if ('gitFile' in k) {
+    const got = await fileAt(c, k.gitFile.ref, k.gitFile.file)
+    return got !== null && k.gitFile.contains.every((t) => got.includes(t))
+  }
   if ('gitRef' in k) {
     const fs = c.ws.disk.fs
     const q = k.gitRef
@@ -191,6 +195,11 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
       if (!there) return false
       if (q.partitions !== undefined && kf.topic(q.topic).parts.length !== q.partitions) return false
       if (q.config !== undefined && kf.config(q.topic, q.config) !== q.value) return false
+      if (
+        q.contains !== undefined &&
+        !kf.topic(q.topic).parts.some((p) => p.recs.some((r) => r.v.includes(q.contains!)))
+      )
+        return false
       return true
     })
   }

@@ -106,12 +106,13 @@ describe('블랙기업 루트로 가는 길', () => {
     expect(transferScene(null).steps.flatMap((s) => ('say' in s ? [s.text] : []))[0]).toContain('당신 씨')
   })
 
-  it('새 게임 블랙기업 모드: 첫날부터 그 루트이고, 연봉은 낮게 시작한다', () => {
+  it('새 게임 블랙기업 모드: 경력직 미들로 첫날부터 그 루트이고, 연봉은 자회사 기준이다', () => {
     store.career.day = 1
-    const start = store.wallet.salary
     expect(startBlack()).toBe(true)
     expect(store.path).toEqual({ id: 'black', since: 1, how: 'start' })
-    expect(store.wallet.salary).toBe(blackPay(start))
+    expect(store.wallet.salary).toBe(blackPay(rankById.mid.salary))
+    expect(store.career.rank).toBe('mid')
+    expect(store.flags.dbAccess).toBe(true)
     expect(texts('devil').at(-1)).toBe(blackTexts.startDevil)
     expect(startBlack()).toBe(false) // once
   })

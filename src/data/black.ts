@@ -17,7 +17,7 @@ export const blackTexts = {
   /** After the transfer scene, in the messenger. */
   transferDevil: `오늘부터 ${SUBSIDIARY} 소속이에요. 거긴 내가 직접 맡아요. 일은 두 배, 핑계는 0. 퇴근은 일 끝나면.`,
   /** A slot that started on the path (the new-game mode): the first morning. */
-  startDevil: `${SUBSIDIARY}에 온 걸 환영… 하진 않아요. 여긴 본사랑 달라요. 마감은 지키고, 퇴근은 일 끝나면 해요.`,
+  startDevil: `${SUBSIDIARY}에 온 걸 환영… 하진 않아요. 경력직이라고 해서 뽑았으니까 교육은 없어요. 바로 일부터 해요. 마감은 지키고, 퇴근은 일 끝나면 해요.`,
 }
 
 /** Called to 마도진's office: the transfer. */

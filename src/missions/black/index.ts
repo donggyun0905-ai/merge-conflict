@@ -1,8 +1,9 @@
+import { deepSpecs } from './deep'
 import { blackMission } from './kit'
 import type { BlackSpec } from './kit'
 
 /**
- * 블랙기업 전용 업무 (직급마다 셋): 마도진 wants it done tonight; the player does it, and leaves the
+ * 블랙기업 전용 업무 (직급마다 셋, 미들부터는 심화 deep.ts 가 더 있음): 마도진 wants it done tonight; the player does it, and leaves the
  * company a little better (each one's `culture` is a line in the black ending).
  */
 
@@ -1008,12 +1009,15 @@ export const blackSpecs: BlackSpec[] = [
   weekendHotfix,
   requestFlood,
   prodDbOrder,
+  ...deepSpecs.mid,
   oncallRoster,
   hiddenOutage,
   untestedBackup,
+  ...deepSpecs.senior,
   hiringCase,
   workingAgreement,
   busFactor,
+  ...deepSpecs.lead,
 ]
 
 export const blackMissions = blackSpecs.map((s) => blackMission(s))

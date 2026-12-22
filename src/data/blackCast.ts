@@ -389,6 +389,7 @@ export function blackVoice(id: StaffId, text: string): string {
 
 /** The first words on the path, from 구태호 (in 한결's place). */
 export const blackLeadTexts = {
-  start: '구태호예요. 여기 개발1팀 팀장. 질문은 하루 한 번만 받아요. 그 이상은 실력이에요.',
+  start:
+    '구태호예요. 여기 개발1팀 팀장. 미들로 들어왔으니 기초는 안다고 볼게요. 모르면 기록실의 기초 교육을 혼자 봐요. 질문은 하루 한 번만 받아요.',
   transfer: '본사에서 왔다면서요. 본사 습관은 버려요. 여긴 친절하게 안 가르쳐요.',
 }
