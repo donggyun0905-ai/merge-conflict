@@ -54,9 +54,11 @@ export function assign(missionId: string) {
     store.work.queue.push(missionId)
     return
   }
-  const def = asHandedOut(missionById[missionId], onBlack(), store.fork.way[missionId])
+  // 기초 교육 has no deadline and no handover, there either.
+  const black = onBlack() && !isTraining(missionId)
+  const def = asHandedOut(missionById[missionId], black, store.fork.way[missionId])
   store.work.current = missionId
-  store.work.black = onBlack()
+  store.work.black = black
   store.work.done = def.steps.map(() => false)
   store.work.completed = false
   // A DB job (or the DB 기초 교육) comes with the DB client.

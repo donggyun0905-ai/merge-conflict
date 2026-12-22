@@ -232,6 +232,9 @@ export const balance = {
    * `afterTransfer`: 마도진's affinity on the first day there (a new start, not a second transfer).
    */
   black: {
+    /** 경력직 입사 (the new-game mode): the rank it starts at, and the days of experience counted for promotions. */
+    startRank: 'mid' as const,
+    creditDays: 40,
     warnAt: 10,
     afterTransfer: 30,
     salaryRate: 0.8,

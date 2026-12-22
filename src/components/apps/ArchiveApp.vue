@@ -4,19 +4,22 @@ import RichText from '../RichText.vue'
 import BossAvatar from '../BossAvatar.vue'
 import { openChapter } from '../../game/textbook'
 import { chapterById } from '../../data/textbook'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { bosses } from '../../data/messages'
 import { missions, missionById } from '../../missions'
 import type { MissionDef } from '../../missions'
 import { store } from '../../game/store'
 import NamingNote from './NamingNote.vue'
+import { careerHire, optionalTraining } from '../../game/black'
 import {
+  archiveView,
   leavePractice,
   practice,
   practiceMission,
   practiceWorkspace,
   showHint,
   startPractice,
+  TRAINING_FILTER,
   usesSql,
 } from '../../game/practice'
 import TerminalPane from '../TerminalPane.vue'
@@ -46,7 +49,10 @@ function recordOf(id: string): CardRecord | null {
 const backLabel = computed(() => (props.gallery ? '← 업무 도감' : '← 기록실'))
 
 // ── list ────────────────────────────────────────────
-const skill = ref('전체')
+const skill = toRef(archiveView, 'skill')
+/** A 경력직 slot was never given the 기초 교육: it can take any of it here (optional). */
+const hasTraining = computed(() => !props.gallery && careerHire())
+const openHere = (id: string) => !props.gallery && optionalTraining(id)
 const tagsOf = (m: MissionDef) => m.skill.split(' · ')
 /** Every tool on its own (a mission's `SQL · ERD` is under both), the most used first. */
 const allSkills = (() => {
@@ -56,11 +62,18 @@ const allSkills = (() => {
 })()
 const FEW = 12
 const moreSkills = ref(false)
-const skills = computed(() => ['전체', ...(moreSkills.value ? allSkills : allSkills.slice(0, FEW))])
+const skills = computed(() => [
+  '전체',
+  ...(hasTraining.value ? [TRAINING_FILTER] : []),
+  ...(moreSkills.value ? allSkills : allSkills.slice(0, FEW)),
+])
 const onlySeen = ref(false)
 const shown = computed(() =>
   missions.filter(
-    (m) => (skill.value === '전체' || tagsOf(m).includes(skill.value)) && (!onlySeen.value || recordOf(m.id)),
+    (m) =>
+      (skill.value === '전체' ||
+        (skill.value === TRAINING_FILTER ? openHere(m.id) : tagsOf(m).includes(skill.value))) &&
+      (!onlySeen.value || recordOf(m.id)),
   ),
 )
 const doneCount = computed(() =>
@@ -316,7 +329,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
         {{ gallery ? '아직 찾은 업무가 없어요.' : '아직 끝낸 업무가 없어요. 업무를 끝내면 여기서 다시 풀 수 있어요.' }}
       </p>
       <ul class="cards">
-        <li v-for="m in shown" :key="m.id" :class="['card', { locked: !recordOf(m.id) }]">
+        <li v-for="m in shown" :key="m.id" :class="['card', { locked: !recordOf(m.id) && !openHere(m.id) }]">
           <div class="card-top">
             <span class="chip">{{ m.skill }}</span>
             <span v-if="isIncidentMission(m.id)" class="chip urgent">긴급 장애</span>
@@ -346,6 +359,13 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             <div class="card-actions">
               <button class="soft" @click="reviewId = m.id">풀이 복습</button>
               <button class="primary" @click="start(m.id)">다시 하기</button>
+            </div>
+          </template>
+          <template v-else-if="openHere(m.id)">
+            <p class="lock-note">안 해도 되는 교육이에요. 연습용 PC 에서 하고, 하던 업무는 그대로예요.</p>
+            <div class="card-actions">
+              <button class="soft" @click="reviewId = m.id">풀이 보기</button>
+              <button class="primary" @click="start(m.id)">교육 받기</button>
             </div>
           </template>
           <p v-else-if="!gallery" class="lock-note">
