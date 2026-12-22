@@ -51,6 +51,8 @@ import { installCapstoneRules } from './capstone'
 import { installTextbookRules } from './textbook'
 import { installMasteryRules } from './mastery'
 import { installDailyRules } from './daily'
+import { installDrillRules } from './drill'
+import { installWeakRules } from './weak'
 import { mainWorkspace } from './workspaces'
 import { installEndingRules } from './ending'
 import { installLookRules } from './look'
@@ -112,6 +114,8 @@ export function installRules() {
   installCapstoneRules()
   installTextbookRules()
   installMasteryRules()
+  installWeakRules()
+  installDrillRules()
   installDailyRules(() => mainWorkspace)
   installEndingRules()
   installBlackRules()

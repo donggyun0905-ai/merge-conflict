@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import GameIcon from '../GameIcon.vue'
+import RichText from '../RichText.vue'
 import BossAvatar from '../BossAvatar.vue'
 import { openChapter } from '../../game/textbook'
 import { chapterById } from '../../data/textbook'
@@ -46,8 +47,22 @@ const backLabel = computed(() => (props.gallery ? '← 업무 도감' : '← 기
 
 // ── list ────────────────────────────────────────────
 const skill = ref('전체')
-const skills = computed(() => ['전체', ...new Set(missions.map((m) => m.skill))])
-const shown = computed(() => missions.filter((m) => skill.value === '전체' || m.skill === skill.value))
+const tagsOf = (m: MissionDef) => m.skill.split(' · ')
+/** Every tool on its own (a mission's `SQL · ERD` is under both), the most used first. */
+const allSkills = (() => {
+  const count = new Map<string, number>()
+  for (const t of missions.flatMap(tagsOf)) count.set(t, (count.get(t) ?? 0) + 1)
+  return [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)!)
+})()
+const FEW = 12
+const moreSkills = ref(false)
+const skills = computed(() => ['전체', ...(moreSkills.value ? allSkills : allSkills.slice(0, FEW))])
+const onlySeen = ref(false)
+const shown = computed(() =>
+  missions.filter(
+    (m) => (skill.value === '전체' || tagsOf(m).includes(skill.value)) && (!onlySeen.value || recordOf(m.id)),
+  ),
+)
 const doneCount = computed(() =>
   props.gallery
     ? missions.filter((m) => galleryData.missions[m.id]).length
@@ -108,11 +123,6 @@ function clock(seconds: number | null) {
   return m ? `${m}분 ${String(s).padStart(2, '0')}초` : `${s}초`
 }
 
-/** Split text into plain and `code` parts. */
-function segments(text: string) {
-  return text.split('`').map((part, i) => ({ code: i % 2 === 1, part }))
-}
-
 const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
 </script>
 
@@ -144,17 +154,11 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
                 <span class="step-text">
                   {{ s.label }}
                   <span v-if="practice.hints.includes(s.id) && !s.done" class="hint">
-                    <template v-for="(seg, j) in segments(def.steps[i].hint)" :key="j">
-                      <code v-if="seg.code">{{ seg.part }}</code>
-                      <template v-else>{{ seg.part }}</template>
-                    </template>
+                    <RichText :text="def.steps[i].hint" />
                   </span>
                   <span v-if="practice.hints.includes(s.id) && !s.done && def.steps[i].gui" class="hint">
                     앱:
-                    <template v-for="(seg, j) in segments(def.steps[i].gui!)" :key="j">
-                      <code v-if="seg.code">{{ seg.part }}</code>
-                      <template v-else>{{ seg.part }}</template>
-                    </template>
+                    <RichText :text="def.steps[i].gui!" />
                   </span>
                 </span>
               </li>
@@ -263,10 +267,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
           <div>
             <strong>{{ s.title }}</strong>
             <p>
-              <template v-for="(seg, j) in segments(s.text)" :key="j">
-                <code v-if="seg.code">{{ seg.part }}</code>
-                <template v-else>{{ seg.part }}</template>
-              </template>
+              <RichText :text="s.text" />
             </p>
             <p v-if="s.waitMinutes" class="wait">게임 시계로 {{ s.waitMinutes }}분쯤 기다린 뒤</p>
             <pre v-if="s.commands"><code>{{ s.commands.join('\n') }}</code></pre>
@@ -303,8 +304,17 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
 
       <nav class="filters">
         <button v-for="s in skills" :key="s" :class="{ on: skill === s }" @click="skill = s">{{ s }}</button>
+        <button v-if="!moreSkills" class="more" @click="moreSkills = true">
+          나머지 {{ allSkills.length - FEW }}개 보기
+        </button>
+        <label class="only">
+          <input v-model="onlySeen" type="checkbox" /> {{ gallery ? '찾은 업무만' : '끝낸 업무만' }}
+        </label>
       </nav>
 
+      <p v-if="!shown.length" class="none">
+        {{ gallery ? '아직 찾은 업무가 없어요.' : '아직 끝낸 업무가 없어요. 업무를 끝내면 여기서 다시 풀 수 있어요.' }}
+      </p>
       <ul class="cards">
         <li v-for="m in shown" :key="m.id" :class="['card', { locked: !recordOf(m.id) }]">
           <div class="card-top">
@@ -507,6 +517,22 @@ pre code {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+.filters .more {
+  border-style: dashed;
+  color: var(--muted);
+}
+.only {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 13px;
+}
+.none {
+  margin: 24px 0;
+  text-align: center;
+  color: var(--muted);
 }
 .cards {
   list-style: none;
