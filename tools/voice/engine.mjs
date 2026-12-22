@@ -38,7 +38,7 @@ export function ensureProxy() {
 
 let game = null
 /** src/audio/voiceLines.ts and voiceCast.ts, loaded once. */
-async function gameModules() {
+export async function gameModules() {
   if (game) return game
   const { createServer } = await import('vite')
   const vite = await createServer({
@@ -131,7 +131,7 @@ function explain(code, body) {
   return `Gemini 오류 ${code}: ${body.slice(0, 300)}`
 }
 
-async function gemini(model, body) {
+export async function gemini(model, body) {
   const headers = { 'content-type': 'application/json' }
   if (process.env.GEMINI_API_KEY) headers['x-goog-api-key'] = process.env.GEMINI_API_KEY
   for (let attempt = 0; ; attempt++) {
@@ -183,7 +183,7 @@ export function likeness(a, b) {
 }
 
 /** Listen to a take: what was said, and how close it is to the line. */
-async function listen(g, wavBuf, spoken) {
+export async function listen(g, wavBuf, spoken) {
   const data = await gemini(EAR, {
     contents: [
       {
@@ -246,12 +246,13 @@ export async function generate(key, { n = 2, model = 'flash', onEach = () => {} 
   )
 }
 
-function run(cmd, args) {
+/** Run a command; its output, or what it said on stderr (`log`: ffmpeg's measurements). */
+export function run(cmd, args, log = false) {
   const r = spawnSync(cmd, args, { encoding: 'utf8' })
   if (r.error?.code === 'ENOENT')
     throw new Error(`${cmd} 가 없어요. ffmpeg 를 설치하세요 (brew install ffmpeg / winget install ffmpeg).`)
   if (r.status !== 0) throw new Error(`${cmd} 실패: ${r.stderr.slice(-400)}`)
-  return r.stdout
+  return log ? r.stderr : r.stdout
 }
 
 /**

@@ -1,0 +1,212 @@
+// Drawing helpers for lesson films: time, easing, text and the game's look on a 1920 × 1080 canvas.
+export const W = 1920
+export const H = 1080
+/** Captions sit under this line; films keep everything above it. */
+export const FLOOR = 930
+
+export const color = {
+  paper: '#f3f9fd',
+  white: '#ffffff',
+  ink: '#121417',
+  gray: '#6b7782',
+  faint: '#d5e2ec',
+  sky: '#2f8fd0',
+  skyMid: '#8fcdf0',
+  skySoft: '#cfe8f8',
+  warn: '#b7741f',
+  warnSoft: '#f7ebd8',
+}
+export const SANS = "'Pretendard Variable', Pretendard, sans-serif"
+export const MONO = "'JetBrains Mono', D2Coding, 'Pretendard Variable', 'Noto Color Emoji', monospace"
+
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+export const mix = (a, b, p) => a + (b - a) * p
+/** 0 → 1 over `len` seconds from `from`, eased at both ends. */
+export const ramp = (t, from, len = 0.6) => {
+  const p = clamp((t - from) / len)
+  return p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2
+}
+/** 0 → 1, fast then settling (things that arrive). */
+export const arrive = (t, from, len = 0.5) => 1 - (1 - clamp((t - from) / len)) ** 3
+/** 0 → 1 with a small overshoot (things that pop in). */
+export const pop = (t, from, len = 0.45) => {
+  const p = clamp((t - from) / len)
+  return p === 0 ? 0 : 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2
+}
+/** Rects ({ x, y, w, h, … }) part way between two others, number by number. */
+export const between = (a, b, p) => Object.fromEntries(Object.keys(a).map((k) => [k, mix(a[k], b[k], p)]))
+
+export function hexMix(a, b, p) {
+  const n = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+  const [x, y] = [n(a), n(b)]
+  return `rgb(${x.map((v, i) => Math.round(mix(v, y[i], p))).join(',')})`
+}
+
+/** Draw with an opacity, and optionally scaled about a point; the state is put back after. */
+export function layer(ctx, { alpha = 1, scale = 1, x = 0, y = 0 }, draw) {
+  if (alpha <= 0.002 || scale <= 0.002) return
+  ctx.save()
+  ctx.globalAlpha *= clamp(alpha)
+  if (scale !== 1) {
+    ctx.translate(x, y)
+    ctx.scale(scale, scale)
+    ctx.translate(-x, -y)
+  }
+  draw()
+  ctx.restore()
+}
+
+export function box(ctx, { x, y, w, h, r = 18 }, { fill, stroke, width = 3, dash, shadow } = {}) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, Math.min(r, h / 2, w / 2))
+  if (shadow) {
+    // A fading box would show its own shadow through itself, so the shadow goes first.
+    ctx.shadowColor = `rgba(28, 74, 110, ${0.16 * ctx.globalAlpha ** 4})`
+    ctx.shadowBlur = 34
+    ctx.shadowOffsetY = 12
+  }
+  if (fill) {
+    ctx.fillStyle = fill
+    ctx.fill()
+  }
+  ctx.shadowColor = 'transparent'
+  if (stroke) {
+    ctx.strokeStyle = stroke
+    ctx.lineWidth = width
+    if (dash) ctx.setLineDash(dash)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+export function text(ctx, s, x, y, { size = 36, weight = 600, fill = color.ink, align = 'left', font = SANS } = {}) {
+  ctx.font = `${weight} ${size}px ${font}`
+  // A hair of spacing turns off the code font's joined glyphs, so <= stays two characters as typed.
+  ctx.letterSpacing = font === MONO ? '0.01px' : '0px'
+  ctx.fillStyle = fill
+  ctx.textAlign = align
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText(s, x, y)
+}
+export function widthOf(ctx, s, { size = 36, weight = 600, font = SANS } = {}) {
+  ctx.font = `${weight} ${size}px ${font}`
+  ctx.letterSpacing = font === MONO ? '0.01px' : '0px'
+  return ctx.measureText(s).width
+}
+
+/** A rounded label around its text; `x` is its middle unless `align` says left. */
+export function chip(ctx, s, x, y, o = {}) {
+  const { size = 32, fill = color.ink, ink = color.white, stroke, align = 'center', font = SANS, weight = 700 } = o
+  const w = widthOf(ctx, s, { size, weight, font }) + size * 1.3
+  const h = size * 1.75
+  const left = align === 'center' ? x - w / 2 : x
+  box(ctx, { x: left, y: y - h / 2, w, h, r: h / 2 }, { fill, stroke })
+  text(ctx, s, left + size * 0.65, y + size * 0.36, { size, weight, fill: ink, font })
+  return { x: left, y: y - h / 2, w, h }
+}
+
+/** A person's face in a ring (their sprite, cropped to the head). */
+export function face(ctx, img, x, y, r, ring) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fillStyle = color.skySoft
+  ctx.fill()
+  ctx.clip()
+  const s = (r * 2) / 430
+  ctx.drawImage(img, x - 400 * s, y - 215 * s, 800 * s, 1200 * s)
+  ctx.restore()
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.strokeStyle = ring
+  ctx.lineWidth = Math.max(4, r * 0.09)
+  ctx.stroke()
+}
+
+/** Part `p` of a cubic curve, as commit lines are drawn. */
+export function curve(ctx, [x0, y0], [x1, y1], p, { stroke, width = 8 }) {
+  if (p <= 0) return
+  const mid = (x0 + x1) / 2
+  ctx.save()
+  ctx.beginPath()
+  const n = 48
+  for (let i = 0; i <= n * p; i++) {
+    const u = i / n
+    const v = 1 - u
+    const x = v ** 3 * x0 + 3 * v * v * u * mid + 3 * v * u * u * mid + u ** 3 * x1
+    const y = v ** 3 * y0 + 3 * v * v * u * y0 + 3 * v * u * u * y1 + u ** 3 * y1
+    if (i) ctx.lineTo(x, y)
+    else ctx.moveTo(x, y)
+  }
+  ctx.strokeStyle = stroke
+  ctx.lineWidth = width
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+  ctx.restore()
+}
+export function dot(ctx, x, y, r, fill, ring = color.white) {
+  if (r <= 0) return
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fillStyle = fill
+  ctx.fill()
+  ctx.lineWidth = r * 0.3
+  ctx.strokeStyle = ring
+  ctx.stroke()
+}
+
+/** The terminal: a black strip whose command types itself; `out` lines follow. rows: { cmd | out, at, warn }. */
+export function terminal(ctx, t, { x, y, w, rows, size = 34 }) {
+  const lh = size * 1.6
+  const seen = rows.filter((r) => t >= r.at)
+  // It grows a line as each row comes.
+  const h = lh * (1 + rows.slice(1).reduce((n, r) => n + arrive(t, r.at - 0.15, 0.3), 0)) + size * 0.9
+  box(ctx, { x, y, w, h, r: 16 }, { fill: color.ink })
+  seen.forEach((r) => {
+    const by = y + size * 0.45 + lh * rows.indexOf(r) + size * 1.12
+    if (r.cmd) {
+      const n = Math.floor((t - r.at) * TYPE_SPEED)
+      text(ctx, '$', x + size, by, { size, font: MONO, weight: 700, fill: color.skyMid })
+      const s = r.cmd.slice(0, n)
+      text(ctx, s, x + size * 2.3, by, { size, font: MONO, weight: 500, fill: color.white })
+      if (n < r.cmd.length) {
+        ctx.fillStyle = color.skyMid
+        ctx.fillRect(
+          x + size * 2.3 + widthOf(ctx, s, { size, font: MONO, weight: 500 }) + 3,
+          by - size * 0.85,
+          4,
+          size * 1.1,
+        )
+      }
+    } else text(ctx, r.out, x + size, by, { size, font: MONO, weight: 600, fill: r.warn ? '#f0b26a' : '#b9c7d3' })
+  })
+  return h
+}
+/** Letters a second in the terminal. */
+export const TYPE_SPEED = 30
+
+/** When each line of the script is said, and the moment a word in it is reached (by its share of the letters). */
+export function clock(script, lengths, lead = 0.7) {
+  const lines = []
+  let t = lead
+  for (const l of script.lines) {
+    const len = lengths[l.id] ?? 3
+    lines.push({ ...l, start: t, end: t + len, len })
+    t += len + l.gap
+  }
+  const byId = Object.fromEntries(lines.map((l) => [l.id, l]))
+  return {
+    lines,
+    total: t,
+    from: (id) => byId[id].start,
+    to: (id) => byId[id].end,
+    word: (id, w) => {
+      const said = byId[id].say ?? byId[id].text
+      const at = said.indexOf(w)
+      if (at < 0) throw new Error(`${id}: "${w}" 가 대사에 없어요`)
+      return byId[id].start + (at / said.length) * byId[id].len
+    },
+  }
+}

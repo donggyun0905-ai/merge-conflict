@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "audit:hints": "HINT_AUDIT=1 vitest run src/audit/hints.test.ts",
+    "lesson": "node tools/lessons/lesson.mjs",
     "answers": "ANSWERS_OUT=answers-out vitest run src/answers/answers.test.ts",
     "ai:problems": "vitest run src/aiProblems/generate.test.ts",
     "diagrams": "node tools/diagrams.mjs",
