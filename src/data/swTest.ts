@@ -1,10 +1,12 @@
+import { swTopics } from './swTopics'
+
 /**
  * SW역량테스트 연습실: 삼성 SW역량테스트처럼 표준 입력을 읽고 표준 출력에 답을 쓰는 문제 (SW Expert Academy 형식:
  * 첫 줄 T, 답은 `#번호 답`). 채점은 Python (Pyodide) 으로 케이스마다 `#번호` 덩어리를 비교해요.
  * 숨은 입력은 무작위로 만들고 출력은 모범 답안으로 구했고, 테스트 (swTest.test.ts) 가 모범 답안을 다시 돌려 확인해요.
  */
 
-export type SwKind = 'impl' | 'sim' | 'graph' | 'backtrack'
+export type SwKind = 'impl' | 'sim' | 'graph' | 'backtrack' | 'ds' | 'range' | 'dp'
 
 export interface SwFile {
   input: string
@@ -33,6 +35,9 @@ export const swKindName: Record<SwKind, string> = {
   sim: '시뮬레이션',
   graph: 'BFS · 그래프',
   backtrack: '백트래킹',
+  ds: '스택 · 힙',
+  range: '투 포인터 · 이분 탐색',
+  dp: 'DP',
 }
 
 /** The code a new problem starts with: read T, answer each case as `#t answer`. */
@@ -176,6 +181,7 @@ export const swProblems: SwProblem[] = [
     reference:
       'import sys\nfrom collections import deque\nfrom itertools import combinations\ninput = sys.stdin.readline\n\ndef safe_after(grid, n, m):\n    g = [row[:] for row in grid]\n    q = deque((i, j) for i in range(n) for j in range(m) if g[i][j] == 2)\n    while q:\n        r, c = q.popleft()\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            nr, nc = r + dr, c + dc\n            if 0 <= nr < n and 0 <= nc < m and g[nr][nc] == 0:\n                g[nr][nc] = 2\n                q.append((nr, nc))\n    return sum(row.count(0) for row in g)\n\nT = int(input())\nfor t in range(1, T + 1):\n    n, m = map(int, input().split())\n    grid = [list(map(int, input().split())) for _ in range(n)]\n    empty = [(i, j) for i in range(n) for j in range(m) if grid[i][j] == 0]\n    best = 0\n    for walls in combinations(empty, 3):\n        for r, c in walls:\n            grid[r][c] = 1\n        best = max(best, safe_after(grid, n, m))\n        for r, c in walls:\n            grid[r][c] = 0\n    print(f"#{t} {best}")\n',
   },
+  ...swTopics,
 ]
 
 export const swProblemById = Object.fromEntries(swProblems.map((p) => [p.id, p])) as Record<string, SwProblem>
@@ -186,4 +192,6 @@ export const swMockPairs: [string, string][] = [
   ['outage-wall', 'task-assign'],
   ['cleaning-robot', 'task-assign'],
   ['outage-wall', 'cable-maze'],
+  ['cleaning-robot', 'lowest-latency'],
+  ['outage-wall', 'all-connected'],
 ]

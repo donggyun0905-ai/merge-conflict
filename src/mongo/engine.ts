@@ -23,6 +23,13 @@ export interface IndexDef {
   expireAfterSeconds?: number
 }
 
+interface MergeSpec {
+  into: string
+  on: string[]
+  whenMatched: 'merge' | 'replace' | 'keepExisting' | 'fail'
+  whenNotMatched: 'insert' | 'discard' | 'fail'
+}
+
 /** A collection's validation rules (createCollection / collMod). */
 export interface Validation {
   validator: Doc
@@ -183,6 +190,24 @@ const COLL_METHODS = new Set([
   'stats',
 ])
 const CURSOR_METHODS = new Set(['sort', 'skip', 'limit', 'count', 'toArray', 'pretty', 'explain', 'size', 'itcount'])
+
+/** `{ $merge: "coll" }` or `{ $merge: { into, on, whenMatched, whenNotMatched } }`. */
+function mergeSpec(v: unknown): MergeSpec {
+  const o = typeof v === 'string' ? { into: v } : isPlainObject(v) ? v : {}
+  if (typeof o.into !== 'string') throw serverError("$merge requires an 'into' collection name")
+  const pick = <T extends string>(name: string, given: unknown, allowed: T[]): T => {
+    if (given === undefined) return allowed[0]!
+    if (!allowed.includes(given as T)) throw notSupported(`$merge 의 ${name} 은 ${allowed.join(' · ')} 만 돼요.`)
+    return given as T
+  }
+  const on = o.on === undefined ? ['_id'] : Array.isArray(o.on) ? o.on.map(String) : [String(o.on)]
+  return {
+    into: o.into,
+    on,
+    whenMatched: pick('whenMatched', o.whenMatched, ['merge', 'replace', 'keepExisting', 'fail']),
+    whenNotMatched: pick('whenNotMatched', o.whenNotMatched, ['insert', 'discard', 'fail']),
+  }
+}
 
 export class Mongo {
   private dbs = new Map<string, Map<string, Collection>>()
@@ -528,6 +553,8 @@ export class Mongo {
           return new Method(of, n.name, path)
         if (isPlainObject(of) || Array.isArray(of)) {
           if (Array.isArray(of) && n.name === 'length') return of.length
+          // aggregate() gives its results as an array here; mongosh gives a cursor with these.
+          if (Array.isArray(of) && (n.name === 'toArray' || n.name === 'pretty')) return new Method(of, n.name, path)
           return (of as Doc)[n.name]
         }
         if (of === null || of === undefined)
@@ -574,6 +601,7 @@ export class Mongo {
     if (of instanceof DbRef) return this.dbMethod(of, name, a)
     if (of instanceof FindCursor) return this.cursorMethod(of, name, a)
     if (of instanceof CollRef) return this.collMethod(of, name, a, session)
+    if (Array.isArray(of)) return of
     throw new MongoError('TypeError', `${m.path} is not a function`)
   }
 
@@ -931,7 +959,9 @@ export class Mongo {
       if (replace) nd = { _id: d._id, ...clone(u as Doc) }
       else {
         nd = clone(d)
-        const changed = mingoCall(() => mingoUpdate(nd, clone(u as Doc) as never))
+        // `items.$.state` needs the filter that found the element, `items.$[x].state` its arrayFilters.
+        const arrayFilters = isPlainObject(opts) && Array.isArray(opts.arrayFilters) ? (opts.arrayFilters as Doc[]) : []
+        const changed = mingoCall(() => mingoUpdate(nd, clone(u as Doc) as never, arrayFilters, filter))
         if (!changed.length) continue
       }
       if (keyOf(nd._id) !== keyOf(d._id))
@@ -954,6 +984,32 @@ export class Mongo {
       modifiedCount: modified,
       upsertedCount: 0,
     }
+  }
+
+  /** `$merge`: results meet the target's documents by `on`; the others there stay as they are. */
+  private mergeInto(ref: CollRef, results: Doc[], spec: MergeSpec) {
+    const target = this.coll(ref, true)!
+    const same = (a: Doc, b: Doc) => spec.on.every((f) => keyOf(a[f]) === keyOf(b[f]))
+    const docs = [...target.docs]
+    for (const r of results) {
+      const i = docs.findIndex((d) => same(d, r))
+      if (i < 0) {
+        if (spec.whenNotMatched === 'fail')
+          throw serverError('$merge could not find a matching document in the target collection')
+        if (spec.whenNotMatched === 'insert') docs.push(r._id === undefined ? { _id: this.oid(), ...r } : r)
+      } else if (spec.whenMatched === 'fail')
+        throw serverError(`E11000 duplicate key error collection: ${ref.db}.${ref.name} index: _id_`)
+      else if (spec.whenMatched === 'replace') docs[i] = { ...r, _id: docs[i]!._id }
+      else if (spec.whenMatched === 'merge') docs[i] = { ...docs[i]!, ...r, _id: docs[i]!._id }
+    }
+    this.validate(
+      target,
+      docs.filter((d) => !target.docs.includes(d)),
+    )
+    const v = this.uniqueViolation(target, docs)
+    if (v) throw this.dupError(ref, v)
+    target.docs = docs
+    this.dirty = true
   }
 
   /** bulkWrite([{ insertOne: … }, { updateOne: … }, …], { ordered }): one result for all of them. */
@@ -1117,15 +1173,21 @@ export class Mongo {
         if (!Array.isArray(pipeline)) throw new MongoError('MongoInvalidArgumentError', 'Pipeline must be an array')
         const last = pipeline[pipeline.length - 1] as Doc | undefined
         const outTo = isPlainObject(last) && typeof last.$out === 'string' ? last.$out : null
-        if (pipeline.some((s) => isPlainObject(s) && '$merge' in s))
-          throw notSupported('$merge 는 지원하지 않아요. $out 으로 새 컬렉션에 써 보세요.')
-        const stages = outTo ? pipeline.slice(0, -1) : pipeline
+        const mergeTo = isPlainObject(last) && '$merge' in last ? mergeSpec(last.$merge) : null
+        const stages = outTo || mergeTo ? pipeline.slice(0, -1) : pipeline
+        if (stages.some((s) => isPlainObject(s) && ('$merge' in s || '$out' in s)))
+          throw serverError('$merge and $out can only be the final stage in the pipeline')
         const result = mingoCall(() =>
           mingoAggregate(this.docs(ref.db, ref.name), stages as Doc[], {
             collectionResolver: (n: string) => this.docs(ref.db, n),
           }),
         ) as Doc[]
         const shaped = result.map((d) => ('_id' in d ? { _id: d._id, ...d } : d))
+        if (mergeTo) {
+          this.mergeInto(new CollRef(ref.db, mergeTo.into), shaped, mergeTo)
+          session.rest = null
+          return undefined
+        }
         if (!outTo) return shaped
         const target = this.coll(new CollRef(ref.db, outTo), true)!
         target.docs = shaped.map((d) => (d._id === undefined ? { _id: this.oid(), ...d } : d))

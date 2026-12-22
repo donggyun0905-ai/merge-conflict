@@ -50,6 +50,21 @@ async function events(disk: ReturnType<typeof freshDisk>) {
 }
 
 describe('PySpark 연습 엔진', { timeout: 120_000 }, () => {
+  it('NULL 은 세 값 논리: 조건 OR 참 = 참, 조건 AND 거짓 = 거짓, 나머지는 filter 가 버린다', async () => {
+    const { run, disk } = await setup()
+    await disk.writeText(
+      `${HOME}/spark/nulls.py`,
+      `from pyspark.sql import SparkSession, functions as F
+spark = SparkSession.builder.getOrCreate()
+df = spark.createDataFrame([{"id": 1, "g": "a"}, {"id": 2, "g": None}, {"id": 3, "g": "x"}])
+ids = lambda c: [r["id"] for r in df.filter(c).collect()]
+bad = F.col("g") == "x"
+print(ids(~bad), ids(~bad | F.col("g").isNull()), ids(~(bad & (F.col("id") > 5))))
+`,
+    )
+    expect(await run('spark-submit nulls.py')).toContain('[1] [1, 2] [1, 2, 3]')
+  })
+
   it('spark-submit: 읽기 · 스키마 · groupBy 셔플 (200 파티션) · show · 파티션마다 파일', async () => {
     const { run, disk } = await setup()
     await disk.writeText(`${HOME}/spark/orders.csv`, ORDERS)

@@ -20,7 +20,7 @@ describe('레퍼런스 책 구성', () => {
     expect(refBooks.map((b) => [b.id, b.entries.length, !!b.soon])).toEqual([
       ['linux', 28, false],
       ['git', 20, false],
-      ['sql', 15, false],
+      ['sql', 18, false],
       ['python', 17, false],
       ['redis', 12, false],
       ['mongo', 12, false],
