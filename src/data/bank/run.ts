@@ -235,5 +235,14 @@ export function bankProblem(p: BankProblem): DailyProblem {
 /** A bank problem as a template (always the same problem, whatever the seed). */
 export function bankTemplate(p: BankProblem): DailyTemplate {
   const made = bankProblem(p)
-  return { id: p.id, stack: p.stack, level: p.level, title: p.title, dir: p.id, make: () => made, bank: true }
+  return {
+    id: p.id,
+    stack: p.stack,
+    level: p.level,
+    title: p.title,
+    dir: p.id,
+    make: () => made,
+    bank: true,
+    chapter: p.chapter,
+  }
 }

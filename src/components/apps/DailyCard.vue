@@ -3,7 +3,9 @@ import { computed, ref } from 'vue'
 import { balance } from '../../config/balance'
 import { staffLabel } from '../../data/staff'
 import { stackById } from '../../data/stacks'
+import { chapterById } from '../../data/textbook'
 import { checkDaily, dailyStreak, dailyToday } from '../../game/daily'
+import { openChapter } from '../../game/textbook'
 import { store } from '../../game/store'
 import { won } from '../../game/wallet'
 import { mainWorkspace } from '../../game/workspaces'
@@ -53,6 +55,13 @@ async function check() {
             <code>cd ~/daily/{{ item.template.dir }}</code> · {{ staffLabel(item.mentor) }}
           </p>
           <p class="hint">힌트: {{ item.problem.hint }}</p>
+          <button
+            v-if="chapterById[item.template.chapter ?? '']"
+            class="ghost-btn"
+            @click="openChapter(item.template.chapter!)"
+          >
+            교과서에서 배우기: {{ chapterById[item.template.chapter!]!.title }}
+          </button>
         </div>
       </li>
     </ul>

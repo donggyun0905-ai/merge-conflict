@@ -48,6 +48,8 @@ export interface DailyTemplate {
   make(rnd: Rand): DailyProblem
   /** A fixed problem from the problem bank (given once, not again while others are left). */
   bank?: boolean
+  /** The wiki chapter that teaches it. */
+  chapter?: string
 }
 
 /** The coworker who sends each stack's problem in the morning. */

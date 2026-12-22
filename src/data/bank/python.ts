@@ -1,3 +1,4 @@
+import { pythonTheory } from './theory'
 import { numbered } from './kit'
 import type { Spec } from './kit'
 
@@ -385,4 +386,4 @@ const problems: Spec[] = [
   ),
 ]
 
-export const pythonBank = numbered('python', problems)
+export const pythonBank = numbered('python', [...problems, ...pythonTheory])

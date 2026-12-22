@@ -88,6 +88,8 @@ export interface BankProblem {
   title: string
   text: string
   hint: string
+  /** The wiki chapter that teaches it. */
+  chapter?: string
   files?: Record<string, string>
   setup?: BankSetup[]
   /** All must hold. */
@@ -108,6 +110,7 @@ export function problemError(p: unknown): string | null {
   if (!STACKS.includes(x.stack as string)) return `${x.id}: 스택 ${String(x.stack)}`
   if (x.level !== 1 && x.level !== 2 && x.level !== 3) return `${x.id}: 난이도`
   for (const k of ['title', 'text', 'hint'] as const) if (!isStr(x[k]) || !x[k]!.trim()) return `${x.id}: ${k} 없음`
+  if (x.chapter !== undefined && !isStr(x.chapter)) return `${x.id}: chapter`
   if (x.files !== undefined && !isRecordOfStr(x.files)) return `${x.id}: files`
   for (const path of Object.keys(x.files ?? {}))
     if (path.startsWith('/') || path.includes('..')) return `${x.id}: 파일 경로 ${path}`
