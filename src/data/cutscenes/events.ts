@@ -266,6 +266,7 @@ export const dinnerVariants: CutsceneVariant[] = [
       steps: [
         { place: 'street' },
         say('devil', '1차는 끝. 2차 노래방 간다. 빠지는 사람 없지?'),
+        { art: 'dinner-black' },
         say('angel', '…내일 9시 출근인 거 다들 알죠.', 'sigh'),
         {
           choose: [
