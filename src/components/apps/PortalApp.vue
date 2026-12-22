@@ -21,6 +21,7 @@ import CapstoneCard from './CapstoneCard.vue'
 import DailyCard from './DailyCard.vue'
 import HardCard from './HardCard.vue'
 import TeamCard from './TeamCard.vue'
+import InterviewCard from './InterviewCard.vue'
 import { companyBoard } from '../../game/hard'
 import CareerCard from './CareerCard.vue'
 import HeirCard from './HeirCard.vue'
@@ -97,6 +98,7 @@ const services = computed(() => [
   <div v-if="onFounder()" class="founder-wrap">
     <FounderBoard />
     <HardCard v-if="companyBoard.length" company class="founder-companies" />
+    <InterviewCard class="founder-companies" />
   </div>
   <div v-else class="portal">
     <header class="hero">
@@ -375,6 +377,7 @@ const services = computed(() => [
       </div>
     </div>
 
+    <InterviewCard class="practice-card" />
     <CareerCard />
     <HeirCard />
   </div>
@@ -520,6 +523,9 @@ const services = computed(() => [
   height: 100%;
   overflow-y: auto;
   background: var(--bg);
+}
+.practice-card {
+  margin-top: 14px;
 }
 .founder-companies {
   margin: 0 20px 20px;
