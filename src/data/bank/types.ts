@@ -33,8 +33,16 @@ export type BankSetup =
   | { redis: string[][] }
   /** Documents put into daily.<coll>. */
   | { mongo: { coll: string; docs: Record<string, unknown>[] } }
-  /** A Kafka topic with some records. */
-  | { kafka: { topic: string; partitions: number; records?: { key: string | null; value: string }[] } }
+  /** A Kafka topic with some records, configs, and stopped consumer groups (`offsets[p]`: next to read in partition p). */
+  | {
+      kafka: {
+        topic: string
+        partitions: number
+        records?: { key: string | null; value: string; partition?: number }[]
+        configs?: Record<string, string>
+        groups?: { id: string; offsets: number[] }[]
+      }
+    }
 
 export type BankCheck =
   /** answer.txt (or `file`) holds this (its last line, if there is a header above). */
@@ -61,10 +69,12 @@ export type BankCheck =
   | { redisCmd: { cmd: string[]; reply: string } }
   /** Documents of daily.<coll> matching `filter`. */
   | { mongo: { coll: string; filter: Record<string, unknown>; count: number } }
-  /** daily.<coll> has an index on exactly these fields, in order. */
-  | { mongoIndex: { coll: string; fields: string[] } }
+  /** daily.<coll> has an index on exactly these fields, in order (`unique`: and it is a unique one). */
+  | { mongoIndex: { coll: string; fields: string[]; unique?: boolean } }
   /** A topic: gone (`absent`), its partition count, or a config value. */
   | { kafka: { topic: string; absent?: boolean; partitions?: number; config?: string; value?: string } }
+  /** A consumer group: gone (`absent`), or its next offset in each partition of `topic`. */
+  | { kafkaGroup: { group: string; topic?: string; offsets?: number[]; absent?: boolean } }
   /** This Python test file (unchanged) was run and passed after the problem was laid out. */
   | { pythonPass: string }
 
@@ -112,6 +122,7 @@ export function problemError(p: unknown): string | null {
     }
     if ('redis' in s && !s.redis.every((c) => c.length < 2 || c[1]!.startsWith('daily:'))) return `${x.id}: daily: 키만`
     if ('kafka' in s && !s.kafka.topic.startsWith('daily-')) return `${x.id}: daily- 토픽만`
+    if ('kafka' in s && !(s.kafka.groups ?? []).every((g) => g.id.startsWith('daily-'))) return `${x.id}: daily- 그룹만`
   }
   return null
 }

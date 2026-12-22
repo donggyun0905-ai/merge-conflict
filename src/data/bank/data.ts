@@ -1,3 +1,4 @@
+import { airflowHard, kafkaHard, mongoHard, sparkHard } from './hard'
 import { ANSWER, numbered, rand, sum, top } from './kit'
 import type { Spec } from './kit'
 import type { BankCheck, BankSetup } from './types'
@@ -725,6 +726,6 @@ const duckProblems: Spec[] = [
 ]
 
 export const redisBank = numbered('redis', redisProblems)
-export const mongoBank = numbered('mongo', mongoProblems)
-export const kafkaBank = numbered('kafka', kafkaProblems)
-export const duckBank = numbered('duck', duckProblems)
+export const mongoBank = numbered('mongo', [...mongoProblems, ...mongoHard])
+export const kafkaBank = numbered('kafka', [...kafkaProblems, ...kafkaHard])
+export const duckBank = numbered('duck', [...duckProblems, ...sparkHard, ...airflowHard])
