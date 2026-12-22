@@ -3,6 +3,7 @@ import { bigdataDiagrams } from './bigdata'
 import { collabDiagrams } from './collab'
 import { docsDiagrams } from './docs'
 import { csDiagrams } from './cs'
+import { systemDesignDiagrams } from './systemDesign'
 import { dataplatformDiagrams } from './dataplatform'
 import { aiDiagrams, eventDiagrams } from './events'
 import { erdDiagrams } from './erd'
@@ -33,6 +34,7 @@ export const diagrams: DiagramDef[] = [
   ...pythonDiagrams,
   ...algorithmDiagrams,
   ...csDiagrams,
+  ...systemDesignDiagrams,
   ...eventDiagrams,
   ...aiDiagrams,
   ...dataplatformDiagrams,
