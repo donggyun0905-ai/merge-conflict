@@ -10,6 +10,7 @@ import VisitOverlay from './components/VisitOverlay.vue'
 import IncidentBar from './components/IncidentBar.vue'
 import ExamScreen from './components/ExamScreen.vue'
 import InterviewScreen from './components/InterviewScreen.vue'
+import InterviewPractice from './components/InterviewPractice.vue'
 import ContestScreen from './components/ContestScreen.vue'
 import CapstoneScreen from './components/CapstoneScreen.vue'
 import EndingScreen from './components/EndingScreen.vue'
@@ -83,6 +84,7 @@ watch(
     <IncidentBar />
     <ExamScreen />
     <InterviewScreen />
+    <InterviewPractice />
     <ContestScreen />
     <CapstoneScreen />
     <EndingScreen />

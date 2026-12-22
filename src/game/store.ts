@@ -413,6 +413,8 @@ export function initialProgress() {
       nextTryDay: 1,
       history: [] as { day: number; to: RankId; score: number; passed: boolean }[],
     },
+    /** 면접 연습 (game/interviewPractice.ts): interviews finished, the best percent per question. Never the answers. */
+    interviewPractice: { count: 0, best: {} as Record<string, number> },
     /** Evening at home, between clocking out and going to bed. */
     home: { at: false, did: [] as string[] },
     stats: { study: 0, portfolio: 0 } as Record<StatId, number>,
