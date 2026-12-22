@@ -2,7 +2,7 @@ import type { StaffId } from '../staff'
 
 /** 면접 연습 (game/interviewPractice.ts): questions a data engineer is often asked, with follow-ups. */
 
-export type InterviewTopicId = 'project' | 'sql' | 'spark' | 'kafka' | 'pipeline' | 'cs' | 'people'
+export type InterviewTopicId = 'project' | 'sql' | 'spark' | 'kafka' | 'pipeline' | 'cs' | 'design' | 'people'
 
 export interface InterviewTopic {
   id: InterviewTopicId
