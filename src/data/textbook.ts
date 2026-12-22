@@ -1,4 +1,5 @@
 import { algorithmsBook } from './algorithms'
+import { csBook } from './csBasics'
 import type { ExamSkill } from './exam'
 import { sqlAdvancedBook } from './sqlAdvanced'
 
@@ -1438,6 +1439,7 @@ except ProviderError:
     ],
   },
   algorithmsBook,
+  csBook,
   {
     id: 'security',
     title: '보안 기초',

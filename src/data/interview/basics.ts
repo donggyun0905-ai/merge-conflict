@@ -47,7 +47,7 @@ export const basicQuestions: PracticeQuestion[] = [
         '기본 CPython 은 GIL 때문에 한 번에 하나의 스레드만 파이썬 코드를 실행해서 계산은 거의 빨라지지 않습니다. 계산은 멀티프로세스로 나누고, 스레드는 네트워크처럼 입출력을 기다리는 일에 씁니다.',
       ),
     ],
-    chapters: ['redis-lock'],
+    chapters: ['cs-process', 'cs-race'],
   },
   {
     id: 'cs-tcp-http',
@@ -92,7 +92,7 @@ export const basicQuestions: PracticeQuestion[] = [
         '404 는 요청한 주소가 없다는 뜻이고, 500 은 서버 코드에서 오류가 난 것, 503 은 과부하나 점검으로 잠시 처리할 수 없다는 뜻입니다. 503 은 조금 뒤 재시도할 만합니다.',
       ),
     ],
-    chapters: ['linux-http', 'linux-network'],
+    chapters: ['cs-url', 'cs-tcp', 'linux-http'],
   },
   {
     id: 'cs-hash-tree',
@@ -135,7 +135,7 @@ export const basicQuestions: PracticeQuestion[] = [
         '범위 조회와 정렬에 모두 쓸 수 있고, 한 페이지에 키를 많이 담아 트리 높이가 낮아서 디스크를 몇 번만 읽으면 되기 때문입니다.',
       ),
     ],
-    chapters: ['sql-index', 'redis-zset'],
+    chapters: ['algo-hash', 'sql-index'],
   },
   {
     id: 'cs-linux-slow',
