@@ -167,7 +167,7 @@
   "iv-choose": {
     "title": "면접 2: 왜 그 기술을 골랐나",
     "seconds": 72,
-    "v": "a68c349d"
+    "v": "3883605a"
   },
   "iv-trouble": {
     "title": "면접 3: 가장 어려웠던 문제",
@@ -192,7 +192,7 @@
   "iv-skew": {
     "title": "면접 7: 데이터 쏠림 풀기",
     "seconds": 65,
-    "v": "4cec9e19"
+    "v": "2eaf2b3f"
   },
   "iv-duplicate": {
     "title": "면접 8: 메시지가 두 번 오면",
@@ -203,5 +203,35 @@
     "title": "면접 9: 다시 돌려도 같은 결과",
     "seconds": 66,
     "v": "85933c39"
+  },
+  "iv-process": {
+    "title": "면접 10: 프로세스와 스레드",
+    "seconds": 56,
+    "v": "1e8f38a4"
+  },
+  "iv-tcp-http": {
+    "title": "면접 12: TCP 와 HTTP",
+    "seconds": 57,
+    "v": "bfd8ac01"
+  },
+  "iv-transaction": {
+    "title": "면접 11: 트랜잭션과 동시성",
+    "seconds": 63,
+    "v": "83c26efe"
+  },
+  "iv-hash-tree": {
+    "title": "면접 13: 해시와 트리",
+    "seconds": 52,
+    "v": "7b38c5f1"
+  },
+  "iv-why-us": {
+    "title": "면접 14: 왜 우리 회사인가요",
+    "seconds": 64,
+    "v": "96cd03a1"
+  },
+  "iv-conflict": {
+    "title": "면접 15: 실패와 갈등 말하기",
+    "seconds": 65,
+    "v": "ec2fd240"
   }
 }
