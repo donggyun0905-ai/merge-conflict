@@ -38,6 +38,7 @@ import { nextPromotion } from '../../game/promotion'
 import { enteredToday, nextContestDay } from '../../game/contest'
 import { eligible as capstoneEligible, nextRound, recordFor, roundOn } from '../../game/capstone'
 import { rankById } from '../../data/ranks'
+import { plainText } from '../../data/plainText'
 import { requestClockOut } from '../../game/visits'
 import {
   appsFor,
@@ -140,7 +141,7 @@ watch(
     for (const msg of store.messages.slice(before, count)) {
       if (msg.mine || msg.system) continue
       const reading = focusedApp.value === 'messenger' && desktop.messengerRoom === msg.from
-      if (!reading) pushToast(msg.from, msg.text.replace(/`/g, ''))
+      if (!reading) pushToast(msg.from, plainText(msg.text))
     }
   },
 )
