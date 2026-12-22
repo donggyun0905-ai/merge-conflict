@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { allItems, buildPrompt, castIn, parseCatalog, targetOf } from '../../tools/art/catalog.mjs'
+import { blackCast } from '../data/blackCast'
 import { staff } from '../data/staff'
 
 // The picture tool reads docs/CUTSCENE_PROMPTS.md as its catalog: check the document stays readable.
@@ -12,11 +13,11 @@ describe('그림 목록 (CUTSCENE_PROMPTS.md)', () => {
       expect(catalog.blocks[tag], tag).toBeTruthy()
   })
 
-  it('has the 14 head-office people, each with a reference sheet', () => {
-    expect(catalog.cast).toHaveLength(14)
+  it('has the 14 head-office people and 4 of the subsidiary, each with a reference sheet', () => {
+    expect(catalog.cast).toHaveLength(18)
     for (const c of catalog.cast) expect(existsSync(`tools/art/refs/${c.id}.webp`), c.id).toBe(true)
-    // Korean names match the game's staff list.
-    const names = new Set(staff.map((s) => s.name))
+    // Korean names match the game's staff lists.
+    const names = new Set([...staff.map((s) => s.name), ...Object.values(blackCast).map((p) => p?.name)])
     for (const c of catalog.cast) expect(names.has(c.name), c.name).toBe(true)
   })
 

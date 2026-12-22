@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RichText from '../RichText.vue'
 import PersonAvatar from '../PersonAvatar.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import type { RoomId } from '../../data/messages'
@@ -15,6 +16,7 @@ import GameIcon from '../GameIcon.vue'
 import { canChat, chatsLeft, talk } from '../../game/aiChat'
 import { answerRequest, bondOf, openRequest } from '../../game/bond'
 import { isCoworker } from '../../data/bond'
+import { plainText } from '../../data/plainText'
 import { answerNewsQuiz, openNewsLink, pendingNews, pendingQuiz, replyToNews } from '../../game/news'
 import type { NewsReply } from '../../game/news'
 
@@ -68,12 +70,7 @@ function preview(id: RoomId) {
   const list = store.messages.filter((m) => m.from === id && !m.system)
   const last = list[list.length - 1]
   if (!last) return ''
-  return (last.mine ? '나: ' : '') + last.text.replace(/`/g, '')
-}
-
-/** Split a message into plain text and `code` parts. */
-function segments(text: string) {
-  return text.split('`').map((part, i) => ({ code: i % 2 === 1, part }))
+  return (last.mine ? '나: ' : '') + plainText(last.text)
 }
 
 /** 한결 팀장 room: ask for a hint on the step you are stuck on. */
@@ -184,12 +181,7 @@ watch(
         <template v-for="(msg, i) in roomMessages" :key="i">
           <p v-if="msg.system" class="note">{{ msg.text }}</p>
           <div v-else :class="['message', { mine: msg.mine }]">
-            <p class="bubble">
-              <template v-for="(seg, j) in segments(msg.text)" :key="j">
-                <code v-if="seg.code">{{ seg.part }}</code>
-                <template v-else>{{ seg.part }}</template>
-              </template>
-            </p>
+            <p class="bubble"><RichText :text="msg.text" /></p>
             <time>{{ msg.time }}</time>
           </div>
         </template>

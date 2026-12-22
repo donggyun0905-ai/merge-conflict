@@ -248,6 +248,8 @@ aside {
   min-height: 0;
   border-right: 1px solid var(--line);
   background: var(--sky);
+  /* The grey of the rest of the app is too faint on this blue. */
+  --muted: #24323e;
 }
 .top {
   display: flex;

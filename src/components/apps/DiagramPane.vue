@@ -106,6 +106,8 @@ async function create() {
     return open(dest)
   }
   const parent = dest.slice(0, dest.lastIndexOf('/')) || '/'
+  // A path typed here should just work: make the folder first, as the terminal would.
+  if (!(await ws.disk.exists(parent))) await run(`mkdir -p ${shellWord(displayPath(parent))}`)
   if (!(await ws.disk.isDir(parent))) {
     notice.value = `${displayPath(parent)} 폴더가 없어요.`
     return

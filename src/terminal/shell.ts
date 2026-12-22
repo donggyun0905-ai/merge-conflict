@@ -1,4 +1,5 @@
 import git from 'isomorphic-git'
+import { runAwk } from './awk'
 import { createGit } from './git'
 import { color, displayPath, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
 import type { TermIO, Word } from './io'
@@ -41,17 +42,7 @@ import { jq } from '../http/jq'
 import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
 import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
-import {
-  ToolError,
-  cutLines,
-  normalDiff,
-  options,
-  runAwk,
-  runSed,
-  sortLines,
-  unifiedDiff,
-  uniqLines,
-} from './textTools'
+import { ToolError, cutLines, normalDiff, options, runSed, sortLines, unifiedDiff, uniqLines } from './textTools'
 
 const HELP = `사내 PC 명령어
   ls [-a] [-l] [경로]   파일 목록 (-l: 권한 · 크기까지)
@@ -607,13 +598,22 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
 
     async awk(args, io, stdin) {
-      const o = options(args, 'F')
+      const assigns: Record<string, string> = {}
+      const others: string[] = []
+      for (let i = 0; i < args.length; i++) {
+        const pair = args[i] === '-v' && !others.some((a) => !a.startsWith('-')) ? args[++i] : undefined
+        const [, name, value] = /^(\w+)=(.*)$/s.exec(pair ?? '') ?? []
+        if (name) assigns[name] = value!
+        else others.push(pair ?? args[i]!)
+      }
+      const o = options(others, 'F')
       const program = o.rest.shift()
-      if (program === undefined) return println(io, "usage: awk [-F 구분자] '{print $1}' [파일]")
-      const lines = await input('awk', o.rest, stdin, io)
+      if (program === undefined) return println(io, "usage: awk [-F 구분자] [-v 이름=값] '{print $1}' [파일]")
+      const alone = !o.rest.length && stdin === null && /^\s*BEGIN\s*\{[^}]*\}\s*$/.test(program)
+      const lines = alone ? [] : await input('awk', o.rest, stdin, io)
       if (!lines) return
       const sep = o.values.get('F')
-      const out = runAwk(lines, program, sep === '\\t' ? '\t' : sep)
+      const out = runAwk(lines, program, sep === '\\t' ? '\t' : sep, assigns)
       if (out.length) println(io, out.join('\n'))
     },
 
