@@ -1,6 +1,8 @@
+import { algorithmDiagrams } from './algorithms'
 import { bigdataDiagrams } from './bigdata'
 import { collabDiagrams } from './collab'
 import { docsDiagrams } from './docs'
+import { csDiagrams } from './cs'
 import { dataplatformDiagrams } from './dataplatform'
 import { aiDiagrams, eventDiagrams } from './events'
 import { erdDiagrams } from './erd'
@@ -11,6 +13,7 @@ import { linuxDiagrams } from './linux'
 import { pythonDiagrams } from './python'
 import { securityDiagrams } from './security'
 import { sqlDiagrams } from './sql'
+import { sqlAdvancedDiagrams } from './sqlAdvanced'
 import { sqlBasicDiagrams } from './sqlBasics'
 import { terminalDiagrams } from './terminal'
 import type { DiagramDef } from './types'
@@ -22,11 +25,14 @@ export const diagrams: DiagramDef[] = [
   ...collabDiagrams,
   ...sqlBasicDiagrams,
   ...sqlDiagrams,
+  ...sqlAdvancedDiagrams,
   ...erdDiagrams,
   ...linuxDiagrams,
   ...incidentDiagrams,
   ...securityDiagrams,
   ...pythonDiagrams,
+  ...algorithmDiagrams,
+  ...csDiagrams,
   ...eventDiagrams,
   ...aiDiagrams,
   ...dataplatformDiagrams,

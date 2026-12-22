@@ -279,7 +279,44 @@ describe('집계', () => {
       sh("db.users.aggregate([{ $project: { name: 1, profile: { team: '$team' } } }, { $out: 'users_v2' }])"),
     ).toBe('')
     expect(value('db.users_v2.findOne({ _id: 3 })')).toEqual({ _id: 3, name: 'park', profile: { team: 'data' } })
-    expect(sh("db.users.aggregate([{ $merge: 'x' }])")).toMatch(/\$merge 는 지원하지 않아요/)
+  })
+
+  it('$merge 는 _id 가 같으면 합치고 없으면 넣으며, 다른 문서는 남긴다', () => {
+    sh("db.totals.insertMany([{ _id: 1, note: '그대로', n: 0 }, { _id: 9, n: 5 }])")
+    const run =
+      "db.users.aggregate([{ $match: { _id: { $lte: 2 } } }, { $project: { n: '$_id' } }, { $merge: 'totals' }])"
+    expect(sh(run)).toBe('')
+    sh(run) // 다시 돌려도 같다
+    expect(value('db.totals.find().sort({ _id: 1 })')).toEqual([
+      { _id: 1, note: '그대로', n: 1 },
+      { _id: 2, n: 2 },
+      { _id: 9, n: 5 },
+    ])
+    sh(
+      "db.users.aggregate([{ $project: { n: 'x' } }, { $merge: { into: 'totals', whenMatched: 'keepExisting', whenNotMatched: 'discard' } }])",
+    )
+    expect(value('db.totals.countDocuments({})')).toBe(3)
+    expect(value('db.totals.findOne({ _id: 2 })')).toEqual({ _id: 2, n: 2 })
+    expect(sh("db.users.aggregate([{ $merge: 'x' }, { $limit: 1 }])")).toMatch(/final stage/)
+  })
+
+  it('aggregate 뒤에 .toArray() · .pretty() 를 붙여도 된다', () => {
+    expect(value('db.users.aggregate([{ $limit: 1 }, { $project: { _id: 1 } }]).toArray()')).toEqual([{ _id: 1 }])
+    expect(value('db.users.aggregate([{ $limit: 1 }, { $project: { _id: 1 } }]).pretty()')).toEqual([{ _id: 1 }])
+  })
+
+  it('배열 한 칸만 고치기: items.$ 와 arrayFilters', () => {
+    sh("db.baskets.insertOne({ _id: 1, items: [{ sku: 'a', s: 0 }, { sku: 'b', s: 0 }, { sku: 'c', s: 0 }] })")
+    sh("db.baskets.updateOne({ _id: 1, 'items.sku': 'b' }, { $set: { 'items.$.s': 1 } })")
+    sh("db.baskets.updateOne({ _id: 1 }, { $set: { 'items.$[x].s': 2 } }, { arrayFilters: [{ 'x.sku': 'c' }] })")
+    expect(value('db.baskets.findOne({ _id: 1 })')).toEqual({
+      _id: 1,
+      items: [
+        { sku: 'a', s: 0 },
+        { sku: 'b', s: 1 },
+        { sku: 'c', s: 2 },
+      ],
+    })
   })
 })
 

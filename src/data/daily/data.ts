@@ -38,6 +38,7 @@ export async function clearDailyData(
   if (which.kafka)
     await withKafka(disk, (k) => {
       for (const t of k.topicNames(false)) if (t.startsWith(`${prefix}-`)) k.deleteTopic(t)
+      for (const g of k.groupIds()) if (g.startsWith(`${prefix}-`) && !k.group(g).members.length) k.deleteGroup(g)
     })
 }
 

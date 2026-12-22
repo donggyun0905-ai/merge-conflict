@@ -15,6 +15,7 @@ import {
   sw,
 } from '../../game/swTest'
 import { store } from '../../game/store'
+import RichText from '../RichText.vue'
 
 /**
  * SW역량테스트 연습실: problems in the format of Samsung's SW competency test (read stdin, print `#t answer`),
@@ -75,8 +76,6 @@ function onKey(e: KeyboardEvent) {
 }
 
 const lines = (text: string) => text.split('\n').map((l) => ({ list: l.startsWith('- '), text: l.replace(/^- /, '') }))
-const codeParts = (text: string) =>
-  text.split(/(`[^`]+`)/).map((t) => ({ code: t.startsWith('`'), t: t.replace(/`/g, '') }))
 const solvedCount = computed(() => store.swTest.solved.length)
 const lastMocks = computed(() => store.swTest.mocks.slice(-3).reverse())
 </script>
@@ -147,20 +146,14 @@ const lastMocks = computed(() => store.swTest.mocks.slice(-3).reverse())
       </h3>
       <template v-for="(b, i) in lines(problem.statement)" :key="'s' + i">
         <p :class="{ li: b.list }">
-          <template v-for="(part, j) in codeParts(b.text)" :key="j">
-            <code v-if="part.code">{{ part.t }}</code>
-            <template v-else>{{ part.t }}</template>
-          </template>
+          <RichText :text="b.text" />
         </p>
       </template>
       <h4>입력</h4>
-      <p v-for="(b, i) in lines(problem.input)" :key="'i' + i" class="li">{{ b.text }}</p>
+      <p v-for="(b, i) in lines(problem.input)" :key="'i' + i" class="li"><RichText :text="b.text" /></p>
       <h4>출력</h4>
       <p v-for="(b, i) in lines(problem.output)" :key="'o' + i" class="li">
-        <template v-for="(part, j) in codeParts(b.text)" :key="j">
-          <code v-if="part.code">{{ part.t }}</code>
-          <template v-else>{{ part.t }}</template>
-        </template>
+        <RichText :text="b.text" />
       </p>
       <div class="io">
         <div>
@@ -174,7 +167,7 @@ const lastMocks = computed(() => store.swTest.mocks.slice(-3).reverse())
       </div>
       <template v-if="sw.mode === 'practice'">
         <button class="tip-btn" @click="showTip = !showTip">{{ showTip ? '팁 접기' : '막히면 팁 보기' }}</button>
-        <p v-if="showTip" class="tip">{{ problem.tip }}</p>
+        <p v-if="showTip" class="tip"><RichText :text="problem.tip" /></p>
       </template>
     </article>
 

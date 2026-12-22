@@ -54,8 +54,14 @@ export async function runSetup(c: DailyCtx, s: BankSetup) {
     })
   if ('mongo' in s) return withMongo(c.ws.disk, (m) => m.seed(c.mongoDb ?? MONGO_DB, s.mongo.coll, s.mongo.docs))
   return withKafka(c.ws.disk, (k) => {
-    k.createTopic(s.kafka.topic, s.kafka.partitions, 3)
-    if (s.kafka.records?.length) k.produce(s.kafka.topic, s.kafka.records)
+    const { topic, partitions, records, configs, groups } = s.kafka
+    k.createTopic(topic, partitions, 3, configs)
+    if (records?.length) k.produce(topic, records)
+    for (const g of groups ?? [])
+      k.applyReset(
+        g.id,
+        g.offsets.map((offset, partition) => ({ topic, partition, offset })),
+      )
   })
 }
 
@@ -172,7 +178,10 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
     return withMongo(c.ws.disk, (m) =>
       m
         .indexes(c.mongoDb ?? MONGO_DB, k.mongoIndex.coll)
-        .some((i) => i.key.map(([f]) => f).join(',') === k.mongoIndex.fields.join(',')),
+        .some(
+          (i) =>
+            i.key.map(([f]) => f).join(',') === k.mongoIndex.fields.join(',') && (!k.mongoIndex.unique || !!i.unique),
+        ),
     )
   if ('kafka' in k) {
     const q = k.kafka
@@ -183,6 +192,14 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
       if (q.partitions !== undefined && kf.topic(q.topic).parts.length !== q.partitions) return false
       if (q.config !== undefined && kf.config(q.topic, q.config) !== q.value) return false
       return true
+    })
+  }
+  if ('kafkaGroup' in k) {
+    const q = k.kafkaGroup
+    return withKafka(c.ws.disk, (kf) => {
+      const g = kf.d.groups[q.group]
+      if (q.absent || !g) return !!q.absent && !g
+      return (q.offsets ?? []).every((o, p) => g.offsets[`${q.topic}:${p}`] === o)
     })
   }
   const script = `${c.dir}/${k.pythonPass}`

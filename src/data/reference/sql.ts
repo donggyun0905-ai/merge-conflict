@@ -500,4 +500,108 @@ export const sqlEntries: RefEntry[] = [
     seeAlso: ['sql-delete', 'sql-update'],
     pattern: /\b(BEGIN|ROLLBACK|COMMIT)\b/i,
   },
+  {
+    id: 'sql-window',
+    name: '윈도 함수 (OVER)',
+    summary: '줄을 줄이지 않고 순위 · 이전 값 · 누적 붙이기',
+    syntax: ['함수() OVER (PARTITION BY 묶음 ORDER BY 순서)', 'sum(x) OVER (ORDER BY 순서 ROWS UNBOUNDED PRECEDING)'],
+    body: 'GROUP BY 는 묶음을 한 줄로 줄이지만 윈도 함수는 줄을 그대로 두고 옆에 값을 붙여요. "묶음마다 1등 한 줄"은 row_number() 를 붙인 뒤 바깥에서 1 만 남겨요.',
+    options: [
+      ['row_number()', '1 · 2 · 3 · 4 (같아도 번호가 다름)'],
+      ['rank() · dense_rank()', '1 · 2 · 2 · 4 와 1 · 2 · 2 · 3'],
+      ['lag(x) · lead(x)', '앞줄 · 뒷줄의 값'],
+      ['ROWS 2 PRECEDING', '지금 줄까지 최근 3줄만'],
+    ],
+    examples: [
+      {
+        title: '역마다 미세먼지가 가장 높은 제보',
+        steps: [
+          {
+            cmd: 'SELECT station, id, pm10 FROM (SELECT station, id, pm10, row_number() OVER (PARTITION BY station ORDER BY pm10 DESC, id) AS rn FROM commute_reports) t WHERE rn = 1 ORDER BY station;',
+            out: 'station | id | pm10\n강남 | 15 | 155\n여의도 | 87 | 159\n잠실 | 34 | 158\n판교 | 121 | 157\n홍대입구 | 68 | 156\n(5행)',
+          },
+        ],
+      },
+      {
+        title: '바로 앞 제보와 비교하기 (lag)',
+        steps: [
+          {
+            cmd: 'SELECT id, pm10, pm10 - lag(pm10) OVER (ORDER BY id) AS diff FROM commute_reports ORDER BY id LIMIT 3;',
+            out: 'id | pm10 | diff\n1 | 57 | NULL\n2 | 94 | 37\n3 | 131 | 37\n(3행)',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      'WHERE 에는 윈도 함수를 쓸 수 없어요. WHERE 가 먼저 돌기 때문이에요. 감싸서 바깥에서 걸러요.',
+      'ORDER BY 만 쓴 누적 합은 정렬 값이 같은 줄을 한꺼번에 더해요. 한 줄씩은 ROWS 를 적어요.',
+    ],
+    chapters: ['sql-window'],
+    seeAlso: ['sql-group-by', 'sql-with'],
+    pattern: /\bOVER\s*\(/i,
+  },
+  {
+    id: 'sql-with',
+    name: 'WITH (CTE)',
+    summary: '중간 결과에 이름 붙이기, 재귀',
+    syntax: ['WITH 이름 AS (SELECT …) SELECT … FROM 이름;', 'WITH RECURSIVE 이름 AS (시작 UNION ALL 다음) SELECT …;'],
+    body: '긴 쿼리를 위에서 아래로 읽게 해요. 쉼표로 여러 단계를 이어 쓸 수 있고, 뒤 단계는 앞 단계를 표처럼 읽어요. 몇 번 되풀이할지 모르면 WITH RECURSIVE.',
+    options: [
+      ['RECURSIVE', '자기 결과를 다시 읽기 (조직도 · 날짜 만들기)'],
+      ['AS MATERIALIZED', '따로 계산해 두라고 시키기'],
+    ],
+    examples: [
+      {
+        title: '평균보다 공기가 나쁜 역',
+        steps: [
+          {
+            cmd: 'WITH s AS (SELECT station, avg(pm10) AS a FROM commute_reports GROUP BY station) SELECT station, round(a, 1) AS pm10 FROM s WHERE a > (SELECT avg(a) FROM s) ORDER BY a DESC;',
+            out: 'station | pm10\n여의도 | 91.5\n판교 | 89.5\n(2행)',
+          },
+        ],
+      },
+      {
+        title: '재귀로 1 부터 4 까지 만들기',
+        steps: [
+          {
+            cmd: 'WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 4) SELECT i FROM n;',
+            out: 'i\n1\n2\n3\n4\n(4행)',
+          },
+        ],
+      },
+    ],
+    cautions: ['재귀에는 멈추는 조건이 꼭 있어야 해요. 없으면 끝나지 않아요.'],
+    chapters: ['sql-cte'],
+    seeAlso: ['sql-select', 'sql-window'],
+    pattern: /\bWITH\s+(RECURSIVE\s+)?\w+\s+AS\b/i,
+  },
+  {
+    id: 'sql-for-update',
+    name: 'SELECT … FOR UPDATE',
+    summary: '읽는 순간부터 줄을 잠그기',
+    syntax: ['BEGIN; SELECT … WHERE … FOR UPDATE; UPDATE …; COMMIT;', 'SELECT … LIMIT 1 FOR UPDATE SKIP LOCKED;'],
+    body: '읽고 판단한 뒤 고칠 때, 그 사이 남이 고치지 못하게 잠가요. 다른 트랜잭션의 FOR UPDATE · UPDATE 는 COMMIT 이나 ROLLBACK 할 때까지 기다려요.',
+    options: [
+      ['SKIP LOCKED', '남이 잠근 줄은 건너뛰기 (작업 대기열)'],
+      ['NOWAIT', '기다리지 않고 바로 오류'],
+    ],
+    examples: [
+      {
+        title: '회원 한 줄을 잠그고 고치기',
+        steps: [
+          { cmd: 'BEGIN;', out: '완료 · 0행 영향' },
+          { cmd: 'SELECT id, grade FROM members WHERE id = 3 FOR UPDATE;', out: 'id | grade\n3 | BASIC\n(1행)' },
+          { cmd: "UPDATE members SET grade = 'VIP' WHERE id = 3;", out: '완료 · 1행 영향' },
+          { cmd: 'COMMIT;', out: '완료 · 0행 영향' },
+        ],
+      },
+    ],
+    cautions: [
+      '여러 줄을 잠글 때는 늘 같은 순서로 (번호가 작은 것부터). 순서가 다르면 서로 기다리는 교착이 나요.',
+      '잠근 채로 외부 API 를 부르거나 자리를 비우지 않아요.',
+    ],
+    chapters: ['sql-locks', 'sql-isolation'],
+    seeAlso: ['sql-transaction', 'sql-update'],
+    pattern: /\bFOR UPDATE\b/i,
+  },
 ]
