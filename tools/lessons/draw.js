@@ -146,6 +146,31 @@ export function curve(ctx, [x0, y0], [x1, y1], p, { stroke, width = 8 }) {
   ctx.stroke()
   ctx.restore()
 }
+/** A straight line with a head, drawn up to part `p`. */
+export function arrow(ctx, [x0, y0], [x1, y1], p, { stroke = color.sky, width = 8, dash } = {}) {
+  if (p <= 0) return
+  const a = Math.atan2(y1 - y0, x1 - x0)
+  const x = mix(x0, x1, p)
+  const y = mix(y0, y1, p)
+  const h = width * 3.2
+  ctx.save()
+  ctx.strokeStyle = stroke
+  ctx.fillStyle = stroke
+  ctx.lineWidth = width
+  ctx.lineCap = 'round'
+  if (dash) ctx.setLineDash(dash)
+  ctx.beginPath()
+  ctx.moveTo(x0, y0)
+  ctx.lineTo(x - Math.cos(a) * h * 0.7, y - Math.sin(a) * h * 0.7)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  ctx.lineTo(x - Math.cos(a - 0.5) * h, y - Math.sin(a - 0.5) * h)
+  ctx.lineTo(x - Math.cos(a + 0.5) * h, y - Math.sin(a + 0.5) * h)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
 export function dot(ctx, x, y, r, fill, ring = color.white) {
   if (r <= 0) return
   ctx.beginPath()
@@ -158,7 +183,8 @@ export function dot(ctx, x, y, r, fill, ring = color.white) {
 }
 
 /** The terminal: a black strip whose command types itself; `out` lines follow. rows: { cmd | out, at, warn }. */
-export function terminal(ctx, t, { x, y, w, rows, size = 34 }) {
+export function terminal(ctx, t, { x, y, w, rows, size = 34, prompt = '$' }) {
+  const from = x + size * (1.7 + prompt.length * 0.6)
   const lh = size * 1.6
   const seen = rows.filter((r) => t >= r.at)
   // It grows a line as each row comes.
@@ -168,17 +194,12 @@ export function terminal(ctx, t, { x, y, w, rows, size = 34 }) {
     const by = y + size * 0.45 + lh * rows.indexOf(r) + size * 1.12
     if (r.cmd) {
       const n = Math.floor((t - r.at) * TYPE_SPEED)
-      text(ctx, '$', x + size, by, { size, font: MONO, weight: 700, fill: color.skyMid })
+      text(ctx, prompt, x + size, by, { size, font: MONO, weight: 700, fill: color.skyMid })
       const s = r.cmd.slice(0, n)
-      text(ctx, s, x + size * 2.3, by, { size, font: MONO, weight: 500, fill: color.white })
+      text(ctx, s, from, by, { size, font: MONO, weight: 500, fill: color.white })
       if (n < r.cmd.length) {
         ctx.fillStyle = color.skyMid
-        ctx.fillRect(
-          x + size * 2.3 + widthOf(ctx, s, { size, font: MONO, weight: 500 }) + 3,
-          by - size * 0.85,
-          4,
-          size * 1.1,
-        )
+        ctx.fillRect(from + widthOf(ctx, s, { size, font: MONO, weight: 500 }) + 3, by - size * 0.85, 4, size * 1.1)
       }
     } else text(ctx, r.out, x + size, by, { size, font: MONO, weight: 600, fill: r.warn ? '#f0b26a' : '#b9c7d3' })
   })
@@ -190,6 +211,55 @@ export function teacher(ctx, t, img, name, p) {
   const x = (1 - p) * 700
   ctx.drawImage(img, 1275 + x, 150 + Math.sin(t * 1.3) * 3, 740, 1110)
   layer(ctx, { alpha: p }, () => chip(ctx, name, 1640 + x, 868, { size: 32 }))
+}
+
+/** `on(from)` = 0 → 1 from a moment; `during(from, to)` = in, then out again. */
+export const timers = (t) => {
+  const on = (from, len = 0.35) => ramp(t, from, len)
+  return { on, during: (from, to, len = 0.35) => on(from, len) * (1 - on(to, len)) }
+}
+
+/** A label under the picture, there from one moment to another. */
+export function note(ctx, t, s, from, to, { x = 960, y = 870, size = 42, ...o } = {}) {
+  const { during } = timers(t)
+  layer(ctx, { alpha: during(from, to), scale: pop(t, from), x, y }, () => chip(ctx, s, x, y, { size, ...o }))
+}
+
+/** What to remember, beside the teacher at the end. items: { at, head, word, code?, mono? }, two or three. */
+export function rules(ctx, t, items) {
+  const h = items.length > 2 ? 200 : 270
+  items.forEach(({ at, head, word, code, mono }, i) =>
+    layer(ctx, { alpha: ramp(t, at, 0.45) }, () => {
+      const x = mix(60, 110, arrive(t, at))
+      const y = (items.length > 2 ? 160 : 190) + i * (h + (items.length > 2 ? 30 : 50))
+      const top = items.length > 2 ? 64 : 92
+      box(ctx, { x, y, w: 1080, h, r: 26 }, { fill: color.white, stroke: color.faint, shadow: true })
+      text(ctx, head, x + 56, y + top, { size: 40, weight: 700, fill: color.gray })
+      text(ctx, word, x + 56, y + top + 76, {
+        size: 56,
+        weight: 800,
+        fill: color.sky,
+        font: mono ? MONO : SANS,
+      })
+      if (code && items.length < 3) text(ctx, code, x + 56, y + top + 134, { size: 34, font: MONO, fill: color.gray })
+    }),
+  )
+}
+
+/** A machine or a place: a white card with its name on top; `lit` (0..1) turns it blue. */
+export function place(ctx, r, name, { lit = 0, tone = color.ink, under, size = 38, stroke } = {}) {
+  box(
+    ctx,
+    { r: 26, ...r },
+    {
+      fill: hexMix(color.white, '#e9f5fd', lit),
+      stroke: stroke ?? hexMix(color.faint, color.sky, lit),
+      width: 5,
+      shadow: true,
+    },
+  )
+  if (name) chip(ctx, name, r.x + r.w / 2, r.y + 60, { size, fill: tone })
+  if (under) text(ctx, under, r.x + r.w / 2, r.y + 128, { size: 30, align: 'center', fill: color.gray })
 }
 
 /** A query in a black strip. parts: { s, on, off?, line?, hot? }: each opens its own room when it comes. */

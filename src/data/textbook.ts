@@ -106,6 +106,7 @@ export const books: Book[] = [
         id: 'git-why',
         title: 'Git은 왜 쓰나요?',
         blocks: [
+          { video: 'git-why' },
           {
             p: '코드의 변경 기록을 저장하고, 여러 사람이 같은 코드를 동시에 고칠 수 있게 해주는 도구예요. "누가, 언제, 왜 바꿨는지"가 **커밋** 단위로 남아요.',
           },
@@ -289,6 +290,10 @@ export const books: Book[] = [
         title: '이미 push 한 커밋 되돌리기 (revert)',
         blocks: [
           {
+            video: 'collab-revert',
+            caption: '영상의 커밋 이름은 업무 "핫픽스 브랜치에서 잘못된 커밋 되돌리기" 와 같아요.',
+          },
+          {
             code: 'git log --oneline              # 되돌릴 커밋의 해시 찾기\ngit revert 1a2b3c4             # 그 커밋의 반대 변경을 새 커밋으로\ngit revert HEAD~1              # 해시 대신: 지금보다 한 칸 전 커밋',
           },
           {
@@ -307,6 +312,10 @@ export const books: Book[] = [
         id: 'collab-cherry-pick',
         title: '커밋 하나만 옮겨 오기 (cherry-pick)',
         blocks: [
+          {
+            video: 'collab-cherry-pick',
+            caption: '영상의 브랜치는 업무 "릴리스에 버그 수정 하나만 옮기기" 와 같아요. 해시는 만들 때마다 달라요.',
+          },
           {
             code: 'git log --oneline feat/weather-retry   # 다른 브랜치의 기록에서 해시 찾기\ngit switch release/2.1\ngit cherry-pick 1a2b3c4                # 그 커밋의 변경만 지금 브랜치에 새 커밋으로',
           },
@@ -368,6 +377,7 @@ export const books: Book[] = [
         id: 'collab-ci',
         title: 'CI: push 하면 테스트가 저절로 (GitHub Actions)',
         blocks: [
+          { video: 'collab-ci' },
           {
             p: '**CI** (지속적 통합) 는 push 할 때마다 다른 PC (**러너**) 가 코드를 받아 형식 검사 · 테스트 · 빌드를 돌리는 거예요. 결과는 커밋과 PR 에 초록 ✓ · 빨강 X 로 붙고, 빨간 PR 은 머지하지 않아요. GitHub 에서는 저장소의 `.github/workflows/*.yml` 파일이 무엇을 할지 정해요 (**GitHub Actions**).',
           },
@@ -537,6 +547,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'sql-group',
         title: '묶어서 세기: GROUP BY · HAVING',
         blocks: [
+          { video: 'sql-group', caption: '영상의 숫자는 게임 DB 의 표와 같아요. DB 앱에서 그대로 쳐 보세요.' },
           {
             code: '-- 회원별 제보 수\nSELECT member_id, count(*) FROM commute_reports GROUP BY member_id;\n\n-- 3번 이상 제보한 회원만\nSELECT member_id FROM commute_reports GROUP BY member_id HAVING count(*) >= 3;\n\n-- 날짜 · 역별 평균 미세먼지\nSELECT reported_at::date AS day, station, round(avg(pm10))::int AS avg_pm10\nFROM commute_reports GROUP BY 1, 2 ORDER BY avg_pm10 DESC;',
           },
@@ -582,6 +593,10 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'sql-restore',
         title: '백업에서 되살리기 · 트랜잭션',
         blocks: [
+          {
+            video: 'sql-restore',
+            caption: '영상의 120명 · 123명은 업무 "운영 DB 회원 테이블 삭제 사고" 에서 직접 되살려요.',
+          },
           {
             code: '-- 컬럼 구성이 같은 테이블이면 통째로\nINSERT INTO members SELECT * FROM members_backup;\n\n-- 일부 컬럼만, 이미 있는 행은 빼고\nINSERT INTO members (id, name, email, joined_at)\nSELECT member_id, name, email, signed_up_at FROM signup_log\nWHERE member_id NOT IN (SELECT id FROM members);',
           },
@@ -765,6 +780,10 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         title: '로그 읽기: grep · head · tail · 파이프',
         blocks: [
           {
+            video: 'linux-logs',
+            caption: '영상의 로그는 업무 "버스 도착 정보 간헐적 실패 원인 찾기" 의 app.log 예요.',
+          },
+          {
             p: '서버 프로그램은 하는 일을 **로그 파일**에 한 줄씩 남겨요. 우리 API 서버는 `/var/log/commute-api/app.log`.',
           },
           {
@@ -823,6 +842,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'linux-http',
         title: 'HTTP · API: curl · 상태 코드 · JSON · jq',
         blocks: [
+          { video: 'linux-http', caption: '영상의 curl 명령은 게임 터미널에서도 돼요. 서버를 켠 다음 쳐 보세요.' },
           {
             p: '서비스끼리, 앱과 서버는 **HTTP** 로 이야기해요. 요청 하나는 **메서드** (GET 읽기 · POST 만들기 · PUT/PATCH 고치기 · DELETE 지우기) + **주소** (호스트:포트 + 경로 + `?` 쿼리) + **헤더** + (있으면) **본문**. 응답은 **상태 코드** + 헤더 + 본문이에요. 브라우저 없이 터미널에서 직접 불러 보는 도구가 `curl`, JSON 에서 값을 꺼내는 도구가 `jq` 예요.',
           },
@@ -883,6 +903,7 @@ curl -v localhost:8080/actuator/health              # > 보낸 것, < 받은 것
         id: 'linux-ssh',
         title: '서버 접속: ssh · 키 · bastion · scp · vim',
         blocks: [
+          { video: 'linux-ssh' },
           {
             p: '서비스는 내 PC 가 아니라 **서버** 에서 돌아요. 서버에 들어가는 문이 `ssh` 예요. 회사 서버는 비밀번호 대신 **키** 로 들어가요. 키는 한 쌍이에요. **개인 키** 는 내 PC 에만 두고 (권한 600, 아무에게도 보내지 않음), **공개 키** (`.pub`) 를 서버의 `~/.ssh/authorized_keys` 에 넣어요.',
           },
@@ -1833,6 +1854,10 @@ TO 'daily_sales/dt=2026-03-04/part-0.csv';   -- 다시 돌리면 이 파일만 �
         title: '적어도 한 번과 멱등 컨슈머',
         blocks: [
           {
+            video: 'exactly-once',
+            caption: '업무 "새벽 2시 13분, 같은 결제가 두 번" 에서 두 번 청구된 결제를 찾고 고쳐요.',
+          },
+          {
             p: 'Kafka 컨슈머는 처리한 뒤 오프셋을 **커밋** 해요. 처리하고 커밋하기 전에 죽으면, 다시 켰을 때 같은 메시지를 또 받아요. 이게 **적어도 한 번(at-least-once)** 이에요.',
           },
           {
@@ -1977,6 +2002,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic bus.delay \\
         id: 'columnar-storage',
         title: '행 저장과 열 저장 (Parquet)',
         blocks: [
+          { video: 'columnar-storage' },
           {
             p: 'CSV 는 **한 줄에 한 건**을 적어요(행 저장). 주문 한 건을 통째로 읽고 쓰기엔 좋지만, "금액 합계" 처럼 열 하나만 필요한 분석도 파일 전체를 읽어야 해요.',
           },
@@ -2373,6 +2399,7 @@ with DAG("daily_settlement", start_date=datetime(2026, 3, 1), schedule="0 2 * * 
         id: 'docker-images',
         title: 'Docker: 이미지 · 층 · 컨테이너',
         blocks: [
+          { video: 'docker-images' },
           {
             p: '"내 PC 에선 됐는데" 를 없애려고 코드와 실행 환경 (파이썬 버전, 패키지) 을 통째로 묶은 것이 **이미지**예요. 이미지로 한 번 띄운 실행이 **컨테이너**고요. 이미지는 설계도, 컨테이너는 그걸로 지은 집 하나라고 생각하면 돼요.',
           },
@@ -2426,6 +2453,10 @@ CMD ["python", "batch.py"]            # 컨테이너가 시작하면 도는 명�
         id: 'k8s-pods',
         title: 'Kubernetes: 파드 · Deployment · Job · 메모리',
         blocks: [
+          {
+            video: 'k8s-pods',
+            caption: '영상의 512Mi 와 종료 코드 137 은 업무 "긴급: 세일 다음 날 배치가 OOMKilled" 에서 만나요.',
+          },
           {
             p: 'Docker 가 "이미지로 컨테이너 하나를 한 번" 이라면, Kubernetes (k8s) 는 "이 이미지로 파드 몇 개를 서버 여러 대에서 계속" 이에요. YAML 에 **원하는 상태**를 적어 `kubectl apply` 하면, 클러스터가 그 상태를 맞추려고 파드를 만들고 노드에 앉히고 죽으면 다시 띄워요.',
           },
@@ -3038,6 +3069,10 @@ GROUP BY d.grade;`,
         id: 'event-outbox',
         title: '이중 쓰기와 Outbox 패턴',
         blocks: [
+          {
+            video: 'event-outbox',
+            caption: '업무 "Engram 이벤트가 사라졌다 — Outbox 패턴 (Python)" 에서 편지함을 직접 넣어 봐요.',
+          },
           {
             p: '저장하고(DB) 알리는(Kafka) 일을 따로 하면 **이중 쓰기(dual write)** 문제가 생겨요. 저장한 뒤 알리기 전에 죽으면 "DB 엔 있는데 아무도 모르는" 데이터가 남아요.',
           },

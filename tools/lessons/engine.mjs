@@ -275,11 +275,19 @@ export function captions(c) {
   return `WEBVTT\n\n${cues.join('\n\n')}\n`
 }
 
-/** A long caption breaks at the space nearest its middle: left alone, Korean text wraps inside a word. */
+/** The tail of the word before it, written apart after an English word ("count 는"): never starts a line. */
+const TAIL =
+  /^(은|는|이|가|을|를|에|에서|로|으로|와|과|의|도|만|까지|부터|라고|한|하면|했다면|예요|이에요)(?=[\s,.?!]|$)/
+
+/**
+ * A long caption breaks at a space near its middle, best after a comma or a full stop.
+ * Left alone, Korean text wraps inside a word.
+ */
 function twoLines(s) {
   if (s.length <= 40) return s
-  const spaces = [...s.matchAll(/ /g)].map((m) => m.index)
-  const mid = spaces.reduce((a, b) => (Math.abs(b - s.length / 2) < Math.abs(a - s.length / 2) ? b : a))
+  const cost = (i) => Math.abs(i - s.length / 2) - (/[,.?!]/.test(s[i - 1]) ? 12 : 0)
+  const spaces = [...s.matchAll(/ /g)].map((m) => m.index).filter((i) => !TAIL.test(s.slice(i + 1)))
+  const mid = spaces.reduce((a, b) => (cost(b) < cost(a) ? b : a))
   return `${s.slice(0, mid)}\n${s.slice(mid + 1)}`
 }
 
