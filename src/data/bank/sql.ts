@@ -1,3 +1,4 @@
+import { sqlTheory } from './theory'
 import { numbered, rand } from './kit'
 import type { Spec } from './kit'
 import type { BankCheck } from './types'
@@ -935,4 +936,11 @@ const advancedViews: Spec[] = [
   ),
 ]
 
-export const sqlBank = numbered('sql', [...subwayViews, ...shopViews, ...officeViews, ...changes, ...advancedViews])
+export const sqlBank = numbered('sql', [
+  ...subwayViews,
+  ...shopViews,
+  ...officeViews,
+  ...changes,
+  ...advancedViews,
+  ...sqlTheory,
+])

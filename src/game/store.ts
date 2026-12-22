@@ -448,6 +448,10 @@ export function initialProgress() {
      * Hard work (game/hard.ts): the one taken from the board, its steps done, the day each was
      * cleared, and the title (칭호) worn.
      */
+    /** 약한 곳 (game/weak.ts): wiki chapter → points, what they came from, and the last day it happened. */
+    weak: {} as Record<string, { points: number; why: Partial<Record<string, number>>; day: number }>,
+    /** 비슷한 문제 (game/drill.ts): the extra problem of the day, and how many were taken. */
+    drill: { day: 0, count: 0, chapter: '', id: '', seed: 0, done: false },
     /** 팀 프로젝트 (game/team.ts): the running project, its steps, where the cards are, the demo score. */
     team: {
       active: null as string | null,

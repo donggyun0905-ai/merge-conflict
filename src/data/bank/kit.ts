@@ -14,6 +14,7 @@ export interface Spec {
   title: string
   text: string
   hint: string
+  chapter?: string
   files?: Record<string, string>
   setup?: BankSetup[]
   check: BankCheck[]

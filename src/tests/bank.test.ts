@@ -4,6 +4,7 @@ import { bankProblem } from '../data/bank/run'
 import { problemError } from '../data/bank/types'
 import type { BankStep } from '../data/bank/types'
 import { DAILY_DIR } from '../data/daily'
+import { chapterById, chapters } from '../data/textbook'
 import { clearDaily, layOut } from '../game/daily'
 import { dailyById } from '../data/daily'
 import { runSql } from '../sql/console'
@@ -18,6 +19,15 @@ describe('문제 은행', () => {
       expect(JSON.parse(JSON.stringify(p)), p.id).toEqual(p)
       expect(dailyById[p.id]?.bank, p.id).toBe(true)
     }
+  })
+})
+
+describe('CS 이론 · 시스템 설계 문제', () => {
+  it('이론 책의 모든 장에 손으로 푸는 문제가 있고, 적힌 장은 위키에 있다', () => {
+    const used = new Set(bankProblems.flatMap((p) => p.chapter ?? []))
+    for (const id of used) expect(chapterById[id], id).toBeTruthy()
+    for (const c of chapters.filter((x) => ['cs', 'system-design'].includes(x.book.id)))
+      expect(used.has(c.id), c.id).toBe(true)
   })
 })
 
