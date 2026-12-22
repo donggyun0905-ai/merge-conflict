@@ -228,7 +228,9 @@ export function buildAnswers(): Block[] {
   }
 
   doc.push({ h: 2, text: '블랙기업 경로 전용 업무' })
-  doc.push({ p: '블랙기업 경로에서만, 그 직급의 업무보다 먼저 세 개씩 나와요.' })
+  doc.push({
+    p: '블랙기업 경로에서만, 그 직급의 업무보다 먼저 나와요. 새 게임에서 고른 블랙기업 (경력직) 은 미들부터 시작해서 인턴 · 주니어 것은 나오지 않고, 기초 교육은 기록실에서 골라 들어요.',
+  })
   for (const r of RANKS) {
     for (const id of blackTrack[r] ?? []) {
       const m = missionById[id]

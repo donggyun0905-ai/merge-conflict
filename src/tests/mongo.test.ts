@@ -210,7 +210,18 @@ describe('고치기 · 지우기', () => {
     expect(sh('db.users.updateOne({ _id: 1 }, { $set: { _id: 5 } })')).toBe(
       "MongoServerError: Performing an update on the path '_id' would modify the immutable field '_id'",
     )
-    expect(sh('db.users.updateOne({ _id: 1 }, [{ $set: { a: 1 } }])')).toMatch(/파이프라인 업데이트/)
+    expect(sh('db.users.updateOne({ _id: 1 }, [{ $match: { a: 1 } }])')).toBe(
+      'MongoServerError: $match is not allowed to be used within an update',
+    )
+  })
+
+  it('파이프라인 업데이트는 문서 자기 값으로 새 값을 만든다', () => {
+    sh('db.pay.insertMany([{ _id: 1, total: "1200" }, { _id: 2, total: 5 }])')
+    expect(
+      sh('db.pay.updateMany({ total: { $type: "string" } }, [{ $set: { total: { $toInt: "$total" } } }])'),
+    ).toMatch(/modifiedCount: 1/)
+    expect(sh('db.pay.countDocuments({ total: 1200 })')).toBe('1')
+    expect(sh('db.pay.countDocuments({ total: 5 })')).toBe('1')
   })
 
   it('upsert 는 조건의 값으로 새 문서를 만든다, replaceOne 은 _id 만 남긴다', () => {

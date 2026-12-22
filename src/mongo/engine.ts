@@ -105,6 +105,12 @@ function mingoCall<T>(fn: () => T): T {
   }
 }
 
+const UPDATE_STAGES = new Set(['$set', '$addFields', '$unset', '$project', '$replaceRoot', '$replaceWith'])
+
+/** `updateMany(filter, [stages])`: the document after the stages, so a field can be made from its own value. */
+const pipelineUpdate = (doc: Doc, stages: unknown[]): Doc =>
+  (mingoCall(() => mingoAggregate([doc] as never, clone(stages) as never)) as Doc[])[0] ?? doc
+
 class DbRef {
   name: string
   constructor(name: string) {
@@ -920,8 +926,15 @@ export class Mongo {
   }
 
   private checkUpdate(u: unknown, replace: boolean) {
-    if (Array.isArray(u))
-      throw notSupported('파이프라인 업데이트([ ... ])는 지원하지 않아요. $set · $inc 같은 연산자를 써 보세요.')
+    if (Array.isArray(u) && !replace) {
+      // An aggregation pipeline as the update: stages that reshape one document.
+      for (const stage of u) {
+        const name = isPlainObject(stage) ? Object.keys(stage)[0] : undefined
+        if (!name || !UPDATE_STAGES.has(name))
+          throw serverError(`${name ?? 'stage'} is not allowed to be used within an update`)
+      }
+      return
+    }
     if (!isPlainObject(u)) throw new MongoError('MongoInvalidArgumentError', 'Update document must be an object')
     const ops = Object.keys(u)
     if (replace && ops.some((k) => k.startsWith('$')))
@@ -947,7 +960,8 @@ export class Mongo {
       if (replace) doc = { ...base, ...clone(u as Doc) }
       else {
         doc = clone(base)
-        mingoCall(() => mingoUpdate(doc, clone(u as Doc) as never))
+        if (Array.isArray(u)) doc = pipelineUpdate(doc, u)
+        else mingoCall(() => mingoUpdate(doc, clone(u as Doc) as never))
       }
       const id = this.insert(ref, doc)
       return { acknowledged: true, insertedId: id, matchedCount: 0, modifiedCount: 0, upsertedCount: 1 }
@@ -957,6 +971,7 @@ export class Mongo {
     for (const d of targets) {
       let nd: Doc
       if (replace) nd = { _id: d._id, ...clone(u as Doc) }
+      else if (Array.isArray(u)) nd = pipelineUpdate(clone(d), u)
       else {
         nd = clone(d)
         // `items.$.state` needs the filter that found the element, `items.$[x].state` its arrayFilters.

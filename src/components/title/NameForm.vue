@@ -10,14 +10,14 @@ import { paths } from '../../data/paths'
 const props = defineProps<{ slotNumber: number; fresh: boolean; initial: string; busy: boolean; error: string }>()
 const emit = defineEmits<{ done: [name: string, mode: 'black' | null]; cancel: [] }>()
 
-/** A new game picks its mode: the usual career, or 블랙기업 from the first day (for good). */
+/** A new game picks its mode: the usual career, or 블랙기업 from the first day as a 경력직 미들. */
 const mode = ref<'normal' | 'black'>('normal')
 const modes = [
-  { id: 'normal' as const, name: '일반', desc: '인턴에서 시작해 CTO 까지.' },
+  { id: 'normal' as const, name: '일반', desc: '처음 배우는 사람에게. 인턴에서 기초 교육부터 시작해 CTO 까지.' },
   {
     id: 'black' as const,
     name: '블랙기업',
-    desc: '자회사에서 시작해요. 연봉은 낮고, 퇴근은 늦고, 장애는 잦아요. 이 슬롯은 되돌릴 수 없어요.',
+    desc: '기초를 아는 사람에게. 자회사에 경력직 미들로 들어가 바로 어려운 업무부터 해요. 교육은 선택, 연봉은 낮고, 퇴근은 늦고, 장애는 잦아요. 본사로는 시니어부터 옮길 수 있어요.',
   },
 ]
 

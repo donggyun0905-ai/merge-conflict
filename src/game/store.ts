@@ -131,9 +131,10 @@ export function initialProgress() {
     path: { id: 'cto' as PathId, since: 1, how: 'start' as PathHow },
     /**
      * 블랙기업 루트 (game/black.ts): the warning at low 마도진 affinity was given; the transfer is
-     * queued; the day the player turned down 본사's offer (asked again after `balance.black.offerAgainDays`).
+     * queued; the day the player turned down 본사's offer (asked again after `balance.black.offerAgainDays`). `career`: a
+     * 경력직 slot (the new-game mode), which started past the basics and stays so back at 본사.
      */
-    black: { warned: false, transfer: false, hintDay: 0, stayDay: null as number | null },
+    black: { warned: false, transfer: false, hintDay: 0, stayDay: null as number | null, career: false },
     /**
      * 두 상사의 길 (game/fork.ts): the way each fork mission was done ('angel' = 한결, tests first;
      * 'devil' = 마도진, ship today), and follow-up bugs waiting for their day.
