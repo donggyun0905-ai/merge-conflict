@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { HOME, REPO_DIR } from '../terminal/fs'
 import { plainText } from '../terminal/io'
 import { seedCommuteApp } from '../terminal/seed'
-import { normalDiff, runAwk, runSed, sortLines, unifiedDiff, uniqLines } from '../terminal/textTools'
+import { normalDiff, runSed, sortLines, unifiedDiff, uniqLines } from '../terminal/textTools'
+import { awkFormat, runAwk } from '../terminal/awk'
 import { freshDisk, testWorkspace } from './helpers'
 
 let t = testWorkspace(freshDisk())
@@ -140,6 +141,53 @@ describe('awk', () => {
   it('함수로도', () => {
     expect(runAwk(['a 1', 'b 2'], '{print $2 $1}')).toEqual(['1a', '2b'])
     expect(() => runAwk(['a'], '{print $1')).toThrow('missing }')
+  })
+
+  const LOG = ['a 10 ok', 'b 5 fail', 'a 30 fail', 'c 7 ok', 'b 1 ok']
+  it('여러 조건: && || ! 과 괄호, 구간', () => {
+    expect(runAwk(LOG, '$1 == "a" && $2 > 10')).toEqual(['a 30 fail'])
+    expect(runAwk(LOG, '($1 == "a" || $1 == "b") && $3 !~ /ok/ {print $2}')).toEqual(['5', '30'])
+    expect(runAwk(LOG, '!/ok/ {n++} END {print n + 0}')).toEqual(['2'])
+    expect(runAwk(LOG, '$2 == 5, $2 == 7 {print $1}')).toEqual(['b', 'a', 'c'])
+    expect(runAwk(LOG, 'NR % 2 == 0 {print NR, $1}')).toEqual(['2 b', '4 c'])
+  })
+
+  it('배열로 묶어 세기, for · in · delete', () => {
+    expect(runAwk(LOG, '{s[$1] += $2} END {for (k in s) print k, s[k]}')).toEqual(['a 40', 'b 6', 'c 7'])
+    expect(runAwk(LOG, '!seen[$1]++ {print $1}')).toEqual(['a', 'b', 'c'])
+    expect(runAwk(LOG, '{l[NR] = $1} END {for (i = NR; i > 0; i--) printf "%s", l[i]; print ""}')).toEqual(['bcaba'])
+    expect(runAwk(LOG, '{c[$1]++} END {delete c["a"]; print length(c), ("a" in c), ("b" in c)}')).toEqual(['2 0 1'])
+    expect(runAwk(LOG, '{c[$1, $3]++} END {print c["a", "ok"], c["b", "ok"]}')).toEqual(['1 1'])
+  })
+
+  it('if · else · while · next · exit · ?:', () => {
+    expect(runAwk(LOG, '{ if ($2 > m) { m = $2; who = $1 } } END { print who, m }')).toEqual(['a 30'])
+    expect(runAwk(LOG, '{ if ($3 == "ok") a++; else b++ } END { print a, b }')).toEqual(['3 2'])
+    expect(runAwk(LOG, '$3 == "fail" {next} {print $1}')).toEqual(['a', 'c', 'b'])
+    expect(runAwk(LOG, 'NR == 3 {exit} {print $1} END {print "끝"}')).toEqual(['a', 'b', '끝'])
+    expect(runAwk(['5'], '{ while ($1 > 0) { s = s $1; $1-- } print s }')).toEqual(['54321'])
+    expect(runAwk(LOG, '{print ($2 >= 10 ? "큼" : "작음")}')).toEqual(['큼', '작음', '큼', '작음', '작음'])
+    expect(() => runAwk(['a'], '{ while (1) x++ }')).toThrow('끝나지 않아')
+  })
+
+  it('문자열 함수 · printf · 필드 고치기 · OFS', () => {
+    expect(runAwk(['kim@a.io'], '{ split($0, p, "@"); print toupper(p[1]), index($0, "@") }')).toEqual(['KIM 4'])
+    expect(runAwk(['2026-03-02'], '{ print substr($0, 1, 7); gsub(/-/, "/"); print }')).toEqual([
+      '2026-03',
+      '2026/03/02',
+    ])
+    expect(runAwk(['a b c'], 'BEGIN {OFS = ","} {$2 = "x"; print}')).toEqual(['a,x,c'])
+    expect(runAwk(['a 3'], '{ printf "%-4s|%5.1f|%03d\\n", $1, $2, $2 }')).toEqual(['a   |  3.0|003'])
+    expect(awkFormat('%d%% %s', ['12.9', 'ok'])).toBe('12% ok')
+    expect(runAwk(['a:b'], '{print $2}', ':')).toEqual(['b'])
+    expect(runAwk(['5', '50'], '$1 > min', undefined, { min: '9' })).toEqual(['50'])
+  })
+
+  it('앞 줄의 값과 비교하고, 모르는 것은 조용히 틀리지 않는다', () => {
+    expect(runAwk(['1 s', '9 e', '12 s'], '$2 == "s" {t = $1} $2 == "e" && $1 - t > 5 {print $1 - t}')).toEqual(['8'])
+    expect(() => runAwk(['a'], '{print $1 > "out.txt"}')).toThrow('파일에 쓰기는 없어요')
+    expect(() => runAwk(['a'], '{getline x}')).toThrow('syntax error')
+    expect(() => runAwk(['a'], '$1 = = 2')).toThrow('syntax error')
   })
 })
 

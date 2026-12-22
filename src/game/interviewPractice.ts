@@ -2,6 +2,7 @@ import { computed, reactive } from 'vue'
 import { interviewTopics, practiceQuestions } from '../data/interview'
 import type { FollowUp, InterviewTopicId, InterviewTurn, PracticeQuestion } from '../data/interview'
 import { store } from './store'
+import { addWeak, easeWeak } from './weak'
 
 /**
  * 면접 연습 (업무 포털): the interviewer asks, the player answers in their own words, and up to two
@@ -136,7 +137,10 @@ export function togglePoint(turnIndex: number, point: number) {
 export function nextPractice() {
   const q = question.value
   if (!q || session.phase !== 'feedback') return
-  store.interviewPractice.best[q.id] = Math.max(bestOf(q.id) ?? 0, percent(answered.value))
+  const said = percent(answered.value)
+  if (said >= PRACTICE.readyPct) easeWeak(q.chapters[0])
+  else addWeak(q.chapters[0], 'interview')
+  store.interviewPractice.best[q.id] = Math.max(bestOf(q.id) ?? 0, said)
   if (session.index + 1 < session.questions.length) {
     session.index += 1
     session.phase = 'question'
