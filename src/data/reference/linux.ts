@@ -363,6 +363,48 @@ export const linuxEntries: RefEntry[] = [
     seeAlso: ['sort', 'grep'],
   },
   {
+    id: 'awk',
+    name: 'awk',
+    summary: '열을 뽑고, 조건으로 거르고, 묶어서 더하기',
+    syntax: ["awk [-F 구분자] [-v 이름=값] '조건 { 할 일 }' [파일]"],
+    body: '한 줄씩 읽어 칸으로 나눠요. `$1` 은 첫 칸, `$NF` 는 마지막 칸, `$0` 은 줄 전체예요. 조건이 맞는 줄에서만 `{ }` 를 해요. 조건을 빼면 모든 줄, `{ }` 를 빼면 그 줄을 그대로 출력해요. **배열**에 모으고 `END` 에서 출력하면 로그를 묶어 셀 수 있어요.',
+    options: [
+      ['-F,', '쉼표로 칸 나누기 (기본은 빈칸)'],
+      ['-v 이름=값', '바깥의 값을 변수로 넣기'],
+      ['NR · NF', '지금 몇째 줄인지 · 이 줄의 칸 수'],
+      ['BEGIN · END', '읽기 전에 한 번 · 다 읽고 한 번'],
+      ['&& · || · !', '그리고 · 또는 · 아니면'],
+    ],
+    examples: [
+      {
+        title: '조건에 맞는 줄에서 필요한 칸만',
+        steps: [
+          { cmd: "awk '$4 >= 400 {print $3, $4}' logs/access.log", out: '/api/dust 500\n/api/weather 404' },
+          { cmd: "awk '$4 == 200 && $5 > 20 {print $3}' logs/access.log", out: '/api/login\n/api/bus' },
+        ],
+      },
+      {
+        title: '주소마다 걸린 시간 더하기',
+        steps: [
+          {
+            cmd: "awk '{s[$1] += $5} END {for (ip in s) print ip, s[ip]}' logs/access.log | sort",
+            out: '10.0.0.1 57\n10.0.0.2 373\n10.0.0.3 9',
+          },
+        ],
+      },
+      {
+        title: '평균을 소수 한 자리로',
+        steps: [{ cmd: 'awk \'{s += $5} END {printf "%.1f\\n", s / NR}\' logs/access.log', out: '73.2' }],
+      },
+    ],
+    cautions: [
+      '프로그램은 **작은따옴표**로 감싸요. 큰따옴표로 감싸면 셸이 `$1` 을 먼저 바꿔 버려요.',
+      '`for (k in 배열)` 의 순서는 정해져 있지 않아요. 순서가 필요하면 뒤에 `| sort` 를 붙여요.',
+    ],
+    chapters: ['linux-logs'],
+    seeAlso: ['sort', 'uniq', 'grep'],
+  },
+  {
     id: 'find',
     name: 'find',
     summary: '이름 · 종류로 파일 찾기',

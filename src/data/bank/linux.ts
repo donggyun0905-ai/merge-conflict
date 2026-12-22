@@ -1,3 +1,4 @@
+import { linuxTheory } from './theory'
 import { ANSWER, ask, counts, lines, mostCommon, numbered, pad, rand, sum, top } from './kit'
 import type { Spec } from './kit'
 
@@ -718,4 +719,5 @@ export const linuxBank = numbered('linux', [
   ...csvQuestions('members.csv', STAFF_CSV, STAFF, '사원'),
   ...csvQuestions('club.csv', CLUB_CSV, CLUB, '동호회'),
   ...fileTasks,
+  ...linuxTheory,
 ])
