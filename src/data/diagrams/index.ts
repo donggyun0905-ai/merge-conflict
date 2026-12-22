@@ -11,6 +11,7 @@ import { linuxDiagrams } from './linux'
 import { pythonDiagrams } from './python'
 import { securityDiagrams } from './security'
 import { sqlDiagrams } from './sql'
+import { sqlAdvancedDiagrams } from './sqlAdvanced'
 import { sqlBasicDiagrams } from './sqlBasics'
 import { terminalDiagrams } from './terminal'
 import type { DiagramDef } from './types'
@@ -22,6 +23,7 @@ export const diagrams: DiagramDef[] = [
   ...collabDiagrams,
   ...sqlBasicDiagrams,
   ...sqlDiagrams,
+  ...sqlAdvancedDiagrams,
   ...erdDiagrams,
   ...linuxDiagrams,
   ...incidentDiagrams,

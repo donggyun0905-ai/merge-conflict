@@ -1,4 +1,5 @@
 import type { ExamSkill } from './exam'
+import { sqlAdvancedBook } from './sqlAdvanced'
 
 /**
  * The company wiki ("SmartDoc") is the game's textbook: books of short chapters.
@@ -754,6 +755,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
       },
     ],
   },
+  sqlAdvancedBook,
   {
     id: 'linux',
     title: '리눅스 서버',

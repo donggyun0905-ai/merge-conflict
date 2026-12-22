@@ -838,4 +838,101 @@ const changes: Spec[] = [
   ),
 ]
 
-export const sqlBank = numbered('sql', [...subwayViews, ...shopViews, ...officeViews, ...changes])
+/** SQL 심화 (교과서 책 "SQL 심화"): windows, WITH and recursion. Last in the bank, so older ids stay. */
+const advancedViews: Spec[] = [
+  subway(
+    2,
+    '회원별 몇 번째 이용',
+    '이용 기록마다 그 회원의 몇 번째 이용인지 번호를 붙여 id 순으로 (열: id, rider_id, nth). 번호는 id 순으로 매겨요.',
+    'row_number() OVER (PARTITION BY rider_id ORDER BY id)',
+    'SELECT id, rider_id, row_number() OVER (PARTITION BY rider_id ORDER BY id) AS nth FROM daily_trips ORDER BY id',
+  ),
+  subway(
+    3,
+    '역마다 가장 비싼 이용',
+    '출발역마다 요금이 가장 비싼 이용 하나씩을 역 이름순으로 (열: name, id, fare). 요금이 같으면 id 가 작은 것.',
+    'row_number() OVER (PARTITION BY from_station ORDER BY fare DESC, id) 를 붙이고 바깥에서 1 만 남겨요.',
+    'SELECT s.name, t.id, t.fare FROM (SELECT id, from_station, fare, row_number() OVER (PARTITION BY from_station ORDER BY fare DESC, id) AS rn FROM daily_trips) t JOIN daily_stations s ON s.id = t.from_station WHERE t.rn = 1 ORDER BY s.name',
+  ),
+  subway(
+    3,
+    '어제보다 얼마나 늘었나',
+    '날짜별 요금 합계와 전날 합계와의 차이를 날짜순으로 (열: day, total, diff). 첫날의 차이는 NULL.',
+    'WITH 로 날짜별 합계를 만든 뒤 total - lag(total) OVER (ORDER BY day)',
+    'WITH d AS (SELECT day, sum(fare) AS total FROM daily_trips GROUP BY day) SELECT day, total, total - lag(total) OVER (ORDER BY day) AS diff FROM d ORDER BY day',
+  ),
+  subway(
+    3,
+    '최근 3일 평균',
+    '날짜별 이용 건수와, 그날까지 최근 3일의 평균 건수 (소수 첫째 자리 반올림) 를 날짜순으로 (열: day, trips, avg3). 앞날이 모자라면 있는 날만으로.',
+    'avg(trips) OVER (ORDER BY day ROWS 2 PRECEDING)',
+    'WITH d AS (SELECT day, count(*) AS trips FROM daily_trips GROUP BY day) SELECT day, trips, round(avg(trips) OVER (ORDER BY day ROWS 2 PRECEDING), 1) AS avg3 FROM d ORDER BY day',
+  ),
+  subway(
+    3,
+    '평균보다 많이 쓴 회원',
+    '회원별로 쓴 돈을 구하고, 그 평균보다 많이 쓴 회원의 이름과 금액을 많은 순(같으면 이름순)으로. 이용 기록이 없는 회원은 평균에 넣지 않아요.',
+    'WITH spent AS (회원별 합계) … WHERE total > (SELECT avg(total) FROM spent)',
+    'WITH spent AS (SELECT r.name, sum(t.fare) AS total FROM daily_trips t JOIN daily_riders r ON r.id = t.rider_id GROUP BY r.id, r.name) SELECT name, total FROM spent WHERE total > (SELECT avg(total) FROM spent) ORDER BY total DESC, name',
+  ),
+  shop(
+    3,
+    '카테고리마다 매출 1위 상품',
+    '취소 · 환불을 뺀 주문으로, 카테고리마다 매출(qty × price)이 1위인 상품을 카테고리 이름순으로 (열: category, name, revenue). 공동 1위면 모두 상품 이름순으로.',
+    '공동 1위까지 남겨야 하니 row_number() 가 아니라 rank() 예요. WITH 로 상품별 매출부터 만들어요.',
+    "WITH s AS (SELECT p.category, p.name, sum(o.qty * p.price) AS revenue FROM daily_orders o JOIN daily_products p ON p.id = o.product_id WHERE o.status NOT IN ('cancelled', 'refunded') GROUP BY p.category, p.name) SELECT category, name, revenue FROM (SELECT s.*, rank() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk FROM s) t WHERE rnk = 1 ORDER BY category, name",
+  ),
+  shop(
+    3,
+    '빈 날도 0 으로',
+    '2026-03-01 부터 2026-03-08 까지 하루도 빠짐없이 날짜와 주문 건수를 날짜순으로 (열: day, orders). 주문이 없는 날은 0. 취소된 주문도 세요.',
+    'WITH RECURSIVE 로 날짜를 만들거나 generate_series 를 써요. 그다음 LEFT JOIN 하고 count(o.id).',
+    "WITH RECURSIVE d AS (SELECT date '2026-03-01' AS day UNION ALL SELECT day + 1 FROM d WHERE day < date '2026-03-08') SELECT d.day, count(o.id) AS orders FROM d LEFT JOIN daily_orders o ON o.ordered = d.day GROUP BY d.day ORDER BY d.day",
+  ),
+  shop(
+    3,
+    '매출의 80% 를 만드는 상품',
+    '취소 · 환불을 뺀 상품별 매출을 큰 순서로 쌓을 때, 바로 앞까지의 누적이 전체의 80% 미만인 상품을 매출 큰 순으로 (열: name, revenue). 매출이 같으면 이름순으로 쌓아요.',
+    '누적 합(ROWS UNBOUNDED PRECEDING)에서 자기 매출을 빼면 "바로 앞까지" 예요. 전체 합은 sum(revenue) OVER ().',
+    "WITH s AS (SELECT p.name, sum(o.qty * p.price) AS revenue FROM daily_orders o JOIN daily_products p ON p.id = o.product_id WHERE o.status NOT IN ('cancelled', 'refunded') GROUP BY p.name), r AS (SELECT name, revenue, sum(revenue) OVER (ORDER BY revenue DESC, name ROWS UNBOUNDED PRECEDING) - revenue AS before, sum(revenue) OVER () AS total FROM s) SELECT name, revenue FROM r WHERE before < total * 0.8 ORDER BY revenue DESC, name",
+  ),
+  office(
+    3,
+    '조직도 단계 세기',
+    '맨 위(상사가 없는 사람)를 1단계로, 직원마다 몇 단계인지를 단계순, id 순으로 (열: name, depth).',
+    'WITH RECURSIVE t AS (상사 없는 사람, 1 UNION ALL 부하, depth + 1)',
+    'WITH RECURSIVE t AS (SELECT id, name, 1 AS depth FROM daily_employees WHERE manager_id IS NULL UNION ALL SELECT e.id, e.name, t.depth + 1 FROM daily_employees e JOIN t ON t.id = e.manager_id) SELECT name, depth FROM t ORDER BY depth, id',
+  ),
+  office(
+    3,
+    '며칠 연속 출근했나',
+    '직원마다 가장 길게 이어진 연속 출근 일수를, 긴 순(같으면 id 순)으로 (열: name, days).',
+    '날짜에서 순번을 빼면 이어진 날끼리 같은 값이 돼요: day - row_number() OVER (PARTITION BY employee_id ORDER BY day)::int',
+    'WITH g AS (SELECT employee_id, day - row_number() OVER (PARTITION BY employee_id ORDER BY day)::int AS grp FROM daily_attendance), c AS (SELECT employee_id, count(*) AS days FROM g GROUP BY employee_id, grp) SELECT e.name, max(c.days) AS days FROM c JOIN daily_employees e ON e.id = c.employee_id GROUP BY e.id, e.name ORDER BY days DESC, e.id',
+  ),
+  office(
+    2,
+    '팀에서 가장 먼저 온 사람',
+    '3월 2일에 팀마다 가장 일찍 온 직원을 팀 이름순으로 (열: team, name, came). 시각이 같으면 id 가 작은 사람.',
+    'row_number() OVER (PARTITION BY team ORDER BY came, e.id) 를 붙이고 바깥에서 1 만.',
+    "SELECT team, name, came FROM (SELECT e.team, e.name, a.came, row_number() OVER (PARTITION BY e.team ORDER BY a.came, e.id) AS rn FROM daily_attendance a JOIN daily_employees e ON e.id = a.employee_id WHERE a.day = '2026-03-02') t WHERE rn = 1 ORDER BY team",
+  ),
+  change(
+    SUBWAY,
+    3,
+    '회원마다 최근 3건만 남기기',
+    '회원마다 id 가 큰 순서로 최근 이용 3건만 남기고 daily_trips 의 나머지를 지워 주세요.',
+    'DELETE … WHERE id IN (SELECT id FROM (SELECT id, row_number() OVER (PARTITION BY rider_id ORDER BY id DESC) AS rn FROM daily_trips) t WHERE rn > 3)',
+    'DELETE FROM daily_trips WHERE id IN (SELECT id FROM (SELECT id, row_number() OVER (PARTITION BY rider_id ORDER BY id DESC) AS rn FROM daily_trips) t WHERE rn > 3);',
+    [
+      {
+        sql: 'SELECT id FROM daily_trips ORDER BY id',
+        rows: TRIPS.filter((t) => TRIPS.filter((o) => o[1] === t[1] && o[0] > t[0]).length < 3).map((t) => [
+          String(t[0]),
+        ]),
+      },
+    ],
+  ),
+]
+
+export const sqlBank = numbered('sql', [...subwayViews, ...shopViews, ...officeViews, ...changes, ...advancedViews])
