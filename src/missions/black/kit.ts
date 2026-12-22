@@ -16,6 +16,8 @@ import type { MissionDef } from '../types'
  * mission tests play every one of them like any other mission.
  */
 export const BLACK_DIR = `${HOME}/black`
+/** The MongoDB database the subsidiary's work uses. */
+export const BLACK_MONGO_DB = 'black'
 
 export interface BlackStep {
   label: string
@@ -45,7 +47,7 @@ export interface BlackSpec {
   done: [string, string]
   /** Files under ~/black/<id>, relative. */
   files?: Record<string, string>
-  /** Git (in the folder) and SQL (black_* tables) setup. */
+  /** Git (in the folder), SQL (black_* tables), Redis (black: keys), MongoDB (black DB), Kafka (black-* topics). */
   setup?: BankSetup[]
   /** Names the player must use exactly (besides the folder). */
   names?: string[]
@@ -79,9 +81,9 @@ async function layOut(disk: Disk, s: BlackSpec, place: KitPlace) {
     await disk.mkdirp(full.slice(0, full.lastIndexOf('/')))
     await disk.writeText(full, text)
   }
-  // Git setup only touches the disk.
-  const c: DailyCtx = { ws: { disk } as Workspace, dir }
-  for (const step of s.setup ?? []) if ('git' in step) await runSetup(c, step)
+  // Everything but SQL (setupDb below) lives on the disk: Git, Redis, MongoDB, Kafka.
+  const c: DailyCtx = { ws: { disk } as Workspace, dir, mongoDb: BLACK_MONGO_DB }
+  for (const step of s.setup ?? []) if (!('sql' in step)) await runSetup(c, step)
 }
 
 /**
@@ -99,7 +101,7 @@ function hintOf(step: BlackStep, startIn: string | null): string {
 }
 
 export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): MissionDef {
-  const ctx = (ws: Workspace): DailyCtx => ({ ws, dir: dirOf(place, s.id) })
+  const ctx = (ws: Workspace): DailyCtx => ({ ws, dir: dirOf(place, s.id), mongoDb: BLACK_MONGO_DB })
   const sqlSetup = (s.setup ?? []).flatMap((step) => ('sql' in step ? [step.sql] : []))
   let cdDone = false
   const solution = s.steps.map((step) => {
