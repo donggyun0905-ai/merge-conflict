@@ -25,7 +25,7 @@ const SORTED = ['1번', '2번', '3번', '5번', '7번', '8번', '9번']
 
 export const { images, cues, draw, poster, sounds, music } = lecture({
   script,
-  name: '최성호 · DBA',
+  name: '윤성호 · DBA',
   title: ['똑같은 JOIN,', '잇는 방법은 세 가지'],
   cues: (w) => ({
     each: w('nested', '왼쪽 한 줄마다'),

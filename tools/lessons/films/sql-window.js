@@ -20,7 +20,7 @@ const DAYS = [
 
 export const { images, cues, draw, poster, sounds, music } = lecture({
   script,
-  name: '최성호 · DBA',
+  name: '윤성호 · DBA',
   title: ['역마다 1등 한 줄씩', '줄 전체를 보려면?'],
   cues: (w) => ({
     lost: w('group', '누가'),

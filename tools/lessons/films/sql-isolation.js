@@ -22,7 +22,7 @@ const lane = (ctx, t, y, name, items) => {
 
 export const { images, cues, draw, poster, sounds, music } = lecture({
   script,
-  name: '최성호 · DBA',
+  name: '윤성호 · DBA',
   title: ['합계와 명세가', '왜 안 맞을까요?'],
   cues: (w) => ({
     off: w('ask', '안 맞아요'),

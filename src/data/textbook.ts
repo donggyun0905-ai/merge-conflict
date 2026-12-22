@@ -80,6 +80,7 @@ export const books: Book[] = [
         id: 'term-files',
         title: '파일 고치고 만들고 지우기',
         blocks: [
+          { video: 'term-files' },
           {
             table: [
               ['`code 파일`', '코드 에디터로 열기. 고친 뒤 **Ctrl+S** 로 저장'],
@@ -137,6 +138,7 @@ export const books: Book[] = [
         id: 'git-commands',
         title: '자주 쓰는 명령어',
         blocks: [
+          { video: 'git-commands' },
           {
             table: [
               ['`git status`', '지금 무엇이 바뀌었는지 확인'],
@@ -162,6 +164,7 @@ export const books: Book[] = [
         id: 'git-bugfix',
         title: '우리 회사 규칙 · 버그 고치는 순서',
         blocks: [
+          { video: 'git-bugfix' },
           {
             list: [
               '**main 브랜치에 직접 push 금지.** 항상 브랜치를 만들어 PR로 올려요.',
@@ -205,6 +208,7 @@ export const books: Book[] = [
         id: 'collab-message',
         title: '커밋 메시지 규칙',
         blocks: [
+          { video: 'collab-message' },
           { p: '`종류: 무엇을 했는지` 형식으로 써요. PR 제목도 같은 규칙이에요.' },
           {
             table: [
@@ -230,6 +234,7 @@ export const books: Book[] = [
         id: 'collab-restore',
         title: '실수 되돌리기 (커밋 전)',
         blocks: [
+          { video: 'collab-restore' },
           {
             table: [
               ['`git restore --staged 파일`', 'git add 취소. 파일 내용은 그대로'],
@@ -357,6 +362,7 @@ export const books: Book[] = [
         id: 'collab-secret',
         title: '비밀 정보는 저장소에 넣지 않기 (.gitignore)',
         blocks: [
+          { video: 'collab-secret' },
           {
             code: 'git rm --cached config/push.env   # 저장소에서만 빼기 (내 PC 파일은 남음)\necho "*.env" >> .gitignore        # 앞으로 .env 파일은 git 이 무시\ngit add .gitignore\ngit commit -m "fix: 설정 파일 저장소에서 제거"',
           },
@@ -474,6 +480,7 @@ def test_custom(monkeypatch):             # 공용 값은 monkeypatch 로: 테�
         id: 'code-review',
         title: '코드 리뷰 잘하기',
         blocks: [
+          { video: 'code-review' },
           {
             p: '코드 리뷰는 **운영에 나가기 전 마지막 그물**이자, 팀이 서로 배우는 자리예요. 리뷰어는 직접 고치지 않고, 작성자가 고칠 수 있게 **어디가 · 왜 · 어떻게**를 남겨요.',
           },
@@ -530,6 +537,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'sql-select',
         title: '조회: SELECT',
         blocks: [
+          { video: 'sql-select' },
           {
             code: "SELECT * FROM members LIMIT 10;          -- 앞 10행\nSELECT count(*) FROM members;              -- 몇 행?\nSELECT name, email FROM members WHERE grade = 'VIP';\nSELECT * FROM commute_reports ORDER BY pm10 DESC LIMIT 5;",
           },
@@ -576,6 +584,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'sql-change',
         title: '바꾸기: INSERT · UPDATE · DELETE',
         blocks: [
+          { video: 'sql-change' },
           {
             code: "INSERT INTO members (id, name, email, joined_at) VALUES (999, '홍길동', 'hong@mail.example', now());\nUPDATE members SET grade = 'VIP' WHERE id = 999;\nDELETE FROM members WHERE id = 999;\n\n-- 다른 쿼리 결과로 대상 고르기\nUPDATE members SET grade = 'VIP'\nWHERE id IN (SELECT member_id FROM commute_reports GROUP BY member_id HAVING count(*) >= 3);",
           },
@@ -622,6 +631,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'sql-update-from',
         title: '이력으로 되돌리기: UPDATE … FROM',
         blocks: [
+          { video: 'sql-update-from' },
           {
             code: "-- 변경 이력에서 이번 사고 줄만 골라 원래 값으로\nUPDATE members m SET grade = a.old_grade\nFROM grade_audit a\nWHERE a.member_id = m.id AND a.changed_by = 'jihoon';",
           },
@@ -668,6 +678,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'sql-psql',
         title: '터미널에서 DB: psql',
         blocks: [
+          { video: 'sql-psql' },
           {
             p: '**psql** 은 PostgreSQL 의 터미널 클라이언트예요. 서버 작업 · 스크립트 · 장애 대응에서는 DB 클라이언트 앱보다 psql 을 더 자주 써요. `psql` 만 치면 `postgres=#` 프롬프트가 나오고, SQL 은 `;` 로 끝내야 실행돼요. `;` 없이 Enter 를 치면 프롬프트가 `postgres-#` 로 바뀌며 다음 줄을 기다려요.',
           },
@@ -729,6 +740,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'erd-basics',
         title: 'ERD: 표를 그려서 설계하기',
         blocks: [
+          { video: 'erd-basics' },
           {
             p: '**ERD** (Entity Relationship Diagram) 는 표를 상자로, 열을 줄로, 표 사이의 관계를 선으로 그린 설계도예요. 회사에서는 기획서가 오면 화면보다 ERD 를 먼저 그리고 리뷰를 받아요. 많이 쓰는 도구는 **dbdiagram.io** (글로 쓰면 그림이 됨, DBML) · **ERDCloud** (상자를 끌어서 그림) · DBeaver (있는 DB 를 그림으로) 예요. 사내 PC 의 ERD 편집기와 `erd` 명령은 DBML 을 써요.',
           },
@@ -820,6 +832,7 @@ L11: f-string 으로 SQL 을 만들면 인젝션이 돼요. 자리표시자(?)�
         id: 'linux-disk',
         title: '디스크와 서비스: df · du · systemctl',
         blocks: [
+          { video: 'linux-disk' },
           {
             table: [
               ['`df -h`', '디스크(볼륨)별 사용량. **Use%** 가 100% 에 가까우면 위험'],
@@ -1039,6 +1052,7 @@ sudo ufw allow from 10.20.1.11 to any port 5432   # web-01 만 5432 허용`,
         id: 'linux-cron',
         title: '묶기 · 줄이기 · 정해진 시각에: tar · gzip · cron',
         blocks: [
+          { video: 'linux-cron' },
           {
             p: '로그는 매일 쌓여요. 오래된 것은 **묶어서 (tar) 줄이고 (gzip)**, 더 오래된 것은 지워요. 사람이 매일 할 일은 아니니 **cron** 에게 시각을 정해 맡겨요.',
           },
@@ -1085,6 +1099,7 @@ find archive -name "*.gz" -mtime +7 -delete   # 7일보다 오래된 것 지우�
         id: 'incident-order',
         title: '장애 대응 순서',
         blocks: [
+          { video: 'incident-order' },
           {
             ordered: true,
             list: [
@@ -1109,6 +1124,7 @@ find archive -name "*.gz" -mtime +7 -delete   # 7일보다 오래된 것 지우�
         id: 'incident-postmortem',
         title: '장애 회고 쓰기',
         blocks: [
+          { video: 'incident-postmortem' },
           { p: '장애가 끝나면 **회고(postmortem)** 를 써요. 목적은 벌이 아니라 **같은 장애를 다시 안 겪는 것**.' },
           {
             list: [
@@ -1143,6 +1159,7 @@ find archive -name "*.gz" -mtime +7 -delete   # 7일보다 오래된 것 지우�
         id: 'incident-runbook',
         title: '헬스체크와 온콜 런북',
         blocks: [
+          { video: 'incident-runbook' },
           {
             p: '**헬스체크**는 "지금 살아 있나?" 를 기계가 묻는 작은 프로그램이에요. 서비스가 기대는 것(외부 API, DB, 내부 서버)을 하나씩 확인하고, 하나라도 죽었으면 **종료 코드 1** 로 알려요. 알림 시스템은 이 코드를 보고 사람을 깨워요.',
           },
@@ -1235,6 +1252,7 @@ promtool query instant http://prometheus:9090 \
         id: 'incident-alerts',
         title: '알림: 규칙 · for · 경로',
         blocks: [
+          { video: 'incident-alerts' },
           {
             p: '사람이 대시보드를 계속 보고 있을 수는 없어요. **알림 규칙** 은 PromQL 식이 참이면 울려요. Prometheus 가 15초마다 식을 계산하고, 울린 알림은 **Alertmanager** 가 라벨을 보고 받을 곳 (팀 메신저 방 · 온콜 호출) 으로 보내요.',
           },
@@ -1304,6 +1322,7 @@ logcli query 'sum by (host) (count_over_time({host=~".+"} |= "ERROR" [5m]))'  # 
         id: 'python-traceback',
         title: '실행하고 에러(Traceback) 읽기',
         blocks: [
+          { video: 'python-traceback' },
           {
             p: '파이썬 파일은 터미널에서 `python3 파일.py` 로 실행해요. 짧은 코드는 `python3 -c "print(1 + 1)"`. 파일을 상대 경로(`data/x.csv`)로 여는 프로그램은 **그 폴더에서** 실행해야 해요.',
           },
@@ -1353,6 +1372,7 @@ total += int(delay)`,
         id: 'python-text',
         title: '글자 다루기: 정규식 · 테스트 · 출력 저장',
         blocks: [
+          { video: 'python-text' },
           {
             p: '로그 한 줄에서 필요한 부분만 뽑을 땐 **정규식**(`re`)을 써요. 괄호 `( )` 로 감싼 부분이 그룹이 돼요.',
           },
@@ -1393,6 +1413,7 @@ ms = int(m.group(3))`,
         id: 'python-fallback',
         title: '실패에 대비하기: try · except · 폴백',
         blocks: [
+          { video: 'python-fallback' },
           {
             p: '외부 API 는 언젠가 죽어요. 에러를 그냥 두면 내 서비스까지 같이 죽어요. `try` 로 감싸고, 실패하면 **다른 길(폴백)** 로 가요.',
           },
@@ -1522,6 +1543,7 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
         id: 'security-pii',
         title: '개인정보는 필요한 만큼만: 마스킹 뷰',
         blocks: [
+          { video: 'security-pii' },
           {
             p: '이름 · 이메일 · 전화번호처럼 **사람을 알아볼 수 있는 정보**는 꼭 필요한 사람만 봐야 해요. 분석에 필요한 건 대개 등급 · 가입일 · 지역 같은 "묶어서 세는" 정보예요.',
           },
@@ -1594,6 +1616,7 @@ DEL station:name:2204      # 원본이 바뀌었으니 캐시를 지운다 (무�
         id: 'mongo-index',
         title: 'MongoDB 인덱스와 explain',
         blocks: [
+          { video: 'mongo-index' },
           {
             p: '느린 쿼리는 `explain` 으로 봐요. **COLLSCAN** 은 컬렉션 전체를 읽었다는 뜻, **IXSCAN** 은 인덱스로 찾았다는 뜻이에요. **SORT** 단계가 보이면 결과를 메모리에서 다시 정렬한 거예요.',
           },
@@ -1635,6 +1658,7 @@ db.messages.dropIndex('userId_1')   // 새 인덱스의 앞부분과 같아서 �
         id: 'redis-zset',
         title: 'Sorted Set 으로 랭킹',
         blocks: [
+          { video: 'redis-zset' },
           {
             p: '**Sorted Set(ZSET)** 은 멤버마다 점수가 붙은 집합이에요. 넣을 때 정렬돼 있어서 "상위 10명", "내 순위" 가 바로 나와요. DB 에서 매번 `ORDER BY` 하지 않아도 돼요.',
           },
@@ -1668,6 +1692,7 @@ ZUNIONSTORE walk:week:2026-W10 5 walk:day:2026-03-02 walk:day:2026-03-03 walk:da
         id: 'mongo-migration',
         title: '문서 스키마 이관',
         blocks: [
+          { video: 'mongo-migration' },
           {
             p: 'MongoDB 는 문서마다 모양이 달라도 저장돼요. 편하지만, 시간이 지나면 같은 컬렉션에 옛 모양 · 새 모양 · 오타 난 모양이 섞여요. 그래서 문서에 **schemaVersion** 을 두고, 옛 문서를 한 번에 새 모양으로 옮겨요(이관).',
           },
@@ -1752,6 +1777,7 @@ db.members.updateMany(
         id: 'data-quality',
         title: '데이터 품질 검사',
         blocks: [
+          { video: 'data-quality' },
           {
             p: '밖에서 온 파일은 **넣기 전에** 검사해요. 한번 레이크에 들어가면 대시보드 · 정산 · 모델까지 퍼져서 찾기 어려워요. 규칙을 정하고, 규칙마다 몇 줄이 걸리는지 세요.',
           },
@@ -1789,6 +1815,7 @@ SELECT 'missing_user', count(*) FROM 'orders_0307.csv' WHERE user_id IS NULL;`,
         id: 'batch-skew',
         title: '데이터 쏠림과 소금 치기',
         blocks: [
+          { video: 'batch-skew' },
           {
             p: 'Spark 같은 배치는 키(user_id)로 데이터를 나눠 태스크 여러 개가 동시에 계산해요. **같은 키는 같은 태스크**로 가요. 한 사용자가 이벤트의 3분의 1이면 그 태스크 하나가 끝날 때까지 전체가 기다려요. 이게 **쏠림(skew)** 이에요.',
           },
@@ -1829,6 +1856,7 @@ GROUP BY dt, user_id;`,
         id: 'backfill',
         title: '백필과 멱등성',
         blocks: [
+          { video: 'backfill' },
           {
             p: '**백필(backfill)** 은 지난 기간을 다시 계산하는 일이에요. 실패한 날을 다시 돌리거나, 로직을 고친 뒤 과거를 다시 만들 때요. 그래서 배치는 **몇 번을 다시 돌려도 결과가 같아야(멱등)** 해요.',
           },
@@ -1909,6 +1937,7 @@ TO 'daily_sales/dt=2026-03-04/part-0.csv';   -- 다시 돌리면 이 파일만 �
         id: 'redis-memory',
         title: 'Redis 메모리와 maxmemory-policy',
         blocks: [
+          { video: 'redis-memory' },
           {
             p: 'Redis 는 데이터를 전부 메모리에 둬요. `maxmemory` 에 닿으면 `maxmemory-policy` 대로 행동해요. 기본값 **noeviction** 은 아무것도 버리지 않고 **쓰기를 거절** 해요(OOM 오류).',
           },
@@ -1942,6 +1971,7 @@ CONFIG SET maxmemory-policy volatile-lru`,
         id: 'kafka-retention',
         title: 'Kafka 보존 기간과 디스크',
         blocks: [
+          { video: 'kafka-retention' },
           {
             p: 'Kafka 는 메시지를 읽어도 지우지 않아요. **보존 기간(retention.ms)** 이 지나야 오래된 세그먼트부터 지워요. 그래서 디스크 사용량은 "들어오는 양 × 보존 기간" 이에요.',
           },
@@ -1974,6 +2004,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic clicks.debug`
         id: 'streaming-design',
         title: '스트리밍이냐 배치냐',
         blocks: [
+          { video: 'streaming-design' },
           {
             p: '"실시간" 은 요구 사항이 아니라 느낌이에요. **누가, 몇 초 안에** 봐야 하는지로 바꿔요. 몇 초가 중요한 것만 스트리밍하고, 나머지는 싸고 다시 돌리기 쉬운 배치로 둬요.',
           },
@@ -2150,6 +2181,7 @@ GROUP BY u.region;`,
         id: 'spark-jobs',
         title: 'Spark 잡: 파티션 · 스테이지 · Spark UI',
         blocks: [
+          { video: 'spark-jobs' },
           {
             p: 'PySpark 앱은 `SparkSession` 을 만들고 DataFrame 을 변환해요. **변환**(read · filter · groupBy · join)은 계획만 세우고, **액션**(count · show · collect · write)을 부를 때 비로소 **잡**이 돌아요. 회사 PC 에서는 `spark-submit 앱.py` 로 돌리고, 잡마다 기록이 **Spark UI** 앱에 남아요.',
           },
@@ -2209,6 +2241,7 @@ daily.write.mode("overwrite").csv("out/daily", header=True)  # 액션: 여기서
         id: 'yarn-resources',
         title: 'YARN: 큐 · 컨테이너 · 메모리 초과',
         blocks: [
+          { video: 'yarn-resources' },
           {
             p: '회사 클러스터에서는 Spark 가 혼자 서버를 쓰지 않아요. **YARN** 이 클러스터의 코어와 메모리를 나눠 줘요. `spark-submit --master yarn` 을 치면 **ResourceManager** 에 자리를 달라고 하고, 받은 **컨테이너** (서버 한 대의 코어 몇 개 + 메모리) 마다 드라이버나 익스큐터가 떠요.',
           },
@@ -2322,6 +2355,7 @@ print(q.lastProgress["stateOperators"][0]["numRowsDroppedByWatermark"])`,
         id: 'orchestration',
         title: '흐름 관리: DAG · 재시도 · 다시 돌리기',
         blocks: [
+          { video: 'orchestration' },
           {
             p: '데이터 파이프라인은 "원천 적재 → 품질 검사 → 마트 만들기 → 대시보드 갱신" 처럼 순서가 있는 작업들이에요. 이 순서를 **DAG**(방향이 있고 되돌아가지 않는 그래프)로 적고, Airflow 같은 도구가 시간마다 돌리고 실패를 관리해요.',
           },
@@ -2359,6 +2393,7 @@ extract   >> quality_check >> build_mart >> refresh_dashboard
         id: 'airflow-dags',
         title: 'Airflow: DAG 파일 · 실행 날짜 · clear · backfill',
         blocks: [
+          { video: 'airflow-dags' },
           {
             p: 'Airflow 에서는 **파이썬 파일 하나가 파이프라인 하나**(DAG)예요. `with DAG(...)` 안에 작업(operator)을 만들고 `>>` 로 순서를 이어요. 파일에 적힌 순서는 실행 순서가 아니에요. 화살표가 없으면 작업끼리 기다리지 않아요.',
           },
@@ -2526,6 +2561,7 @@ CMD ["python", "batch.py"]            # 컨테이너가 시작하면 도는 명�
         id: 'spc-stats',
         title: '통계 · 공정 데이터: pandas · 관리도 · 회귀',
         blocks: [
+          { video: 'spc-stats' },
           {
             p: '반도체 같은 공장 데이터는 장비 · 챔버마다 센서 값 (온도 · 압력 · 두께) 과 검사 결과 (불량) 가 로트마다 쌓여요. 데이터 엔지니어는 이걸 모아 표로 만들고, **묶어 보고 (pandas)**, **시간 순서로 보고 (관리도)**, **같이 움직이는 것을 찾는 (상관 · 회귀)** 일을 해요.',
           },
@@ -2630,6 +2666,7 @@ hdfs dfsadmin -report                # 살아 있는 · 죽은 데이터노드`,
         id: 'hive-partitions',
         title: 'Hive · Trino: HDFS 위의 표 · 파티션',
         blocks: [
+          { video: 'hive-partitions' },
           {
             p: 'HDFS 에는 파일만 있어요. **Hive** 는 "이 폴더의 CSV 는 이런 열을 가진 표" 라는 설명 (스키마) 을 **메타스토어** 에 적어 두고, 그 위에서 SQL 을 돌려요. 데이터는 그대로 두고 설명만 붙이는 표가 **외부 표 (EXTERNAL TABLE)** 예요. 같은 메타스토어를 **Trino** 도 읽어서, 같은 표를 더 빠른 엔진으로 조회해요 (Hive 는 큰 배치, Trino 는 대화형 분석).',
           },
@@ -2688,6 +2725,7 @@ trino --catalog hive --schema default --execute "SELECT count(*) FROM app_events
         id: 'cloud-governance',
         title: '클라우드 · 거버넌스: S3 · IAM · 비용 · 개인정보 등급',
         blocks: [
+          { video: 'cloud-governance' },
           {
             p: '회사 데이터의 많은 부분은 클라우드의 **오브젝트 스토리지** (AWS S3, Azure Blob, GCS) 에 있어요. 파일 시스템이 아니라 **버킷 + 키 → 내용** 이고, 쓴 만큼 돈을 내요. 데이터 엔지니어는 데이터를 옮기는 것만이 아니라 **누가 볼 수 있는지 (IAM)**, **얼마가 드는지 (비용)**, **무엇이 들었는지 (데이터 등급)** 까지 책임져요. 이것을 묶어 데이터 거버넌스라고 해요.',
           },
@@ -2800,6 +2838,7 @@ aws ce get-cost-and-usage --group-by Type=TAG,Key=team`,
         id: 'schema-registry',
         title: '스키마 레지스트리와 호환성',
         blocks: [
+          { video: 'schema-registry' },
           {
             p: 'Kafka 메시지를 JSON 으로 보내면 누가 필드 하나를 바꿔도 막을 곳이 없어요. **Avro** 로 보내면 메시지 앞에 **스키마 id** 만 붙고, 스키마 자체는 **Schema Registry** 에 있어요. 프로듀서는 보내기 전에 스키마를 등록하고, 레지스트리는 그 스키마가 이전 버전과 **호환되는지** 검사해서 안 되면 거절해요 (409).',
           },
@@ -2850,6 +2889,7 @@ curl -s -X POST 'http://schema-registry:8081/compatibility/subjects/app-events-v
         id: 'dbt',
         title: 'dbt: SQL 모델을 쌓고 지키기',
         blocks: [
+          { video: 'dbt' },
           {
             p: '리포트 SQL 이 여러 개가 서로를 읽기 시작하면 "무엇을 먼저 돌려야 하나", "이 표를 바꾸면 누가 깨지나" 를 사람이 기억해야 해요. **dbt** 는 SELECT 하나를 **모델** 하나로 두고, 모델끼리 `{{ ref(\'이름\') }}` 로 읽게 해요. 그러면 dbt 가 순서를 알고, 테스트를 돌리고, 리니지 (누가 누구를 읽나) 를 그려 줘요.',
           },
@@ -2993,6 +3033,7 @@ CALL iceberg.system.rollback_to_snapshot('lake', 'store_sales', 3051729675574597
         id: 'lakehouse',
         title: '레이크하우스: 파일 위의 테이블',
         blocks: [
+          { video: 'lakehouse' },
           {
             p: '레이크(폴더 + Parquet)는 싸고 크지만, 파일을 덮어쓰는 도중에 누가 읽으면 반쯤 바뀐 데이터를 봐요. 열을 하나 더하거나 잘못 쓴 데이터를 되돌리기도 어려워요.',
           },
@@ -3029,6 +3070,7 @@ CALL iceberg.system.rollback_to_snapshot('lake', 'store_sales', 3051729675574597
         id: 'dw-modeling',
         title: '데이터 모델링: 스타 스키마 · SCD · 메달리온',
         blocks: [
+          { video: 'dw-modeling' },
           {
             p: '서비스 DB 는 **쓰기**에 맞춰 나눠요 (정규화: 한 사실은 한 곳에만). 분석용 DW 는 **읽기**에 맞춰 모양을 다시 잡아요. 가장 흔한 모양이 가운데 **사실 테이블**, 둘레에 **차원 테이블**이 붙는 **스타 스키마**예요.',
           },
@@ -3143,6 +3185,7 @@ publish(TOPIC, event)          # 여기서 Kafka 가 죽으면? 이벤트는 영
         id: 'event-consumer-lag',
         title: 'Consumer Lag: 컨슈머가 밀릴 때',
         blocks: [
+          { video: 'event-consumer-lag' },
           {
             p: '**Consumer Lag** = 토픽 끝(LOG-END-OFFSET) − 컨슈머가 처리한 곳(CURRENT-OFFSET). 들어오는 속도를 처리 속도가 못 따라가면 계속 커져요.',
           },
@@ -3191,6 +3234,7 @@ engram-classifier          2              20             320     300   # 여기�
         id: 'agent-graph',
         title: '에이전트를 그래프로: LangGraph',
         blocks: [
+          { video: 'agent-graph' },
           {
             p: '**에이전트**는 LLM 이 상황을 보고 다음 할 일(답하기, 도구 쓰기, 사람에게 넘기기)을 고르는 프로그램이에요. **LangGraph** 는 이걸 **상태 그래프**로 짜요: 노드는 상태를 바꾸는 함수, 엣지는 다음에 갈 곳, `END` 에 닿으면 끝.',
           },
@@ -3241,6 +3285,7 @@ app.invoke({'text': '환불해 주세요', 'amount': 12000})`,
         id: 'lead-planning',
         title: '용량으로 계획하고, 숫자로 협상하기',
         blocks: [
+          { video: 'lead-planning' },
           {
             p: '팀이 한 스프린트에 할 수 있는 양(**용량**)은 정해져 있어요. 계획은 우선순위대로 용량 안에 담는 일이고, 새 요청은 **무엇을 빼고 넣을지**의 문제예요.',
           },
@@ -3277,6 +3322,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'incident-command',
         title: '장애 지휘: 고치지 말고 정리하기',
         blocks: [
+          { video: 'incident-command' },
           {
             p: '큰 장애에서 모두가 각자 고치면 같은 서버를 세 명이 재시작하고, 아무도 원인을 안 봐요. **지휘자(incident commander)** 는 직접 고치지 않고 흐름을 잡아요.',
           },
@@ -3311,6 +3357,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'lead-one-on-one',
         title: '1:1: 숫자로 알아채고, 말로 확인하기',
         blocks: [
+          { video: 'lead-one-on-one' },
           {
             p: '팀원은 힘들어도 먼저 말하지 않아요. 리드는 **신호**(연속된 야근, 쌓이는 온콜 호출, 줄어든 말수)로 먼저 알아채고 **1:1** 을 잡아요.',
           },
@@ -3347,6 +3394,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'lead-hiring',
         title: '채용: 채점 경우와 면접 질문',
         blocks: [
+          { video: 'lead-hiring' },
           {
             p: '코딩 테스트는 **채점 경우**만큼만 사람을 가려요. 보통 경우 하나로는 모두 만점이에요. 실제 장애가 나는 곳, 즉 **경계** (빈 입력, 마지막 하나, 딱 같은 값) 를 경우로 넣어야 차이가 보여요.',
           },
@@ -3382,6 +3430,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'lead-postmortem',
         title: '장애 회고: 비난 없이, 숫자와 시스템으로',
         blocks: [
+          { video: 'lead-postmortem' },
           {
             p: '장애 회고 (포스트모템) 의 목적은 **같은 일이 다시 안 일어나게** 하는 거예요. 사람을 탓하면 다음 사고는 숨겨지고, 같은 구멍은 그대로 남아요. 그래서 **비난 없는 회고** (blameless) 는 "누가" 대신 "무엇이 막지 못했나" 를 물어요.',
           },
@@ -3413,6 +3462,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'lead-okr',
         title: '분기 OKR: 할 일 말고 결과',
         blocks: [
+          { video: 'lead-okr' },
           {
             p: 'OKR 은 **Objective** (가고 싶은 방향, 숫자 없이 한 줄) 와 **Key Results** (거기 갔는지 알 수 있는 숫자 2 ~ 5개) 예요. 팀 OKR 은 회사 Objective 에 이어져야 해요.',
           },
@@ -3440,6 +3490,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'lead-appraisal',
         title: '팀원 평가: 느낌 말고 기록으로',
         blocks: [
+          { video: 'lead-appraisal' },
           {
             p: '평가는 평가받는 사람이 읽고 **"맞아요"** 할 수 있어야 해요. 그래서 잘한 것 · 아쉬운 것마다 업무 기록 (티켓 · PR · 리뷰) 을 근거로 붙여요.',
           },
@@ -3469,6 +3520,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'lead-onboarding-plan',
         title: '신입 온보딩: 첫 달을 설계하기',
         blocks: [
+          { video: 'lead-onboarding-plan' },
           {
             p: '신입의 첫 달 목표는 **실력 증명이 아니라 적응** 이에요. 개발 환경을 세우고, 작은 PR 이 리뷰를 거쳐 머지되는 한 바퀴를 첫 주 안에 겪게 해요.',
           },
@@ -3500,6 +3552,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'lead-metrics',
         title: '팀을 숫자로 보기: 배포 지표 네 가지',
         blocks: [
+          { video: 'lead-metrics' },
           {
             table: [
               ['배포 빈도', '주에 몇 번 운영에 내보내나 (자주 · 작게가 좋다)'],
@@ -3535,6 +3588,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'lead-tech-debt',
         title: '기술 부채: 무엇을 먼저 갚나',
         blocks: [
+          { video: 'lead-tech-debt' },
           {
             p: '기술 부채는 "지금은 빨랐지만 나중에 이자를 내는" 코드 · 절차예요. 이자는 **팀이 매달 잃는 시간**으로 재요.',
           },
@@ -3560,6 +3614,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'cto-adr',
         title: '결정을 기록하기: ADR',
         blocks: [
+          { video: 'cto-adr' },
           {
             p: '**ADR(Architecture Decision Record)** 은 "무엇을, 왜 그렇게 정했나" 를 남기는 짧은 문서예요. 1년 뒤 새로 온 사람도 결정의 이유를 알 수 있어요.',
           },
@@ -3599,6 +3654,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'cto-isms-audit',
         title: 'ISMS-P 심사: 증적으로 답하고, 결함은 조치로',
         blocks: [
+          { video: 'cto-isms-audit' },
           {
             p: '**ISMS-P** 는 정보보호 · 개인정보보호 관리체계 인증이에요. 심사원은 인증 기준 (예: 2.5.6 접근권한 검토, 2.9.4 로그 및 접속기록 관리, 2.9.3 백업 및 복구관리, 2.12.2 재해 복구 시험 및 개선) 마다 **증적** (기록 · 문서) 을 보고 판단해요.',
           },
@@ -3634,6 +3690,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'cto-outage-notice',
         title: '장애 대외 공지: 사과문 쓰기',
         blocks: [
+          { video: 'cto-outage-notice' },
           {
             p: '큰 장애 뒤의 공지는 이용자의 신뢰를 다시 얻는 첫 글이에요. 사내 회고와 같은 사실을, 이용자가 알아야 할 말로 써요.',
           },
@@ -3693,6 +3750,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'cto-finops',
         title: '클라우드 비용 줄이기',
         blocks: [
+          { video: 'cto-finops' },
           {
             p: '클라우드는 켜 둔 만큼 돈이 나가요. 비용을 줄일 때는 먼저 **어디에** 나가는지(팀별 · 서버별) 보고, 그다음 **놀고 있는** 것을 찾아요.',
           },
@@ -3717,6 +3775,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
         id: 'cto-build-or-buy',
         title: '사서 쓸까 만들까: 총비용 (TCO)',
         blocks: [
+          { video: 'cto-build-or-buy' },
           {
             p: '사서 쓸지 만들지는 **같은 기간의 총비용 (TCO)** 으로 비교해요. 만드는 비용만 보면 늘 만드는 쪽이 싸 보여요. 만든 시스템은 누군가 계속 운영해야 하니까요.',
           },
@@ -3745,6 +3804,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
         id: 'cto-roadmap',
         title: '로드맵: RICE 로 고르고, 잘 거절하기',
         blocks: [
+          { video: 'cto-roadmap' },
           {
             p: '하고 싶은 건 늘 할 수 있는 것보다 많아요. **RICE** 는 아이디어를 같은 잣대로 줄 세우는 점수예요.',
           },
@@ -3781,6 +3841,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
         id: 'doc-plan',
         title: '계획서와 회의록',
         blocks: [
+          { video: 'doc-plan' },
           {
             p: '회사에서는 만들기 전에 **글로 먼저 맞춰요**. 코드를 다 짠 뒤에 "그게 아니었는데" 를 들으면 며칠이 사라지니까요. 그 글이 **프로젝트 계획서**예요. 팀마다 Confluence · Notion 에 **템플릿**이 있고, 모두 같은 순서로 써서 읽는 사람이 필요한 곳을 바로 찾아요.',
           },
@@ -3826,6 +3887,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
         id: 'doc-diagram',
         title: '흐름도 · 구조도 · 시퀀스 다이어그램 (Mermaid)',
         blocks: [
+          { video: 'doc-diagram' },
           {
             p: '말로 10분 설명할 것을 그림 한 장이 30초에 해요. 요즘 팀은 그림을 **글로** 그려요: **Mermaid** 는 GitHub · Notion · Confluence 가 바로 그림으로 바꿔 주는 문법이라, 그림이 코드와 같이 Git 에 들어가고 PR 로 리뷰돼요 (draw.io 같은 그림 도구는 고치기는 쉽지만 무엇이 바뀌었는지 diff 가 안 보여요).',
           },
@@ -3876,6 +3938,7 @@ SELECT * FROM cloud_servers WHERE cpu_avg < 5;`,
         id: 'doc-dashboard',
         title: '대시보드: 패널 · 차트 고르기 · 기준선',
         blocks: [
+          { video: 'doc-dashboard' },
           {
             p: '회사의 아침은 대시보드로 시작해요. Grafana · Superset · Metabase · Tableau 모두 같은 생각이에요: **패널 하나 = 쿼리 하나 + 그릴 모양**. 데이터 엔지니어는 파이프라인 끝에서 이 쿼리가 빠르고 맞게 돌도록 마트를 만들어요.',
           },
