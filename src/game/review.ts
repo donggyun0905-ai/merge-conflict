@@ -1,4 +1,5 @@
 import { learnedQuestions, questionById } from './textbook'
+import { addWeak, chapterOfQuestion, easeWeak } from './weak'
 import { LETTER_PENALTY } from '../data/discipline'
 import { reactive } from 'vue'
 import { balance } from '../config/balance'
@@ -143,6 +144,7 @@ export async function submitExam() {
   exam.phase = 'grading'
   const qs = exam.questions.map((id) => questionById(id)!)
   exam.correct = await Promise.all(qs.map((q, i) => isCorrect(q, exam.answers[i] ?? null)))
+  qs.forEach((q, i) => (exam.correct[i] ? easeWeak(chapterOfQuestion(q)) : addWeak(chapterOfQuestion(q), 'exam')))
   const score = qs.length ? Math.round((exam.correct.filter(Boolean).length / qs.length) * 100) : 0
   exam.result = scoreReview(score)
   exam.phase = 'result'

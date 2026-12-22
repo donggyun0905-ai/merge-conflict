@@ -27,6 +27,8 @@ export interface GameEvents {
   'mission.revealed': { missionId: string }
   /** A daily mission (오늘의 문제) was solved. */
   'daily.solved': { templateId: string; stack: StackId }
+  /** A daily mission was still unsolved the next morning. */
+  'daily.missed': { templateId: string }
   /** A hard mission (하드 업무) was cleared. */
   'hard.cleared': { id: string }
   /** A company reached 51% and is the player's (game/companies.ts, 8-11). */

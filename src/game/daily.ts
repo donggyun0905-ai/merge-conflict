@@ -151,9 +151,30 @@ export async function clearDaily(ws: Workspace, stacks: StackId[]) {
   })
 }
 
+/** Clear only these problems (a 비슷한 문제 taken during the day): their folders, runs and shared data. */
+export async function clearStack(ws: Workspace, templates: (DailyTemplate | undefined)[]) {
+  for (const t of templates) {
+    if (!t) continue
+    await removeTree(ws.disk, dailyDir(t))
+    const runs = ws.pythonRuns
+    for (let i = runs.length - 1; i >= 0; i--) if (runs[i]!.script.startsWith(`${dailyDir(t)}/`)) runs.splice(i, 1)
+    if (t.stack === 'sql') await dropDailyTables(ws.db)
+    await clearDailyData(ws.disk, {
+      redis: t.stack === 'redis',
+      mongo: t.stack === 'mongo',
+      kafka: t.stack === 'kafka',
+    })
+  }
+}
+
 /** Setting up the morning's problems; checks wait for it. */
 let preparing: Promise<void> = Promise.resolve()
 export const dailyReady = () => preparing
+/** Lay something else out after whatever is being laid out now. */
+export function queueDaily(work: () => Promise<void>): Promise<void> {
+  preparing = preparing.then(work).catch((e: unknown) => console.error('문제 준비 실패', e))
+  return preparing
+}
 
 /** Resolves once today's problems are laid out on the work PC. */
 export const dailyPrepared = (): Promise<void> => preparing
@@ -163,6 +184,10 @@ export function startDaily(day: number, ws: Workspace): Promise<void> {
   const d = store.daily
   if (day < D.fromDay || d.day === day) return preparing
   const before = d.items.map((i) => dailyById[i.id]?.stack).filter((s): s is StackId => !!s)
+  // The extra problem of yesterday sits in the same folder and data.
+  const extra = dailyById[store.drill.id]?.stack
+  if (extra) before.push(extra)
+  for (const i of d.items) if (!i.done) emit('daily.missed', { templateId: i.id })
   // Yesterday's set left unsolved: the run is over.
   if (d.lastFullDay !== d.day) d.streak = 0
   const picked = pickDaily({
