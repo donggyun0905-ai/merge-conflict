@@ -219,6 +219,7 @@ export const algorithmsBook: Book = {
       id: 'algo-binary-search',
       title: '이분 탐색: 답을 반으로 좁히기',
       blocks: [
+        { video: 'algo-binary-search' },
         {
           p: '정렬된 곳에서 가운데를 보면 **절반을 버릴 수 있어요**. 100만 개도 스무 번이면 끝나요. 더 중요한 쓰임은 배열이 아니라 **답의 범위**를 반으로 줄이는 거예요.',
         },
@@ -263,6 +264,7 @@ export const algorithmsBook: Book = {
       id: 'algo-graph',
       title: '그래프 탐색: BFS · DFS · 다익스트라',
       blocks: [
+        { video: 'algo-graph' },
         {
           p: '지도, 회선, 작업 순서처럼 **무엇이 무엇과 이어졌나**는 모두 그래프예요. **BFS** 는 가까운 곳부터 물결처럼 번지고, **DFS** 는 한 길을 끝까지 갔다가 돌아와요.',
         },
@@ -347,6 +349,7 @@ export const algorithmsBook: Book = {
       id: 'algo-dp',
       title: '동적 계획법 (DP): 한 번 구한 답은 적어 두기',
       blocks: [
+        { video: 'algo-dp' },
         {
           p: '**DP** 는 큰 문제를 작은 문제로 나누고, 작은 문제의 답을 **적어 두고 다시 쓰는** 방법이에요. 같은 계산을 되풀이하지 않으니, 갈래가 2배씩 늘던 것이 표의 칸 수만큼으로 줄어요.',
         },

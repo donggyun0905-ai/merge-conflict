@@ -233,5 +233,55 @@
     "title": "면접 15: 실패와 갈등 말하기",
     "seconds": 65,
     "v": "ec2fd240"
+  },
+  "sql-window": {
+    "title": "윈도 함수: 줄은 그대로, 옆 칸만 계산",
+    "seconds": 44,
+    "v": "5e89d14b"
+  },
+  "algo-binary-search": {
+    "title": "이진 탐색: 반씩 버리기",
+    "seconds": 46,
+    "v": "42afe0b8"
+  },
+  "algo-graph": {
+    "title": "BFS: 가까운 곳부터 번지기",
+    "seconds": 44,
+    "v": "831f24ef"
+  },
+  "algo-dp": {
+    "title": "동적 계획법: 푼 문제를 적어 두기",
+    "seconds": 48,
+    "v": "3667f398"
+  },
+  "cs-race": {
+    "title": "경쟁 상태와 락",
+    "seconds": 53,
+    "v": "13d46ccf"
+  },
+  "cs-https": {
+    "title": "HTTPS: 처음 만난 서버와 비밀 열쇠",
+    "seconds": 54,
+    "v": "c41f5189"
+  },
+  "cs-wal": {
+    "title": "전원이 나가도 남는 이유: WAL",
+    "seconds": 48,
+    "v": "ae07eec1"
+  },
+  "cs-url": {
+    "title": "주소창에 치면 일어나는 일",
+    "seconds": 48,
+    "v": "e7699f2b"
+  },
+  "design-coupon": {
+    "title": "설계: 선착순 쿠폰",
+    "seconds": 54,
+    "v": "b848ceed"
+  },
+  "design-failure": {
+    "title": "설계: 느린 하나가 전부를 멈출 때",
+    "seconds": 55,
+    "v": "dd41eb68"
   }
 }

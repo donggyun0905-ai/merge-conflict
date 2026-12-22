@@ -63,6 +63,7 @@ export const csBook: Book = {
       id: 'cs-race',
       title: '경쟁 상태와 교착: 동시에 고칠 때',
       blocks: [
+        { video: 'cs-race' },
         {
           p: '`count += 1` 은 한 줄이지만 컴퓨터에게는 세 걸음이에요. **읽고, 더하고, 쓰기.** 두 스레드가 그 사이에 끼어들면 하나가 사라져요. 결과가 **누가 먼저 갔는지**에 따라 달라지는 것을 **경쟁 상태**라고 해요.',
         },
@@ -238,6 +239,7 @@ export const csBook: Book = {
       id: 'cs-https',
       title: 'HTTPS 와 HTTP 버전: 잠그고, 한 번에 여럿',
       blocks: [
+        { video: 'cs-https' },
         {
           p: '**HTTPS** 는 HTTP 를 **TLS** 로 감싼 거예요. 세 가지를 해 줘요. 남이 **못 읽게** (암호화), 중간에 **못 바꾸게** (무결성), 상대가 **진짜인지** (인증서).',
         },
@@ -286,6 +288,7 @@ export const csBook: Book = {
       id: 'cs-url',
       title: '주소창에 치면 일어나는 일',
       blocks: [
+        { video: 'cs-url' },
         {
           p: '면접 단골 질문이에요. 외우기보다 **한 걸음마다 무엇이 고장 날 수 있는지** 같이 알아 두면, 답도 깊어지고 장애 때 어디부터 볼지도 알게 돼요.',
         },
@@ -323,6 +326,7 @@ export const csBook: Book = {
       id: 'cs-wal',
       title: 'DB 속: 페이지 · 버퍼 · WAL',
       blocks: [
+        { video: 'cs-wal' },
         {
           p: '`COMMIT` 했다고 답한 직후 전원이 나가도 데이터가 남아야 해요. 그런데 표의 파일은 여기저기 흩어져 있어서, 매번 다 고쳐 쓰면 너무 느려요. DB 는 **일기부터 쓰는** 방법으로 둘 다 풀어요.',
         },

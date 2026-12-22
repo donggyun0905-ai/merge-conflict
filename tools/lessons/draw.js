@@ -241,7 +241,13 @@ export function rules(ctx, t, items) {
         fill: color.sky,
         font: mono ? MONO : SANS,
       })
-      if (code && items.length < 3) text(ctx, code, x + 56, y + top + 134, { size: 34, font: MONO, fill: color.gray })
+      // Words in Korean read better in the plain font.
+      if (code && items.length < 3)
+        text(ctx, code, x + 56, y + top + 134, {
+          size: 34,
+          font: /[가-힣]/.test(code) ? SANS : MONO,
+          fill: color.gray,
+        })
     }),
   )
 }
