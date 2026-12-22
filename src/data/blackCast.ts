@@ -93,7 +93,7 @@ export const blackCast: Partial<Record<StaffId, BlackPerson>> = {
       hairColor: '#121417',
       outfit: 'vest',
       outfitColor: '#5a6672',
-      accessory: 'glasses',
+      accessory: 'none',
     },
     mark: 'horns',
     voice: {
@@ -186,7 +186,7 @@ export const blackCast: Partial<Record<StaffId, BlackPerson>> = {
       hairColor: '#121417',
       outfit: 'turtleneck',
       outfitColor: '#121417',
-      accessory: 'glasses',
+      accessory: 'none',
     },
     voice: {
       open: ['이것도 몰라요?', '아까 말했는데.', '문서에 있어요.'],
@@ -298,7 +298,7 @@ export const blackCast: Partial<Record<StaffId, BlackPerson>> = {
       hairColor: '#3b2a20',
       outfit: 'jacket',
       outfitColor: '#5a6672',
-      accessory: 'glasses',
+      accessory: 'none',
     },
     voice: { open: ['결재는 올렸어요?', '규정상,'], close: ['절차대로 해요.', '안 되면 다음 분기.'], drops: KIND },
   },
@@ -314,7 +314,7 @@ export const blackCast: Partial<Record<StaffId, BlackPerson>> = {
       hairColor: '#3b2a20',
       outfit: 'blazer',
       outfitColor: '#121417',
-      accessory: 'glasses',
+      accessory: 'none',
     },
     voice: {
       open: ['기록 남겨 둘게요.', '이건 보고 대상이에요.'],
