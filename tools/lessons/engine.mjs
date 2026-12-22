@@ -270,9 +270,17 @@ export function captions(c) {
   }
   const cues = c.lines.map((l, i) => {
     const end = Math.min(l.end + 0.8, (c.lines[i + 1]?.start ?? c.total) - 0.05)
-    return `${at(l.start)} --> ${at(end)}\n${l.text}`
+    return `${at(l.start)} --> ${at(end)}\n${twoLines(l.text)}`
   })
   return `WEBVTT\n\n${cues.join('\n\n')}\n`
+}
+
+/** A long caption breaks at the space nearest its middle: left alone, Korean text wraps inside a word. */
+function twoLines(s) {
+  if (s.length <= 40) return s
+  const spaces = [...s.matchAll(/ /g)].map((m) => m.index)
+  const mid = spaces.reduce((a, b) => (Math.abs(b - s.length / 2) < Math.abs(a - s.length / 2) ? b : a))
+  return `${s.slice(0, mid)}\n${s.slice(mid + 1)}`
 }
 
 /** Draw every frame, put the sound to it and place the film in the game. */

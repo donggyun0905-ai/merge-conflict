@@ -13,5 +13,20 @@
     "title": "느린 쿼리와 인덱스",
     "seconds": 65,
     "v": "22897f0e"
+  },
+  "redis-lock": {
+    "title": "분산 락과 중복 발급",
+    "seconds": 60,
+    "v": "7c0021bb"
+  },
+  "consumer-rebalance": {
+    "title": "컨슈머 그룹 리밸런스",
+    "seconds": 60,
+    "v": "d075886d"
+  },
+  "shuffle": {
+    "title": "셔플: 분산 처리가 느려지는 곳",
+    "seconds": 63,
+    "v": "fed0269f"
   }
 }
