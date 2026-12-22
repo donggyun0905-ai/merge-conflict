@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RichText from './RichText.vue'
 import GameIcon from './GameIcon.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { balance } from '../config/balance'
@@ -72,8 +73,6 @@ const blocks = computed(() =>
     .split('\n')
     .map((line) => ({ list: line.startsWith('- '), text: line.replace(/^- /, '') })),
 )
-const codeParts = (text: string) =>
-  text.split(/(`[^`]+`)/).map((t) => ({ code: t.startsWith('`'), t: t.replace(/`/g, '') }))
 /** A value as the chosen language writes it. */
 const show = (v: unknown) => (contest.lang === 'py' ? pyShow(v) : JSON.stringify(v))
 </script>
@@ -132,10 +131,7 @@ const show = (v: unknown) => (contest.lang === 'py' ? pyShow(v) : JSON.stringify
               <h3>{{ problem.title }}</h3>
               <template v-for="(b, i) in blocks" :key="i">
                 <p :class="{ li: b.list }">
-                  <template v-for="(part, j) in codeParts(b.text)" :key="j">
-                    <code v-if="part.code">{{ part.t }}</code>
-                    <template v-else>{{ part.t }}</template>
-                  </template>
+                  <RichText :text="b.text" />
                 </p>
               </template>
               <h4>예제</h4>
