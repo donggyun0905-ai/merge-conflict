@@ -396,7 +396,10 @@ export function awkFormat(format: string, args: Raw[]): string {
 }
 
 class Jump {
-  constructor(readonly kind: 'next' | 'exit' | 'break' | 'continue') {}
+  readonly kind: 'next' | 'exit' | 'break' | 'continue'
+  constructor(kind: Jump['kind']) {
+    this.kind = kind
+  }
 }
 /** A loop that never ends would freeze the page. */
 const MAX_STEPS = 2_000_000
