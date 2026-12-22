@@ -1,7 +1,9 @@
 import { bondOf, farewellsForEnding } from './bond'
 import type { CoworkerId } from '../data/bond'
 import { reactive, watchEffect } from 'vue'
-import { blackTrackUpTo, rankTrack } from '../data/campaign'
+import { rankTrack } from '../data/campaign'
+import { balance } from '../config/balance'
+import { blackPay, blackWork, careerHire } from './black'
 import { blackEndingLine, blackEndingOf, blackLetter } from '../data/black'
 import type { BlackEnding } from '../data/black'
 import { missionById } from '../missions'
@@ -87,7 +89,7 @@ export interface BlackLook extends BlackEnding {
 }
 
 function blackLook(): BlackLook {
-  const all = blackTrackUpTo('cto')
+  const all = blackWork('cto')
   const culture = all
     .filter((id) => store.records[id])
     .map((id) => ({ title: missionById[id]!.title, line: missionById[id]!.culture ?? '' }))
@@ -118,6 +120,9 @@ function letter(from: BossId, affinity: number, route: Route): string {
   return '내가 몰아붙일 때마다 숫자로 답했지. 그게 마음에 들었다. CTO 는 결정하고 책임지는 자리다. 이제 네 결정을 보여 줘.'
 }
 
+/** The rank a 경력직 slot starts at. */
+const START = balance.black.startRank
+
 /** Everything the player did, from the first day to CTO. */
 export function retrospective(): Retrospective {
   const passed = store.promotion.history.filter((p) => p.passed)
@@ -142,9 +147,9 @@ export function retrospective(): Retrospective {
     prizes:
       store.capstone.history.reduce((sum, h) => sum + (h.prize ?? 0), 0) +
       store.contest.history.reduce((sum, h) => sum + (h.prize ?? 0), 0),
-    startSalary: rankById.intern.salary,
+    startSalary: careerHire() ? blackPay(rankById[START].salary) : rankById.intern.salary,
     salary: store.wallet.salary,
-    timeline: [{ day: 1, rank: 'intern' }, ...passed.map((p) => ({ day: p.day, rank: p.to }))],
+    timeline: [{ day: 1, rank: careerHire() ? START : 'intern' }, ...passed.map((p) => ({ day: p.day, rank: p.to }))],
     route,
     letters: (['angel', 'devil'] as BossId[]).map((b) => ({
       from: b,

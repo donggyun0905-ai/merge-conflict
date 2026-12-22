@@ -24,6 +24,8 @@ export interface PromotionContext {
 
 export interface Requirement {
   label: string
+  /** About days worked: a 경력직 slot's label says that its earlier career counts. */
+  days?: true
   met: (c: PromotionContext) => boolean
 }
 
@@ -54,7 +56,7 @@ export const promotions: PromotionDef[] = [
     to: 'junior',
     requirements: [
       { label: '첫 업무 완료 (미세먼지 등급 버그)', met: (c) => c.done('commute-dust-grade') },
-      { label: '근무 10일 이상', met: (c) => c.day >= 10 },
+      { label: '근무 10일 이상', days: true, met: (c) => c.day >= 10 },
       { label: '업무 기록실 별 3개 이상', met: (c) => c.stars >= 3 },
       {
         label: '상사 한 명 이상 호감도 60 이상',
@@ -134,7 +136,7 @@ export const promotions: PromotionDef[] = [
       { label: '교과서 10장 이상 익힘', met: (c) => c.learned >= 10 },
       { label: '마도진 실장 호감도 60 이상', met: (c) => c.affinity.devil >= 60 },
       { label: '연봉 평가 1회 이상 · 최근 B 이상', met: (c) => c.lastGrade !== null && atLeast(c.lastGrade, 'B') },
-      { label: '근무 40일 이상', met: (c) => c.day >= 40 },
+      { label: '근무 40일 이상', days: true, met: (c) => c.day >= 40 },
     ],
     missionId: 'slow-commute-postmortem',
     interview: [
@@ -222,7 +224,7 @@ promotions.push({
     },
     { label: '연봉 평가 2회 이상 · 최근 B 이상', met: (c) => c.reviews >= 2 && atLeast(c.lastGrade, 'B') },
     { label: '캡스톤 대회 1회 이상 참가', met: (c) => c.capstones >= 1 },
-    { label: '근무 90일 이상', met: (c) => c.day >= 90 },
+    { label: '근무 90일 이상', days: true, met: (c) => c.day >= 90 },
   ],
   missionId: 'chatbot-oncall-runbook',
   interview: [
@@ -309,7 +311,7 @@ promotions.push({
     },
     { label: '연봉 평가 3회 이상 · 최근 A 이상', met: (c) => c.reviews >= 3 && atLeast(c.lastGrade, 'A') },
     { label: '캡스톤 대회 2회 이상 참가', met: (c) => c.capstones >= 2 },
-    { label: '근무 150일 이상', met: (c) => c.day >= 150 },
+    { label: '근무 150일 이상', days: true, met: (c) => c.day >= 150 },
   ],
   missionId: 'lead-code-review',
   interview: [
@@ -400,7 +402,7 @@ promotions.push({
     },
     { label: '연봉 평가 4회 이상 · 최근 A 이상', met: (c) => c.reviews >= 4 && atLeast(c.lastGrade, 'A') },
     { label: '캡스톤 대회 3회 이상 참가', met: (c) => c.capstones >= 3 },
-    { label: '근무 240일 이상', met: (c) => c.day >= 240 },
+    { label: '근무 240일 이상', days: true, met: (c) => c.day >= 240 },
   ],
   missionId: 'cto-build-vs-buy',
   interview: [

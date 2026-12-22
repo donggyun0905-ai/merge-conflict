@@ -162,14 +162,28 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
 
 /**
  * 블랙기업 전용 업무 (src/missions/black): on the black path, handed out before the rank's own
- * work, three a rank. Never on the other paths.
+ * work. Never on the other paths. A 경력직 slot (the new-game mode) starts at the mid ones.
  */
 export const blackTrack: Partial<Record<RankId, string[]>> = {
   intern: ['black-crunch-schedule', 'black-silent-spec', 'black-no-handover'],
   junior: ['black-night-deploy', 'black-overtime-ledger', 'black-legacy-nodoc'],
-  mid: ['black-weekend-hotfix', 'black-request-flood', 'black-prod-db-order'],
-  senior: ['black-oncall-roster', 'black-hidden-outage', 'black-untested-backup'],
-  lead: ['black-hiring-case', 'black-working-agreement', 'black-bus-factor'],
+  mid: [
+    'black-weekend-hotfix',
+    'black-request-flood',
+    'black-prod-db-order',
+    'black-kafka-nodoc',
+    'black-no-backup',
+    'black-emptied-config',
+  ],
+  senior: [
+    'black-oncall-roster',
+    'black-hidden-outage',
+    'black-untested-backup',
+    'black-double-charge',
+    'black-redis-no-owner',
+    'black-mongo-mixed',
+  ],
+  lead: ['black-hiring-case', 'black-working-agreement', 'black-bus-factor', 'black-no-downtime', 'black-cut-servers'],
 }
 
 /**
@@ -180,10 +194,10 @@ export const movedDown: Partial<Record<RankId, string[]>> = {
   senior: ['docker-batch-image', 'hdfs-small-files'],
 }
 
-/** The black path's work from the first rank up to `rank`, in order. */
-export function blackTrackUpTo(rank: RankId): string[] {
+/** The black path's work from the first rank (or `from`) up to `rank`, in order. */
+export function blackTrackUpTo(rank: RankId, from: RankId = 'intern'): string[] {
   const order: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
-  return order.slice(0, order.indexOf(rank) + 1).flatMap((r) => blackTrack[r] ?? [])
+  return order.slice(order.indexOf(from), order.indexOf(rank) + 1).flatMap((r) => blackTrack[r] ?? [])
 }
 
 /** The data platform team's work (Redis · MongoDB · DuckDB · Kafka): the senior promotion asks for some of it. */
@@ -295,3 +309,13 @@ export const trainingBefore: Record<string, string[]> = {
   'mart-lineage-impact': ['edu-dbt-basics'],
   'iceberg-rollback': ['edu-iceberg-basics'],
 }
+
+/** Every 기초 교육 the usual career hands out, in order: a 경력직 slot takes them only if it wants to. */
+export const allTraining: string[] = [
+  ...new Set([
+    ...campaign.flatMap((d) => d.missions),
+    ...Object.values(rankTrack)
+      .flat()
+      .flatMap((id) => [...(trainingBefore[id] ?? []), id]),
+  ]),
+].filter((id) => /^(onboard|edu)-/.test(id))

@@ -57,6 +57,8 @@ export type BankCheck =
   | { sqlSame: { sql: string; expected: string } }
   /** A file in a commit (`ref`): its text, or `null` for "not there". */
   | { git: { ref: string; file: string; equals: string | null } }
+  /** A file in a commit holds every one of these texts. */
+  | { gitFile: { ref: string; file: string; contains: string[] } }
   /**
    * `ref` exists; with `contains` / `lacks` a commit whose message starts so is (not) in its
    * history; `commits` is the history's length. `absent`: the ref must not exist.
@@ -71,8 +73,17 @@ export type BankCheck =
   | { mongo: { coll: string; filter: Record<string, unknown>; count: number } }
   /** daily.<coll> has an index on exactly these fields, in order (`unique`: and it is a unique one). */
   | { mongoIndex: { coll: string; fields: string[]; unique?: boolean } }
-  /** A topic: gone (`absent`), its partition count, or a config value. */
-  | { kafka: { topic: string; absent?: boolean; partitions?: number; config?: string; value?: string } }
+  /** A topic: gone (`absent`), its partition count, a config value, or a record whose value has this text. */
+  | {
+      kafka: {
+        topic: string
+        absent?: boolean
+        partitions?: number
+        config?: string
+        value?: string
+        contains?: string
+      }
+    }
   /** A consumer group: gone (`absent`), or its next offset in each partition of `topic`. */
   | { kafkaGroup: { group: string; topic?: string; offsets?: number[]; absent?: boolean } }
   /** This Python test file (unchanged) was run and passed after the problem was laid out. */

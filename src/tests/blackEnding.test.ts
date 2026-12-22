@@ -1,9 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { achievements } from '../data/achievements'
 import { blackEndingLine, SUBSIDIARY } from '../data/black'
-import { blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
+import { allTraining, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
 import type { RankId } from '../data/ranks'
-import { startBlack } from '../game/black'
+import { optionalTraining, startBlack, transferToSubsidiary } from '../game/black'
+import { startDay } from '../game/career'
+import { requirementStatus } from '../game/promotion'
+import { assign } from '../game/work'
 import { closeEnding, ending, epilogueDue, maybeShowEnding, openEnding, retrospective } from '../game/ending'
 import { collect, gallery } from '../game/gallery'
 import { installRules, nextTrackMission } from '../game/rules'
@@ -25,10 +28,10 @@ const record = (id: string) =>
 const RANKS: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
 
 describe('블랙기업 전용 업무', () => {
-  it('열다섯 개가 있고, 직급마다 셋씩, 모두 그 루트 전용이며 바꾼 문화 한 줄이 있다', () => {
-    expect(blackMissions).toHaveLength(15)
+  it('스물세 개가 있고, 직급마다 셋 이상, 모두 그 루트 전용이며 바꾼 문화 한 줄이 있다', () => {
+    expect(blackMissions).toHaveLength(23)
     expect(blackTrackUpTo('cto')).toEqual(blackMissions.map((m) => m.id))
-    for (const ids of Object.values(blackTrack)) expect(ids).toHaveLength(3)
+    for (const ids of Object.values(blackTrack)) expect(ids.length).toBeGreaterThanOrEqual(3)
     for (const m of blackMissions) {
       expect(missionById[m.id]).toBe(m)
       expect(m.path).toBe('black')
@@ -37,12 +40,55 @@ describe('블랙기업 전용 업무', () => {
     }
   })
 
-  it('블랙기업 루트에서는 그 직급까지의 전용 업무가 먼저 온다 (늦게 와도 앞 직급 것부터)', () => {
-    startBlack()
+  it('블랙기업 루트에서는 그 직급까지의 전용 업무가 먼저 온다 (전출로 늦게 와도 앞 직급 것부터)', () => {
+    transferToSubsidiary()
     store.career.rank = 'mid'
     expect(nextTrackMission()).toBe('black-crunch-schedule')
     for (const id of blackTrackUpTo('mid')) record(id)
     expect(nextTrackMission()).toBe(rankTrack.mid![0])
+  })
+
+  it('경력직 (새 게임 모드) 은 미들 것부터: 인턴 · 주니어 업무와 기초 교육은 배정되지 않는다', () => {
+    startBlack()
+    startDay(1)
+    expect(store.work.current).toBe('black-weekend-hotfix')
+    expect(store.work.queue).toEqual([])
+    const given: string[] = []
+    for (let id = nextTrackMission(); id; id = nextTrackMission()) {
+      record(id)
+      given.push(id)
+    }
+    expect(given.filter((id) => /^(edu|onboard)-/.test(id))).toEqual([])
+    // The day-by-day campaign never comes, however many days pass, not even back at 본사.
+    store.work.current = null
+    startDay(8)
+    expect([store.work.current, ...store.work.queue]).not.toContain('commute-dust-grade')
+  })
+
+  it('경력직의 진급: 교육 없이도 미들 업무가 끝나고, 경력 40일이 근무일에 더해진다', () => {
+    startBlack()
+    const req = (word: string) => requirementStatus().find((r) => r.label.includes(word))!
+    for (const id of rankTrack.mid!) if (!id.startsWith('edu-')) record(id)
+    expect(req('미들 업무').met).toBe(true)
+    expect(req('근무').label).toContain('경력 40일')
+    const need = Number(req('근무').label.match(/근무 (\d+)일/)![1])
+    store.career.day = need - 41
+    expect(req('근무').met).toBe(false)
+    store.career.day = need - 40
+    expect(req('근무').met).toBe(true)
+  })
+
+  it('경력직은 기록실에서 기초 교육을 골라 듣고, 다른 슬롯은 그럴 수 없다', () => {
+    expect(allTraining).toContain('edu-kafka-basics')
+    expect(allTraining.every((id) => missionById[id])).toBe(true)
+    expect(optionalTraining('edu-kafka-basics')).toBe(false)
+    startBlack()
+    expect(optionalTraining('edu-kafka-basics')).toBe(true)
+    expect(optionalTraining('commute-dust-grade')).toBe(false)
+    // Handed out anyway (an old queue): practice has no deadline and no handover step.
+    assign('edu-kafka-basics')
+    expect(store.work.black).toBe(false)
+    expect(store.work.deadline).toBeNull()
   })
 
   it('CTO 루트에서는 어느 직급에서도 전용 업무가 오지 않는다', () => {
@@ -68,21 +114,22 @@ describe('블랙기업 CTO 엔딩', () => {
     store.career.rank = 'cto'
     store.career.day = 300
     store.log.lateDays = 41
-    for (const id of blackTrackUpTo('cto').slice(0, changed)) record(id)
+    for (const id of blackTrackUpTo('cto', 'mid').slice(0, changed)) record(id)
   }
 
   it('블랙기업 루트에서 CTO 가 되면 블랙기업 회고가 열린다: 야근 일수 · 바꾼 문화 · 편지', () => {
-    blackCto(12)
+    blackCto(14)
     maybeShowEnding()
     expect(ending.open).toBe(true)
     expect(ending.mode).toBe('black')
     const r = retrospective()
     expect(r.black?.title).toBe('문화를 바꾼 블랙기업 CTO')
     expect(r.black?.lateDays).toBe(41)
-    expect(r.black?.culture).toHaveLength(12)
-    expect(r.black?.cultureTotal).toBe(15)
-    expect(r.black?.culture[0]!.line).toBe(missionById['black-crunch-schedule']!.culture)
+    expect(r.black?.culture).toHaveLength(14)
+    expect(r.black?.cultureTotal).toBe(17)
+    expect(r.black?.culture[0]!.line).toBe(missionById['black-weekend-hotfix']!.culture)
     expect(r.black?.how).toBe('start')
+    expect(r.timeline[0]).toEqual({ day: 1, rank: 'mid' })
     expect(r.letters.find((l) => l.from === 'angel')!.text).toContain(SUBSIDIARY)
   })
 
@@ -94,7 +141,7 @@ describe('블랙기업 CTO 엔딩', () => {
   })
 
   it('처음 닫으면 마도진이 한마디 하고, 갤러리에 블랙기업 엔딩으로 남는다', () => {
-    blackCto(15)
+    blackCto(17)
     openEnding()
     closeEnding()
     expect(store.ending.seen).toBe(true)
@@ -105,7 +152,7 @@ describe('블랙기업 CTO 엔딩', () => {
   })
 
   it('블랙기업 루트에는 CTO 1년 차 회고가 없고, CTO 루트 회고는 그대로', () => {
-    blackCto(15)
+    blackCto(17)
     store.ending.seen = true
     for (const id of rankTrack.cto ?? []) record(id)
     expect(epilogueDue()).toBe(false)
