@@ -14,6 +14,8 @@ export type Block =
   | { table: [string, string][] }
   /** A moving diagram (8-13): the id in src/data/diagrams, and an optional line under it. */
   | { anim: string; caption?: string }
+  /** A narrated lesson film (tools/lessons): the id in src/data/lessons.json, and an optional line under it. */
+  | { video: string; caption?: string }
 
 export interface CheckQuestion {
   question: string
@@ -243,6 +245,11 @@ export const books: Book[] = [
         id: 'collab-merge',
         title: '브랜치 합치기와 충돌 (merge)',
         blocks: [
+          {
+            video: 'collab-merge',
+            caption:
+              '회사 저장소는 첫 표시 줄에 브랜치 이름을 적어요. 보통의 Git 은 그 자리에 `HEAD` 라고 적는데, 똑같이 지금 브랜치예요.',
+          },
           {
             code: 'git switch release/1.4        # 합쳐 받을 브랜치로 이동\ngit merge feat/dust-emoji      # 다른 브랜치의 커밋을 가져와 합치기',
           },

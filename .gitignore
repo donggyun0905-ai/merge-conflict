@@ -48,5 +48,8 @@ tools/art/out/
 # Voice takes (tools/voice)
 tools/voice/out/
 
+# Lesson film work files (tools/lessons)
+tools/lessons/out/
+
 # 답지 (npm run answers): the repository is public, so it is never committed
 answers-out/

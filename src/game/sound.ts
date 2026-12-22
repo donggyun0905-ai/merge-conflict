@@ -80,6 +80,8 @@ const buses: Partial<Record<Bus, GainNode>> = {}
 /** Music plays quieter while the game is paused, and a little quieter while someone talks. */
 let musicDuck = 1
 let talkDuck = 1
+/** A lesson film has music of its own: the game's stops under it. */
+let filmDuck = 1
 const lastPlayed: Partial<Record<SfxName, number>> = {}
 /** The same effect again within this many ms is dropped (fast typing, many events at once). */
 const GAP: Partial<Record<SfxName, number>> = { key: 30 }
@@ -87,7 +89,9 @@ const DEFAULT_GAP = 80
 
 /** The volume a bus plays at now (0 when muted). */
 export const busLevel = (bus: Bus) =>
-  soundSettings.muted ? 0 : soundSettings.master * soundSettings[bus] * (bus === 'music' ? musicDuck * talkDuck : 1)
+  soundSettings.muted
+    ? 0
+    : soundSettings.master * soundSettings[bus] * (bus === 'music' ? musicDuck * talkDuck * filmDuck : 1)
 
 function applyVolumes() {
   if (!ctx) return
@@ -104,6 +108,12 @@ export function duckMusic(on: boolean) {
 /** Lower the music a little under a recorded voice, or bring it back. */
 export function duckForTalk(on: boolean) {
   talkDuck = on ? 0.55 : 1
+  applyVolumes()
+}
+
+/** Silence the music while a lesson film plays, or bring it back. */
+export function hushForFilm(on: boolean) {
+  filmDuck = on ? 0 : 1
   applyVolumes()
 }
 

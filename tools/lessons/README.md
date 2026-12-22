@@ -1,0 +1,20 @@
+# 교육 영상 도구
+
+위키 장에 넣는 짧은 내레이션 영상을 만들어요. 그림은 캔버스에 코드로 그리고, 목소리는 게임 성우 (`src/audio/voiceCast.ts`) 를 Gemini TTS 로 녹음해요. 배경 음악 · 효과음은 `audio.mjs` 가 만들어서 저작권이 걸리지 않아요.
+
+- CLI: `node tools/lessons/lesson.mjs` (명령 목록이 나와요. `npm run lesson -- list` 도 같아요)
+- GUI (미리보기): `npx vite --port 5174` 를 켜고 `http://app.localhost:5174/tools/lessons/stage.html?id=collab-merge`. 재생 · 끌어서 보기. 같은 영상 파일을 그대로 그려요.
+
+## 영상 하나를 만드는 순서
+
+1. `films/<장 id>.script.js`: 줄마다 `text` (자막) · `say` (숫자와 영어를 읽는 대로) · `gap` (줄 뒤의 쉼). 1분 안팎.
+2. `lesson.mjs voice <id>`: 대본 전체를 한 번에 읽어 줄마다 잘라요. 다시 듣고 받아 적은 글이 대본과 얼마나 같은지 줄마다 점수를 보여 줘요. 결과는 `voice/<id>/` 에 있고 커밋해요 (그림만 고칠 때 다시 녹음하지 않게).
+3. `films/<id>.js`: `cues` (어느 낱말에 그림이 바뀌는지), `draw(ctx, t, q, img)` (그 시각의 그림 한 장), `sounds`, `music`, `poster`. 화면 아래 150px 은 자막 자리라 비워 둬요.
+4. `lesson.mjs still <id> 12 28.5` 로 몇 장 보고, `lesson.mjs build <id>` 로 만들어요 (2분쯤). `public/lessons/<id>.mp4 · .vtt · .webp` 와 `src/data/lessons.json` 이 바뀌어요.
+5. `src/data/textbook.ts` 의 장에 `{ video: '<id>' }`. 파일이 빠지거나 안 쓰는 영상이 남으면 `src/tests/lessons.test.ts` 가 실패해요.
+
+## 알아 둘 것
+
+- 연기 지시를 같이 보내면 모델이 지시문까지 읽어요. 그래서 대사만 보내요.
+- 필요한 것: `ffmpeg`, Playwright (전역 설치본), JetBrains Mono 글꼴. jsDelivr 가 막힌 곳에서는 `LESSON_FONT=<PretendardVariable.ttf 경로>`.
+- 크기: 1080p 30fps, 1분에 몇 MB. Cloudflare Pages 는 파일 하나에 25MB 까지예요.

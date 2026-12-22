@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>교육 영상 미리보기</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #f3f9fd;
+        font:
+          15px system-ui,
+          sans-serif;
+        color: #121417;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        max-height: calc(100vh - 64px);
+        object-fit: contain;
+      }
+      form {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 14px 18px;
+      }
+      input {
+        flex: 1;
+      }
+      button {
+        background: #121417;
+        color: #fff;
+        border: 0;
+        border-radius: 6px;
+        padding: 8px 16px;
+        font: inherit;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+        min-width: 6em;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas width="1920" height="1080"></canvas>
+    <form onsubmit="return false">
+      <button type="button">재생</button><input type="range" min="0" step="0.01" value="0" /><output></output>
+    </form>
+    <script type="module">
+      // `npx vite` 를 켜고 /tools/lessons/stage.html?id=<영상> 을 열어요. The recorder steps window.frame(t).
+      import { clock } from './draw.js'
+      const id = new URLSearchParams(location.search).get('id')
+      const film = await import(`./films/${id}.js`)
+      const lengths = await (await fetch(`/tools/lessons/voice/${id}/lengths.json`)).json()
+      const c = clock(film.script, lengths)
+      const q = film.cues(c)
+      const img = Object.fromEntries(
+        await Promise.all(
+          Object.entries(film.images).map(async ([k, src]) => {
+            const i = new Image()
+            i.src = `/${src}`
+            await i.decode()
+            return [k, i]
+          }),
+        ),
+      )
+      const canvas = document.querySelector('canvas')
+      const ctx = canvas.getContext('2d')
+      const show = (t) => film.draw(ctx, t, q, img)
+      window.total = c.total
+      window.frame = (t, quality = 0.95) => {
+        show(t)
+        return canvas.toDataURL('image/jpeg', quality)
+      }
+      await Promise.all(
+        ['600 40px "Pretendard Variable"', '800 40px "Pretendard Variable"', '600 40px "JetBrains Mono"'].map((f) =>
+          document.fonts.load(f, '가A').catch(() => {}),
+        ),
+      )
+      const [button, slider, out] = ['button', 'input', 'output'].map((s) => document.querySelector(s))
+      slider.max = c.total
+      const seek = (t) => {
+        show(t)
+        slider.value = t
+        out.value = `${t.toFixed(2)} / ${c.total.toFixed(1)}초`
+      }
+      let stop = null
+      button.onclick = () => {
+        if (stop) return stop()
+        const t0 = Number(slider.value) >= c.total - 0.1 ? 0 : Number(slider.value)
+        const began = performance.now()
+        const voices = c.lines
+          .filter((l) => l.start >= t0)
+          .map((l) => {
+            const a = new Audio(`/tools/lessons/voice/${id}/${l.id}.mp3`)
+            return [a, setTimeout(() => a.play(), (l.start - t0) * 1000)]
+          })
+        let raf = 0
+        stop = () => {
+          cancelAnimationFrame(raf)
+          voices.forEach(([a, timer]) => (clearTimeout(timer), a.pause()))
+          button.textContent = '재생'
+          stop = null
+        }
+        button.textContent = '멈춤'
+        const tick = () => {
+          const t = t0 + (performance.now() - began) / 1000
+          seek(Math.min(t, c.total))
+          if (t >= c.total) stop()
+          else raf = requestAnimationFrame(tick)
+        }
+        tick()
+      }
+      slider.oninput = () => (stop?.(), seek(Number(slider.value)))
+      seek(0)
+      window.ready = true
+    </script>
+  </body>
+</html>
