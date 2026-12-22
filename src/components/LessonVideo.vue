@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import lessons from '../data/lessons.json'
 import { filmLength } from '../data/lessonShelf'
 import { busLevel, hushForFilm, soundSettings } from '../game/sound'
+import LessonQuiz from './LessonQuiz.vue'
 import RichText from './RichText.vue'
 
 /**
@@ -19,6 +20,13 @@ const length = computed(() => filmLength(film.value?.seconds ?? 0))
 
 const video = ref<HTMLVideoElement | null>(null)
 const failed = ref(false)
+const ended = ref(false)
+function onEnded() {
+  hushForFilm(false)
+  ended.value = true
+  // The questions are under the film, so the big picture has to go.
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+}
 
 function matchVolume() {
   if (!video.value) return
@@ -45,7 +53,7 @@ onBeforeUnmount(() => hushForFilm(false))
       :aria-label="`교육 영상: ${film.title}`"
       @play="hushForFilm(true)"
       @pause="hushForFilm(false)"
-      @ended="hushForFilm(false)"
+      @ended="onEnded"
       @error="failed = true"
       @keydown.stop
     >
@@ -60,6 +68,7 @@ onBeforeUnmount(() => hushForFilm(false))
       </p>
       <p v-else-if="caption"><RichText :text="caption" /></p>
     </figcaption>
+    <LessonQuiz :id="id" :ended="ended" />
   </figure>
 </template>
 

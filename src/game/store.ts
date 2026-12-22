@@ -450,6 +450,8 @@ export function initialProgress() {
      */
     /** 약한 곳 (game/weak.ts): wiki chapter → points, what they came from, and the last day it happened. */
     weak: {} as Record<string, { points: number; why: Partial<Record<string, number>>; day: number }>,
+    /** Films whose 확인 문제 were answered (game/filmQuiz.ts). */
+    filmQuiz: {} as Record<string, boolean>,
     /** 비슷한 문제 (game/drill.ts): the extra problem of the day, and how many were taken. */
     drill: { day: 0, count: 0, chapter: '', id: '', seed: 0, done: false },
     /** 팀 프로젝트 (game/team.ts): the running project, its steps, where the cards are, the demo score. */

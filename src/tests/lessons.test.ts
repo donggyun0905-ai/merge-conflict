@@ -3,7 +3,10 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import lessons from '../data/lessons.json'
 import { interviewShelf, lessonCount, lessonGroups } from '../data/lessonShelf'
-import { chapters } from '../data/textbook'
+import { lessonQuiz } from '../data/lessonQuiz'
+import { chapterById, chapters } from '../data/textbook'
+import { chapterOfFilm, filmPassed, passFilm, slipFilm } from '../game/filmQuiz'
+import { initialProgress, store } from '../game/store'
 
 const dir = join(__dirname, '../../public/lessons')
 const used = chapters.flatMap((c) => c.blocks.flatMap((b) => ('video' in b ? [b.video] : [])))
@@ -35,6 +38,42 @@ describe('위키 교육 영상', () => {
       expect(times.length, id).toBeGreaterThan(10)
       expect(times, id).toEqual([...times].sort((a, b) => a - b))
       expect(times.at(-1)!, id).toBeLessThanOrEqual(film.seconds + 1)
+    }
+  })
+})
+
+describe('영상 확인 문제', () => {
+  it('모든 영상에 문제가 두 개씩 있고, 보기는 셋 다 다르다', () => {
+    expect(Object.keys(lessonQuiz).sort()).toEqual(Object.keys(lessons).sort())
+    const places = [0, 0, 0]
+    for (const [id, two] of Object.entries(lessonQuiz)) {
+      expect(two, id).toHaveLength(2)
+      for (const { q, choices, answer, why } of two) {
+        expect(new Set(choices).size, q).toBe(3)
+        expect(choices[answer], q).toBeTruthy()
+        expect(why.length, q).toBeGreaterThan(10)
+        places[answer]!++
+      }
+    }
+    // The right answer must not sit in one place.
+    for (const n of places) expect(n).toBeGreaterThan(Object.keys(lessons).length / 3)
+  })
+
+  it('틀리면 그 장이 약한 곳에 쌓이고, 타이틀 화면에서는 아무것도 남기지 않는다', () => {
+    Object.assign(store, initialProgress())
+    store.title = true
+    slipFilm('sql-join')
+    passFilm('sql-join', true)
+    expect([store.weak, filmPassed('sql-join')]).toEqual([{}, false])
+    store.title = false
+    slipFilm('iv-skew')
+    expect(store.weak['batch-skew']?.why).toEqual({ film: 1 })
+    passFilm('iv-skew', true)
+    expect(store.weak).toEqual({})
+    expect(filmPassed('iv-skew')).toBe(true)
+    for (const id of Object.keys(lessons)) {
+      const c = chapterOfFilm(id)
+      if (c) expect(chapterById[c], id).toBeTruthy()
     }
   })
 })
