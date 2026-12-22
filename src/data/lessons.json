@@ -3,5 +3,15 @@
     "title": "브랜치 합치기와 충돌",
     "seconds": 71,
     "v": "7edfdd5c"
+  },
+  "sql-join": {
+    "title": "두 테이블 잇기: JOIN",
+    "seconds": 57,
+    "v": "be85b471"
+  },
+  "sql-index": {
+    "title": "느린 쿼리와 인덱스",
+    "seconds": 65,
+    "v": "22897f0e"
   }
 }
