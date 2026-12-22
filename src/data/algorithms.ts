@@ -11,6 +11,7 @@ export const algorithmsBook: Book = {
       id: 'algo-bigo',
       title: '시간 복잡도: 입력 크기로 방법 고르기',
       blocks: [
+        { video: 'algo-bigo' },
         {
           p: '**시간 복잡도**는 입력이 커질 때 일이 얼마나 늘어나는지를 말해요. 몇 초인지가 아니라 **늘어나는 모양**이에요. 입력이 10배가 되면 `O(N)` 은 10배, `O(N²)` 은 100배 일해요.',
         },
@@ -59,6 +60,7 @@ export const algorithmsBook: Book = {
       id: 'algo-hash',
       title: '해시: 세기 · 찾기 · 짝 맞추기',
       blocks: [
+        { video: 'algo-hash' },
         {
           p: '**해시 표**는 값을 숫자로 바꿔 (해시) 몇 번 칸인지 바로 계산해요. 처음부터 찾지 않으니 데이터가 많아져도 찾는 시간이 거의 그대로예요. Python 의 `dict` 와 `set` 이 해시 표예요.',
         },
@@ -97,6 +99,7 @@ export const algorithmsBook: Book = {
       id: 'algo-stack-queue',
       title: '스택과 큐: 나중 것부터, 먼저 것부터',
       blocks: [
+        { video: 'algo-stack-queue' },
         {
           p: '**스택**은 마지막에 넣은 것을 먼저 꺼내요 (쌓인 접시). **큐**는 먼저 넣은 것을 먼저 꺼내요 (줄 서기). 어느 쪽인지는 문제가 "가장 **최근** 것" 을 찾는지 "**기다린** 순서" 를 찾는지로 갈려요.',
         },
@@ -138,6 +141,7 @@ export const algorithmsBook: Book = {
       id: 'algo-heap',
       title: '정렬과 힙: 가장 작은 것을 계속 꺼내기',
       blocks: [
+        { video: 'algo-heap' },
         {
           p: '한 번 줄 세우고 끝이면 **정렬**이면 돼요. 넣고 빼는 중간중간 **가장 작은 것**이 필요하면 **힙**이에요. 힙은 전부 줄 세우지 않고 "부모가 자식보다 작다" 만 지켜서, 넣고 빼는 데 `O(log N)` 만 들어요.',
         },
@@ -179,6 +183,7 @@ export const algorithmsBook: Book = {
       id: 'algo-two-pointers',
       title: '투 포인터와 누적 합: 구간을 다시 더하지 않기',
       blocks: [
+        { video: 'algo-two-pointers' },
         {
           p: '연속 구간 문제를 그대로 풀면 시작 · 끝을 모두 정하고 그때마다 더해요. 하지만 구간을 한 칸 옮기면 **대부분은 그대로**예요. 들어온 것만 더하고 나간 것만 빼면 돼요.',
         },
@@ -310,6 +315,7 @@ export const algorithmsBook: Book = {
       id: 'algo-backtrack',
       title: '완전 탐색과 백트래킹: 다 해 보되 일찍 접기',
       blocks: [
+        { video: 'algo-backtrack' },
         {
           p: '입력이 작으면 **모든 경우를 다 해 보는 것**이 가장 확실해요. **백트래킹**은 하나 고르고, 더 내려가고, 돌아오면 **고른 것을 되돌려요**. 이미 가망이 없으면 그 아래는 통째로 건너뛰어요 (가지치기).',
         },

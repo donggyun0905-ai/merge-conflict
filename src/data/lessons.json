@@ -283,5 +283,110 @@
     "title": "설계: 느린 하나가 전부를 멈출 때",
     "seconds": 55,
     "v": "dd41eb68"
+  },
+  "sql-cte": {
+    "title": "WITH 절: 쿼리를 단계로 나누기",
+    "seconds": 52,
+    "v": "06e89165"
+  },
+  "sql-plan": {
+    "title": "조인 방식 세 가지와 예상 줄 수",
+    "seconds": 52,
+    "v": "474e3753"
+  },
+  "sql-isolation": {
+    "title": "격리 수준: 언제의 데이터를 보나",
+    "seconds": 54,
+    "v": "3558aca6"
+  },
+  "sql-locks": {
+    "title": "잠금과 교착: 서로를 기다릴 때",
+    "seconds": 52,
+    "v": "f9222545"
+  },
+  "sql-normalize": {
+    "title": "정규화: 한 사실은 한 곳에만",
+    "seconds": 49,
+    "v": "c430ab81"
+  },
+  "algo-bigo": {
+    "title": "시간 복잡도: N 부터 보기",
+    "seconds": 52,
+    "v": "926c5b0f"
+  },
+  "algo-hash": {
+    "title": "해시: 계산해서 바로 찾기",
+    "seconds": 53,
+    "v": "740af946"
+  },
+  "algo-stack-queue": {
+    "title": "스택과 큐: 나중 것부터, 먼저 것부터",
+    "seconds": 51,
+    "v": "a8da2402"
+  },
+  "algo-heap": {
+    "title": "힙: 늘 맨 앞만 알면 될 때",
+    "seconds": 52,
+    "v": "f6a314af"
+  },
+  "algo-two-pointers": {
+    "title": "투 포인터: 다시 더하지 않기",
+    "seconds": 52,
+    "v": "ea37796a"
+  },
+  "algo-backtrack": {
+    "title": "백트래킹: 다 해 보되 일찍 접기",
+    "seconds": 47,
+    "v": "d4ea373b"
+  },
+  "cs-process": {
+    "title": "프로세스와 스레드: 무엇을 나눠 쓰나",
+    "seconds": 56,
+    "v": "7edd43a2"
+  },
+  "cs-memory": {
+    "title": "메모리: 스왑과 종료 코드 137",
+    "seconds": 46,
+    "v": "fbcbfcb4"
+  },
+  "cs-io": {
+    "title": "비동기: 기다리는 동안 다른 일 하기",
+    "seconds": 49,
+    "v": "eb8876b9"
+  },
+  "cs-tcp": {
+    "title": "TCP 와 UDP: 빠진 조각은 누가 챙기나",
+    "seconds": 57,
+    "v": "e8ba8f07"
+  },
+  "cs-distributed": {
+    "title": "복제와 샤딩: 한 대로 모자랄 때",
+    "seconds": 59,
+    "v": "98617383"
+  },
+  "design-steps": {
+    "title": "설계 질문에 답하는 순서",
+    "seconds": 56,
+    "v": "ace399db"
+  },
+  "design-estimate": {
+    "title": "숫자 어림하기: 한 대로 되나",
+    "seconds": 56,
+    "v": "564bf8c9"
+  },
+  "design-shortener": {
+    "title": "설계: 짧은 주소 서비스",
+    "seconds": 56,
+    "v": "541a0be6"
+  },
+  "design-location": {
+    "title": "설계: 실시간 버스 위치",
+    "seconds": 57,
+    "v": "0c633afd"
+  },
+  "design-pipeline": {
+    "title": "설계: 로그에서 대시보드까지",
+    "seconds": 51,
+    "v": "626d27aa"
   }
 }
