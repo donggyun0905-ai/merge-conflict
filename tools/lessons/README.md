@@ -8,7 +8,7 @@
 ## 영상 하나를 만드는 순서
 
 1. `films/<장 id>.script.js`: 줄마다 `text` (자막) · `say` (숫자와 영어를 읽는 대로) · `gap` (줄 뒤의 쉼). 1분 안팎.
-2. `lesson.mjs voice <id>`: 대본 전체를 한 번에 읽어 줄마다 잘라요. 다시 듣고 받아 적은 글이 대본과 얼마나 같은지 줄마다 점수를 보여 줘요. 결과는 `voice/<id>/` 에 있고 커밋해요 (그림만 고칠 때 다시 녹음하지 않게).
+2. `lesson.mjs voice <id>`: 대본 전체를 한 번에 읽어 줄마다 잘라요. 다시 듣고 받아 적은 글이 대본과 얼마나 같은지 줄마다 점수를 보여 줘요. 결과는 `voice/<id>/` 에 있고 커밋해요 (그림만 고칠 때 다시 녹음하지 않게). 녹음은 좋은데 줄이 잘못 잘렸으면 `lesson.mjs recut <id>`: 새로 녹음하지 않고 같은 녹음을 다시 잘라요 (한도를 쓰지 않아요). 소리만 바꿨으면 `lesson.mjs resound <id>`: 그림은 그대로 두고 소리만 다시 넣어요 (몇 초).
 3. `films/<id>.js`: `cues` (어느 낱말에 그림이 바뀌는지), `draw(ctx, t, q, img)` (그 시각의 그림 한 장), `sounds`, `music`, `poster`. 화면 아래 150px 은 자막 자리라 비워 둬요.
 4. `lesson.mjs still <id> 12 28.5` 로 몇 장 보고, `lesson.mjs build <id>` 로 만들어요 (2분쯤). `public/lessons/<id>.mp4 · .vtt · .webp` 와 `src/data/lessons.json` 이 바뀌어요.
 5. `src/data/textbook.ts` 의 장에 `{ video: '<id>' }`. 파일이 빠지거나 안 쓰는 영상이 남으면 `src/tests/lessons.test.ts` 가 실패해요.

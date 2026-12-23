@@ -167,7 +167,7 @@
   "iv-choose": {
     "title": "면접 2: 왜 그 기술을 골랐나",
     "seconds": 72,
-    "v": "3883605a"
+    "v": "5ec5912e"
   },
   "iv-trouble": {
     "title": "면접 3: 가장 어려웠던 문제",
@@ -182,37 +182,37 @@
   "iv-index": {
     "title": "면접 5: 인덱스는 왜 빠를까",
     "seconds": 62,
-    "v": "eebdceea"
+    "v": "3259b8ca"
   },
   "iv-slow-query": {
     "title": "면접 6: 느린 쿼리를 고치는 순서",
     "seconds": 63,
-    "v": "346e7856"
+    "v": "b172ab81"
   },
   "iv-skew": {
     "title": "면접 7: 데이터 쏠림 풀기",
     "seconds": 65,
-    "v": "2eaf2b3f"
+    "v": "e824d2f8"
   },
   "iv-duplicate": {
     "title": "면접 8: 메시지가 두 번 오면",
     "seconds": 63,
-    "v": "d9f43575"
+    "v": "8a92854b"
   },
   "iv-rerun": {
     "title": "면접 9: 다시 돌려도 같은 결과",
     "seconds": 66,
-    "v": "85933c39"
+    "v": "bdb071ad"
   },
   "iv-process": {
     "title": "면접 10: 프로세스와 스레드",
     "seconds": 56,
-    "v": "1e8f38a4"
+    "v": "f15ad16a"
   },
   "iv-tcp-http": {
     "title": "면접 12: TCP 와 HTTP",
     "seconds": 57,
-    "v": "bfd8ac01"
+    "v": "eaeaacfc"
   },
   "iv-transaction": {
     "title": "면접 11: 트랜잭션과 동시성",
@@ -232,22 +232,22 @@
   "iv-conflict": {
     "title": "면접 15: 실패와 갈등 말하기",
     "seconds": 65,
-    "v": "ec2fd240"
+    "v": "c0be9e44"
   },
   "sql-window": {
     "title": "윈도 함수: 줄은 그대로, 옆 칸만 계산",
     "seconds": 44,
-    "v": "5e89d14b"
+    "v": "38d84287"
   },
   "algo-binary-search": {
     "title": "이진 탐색: 반씩 버리기",
     "seconds": 46,
-    "v": "42afe0b8"
+    "v": "cb0f4a28"
   },
   "algo-graph": {
     "title": "BFS: 가까운 곳부터 번지기",
     "seconds": 44,
-    "v": "831f24ef"
+    "v": "77e36af0"
   },
   "algo-dp": {
     "title": "동적 계획법: 푼 문제를 적어 두기",
@@ -257,7 +257,7 @@
   "cs-race": {
     "title": "경쟁 상태와 락",
     "seconds": 53,
-    "v": "13d46ccf"
+    "v": "79262e00"
   },
   "cs-https": {
     "title": "HTTPS: 처음 만난 서버와 비밀 열쇠",
@@ -267,12 +267,12 @@
   "cs-wal": {
     "title": "전원이 나가도 남는 이유: WAL",
     "seconds": 48,
-    "v": "ae07eec1"
+    "v": "37e71caa"
   },
   "cs-url": {
     "title": "주소창에 치면 일어나는 일",
     "seconds": 48,
-    "v": "e7699f2b"
+    "v": "da5b3134"
   },
   "design-coupon": {
     "title": "설계: 선착순 쿠폰",
@@ -282,37 +282,37 @@
   "design-failure": {
     "title": "설계: 느린 하나가 전부를 멈출 때",
     "seconds": 55,
-    "v": "dd41eb68"
+    "v": "208c47db"
   },
   "sql-cte": {
     "title": "WITH 절: 쿼리를 단계로 나누기",
     "seconds": 52,
-    "v": "06e89165"
+    "v": "cc9ecc6c"
   },
   "sql-plan": {
     "title": "조인 방식 세 가지와 예상 줄 수",
     "seconds": 52,
-    "v": "474e3753"
+    "v": "483df67f"
   },
   "sql-isolation": {
     "title": "격리 수준: 언제의 데이터를 보나",
     "seconds": 54,
-    "v": "3558aca6"
+    "v": "dfc61258"
   },
   "sql-locks": {
     "title": "잠금과 교착: 서로를 기다릴 때",
     "seconds": 52,
-    "v": "f9222545"
+    "v": "7d5c9b3f"
   },
   "sql-normalize": {
     "title": "정규화: 한 사실은 한 곳에만",
     "seconds": 49,
-    "v": "c430ab81"
+    "v": "4966eaab"
   },
   "algo-bigo": {
     "title": "시간 복잡도: N 부터 보기",
     "seconds": 52,
-    "v": "926c5b0f"
+    "v": "1f029608"
   },
   "algo-hash": {
     "title": "해시: 계산해서 바로 찾기",
@@ -322,17 +322,17 @@
   "algo-stack-queue": {
     "title": "스택과 큐: 나중 것부터, 먼저 것부터",
     "seconds": 51,
-    "v": "a8da2402"
+    "v": "a497c11d"
   },
   "algo-heap": {
     "title": "힙: 늘 맨 앞만 알면 될 때",
     "seconds": 52,
-    "v": "f6a314af"
+    "v": "e02458a6"
   },
   "algo-two-pointers": {
     "title": "투 포인터: 다시 더하지 않기",
     "seconds": 52,
-    "v": "ea37796a"
+    "v": "7636c864"
   },
   "algo-backtrack": {
     "title": "백트래킹: 다 해 보되 일찍 접기",
@@ -347,22 +347,22 @@
   "cs-memory": {
     "title": "메모리: 스왑과 종료 코드 137",
     "seconds": 46,
-    "v": "fbcbfcb4"
+    "v": "4ddea589"
   },
   "cs-io": {
     "title": "비동기: 기다리는 동안 다른 일 하기",
     "seconds": 49,
-    "v": "eb8876b9"
+    "v": "9cd0d6fe"
   },
   "cs-tcp": {
     "title": "TCP 와 UDP: 빠진 조각은 누가 챙기나",
     "seconds": 57,
-    "v": "e8ba8f07"
+    "v": "90299484"
   },
   "cs-distributed": {
     "title": "복제와 샤딩: 한 대로 모자랄 때",
     "seconds": 59,
-    "v": "98617383"
+    "v": "7ac8a758"
   },
   "design-steps": {
     "title": "설계 질문에 답하는 순서",
@@ -377,7 +377,7 @@
   "design-shortener": {
     "title": "설계: 짧은 주소 서비스",
     "seconds": 56,
-    "v": "541a0be6"
+    "v": "6e026485"
   },
   "design-location": {
     "title": "설계: 실시간 버스 위치",
@@ -387,6 +387,321 @@
   "design-pipeline": {
     "title": "설계: 로그에서 대시보드까지",
     "seconds": 51,
-    "v": "626d27aa"
+    "v": "a7993690"
+  },
+  "term-files": {
+    "title": "파일 고치고 만들고 지우기",
+    "seconds": 51,
+    "v": "34ad2437"
+  },
+  "git-commands": {
+    "title": "Git: 자주 쓰는 명령어",
+    "seconds": 47,
+    "v": "c5325395"
+  },
+  "git-bugfix": {
+    "title": "버그 하나 고치는 순서",
+    "seconds": 50,
+    "v": "20afc74a"
+  },
+  "collab-message": {
+    "title": "커밋 메시지 규칙",
+    "seconds": 55,
+    "v": "83428bfb"
+  },
+  "collab-restore": {
+    "title": "커밋 전에 되돌리기",
+    "seconds": 44,
+    "v": "df1438bb"
+  },
+  "collab-secret": {
+    "title": "비밀 정보는 저장소에 넣지 않기",
+    "seconds": 53,
+    "v": "e74c30f0"
+  },
+  "code-review": {
+    "title": "코드 리뷰 잘하기",
+    "seconds": 53,
+    "v": "c41be3a0"
+  },
+  "sql-select": {
+    "title": "조회: SELECT",
+    "seconds": 47,
+    "v": "c6dd5da6"
+  },
+  "sql-change": {
+    "title": "바꾸기: INSERT · UPDATE · DELETE",
+    "seconds": 43,
+    "v": "46dc39c8"
+  },
+  "sql-update-from": {
+    "title": "이력으로 되돌리기: UPDATE FROM",
+    "seconds": 50,
+    "v": "6de60732"
+  },
+  "sql-psql": {
+    "title": "터미널에서 DB: psql",
+    "seconds": 55,
+    "v": "22f10617"
+  },
+  "erd-basics": {
+    "title": "ERD: 표를 그려서 설계하기",
+    "seconds": 58,
+    "v": "cc2bdd7c"
+  },
+  "linux-disk": {
+    "title": "디스크가 꽉 찼을 때",
+    "seconds": 54,
+    "v": "047ff769"
+  },
+  "linux-cron": {
+    "title": "묶고, 줄이고, 정해진 시각에",
+    "seconds": 58,
+    "v": "a528cbf4"
+  },
+  "incident-order": {
+    "title": "장애 대응 순서",
+    "seconds": 51,
+    "v": "e1be1ae0"
+  },
+  "incident-postmortem": {
+    "title": "장애 회고 쓰기",
+    "seconds": 65,
+    "v": "00423ac0"
+  },
+  "incident-runbook": {
+    "title": "헬스체크와 온콜 런북",
+    "seconds": 61,
+    "v": "58d51380"
+  },
+  "incident-alerts": {
+    "title": "알림: 규칙 · for · 경로",
+    "seconds": 59,
+    "v": "b16111b9"
+  },
+  "mongo-index": {
+    "title": "MongoDB 인덱스와 explain",
+    "seconds": 57,
+    "v": "64d23a98"
+  },
+  "redis-zset": {
+    "title": "Sorted Set 으로 랭킹",
+    "seconds": 54,
+    "v": "3788cb9f"
+  },
+  "python-traceback": {
+    "title": "에러(Traceback) 읽기",
+    "seconds": 54,
+    "v": "87b0a52b"
+  },
+  "python-text": {
+    "title": "글자 다루기: 정규식",
+    "seconds": 55,
+    "v": "2340c182"
+  },
+  "mongo-migration": {
+    "title": "문서 스키마 이관",
+    "seconds": 59,
+    "v": "fceb2165"
+  },
+  "data-quality": {
+    "title": "데이터 품질 검사",
+    "seconds": 55,
+    "v": "3cf8395e"
+  },
+  "batch-skew": {
+    "title": "데이터 쏠림과 소금 치기",
+    "seconds": 58,
+    "v": "475f45b3"
+  },
+  "python-fallback": {
+    "title": "실패에 대비하기: try · except · 폴백",
+    "seconds": 54,
+    "v": "7f641f1b"
+  },
+  "security-pii": {
+    "title": "개인정보는 필요한 만큼만: 마스킹 뷰",
+    "seconds": 56,
+    "v": "8d1d04f4"
+  },
+  "backfill": {
+    "title": "백필과 멱등성",
+    "seconds": 55,
+    "v": "955c920f"
+  },
+  "redis-memory": {
+    "title": "Redis 메모리와 maxmemory-policy",
+    "seconds": 54,
+    "v": "e8b130da"
+  },
+  "kafka-retention": {
+    "title": "Kafka 보존 기간과 디스크",
+    "seconds": 56,
+    "v": "6b0575d9"
+  },
+  "streaming-design": {
+    "title": "스트리밍이냐 배치냐",
+    "seconds": 57,
+    "v": "7f08b12b"
+  },
+  "spark-jobs": {
+    "title": "Spark 잡: 파티션 · 스테이지 · Spark UI",
+    "seconds": 57,
+    "v": "26513cc1"
+  },
+  "yarn-resources": {
+    "title": "YARN: 큐 · 컨테이너 · 메모리 초과",
+    "seconds": 55,
+    "v": "70a7982d"
+  },
+  "orchestration": {
+    "title": "흐름 관리: DAG · 재시도 · 다시 돌리기",
+    "seconds": 57,
+    "v": "a3d564e2"
+  },
+  "airflow-dags": {
+    "title": "Airflow: DAG 파일 · 실행 날짜 · clear · backfill",
+    "seconds": 58,
+    "v": "707a5e09"
+  },
+  "spc-stats": {
+    "title": "통계 · 공정 데이터: 관리도 · 회귀",
+    "seconds": 61,
+    "v": "2029bdb7"
+  },
+  "hive-partitions": {
+    "title": "Hive · Trino: HDFS 위의 표 · 파티션",
+    "seconds": 58,
+    "v": "81bb4a79"
+  },
+  "cloud-governance": {
+    "title": "클라우드 · 거버넌스: 권한과 비용",
+    "seconds": 58,
+    "v": "5d19c845"
+  },
+  "schema-registry": {
+    "title": "스키마 레지스트리와 호환성",
+    "seconds": 63,
+    "v": "28143495"
+  },
+  "dbt": {
+    "title": "dbt: SQL 모델을 쌓고 지키기",
+    "seconds": 59,
+    "v": "ff08c7cd"
+  },
+  "lakehouse": {
+    "title": "레이크하우스: 파일 위의 테이블",
+    "seconds": 58,
+    "v": "26b7d586"
+  },
+  "event-consumer-lag": {
+    "title": "Consumer Lag: 컨슈머가 밀릴 때",
+    "seconds": 63,
+    "v": "d9b79b8a"
+  },
+  "dw-modeling": {
+    "title": "데이터 모델링: 스타 스키마 · SCD",
+    "seconds": 60,
+    "v": "b21f3a16"
+  },
+  "agent-graph": {
+    "title": "에이전트를 그래프로: LangGraph",
+    "seconds": 56,
+    "v": "ec61f7c2"
+  },
+  "lead-planning": {
+    "title": "용량으로 계획하고, 숫자로 협상하기",
+    "seconds": 60,
+    "v": "f7d17a28"
+  },
+  "incident-command": {
+    "title": "장애 지휘: 고치지 말고 정리하기",
+    "seconds": 57,
+    "v": "7806d3f3"
+  },
+  "lead-one-on-one": {
+    "title": "1:1: 숫자로 알아채고, 말로 확인하기",
+    "seconds": 60,
+    "v": "29016b7a"
+  },
+  "lead-hiring": {
+    "title": "채용: 채점 경우와 면접 질문",
+    "seconds": 63,
+    "v": "82b5b35b"
+  },
+  "lead-postmortem": {
+    "title": "장애 회고: 비난 없이, 숫자와 시스템으로",
+    "seconds": 60,
+    "v": "9b6eaa81"
+  },
+  "lead-okr": {
+    "title": "분기 OKR: 할 일 말고 결과",
+    "seconds": 60,
+    "v": "286cd6ea"
+  },
+  "lead-appraisal": {
+    "title": "팀원 평가: 느낌 말고 기록으로",
+    "seconds": 59,
+    "v": "c59bbbad"
+  },
+  "lead-onboarding-plan": {
+    "title": "신입 온보딩: 첫 달을 설계하기",
+    "seconds": 58,
+    "v": "0dd05e0f"
+  },
+  "lead-metrics": {
+    "title": "팀을 숫자로 보기: 배포 지표 네 가지",
+    "seconds": 56,
+    "v": "f584880b"
+  },
+  "lead-tech-debt": {
+    "title": "기술 부채: 무엇을 먼저 갚나",
+    "seconds": 58,
+    "v": "d5a6b000"
+  },
+  "cto-adr": {
+    "title": "결정을 기록하기: ADR",
+    "seconds": 61,
+    "v": "3afd66b7"
+  },
+  "cto-isms-audit": {
+    "title": "ISMS-P 심사: 증적으로 답하고, 결함은 조치로",
+    "seconds": 60,
+    "v": "c2e59fab"
+  },
+  "cto-outage-notice": {
+    "title": "장애 대외 공지: 사과문 쓰기",
+    "seconds": 60,
+    "v": "27cdfd43"
+  },
+  "cto-finops": {
+    "title": "클라우드 비용 줄이기",
+    "seconds": 54,
+    "v": "b881a20e"
+  },
+  "cto-build-or-buy": {
+    "title": "사서 쓸까 만들까: 총비용",
+    "seconds": 55,
+    "v": "6f5aaba1"
+  },
+  "cto-roadmap": {
+    "title": "로드맵: RICE 로 고르고, 잘 거절하기",
+    "seconds": 61,
+    "v": "72a2f52f"
+  },
+  "doc-plan": {
+    "title": "계획서와 회의록",
+    "seconds": 57,
+    "v": "1b345731"
+  },
+  "doc-diagram": {
+    "title": "흐름도 · 구조도 · 시퀀스 (Mermaid)",
+    "seconds": 51,
+    "v": "31606463"
+  },
+  "doc-dashboard": {
+    "title": "대시보드: 패널 · 차트 고르기 · 기준선",
+    "seconds": 57,
+    "v": "de4b93ad"
   }
 }

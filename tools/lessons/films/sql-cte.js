@@ -36,7 +36,7 @@ const PEOPLE = [
 
 export const { images, cues, draw, poster, sounds, music } = lecture({
   script,
-  name: '최성호 · DBA',
+  name: '윤성호 · DBA',
   title: ['안쪽부터 읽는 쿼리를', '위에서 아래로'],
   cues: (w) => ({
     back: w('inside', '거꾸로'),

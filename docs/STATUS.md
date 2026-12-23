@@ -1,7 +1,9 @@
 # 지금 상황 (인수인계 문서)
 
 여러 계정이 이어서 작업하기 위한 문서예요. PR 을 머지할 때마다 이 문서도 같이 고쳐요.
-마지막 갱신: 2026-12-22, **심화 영상 21편 더** (다음 할 일 6번, 검수 뒤 머지, `feat/lesson-quiz` 위에 쌓음): SQL 심화 5 (`sql-cte` · `sql-plan` · `sql-isolation` · `sql-locks` · `sql-normalize`), 알고리즘 6 (`algo-bigo` · `algo-hash` · `algo-stack-queue` · `algo-heap` · `algo-two-pointers` · `algo-backtrack`), CS 5 (`cs-process` · `cs-memory` · `cs-io` · `cs-tcp` · `cs-distributed`), 시스템 설계 5 (`design-steps` · `design-estimate` · `design-shortener` · `design-location` · `design-pipeline`). 확인 문제도 2개씩 넣었어요. 이제 심화 네 책은 모든 장에 영상이 있어요 (모두 78편). 위키에서 영상이 없는 장은 63개 남았어요.
+마지막 갱신: 2026-12-22, **위키 영상 63편, 모든 장에 영상** (사용자 요청 "위키 영상부터 채우고", 검수 뒤 머지, `feat/lesson-deep` 위에 쌓음): 영상이 없던 위키 장 63개에 영상과 확인 문제 2개씩을 넣었어요 (모두 141편). 목소리를 줄마다 자르는 법을 고쳤고 (`engine.mjs`), 녹음은 두고 다시 자르는 `lesson.mjs recut` 이 생겼어요. 영상 7편에서 사람 이름표가 실제 게임 인물과 달라서 다시 구웠어요 (윤성호).
+
+그 전 갱신 (같은 날, 다른 PR): 2026-12-22, **심화 영상 21편 더** (다음 할 일 6번, 검수 뒤 머지, `feat/lesson-quiz` 위에 쌓음): SQL 심화 5 (`sql-cte` · `sql-plan` · `sql-isolation` · `sql-locks` · `sql-normalize`), 알고리즘 6 (`algo-bigo` · `algo-hash` · `algo-stack-queue` · `algo-heap` · `algo-two-pointers` · `algo-backtrack`), CS 5 (`cs-process` · `cs-memory` · `cs-io` · `cs-tcp` · `cs-distributed`), 시스템 설계 5 (`design-steps` · `design-estimate` · `design-shortener` · `design-location` · `design-pipeline`). 확인 문제도 2개씩 넣었어요. 이제 심화 네 책은 모든 장에 영상이 있어요 (모두 78편). 위키에서 영상이 없는 장은 63개 남았어요.
 
 그 전 갱신 (같은 날, 다른 PR): 2026-12-22, **영상 뒤 확인 문제** (다음 할 일 5번, `feat/lesson-advanced` 위에 쌓음): 영상 57편에 문제를 2개씩 (`data/lessonQuiz.ts`: 질문, 정답, 오답 2개, 까닭 순서로 적으면 정답 자리는 알아서 섞어요) 넣었어요. 영상이 끝나면 아래에 저절로 열리고 (`LessonQuiz.vue`), 본 적 있는 사람은 버튼으로 바로 풀어요. 틀리면 그 장이 "약한 곳" 에 1점 쌓여요 (`game/filmQuiz.ts`). 타이틀 화면의 영상 모음에서는 풀 수만 있고 기록은 안 남겨요. 새 영상을 넣으면 문제도 2개 넣어야 `lessons.test.ts` 가 통과해요.
 

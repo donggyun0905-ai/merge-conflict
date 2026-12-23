@@ -27,7 +27,7 @@ const page = (ctx, x, y, name, v, { fresh, gone } = {}) => {
 
 export const { images, cues, draw, poster, sounds, music } = lecture({
   script,
-  name: '최성호 · DBA',
+  name: '윤성호 · DBA',
   title: ['송금 완료, 그리고', '전원이 꺼졌어요'],
   cues: (w) => ({
     off: w('ask', '전원이'),

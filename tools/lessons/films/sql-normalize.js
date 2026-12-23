@@ -15,7 +15,7 @@ const ORDERS = [
 
 export const { images, cues, draw, poster, sounds, music } = lecture({
   script,
-  name: '최성호 · DBA',
+  name: '윤성호 · DBA',
   title: ['주소 하나 바꾸는데', '300줄을 고쳤어요'],
   cues: (w) => ({
     miss: w('bad', '하나라도'),

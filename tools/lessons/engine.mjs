@@ -54,9 +54,10 @@ function silences(file) {
 
 /**
  * Cut one reading of the whole script into its lines: the pauses to cut at are the ones that make each
- * piece as long as its share of the letters says, and longer pauses are likelier line ends.
+ * piece as long as its share of the letters says, and longer pauses are likelier line ends (`trust` is
+ * how much the pause counts against the length).
  */
-export function cut(quiet, total, counts) {
+export function cut(quiet, total, counts, trust = 0.35) {
   const inner = quiet.filter((q) => q.start > 0.3 && q.end < total - 0.3)
   const from = quiet[0]?.start < 0.3 ? quiet[0].end : 0
   const last = quiet.at(-1)
@@ -68,7 +69,7 @@ export function cut(quiet, total, counts) {
   const cost = (i, a, b) => {
     const len = marks[b].start - marks[a].end
     if (len < 0.3) return Infinity
-    const pause = b === marks.length - 1 ? 0 : 0.35 * Math.max(0, 0.9 - (marks[b].end - marks[b].start))
+    const pause = b === marks.length - 1 ? 0 : trust * Math.max(0, 0.9 - (marks[b].end - marks[b].start))
     return Math.abs(Math.log(len / (counts[i] * perLetter))) + pause
   }
   for (let i = 0; i < counts.length; i++)
@@ -116,6 +117,21 @@ export async function record(id, { n = 2, model = 'pro', onEach = () => {} } = {
       return file
     }),
   )
+  return choose(film, readings, g, spoken, onEach)
+}
+
+/** Cut and hear the readings that are already here again (no new recording). */
+export async function recut(id, { onEach = () => {} } = {}) {
+  const film = await scriptOf(id)
+  const raw = join(OUT, id)
+  const readings = readdirSync(raw)
+    .filter((f) => /^reading-\d+\.wav$/.test(f))
+    .map((f) => join(raw, f))
+  const spoken = film.lines.map((l) => l.say ?? l.text)
+  return choose(film, readings, await gameModules(), spoken, onEach)
+}
+
+async function choose(film, readings, g, spoken, onEach) {
   const heard = []
   for (const file of readings) heard.push(await hear(film, file, g, spoken))
   heard.sort((a, b) => b.worst - a.worst || b.mean - a.mean)
@@ -125,17 +141,50 @@ export async function record(id, { n = 2, model = 'pro', onEach = () => {} } = {
 
 /** Cut a reading into lines and listen to each. */
 export async function hear(film, file, g, spoken) {
-  const pieces = cut(silences(file), seconds(file), spoken.map(letters))
-  const lines = await Promise.all(
-    pieces.map(async (p, i) => {
-      const wavFile = file.replace(/\.wav$/, `-${film.lines[i].id}.wav`)
-      const from = Math.max(0, p.start - 0.06)
-      run('ffmpeg', ['-loglevel', 'error', '-y', '-ss', `${from}`, '-to', `${p.end + 0.12}`, '-i', file, wavFile])
+  const quiet = silences(file)
+  const total = seconds(file)
+  const letterCounts = spoken.map(letters)
+  // A line with many commas is read slower than its letters say.
+  const withStops = spoken.map((s) => letters(s) + 3 * (s.match(/[,.?!]/g)?.length ?? 0))
+  let best
+  const seen = new Set()
+  for (const [counts, trust] of [
+    [letterCounts, 0.35],
+    [withStops, 0.35],
+    [withStops, 1],
+    [withStops, 2.5],
+  ]) {
+    const pieces = cut(quiet, total, counts, trust)
+    const key = pieces.map((p) => p.start.toFixed(2)).join()
+    if (seen.has(key)) continue
+    seen.add(key)
+    const lines = await listenTo(film, file, g, spoken, pieces)
+    const scores = lines.map((l) => l.score ?? 0)
+    const worst = Math.min(...scores)
+    const reading = { file, lines, pieces, worst, mean: scores.reduce((a, b) => a + b) / scores.length }
+    if (!best || reading.mean > best.mean) best = reading
+    if (best.worst >= 0.7) break
+  }
+  cutOut(film, file, best.pieces)
+  return best
+}
+
+const lineFile = (film, file, i) => file.replace(/\.wav$/, `-${film.lines[i].id}.wav`)
+const cutOut = (film, file, pieces) =>
+  pieces.forEach((p, i) => {
+    const from = Math.max(0, p.start - 0.06)
+    const to = p.end + 0.12
+    run('ffmpeg', ['-loglevel', 'error', '-y', '-ss', `${from}`, '-to', `${to}`, '-i', file, lineFile(film, file, i)])
+  })
+
+async function listenTo(film, file, g, spoken, pieces) {
+  cutOut(film, file, pieces)
+  return Promise.all(
+    pieces.map(async (_, i) => {
+      const wavFile = lineFile(film, file, i)
       return { id: film.lines[i].id, file: wavFile, ...(await listen(g, readFileSync(wavFile), spoken[i])) }
     }),
   )
-  const scores = lines.map((l) => l.score ?? 0)
-  return { file, lines, worst: Math.min(...scores), mean: scores.reduce((a, b) => a + b) / scores.length }
 }
 
 /** Put a reading's lines into the film: one gain for all, so the loudness between lines stays natural. */
@@ -239,6 +288,10 @@ export async function stills(id, times) {
   })
 }
 
+/** Limited at four times the rate, so the peaks between samples stay under 0 dB after AAC too. */
+const RATE = 48000
+const LIMIT = `aresample=${RATE * 4},alimiter=limit=0.7:level=0,aresample=${RATE}`
+
 /** Narration, music and effects as one file. */
 export async function mix(id) {
   const { film, clock: c, q } = await plan(id)
@@ -253,7 +306,7 @@ export async function mix(id) {
     `${c.lines.map((_, i) => `[v${i}]`).join('')}amix=inputs=${c.lines.length}:normalize=0,pan=stereo|c0=c0|c1=c0,apad=whole_dur=${c.total},asplit[say][key]`,
     // The bed steps back a little while she talks.
     '[0][key]sidechaincompress=threshold=0.03:ratio=2.5:attack=40:release=500[bed]',
-    `[bed][say]amix=inputs=2:normalize=0:duration=first,volume=-2dB,alimiter=limit=0.84:level=0[out]`,
+    `[bed][say]amix=inputs=2:normalize=0:duration=first,volume=-2dB,${LIMIT}[out]`,
   ].join(';')
   const out = join(dir, 'sound.wav')
   const inputs = [under, ...files].flatMap((f) => ['-i', f])
@@ -341,10 +394,29 @@ export async function build(id, { pages = 4, onProgress = () => {} } = {}) {
     join(PUBLIC, `${id}.webp`),
   ])
   writeFileSync(join(PUBLIC, `${id}.vtt`), captions(c))
+  rmSync(dir, { recursive: true, force: true })
+  return enlist(id, film, c, mp4)
+}
+
+/** Write the film's line in the game's list; `v` changes with the file, so browsers fetch it anew. */
+function enlist(id, film, c, mp4) {
+  const data = readFileSync(mp4)
   const list = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : {}
-  const v = createHash('sha1').update(readFileSync(mp4)).digest('hex').slice(0, 8)
+  const v = createHash('sha1').update(data).digest('hex').slice(0, 8)
   list[id] = { title: film.script.title, seconds: Math.round(c.total), v }
   writeFileSync(MANIFEST, JSON.stringify(list, null, 2) + '\n')
-  rmSync(dir, { recursive: true, force: true })
-  return { mp4, ...list[id], mb: readFileSync(mp4).length / 1e6 }
+  return { mp4, ...list[id], mb: data.length / 1e6 }
+}
+
+/** Only the sound again, on the pictures already made. */
+export async function resound(id) {
+  const { film, clock: c } = await plan(id)
+  const sound = await mix(id)
+  const mp4 = join(PUBLIC, `${id}.mp4`)
+  const next = join(OUT, id, 'resound.mp4')
+  const args = ['-loglevel', 'error', '-y', '-i', mp4, '-i', sound, '-map', '0:v', '-map', '1:a', '-c:v', 'copy']
+  run('ffmpeg', [...args, '-c:a', 'aac', '-b:a', '112k', '-shortest', '-movflags', '+faststart', next])
+  writeFileSync(mp4, readFileSync(next))
+  rmSync(next)
+  return enlist(id, film, c, mp4)
 }

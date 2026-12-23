@@ -44,7 +44,7 @@ const hook = (ctx, from, row, p, wait) =>
 
 export const { images, cues, draw, poster, sounds, music } = lecture({
   script,
-  name: '최성호 · DBA',
+  name: '윤성호 · DBA',
   title: ['송금 두 건이', '서로를 기다려요'],
   cues: (w) => ({
     wait: w('lock', '다음'),
