@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { clockRunning } from '../game/clock'
+import { BOND_GAP_MINUTES, playNextCall } from '../game/discipline'
 import { film } from '../game/film'
+import { advance, choose, stage } from '../game/scene'
+import { explainSqlError } from '../sql/explain'
+import { sqlRead } from '../missions/training/sql'
 import { initialProgress, note, roomToRead, say, store } from '../game/store'
 import { answerCheck, isLearned, isRead, learnedCount, openChapter } from '../game/textbook'
 import { cloneCompany, firstRepo } from '../missions/onboarding'
@@ -142,5 +146,53 @@ describe('터미널에서 막히던 것', () => {
     const staged = await terminal([...twice, 'git diff --staged'])
     expect(staged.out).toContain('-one')
     expect(staged.out).toContain('+mid')
+  })
+})
+
+describe('DB 와 장면', () => {
+  it('자주 나는 SQL 오류를 한국어로 풀어 준다', () => {
+    expect(explainSqlError('relation "members_backup" does not exist')).toContain('members_backup')
+    expect(explainSqlError('null value in column "joined_at" of relation "members" violates not-null')).toContain(
+      'joined_at',
+    )
+    expect(explainSqlError('column "x" of relation "members" does not exist')).toContain('members')
+    expect(explainSqlError('could not connect')).toBeNull()
+  })
+
+  it("DB 교육: 'vip' 로 세어 0 이 나오면 통과가 아니라 이유를 알려 준다", async () => {
+    const step = sqlRead.steps.find((s) => s.id === 'filter')!
+    const { ws } = testWorkspace(freshDisk())
+    ws.sqlHistory.push("SELECT count(*) FROM members WHERE grade = 'vip';")
+    expect(await step.check(ws)).toBe(false)
+    expect(await step.stuck!(ws)).toContain('대소문자')
+    ws.sqlHistory.push("select COUNT(*) from members where grade = 'VIP'")
+    expect(await step.check(ws)).toBe(true)
+  })
+
+  it('인연 장면은 연달아 나오지 않고, 칭찬은 먼저 나온다', async () => {
+    const play = async () => {
+      let on = true
+      const run = playNextCall({ delay: () => Promise.resolve() }).finally(() => (on = false))
+      while (on) {
+        if (stage.choices) choose(0)
+        else if (stage.line) advance()
+        await new Promise((r) => setTimeout(r))
+      }
+      return run
+    }
+    store.career.day = 4
+    store.clock = 600
+    store.discipline.queue.push(
+      { type: 'cut', id: 'bond-sungho-50' },
+      { type: 'cut', id: 'bond-devil-50' },
+      { type: 'praise', work: '장애', minutes: 10 },
+    )
+    expect(await play()).toBe(true)
+    expect(store.discipline.praised).toBe(1)
+    expect(await play()).toBe(true)
+    expect(await play()).toBe(false)
+    expect(store.discipline.queue).toHaveLength(1)
+    store.clock += BOND_GAP_MINUTES
+    expect(await play()).toBe(true)
   })
 })

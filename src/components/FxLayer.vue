@@ -194,7 +194,8 @@ const paper = Array.from({ length: 18 }, (_, i) => ({
 .floats {
   position: absolute;
   top: 76px;
-  right: 24px;
+  /* Left of 지금 할 일 on the desktop, so what it says stays readable. */
+  right: 264px;
   display: grid;
   justify-items: end;
   gap: 6px;

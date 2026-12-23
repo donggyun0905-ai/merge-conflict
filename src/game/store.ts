@@ -216,6 +216,8 @@ export function initialProgress() {
       incidentAt: null as { id: string; at: number } | null,
       /** Times the 팀장 came to praise. */
       praised: 0,
+      /** When the last 인연 장면 played (day × 1440 + minute): the next one keeps its distance. */
+      bondAt: null as number | null,
     },
     /**
      * The calendar (game/calendar.ts): the weekend being spent (before Monday `day`), weekends

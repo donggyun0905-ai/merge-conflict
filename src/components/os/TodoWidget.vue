@@ -21,8 +21,8 @@ const todo = computed(() => {
     return { mission: currentMission.value, done: store.work.done, urgent: false }
   return null
 })
-/** Everything handed out is done, and the player is still at the office: the day can end. */
-const finished = computed(() => !todo.value && !!store.work.current && !store.home.at && !onPath('founder'))
+/** Everything handed out is done (or nothing was), and the player is still at the office: the day can end. */
+const finished = computed(() => !todo.value && !store.home.at && !onPath('founder'))
 const late = computed(() => store.clock >= workEnd())
 const dailyLeft = computed(() => dailyToday.value.filter((i) => !i.done).length)
 const next = computed(() => todo.value?.mission.steps.findIndex((_, i) => !todo.value!.done[i]) ?? -1)
@@ -43,7 +43,7 @@ const next = computed(() => todo.value?.mission.steps.findIndex((_, i) => !todo.
   </button>
   <div v-else-if="finished" class="todo">
     <span class="head">지금 할 일</span>
-    <strong>맡은 업무를 다 했어요</strong>
+    <strong>{{ store.work.current ? '맡은 업무를 다 했어요' : '오늘은 배정된 업무가 없어요' }}</strong>
     <span class="rest">{{
       late ? '퇴근 시간이 지났어요.' : '남은 시간은 위키를 읽거나 기록실에서 복습해도 돼요.'
     }}</span>
@@ -126,6 +126,10 @@ strong {
   color: #fff;
 }
 .daily-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
   color: var(--accent);
   font-weight: 600;
   text-align: left;

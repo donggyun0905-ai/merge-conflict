@@ -12,7 +12,7 @@ import {
   takeDevilRaise,
   useLookTogether,
 } from '../game/bondScenes'
-import { playNextCall } from '../game/discipline'
+import { BOND_GAP_MINUTES, playNextCall } from '../game/discipline'
 import { emit } from '../game/events'
 import { resetGallery } from '../game/gallery'
 import { installRules } from '../game/rules'
@@ -156,6 +156,7 @@ describe('장면을 본 뒤', () => {
     store.discipline.queue = [{ type: 'cut', id: 'bond-yuna-80' }]
     const yuna = store.bond.level.yuna ?? 40
     const git = store.mastery.level.git ?? 0
+    store.clock += BOND_GAP_MINUTES // the next one keeps its distance
     await drive(playNextCall({ delay: instant }), 'wrong-1')
     expect(store.bond.level.yuna ?? 40).toBe(yuna)
     expect(store.mastery.level.git).toBe(git + BOND80.wrongMastery)

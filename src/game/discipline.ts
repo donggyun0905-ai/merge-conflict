@@ -104,7 +104,17 @@ export function quietAtHome(): boolean {
 }
 
 /** Whether this call can play now: evening scenes at home, everything else at work. */
-const canPlay = (call: Call) => (call.type === 'cut' && call.home ? quietAtHome() : quietMoment())
+const canPlay = (call: Call) =>
+  call.type === 'cut' && call.home ? quietAtHome() : quietMoment() && !(isBond(call) && bondTooSoon())
+
+/** Two people getting closer on the same morning must not come one right after the other. */
+export const BOND_GAP_MINUTES = 150
+const isBond = (call: Call) => call.type === 'cut' && call.id.startsWith('bond-')
+const nowAt = () => store.career.day * 1440 + store.clock
+const bondTooSoon = () => {
+  const last = store.discipline.bondAt ?? null
+  return last !== null && nowAt() - last < BOND_GAP_MINUTES
+}
 
 /** A 시말서 is waiting to be handed in. */
 export const letterWaiting = () => !!store.discipline.letterDue
@@ -182,7 +192,9 @@ function afterScold(call: Extract<Call, { type: 'scold' }>, result: SceneResult)
 
 /** Play the next waiting scene if this is a quiet moment. Returns whether one was played. */
 export async function playNextCall(opts?: Parameters<typeof playScene>[1]): Promise<boolean> {
-  const at = store.discipline.queue.findIndex(canPlay)
+  // What just happened (praise, a scolding) comes before a chat in the pantry.
+  const now = store.discipline.queue.findIndex((c) => !isBond(c) && canPlay(c))
+  const at = now >= 0 ? now : store.discipline.queue.findIndex(canPlay)
   if (at < 0) return false
   const [call] = store.discipline.queue.splice(at, 1)
   if (!call) return false
@@ -194,6 +206,7 @@ export async function playNextCall(opts?: Parameters<typeof playScene>[1]): Prom
     store.discipline.praised = (store.discipline.praised ?? 0) + 1
     adjustAffinity('angel', PRAISE_EFFECT)
   } else if (call.type === 'cut') {
+    if (isBond(call)) store.discipline.bondAt = nowAt()
     const make = cutsceneById[call.id]
     if (make) {
       const result = await playScene(make(call.arg), opts)
@@ -260,7 +273,7 @@ export function setupDiscipline() {
     }
   }
   watch(
-    () => [store.discipline.queue.length, letterOverdue(), quietMoment(), quietAtHome()] as const,
+    () => [store.discipline.queue.filter(canPlay).length, letterOverdue(), quietMoment(), quietAtHome()] as const,
     ([n, late, quiet, home]) => {
       if ((quiet && (n || late)) || (home && n)) void tryNext()
     },

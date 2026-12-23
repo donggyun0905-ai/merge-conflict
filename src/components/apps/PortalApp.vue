@@ -39,7 +39,15 @@ import FounderBoard from './FounderBoard.vue'
 import { askToResign, canAskToResign, onFounder, portfolio, resignBlockers } from '../../game/founder'
 import { allTraining } from '../../data/campaign'
 import { archiveView, TRAINING_FILTER } from '../../game/practice'
-import { askToReturn, careerHire, EXIT_MISSION, onBlack, returnBlocker, skippedByCareer, workEnd } from '../../game/black'
+import {
+  askToReturn,
+  careerHire,
+  EXIT_MISSION,
+  onBlack,
+  returnBlocker,
+  skippedByCareer,
+  workEnd,
+} from '../../game/black'
 import { onPath } from '../../game/path'
 import RestartDayButton from '../RestartDayButton.vue'
 
@@ -548,6 +556,10 @@ const greeting = computed(() => {
   display: flex;
   justify-content: space-between;
   padding: 3px 0;
+}
+.ledger .in,
+.ledger .out {
+  flex: none;
 }
 .ledger .in {
   color: var(--ok);
