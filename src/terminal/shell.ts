@@ -610,10 +610,16 @@ export function createShell(io: TermIO, ws: Workspace) {
       const program = o.rest.shift()
       if (program === undefined) return println(io, "usage: awk [-F 구분자] [-v 이름=값] '{print $1}' [파일]")
       const alone = !o.rest.length && stdin === null && /^\s*BEGIN\s*\{[^}]*\}\s*$/.test(program)
-      const lines = alone ? [] : await input('awk', o.rest, stdin, io)
-      if (!lines) return
+      const lines: string[] = []
+      const files: { name: string; from: number }[] = []
+      for (const name of alone ? [] : o.rest.length ? o.rest : [null]) {
+        const read = await input('awk', name === null ? [] : [name], stdin, io)
+        if (!read) return
+        if (name !== null) files.push({ name, from: lines.length })
+        lines.push(...read)
+      }
       const sep = o.values.get('F')
-      const out = runAwk(lines, program, sep === '\\t' ? '\t' : sep, assigns)
+      const out = runAwk(lines, program, sep === '\\t' ? '\t' : sep, assigns, files)
       if (out.length) println(io, out.join('\n'))
     },
 

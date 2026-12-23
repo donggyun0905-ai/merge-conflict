@@ -1,9 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { achievements } from '../data/achievements'
 import { blackEndingLine, SUBSIDIARY } from '../data/black'
-import { allTraining, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
+import { allTraining, blackReview, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
 import type { RankId } from '../data/ranks'
-import { optionalTraining, startBlack, transferToSubsidiary } from '../game/black'
+import { optionalTraining, startBlack, trackOf, transferToSubsidiary } from '../game/black'
 import { startDay } from '../game/career'
 import { requirementStatus } from '../game/promotion'
 import { assign } from '../game/work'
@@ -47,7 +47,7 @@ describe('블랙기업 전용 업무', () => {
     store.career.rank = 'mid'
     expect(nextTrackMission()).toBe('black-crunch-schedule')
     for (const id of blackTrackUpTo('mid')) record(id)
-    expect(nextTrackMission()).toBe(rankTrack.mid![0])
+    expect(nextTrackMission()).toBe(blackReview.mid![0])
   })
 
   it('경력직 (새 게임 모드) 은 미들 것부터: 인턴 · 주니어 업무와 기초 교육은 배정되지 않는다', () => {
@@ -67,17 +67,39 @@ describe('블랙기업 전용 업무', () => {
     expect([store.work.current, ...store.work.queue]).not.toContain('commute-dust-grade')
   })
 
-  it('경력직의 진급: 교육 없이도 미들 업무가 끝나고, 경력 40일이 근무일에 더해진다', () => {
+  it('미들부터는 자회사 업무가 순번이고, 일반 업무는 복습 몇 개만 사이에 온다', () => {
     startBlack()
+    for (const rank of ['mid', 'senior', 'lead'] as RankId[]) {
+      const own = blackTrack[rank]!
+      const review = blackReview[rank]!
+      // Black work of the ranks before comes first, if any is left.
+      const track = trackOf(rank).slice(-(own.length + review.length))
+      expect(track.filter((id) => !own.includes(id))).toEqual(review)
+      expect(review.length).toBeLessThan(own.length)
+      for (const id of review) expect(rankTrack[rank]).toContain(id)
+      expect(own).toContain(track[0])
+      expect(track[2]).toBe(review[0])
+    }
+    // Two bosses' other paths keep the whole track.
+    Object.assign(store, initialProgress())
+    expect(trackOf('mid')).toEqual(rankTrack.mid)
+  })
+
+  it('자회사의 진급 요건은 자회사 업무로 재고, 근무일이 짧다', () => {
+    startBlack()
+    const met = () => requirementStatus().filter((r) => r.met).length
     const req = (word: string) => requirementStatus().find((r) => r.label.includes(word))!
-    for (const id of rankTrack.mid!) if (!id.startsWith('edu-')) record(id)
-    expect(req('미들 업무').met).toBe(true)
+    expect(req('캡스톤')).toBeUndefined()
+    for (const id of trackOf('mid')) record(id)
+    expect(req('자회사 미들 업무').met).toBe(true)
+    store.career.day = 19
+    expect(req('근무 20일').met).toBe(false)
+    store.career.day = 20
+    expect(req('근무 20일').met).toBe(true)
+    expect(met()).toBeGreaterThan(1)
+    // Back at 본사 the usual list asks again, with the earlier career counted.
+    store.path = { id: 'cto', since: 60, how: 'return' }
     expect(req('근무').label).toContain('경력 40일')
-    const need = Number(req('근무').label.match(/근무 (\d+)일/)![1])
-    store.career.day = need - 41
-    expect(req('근무').met).toBe(false)
-    store.career.day = need - 40
-    expect(req('근무').met).toBe(true)
   })
 
   it('경력직은 기록실에서 기초 교육을 골라 듣고, 다른 슬롯은 그럴 수 없다', () => {
@@ -118,9 +140,10 @@ describe('경력직의 긴급 장애', () => {
     for (const i of incidents)
       if ((i.minRank ?? 'intern') !== 'senior' && i.minRank !== 'lead') expect(eligible(i), i.id).toBe(true)
     store.career.rank = 'senior'
-    expect(eligible(inc('consumer-lag'))).toBe(false)
-    record('engram-outbox')
+    // engram-outbox is never handed out at the subsidiary, back at 본사 it is.
     expect(eligible(inc('consumer-lag'))).toBe(true)
+    store.path = { id: 'cto', since: 60, how: 'return' }
+    expect(eligible(inc('consumer-lag'))).toBe(false)
     // Everyone else still waits for the work first.
     Object.assign(store, initialProgress())
     store.career.rank = 'mid'

@@ -8,7 +8,16 @@ import { cannotEnter, enterPath, onPath, returnToCto } from './path'
 import { adjustAffinity, note, say, stamp, store } from './store'
 import { watch } from 'vue'
 import { blackLeadTexts, cast } from '../data/blackCast'
-import { allTraining, blackTrackUpTo, workBefore } from '../data/campaign'
+import {
+  allTraining,
+  blackReview,
+  blackTrack,
+  blackTrackUpTo,
+  movedDown,
+  rankTrack,
+  withReview,
+  workBefore,
+} from '../data/campaign'
 import { recordScene } from './gallery'
 import { playScene } from './scene'
 import type { PlayOptions } from './scene'
@@ -138,6 +147,27 @@ export const optionalTraining = (id: string) => careerHire() && allTraining.incl
 /** Work from before a 경력직 slot's rank, which it never gets: what waits for that work need not wait here. */
 export const skippedByCareer = (id: string) =>
   careerHire() && (optionalTraining(id) || workBefore(B().startRank).includes(id))
+
+/**
+ * Work this slot is never handed: what waits for it (an emergency) need not wait. At the subsidiary
+ * that is also the usual career's work from 미들 up, but for the few review jobs.
+ */
+export const neverGiven = (id: string) =>
+  skippedByCareer(id) ||
+  (onBlack() &&
+    Object.keys(blackReview).some(
+      (r) => rankTrack[r as RankId]!.includes(id) && !blackReview[r as RankId]!.includes(id),
+    ))
+
+/** A rank's work in the order it is handed out here: at the subsidiary its own, with some review. */
+export function trackOf(rank: RankId): string[] {
+  const usual = [...(movedDown[rank] ?? []), ...(rankTrack[rank] ?? [])]
+  if (!onBlack()) return usual
+  const review = blackReview[rank]
+  if (!review) return [...blackWork(rank), ...usual]
+  const own = blackTrack[rank] ?? []
+  return [...blackWork(rank).filter((id) => !own.includes(id)), ...withReview(own, review)]
+}
 
 /** The black-only work this slot is given up to `rank`. */
 export const blackWork = (rank: RankId) => blackTrackUpTo(rank, careerHire() ? B().startRank : 'intern')

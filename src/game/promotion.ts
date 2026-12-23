@@ -2,13 +2,13 @@ import { computed, reactive } from 'vue'
 import { balance } from '../config/balance'
 import type { BossId } from '../data/messages'
 import { bosses } from '../data/messages'
-import { promotionFrom } from '../data/promotions'
+import { blackRequirements, promotionFrom } from '../data/promotions'
 import type { InterviewQuestion, PromotionContext, PromotionDef } from '../data/promotions'
 import { rankById } from '../data/ranks'
 import { emit, on } from './events'
 import { note, post, say, store } from './store'
 import { onPath } from './path'
-import { careerHire, optionalTraining, rankFloor } from './black'
+import { careerHire, onBlack, optionalTraining, rankFloor } from './black'
 import { won } from './wallet'
 import { staffLabel } from '../data/staff'
 import { assign } from './work'
@@ -21,8 +21,8 @@ const MA = balance.mastery
 /** The next step up from the current rank, if the game has one. */
 export const nextPromotion = computed<PromotionDef | null>(() => promotionFrom[store.career.rank] ?? null)
 
-/** Days worked before joining, counted for a 경력직 slot's promotions. */
-const creditDays = () => (careerHire() ? balance.black.creditDays : 0)
+/** Days worked before joining, counted for a 경력직 slot's promotions once it is at 본사. */
+const creditDays = () => (careerHire() && !onBlack() ? balance.black.creditDays : 0)
 
 export function promotionContext(): PromotionContext {
   const stars = Object.values(store.records).reduce((sum, r) => sum + r.stars, 0)
@@ -45,7 +45,8 @@ export function requirementStatus(): { label: string; met: boolean }[] {
   const def = nextPromotion.value
   if (!def) return []
   const ctx = promotionContext()
-  return def.requirements.map((r) => ({
+  const asked = (onBlack() && blackRequirements[def.from]) || def.requirements
+  return asked.map((r) => ({
     label: r.days && creditDays() ? `${r.label} (경력 ${creditDays()}일 포함)` : r.label,
     met: r.met(ctx),
   }))

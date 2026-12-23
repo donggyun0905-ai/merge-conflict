@@ -187,6 +187,27 @@ export const blackTrack: Partial<Record<RankId, string[]>> = {
 }
 
 /**
+ * 복습: the few jobs of the usual career a 미들 or above still gets at the subsidiary. Everything else
+ * there is its own, harder work (2026-12-23 사용자 요청: 일반과 다른 문제로, 몇 개만 복습으로).
+ */
+export const blackReview: Partial<Record<RankId, string[]>> = {
+  mid: ['ci-flaky-test', 'member-schema-migration', 'mart-backfill-idempotent'],
+  senior: ['coupon-redis-lock', 'payment-exactly-once', 'cdc-replace-batch'],
+  lead: ['lead-postmortem', 'lead-tech-debt'],
+}
+
+/** A review job after every other one of the subsidiary's own. */
+export function withReview(own: string[], review: string[]): string[] {
+  const out: string[] = []
+  const left = [...review]
+  own.forEach((id, i) => {
+    out.push(id)
+    if (i % 2 === 1 && left.length) out.push(left.shift()!)
+  })
+  return [...out, ...left]
+}
+
+/**
  * Work moved down a rank (G-9b): a save already past that rank still gets it, first, in its own track.
  * A save that did it at the lower rank has its record, so it is skipped.
  */

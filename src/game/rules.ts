@@ -1,13 +1,12 @@
-import { campaign, carryOverMorning, movedDown, planFor, quietDay, rankTrack, trainingBefore } from '../data/campaign'
+import { campaign, carryOverMorning, planFor, quietDay, trainingBefore } from '../data/campaign'
 import {
   blackAssignLine,
-  blackWork,
   careerHire,
   EXIT_MISSION,
   exitInterviewDue,
   installBlackRules,
-  onBlack,
   optionalTraining,
+  trackOf,
 } from './black'
 import { installFounderRules, onFounder } from './founder'
 import type { BossId, Line } from '../data/messages'
@@ -167,16 +166,10 @@ export function installRules() {
 /** The next rank-track mission not done, assigned or queued yet. */
 export function nextTrackMission(): string | null {
   const taken = new Set([store.work.current, ...store.work.queue])
-  // On the black path its own work comes first, up to this rank (a late transfer still gets the earlier ones).
-  const black = onBlack() ? blackWork(store.career.rank) : []
-  // From the exit rank, with that work done, the interview for 본사 comes next (G-9e).
-  if (exitInterviewDue() && !taken.has(EXIT_MISSION)) black.push(EXIT_MISSION)
-  const moved = movedDown[store.career.rank] ?? []
-  return (
-    [...black, ...moved, ...(rankTrack[store.career.rank] ?? [])].find(
-      (id) => !store.records[id] && !taken.has(id) && !optionalTraining(id),
-    ) ?? null
-  )
+  const track = trackOf(store.career.rank)
+  // From the exit rank, with the black work done, the interview for 본사 comes next (G-9e).
+  if (exitInterviewDue()) track.unshift(EXIT_MISSION)
+  return track.find((id) => !store.records[id] && !taken.has(id) && !optionalTraining(id)) ?? null
 }
 
 /** A morning with no new work: say what is left before the next promotion, so the day has a direction. */

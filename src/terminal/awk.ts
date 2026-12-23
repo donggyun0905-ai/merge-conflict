@@ -404,7 +404,14 @@ class Jump {
 /** A loop that never ends would freeze the page. */
 const MAX_STEPS = 2_000_000
 
-export function runAwk(lines: string[], program: string, sep?: string, assigns: Record<string, string> = {}): string[] {
+export function runAwk(
+  lines: string[],
+  program: string,
+  sep?: string,
+  assigns: Record<string, string> = {},
+  /** Where each file's lines begin, for FNR and FILENAME (`NR == FNR` reads the first of two files). */
+  files: { name: string; from: number }[] = [],
+): string[] {
   const rules = parse(program)
   const vars: Record<string, Raw> = Object.create(null) as Record<string, Raw>
   Object.assign(vars, { FS: sep ?? ' ', OFS: ' ', ORS: '\n', SUBSEP: '\x1c', NR: 0 })
@@ -649,9 +656,11 @@ export function runAwk(lines: string[], program: string, sep?: string, assigns: 
   }
 
   if (phase('begin') && rules.some((r) => r.kind !== 'begin'))
-    for (const line of lines) {
+    for (const [i, line] of lines.entries()) {
       vars.NR = num(vars.NR!) + 1
-      vars.FNR = vars.NR
+      const file = files.filter((f) => f.from <= i).at(-1)
+      vars.FNR = file ? i - file.from + 1 : vars.NR
+      if (file) vars.FILENAME = file.name
       setRecord(line)
       if (!phase('main')) break
     }
