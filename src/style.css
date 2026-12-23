@@ -60,6 +60,15 @@ body {
   margin: 0;
 }
 
+/* No ligatures: <= must look like what you type, not ≤. */
+:root,
+code,
+pre,
+textarea,
+input {
+  font-variant-ligatures: none;
+}
+
 button {
   font: inherit;
   color: inherit;

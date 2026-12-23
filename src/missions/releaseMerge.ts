@@ -3,6 +3,7 @@ import type { Disk } from '../terminal/fs'
 import { hasConflictMarkers } from '../terminal/git'
 import { COWORKER, DEVIL, DUST_GRADE_PATH, branchExists, commitToBranch, seedCommuteApp } from '../terminal/seed'
 import { commitsOn, fileInCommit, isMerging, onBranch, pushedFile, workingFile } from './helpers'
+import type { Workspace } from '../terminal/workspace'
 import type { MissionDef } from './types'
 
 const RELEASE = 'release/1.4'
@@ -67,9 +68,15 @@ async function prepareBranches(disk: Disk) {
   }
 }
 
-async function mergedEmoji(ws: Parameters<MissionDef['steps'][0]['check']>[0]): Promise<boolean> {
+async function mergedEmoji(ws: Workspace): Promise<boolean> {
   const emoji = (await commitsOn(ws, EMOJI))[0]?.oid
   return !!emoji && (await commitsOn(ws, RELEASE)).some((c) => c.oid === emoji)
+}
+
+/** The release branch has the coworker's work, with both fixes in the file. */
+async function releaseOk(ws: Workspace): Promise<boolean> {
+  const head = (await commitsOn(ws, RELEASE))[0]
+  return !!head && (await mergedEmoji(ws)) && resolvedOk(await fileInCommit(ws, head.oid, DUST_GRADE_PATH))
 }
 
 export const releaseMerge: MissionDef = {
@@ -110,21 +117,29 @@ export const releaseMerge: MissionDef = {
       label: '충돌 정리하기 (기준은 30, 이모지는 살리기)',
       hint: '`code src/DustGrade.java`. `<<<<<<<` 부터 `>>>>>>>` 까지가 충돌 부분이에요. 위는 release(기준 30), 아래는 박 대리(이모지). 둘 다 살려서 `if (pm10 <= 30) return "좋음 😀";` … 처럼 만들고 표시 줄은 모두 지워요.',
       check: async (ws) =>
-        (await mergedEmoji(ws)) ||
-        ((await onBranch(ws, RELEASE)) && resolvedOk(await workingFile(ws, DUST_GRADE_PATH))),
+        (await releaseOk(ws)) || ((await onBranch(ws, RELEASE)) && resolvedOk(await workingFile(ws, DUST_GRADE_PATH))),
+      stuck: async (ws) => {
+        if (!(await onBranch(ws, RELEASE))) return null
+        const src = await workingFile(ws, DUST_GRADE_PATH)
+        if (!src || hasConflictMarkers(src)) return null
+        const again = (await isMerging(ws))
+          ? '고쳐서 저장하면 돼요.'
+          : '벌써 커밋했어도 괜찮아요. 고쳐서 저장하고 `git commit -am "fix: 등급 기준 30"` 으로 한 번 더 커밋해요.'
+        if (/<=\s*80\s*\)\s*return\s*"좋음/.test(src))
+          return `표시 줄은 잘 지웠어요. 그런데 "좋음" 기준이 80 으로 돌아갔어요. 첫날 고친 그 버그예요! 30 이어야 해요. ${again}`
+        if (!src.includes('😀'))
+          return `표시 줄은 잘 지웠어요. 그런데 박 대리의 이모지가 사라졌어요. 둘 다 살려야 해요. ${again}`
+        return `등급 네 줄이 기준 30 · 80 · 150 과 이모지를 다 갖고 있는지 다시 봐요. ${again}`
+      },
     },
     {
       id: 'commit',
       label: 'merge 커밋 만들기',
       hint: '`git add src/DustGrade.java` 다음 `git commit -m "merge: feat/dust-emoji into release/1.4"`',
       check: async (ws) => {
-        const head = (await commitsOn(ws, RELEASE))[0]
-        return (
-          !!head &&
-          head.commit.parent.length === 2 &&
-          (await mergedEmoji(ws)) &&
-          resolvedOk(await fileInCommit(ws, head.oid, DUST_GRADE_PATH))
-        )
+        // The merge commit itself, or a fix committed after it.
+        const merge = (await commitsOn(ws, RELEASE)).some((c) => c.commit.parent.length === 2)
+        return merge && (await releaseOk(ws))
       },
     },
     {
