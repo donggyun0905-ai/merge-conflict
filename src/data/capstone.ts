@@ -39,6 +39,9 @@ export interface CapstoneTheme {
 const TODO = `    # TODO
     raise NotImplementedError`
 
+/** One tap of a card, for the hidden cases of 환승 할인 정산. */
+const ride = (card: string, at: number, day = '2026-12-04') => ({ card, at, day, fare: 1450 })
+
 export const capstoneThemes: CapstoneTheme[] = [
   {
     id: 'departure',
@@ -327,6 +330,189 @@ def peak_hour(rows):
         choices: ['collections.Counter', '중첩 for 문으로 매번 전체를 다시 세기', '정규식', 'time.sleep'],
         answer: 0,
         explain: 'Counter 는 "몇 번 나왔나" 를 한 번에 세 줘요. 읽기도 쉽고 빨라요.',
+      },
+    ],
+  },
+  {
+    id: 'transfer-fares',
+    title: '환승 할인 정산',
+    summary: '교통카드 기록에서 환승을 가려 카드마다 낼 돈을 셈하고, 한도를 넘은 만큼 돌려주는 기능.',
+    module: 'transfer_fares',
+    template: `"""맑은 출근길 · 환승 할인 정산 (캡스톤)"""
+
+
+def parse(line):
+    """탑승 한 줄 'C1,2026-12-04 08:12,1450' → {'card': 'C1', 'at': 492, 'day': '2026-12-04', 'fare': 1450}.
+
+    at 은 그날 0시부터 몇 분인지. 빈 줄, 칸이 3개가 아닌 줄, 요금이 숫자가 아닌 줄은 None.
+    """
+${TODO}
+
+
+def totals(rows, window=30):
+    """카드마다 낼 돈을 [카드, 금액] 목록으로 (카드 이름순).
+
+    같은 카드가 같은 날 바로 앞 탑승에서 window 분 안에 (딱 window 분도) 다시 타면 환승이라 0원이다.
+    환승한 탑승도 다음 환승의 "바로 앞 탑승" 이 된다. rows 는 시간 순서가 아닐 수 있다.
+    """
+${TODO}
+
+
+def refunds(bills, cap):
+    """totals 의 결과에서 cap 원을 넘은 카드와 넘은 금액을 [카드, 금액] 목록으로.
+
+    많이 돌려줄 카드부터, 같으면 카드 이름순. 없으면 빈 목록.
+    """
+${TODO}
+`,
+    tests: `"""환승 할인 정산 테스트. 실행: python3 test_transfer_fares.py"""
+from transfer_fares import parse, refunds, totals
+
+first = parse('C1,2026-12-04 08:12,1450')
+assert first == {'card': 'C1', 'at': 492, 'day': '2026-12-04', 'fare': 1450}
+rows = [first, parse('C1,2026-12-04 08:35,1450'), parse('C1,2026-12-04 18:00,1450')]
+assert totals(rows) == [['C1', 2900]]
+assert refunds([['C1', 2900]], 2000) == [['C1', 900]]
+print('OK')
+`,
+    readme: `# 캡스톤: 환승 할인 정산
+
+\`capstone/transfer_fares.py\` 의 세 함수를 완성해 주세요. 설명(docstring)에 규칙이 있어요.
+
+- \`parse(line)\` · \`totals(rows, window=30)\` · \`refunds(bills, cap)\`
+
+## 심사
+- 기능 60점: 숨겨진 테스트 케이스 (섞인 순서 · 이어지는 환승 · 날이 바뀌는 때 포함)
+- 코드 품질 25점: 함수 설명, 줄 길이 100자 이하, TODO · print 남기지 않기, 테스트 추가
+- 발표 15점: 내 설계를 설명하는 질문 3개
+
+## 제출
+브랜치(main 말고)에 커밋해서 push 한 뒤, 포털의 캡스톤 카드에서 제출해요. 가장 최근 push 가 심사돼요.
+`,
+    hidden: [
+      {
+        fn: 'parse',
+        args: ['C1,2026-12-04 08:12,1450'],
+        expected: { card: 'C1', at: 492, day: '2026-12-04', fare: 1450 },
+      },
+      {
+        fn: 'parse',
+        args: ['C22,2026-12-05 00:05,1250'],
+        expected: { card: 'C22', at: 5, day: '2026-12-05', fare: 1250 },
+      },
+      { fn: 'parse', args: [''], expected: null },
+      { fn: 'parse', args: ['C1,2026-12-04 08:12'], expected: null },
+      { fn: 'parse', args: ['C1,2026-12-04 08:12,무료'], expected: null },
+      { fn: 'totals', args: [[]], expected: [] },
+      {
+        fn: 'totals',
+        args: [[ride('B', 500), ride('A', 480)]],
+        expected: [
+          ['A', 1450],
+          ['B', 1450],
+        ],
+      },
+      // 딱 30분은 환승, 31분은 새로 탄 것.
+      { fn: 'totals', args: [[ride('A', 480), ride('A', 510)]], expected: [['A', 1450]] },
+      { fn: 'totals', args: [[ride('A', 480), ride('A', 511)]], expected: [['A', 2900]] },
+      // 환승이 이어진다: 480 → 505 → 530.
+      { fn: 'totals', args: [[ride('A', 480), ride('A', 505), ride('A', 530)]], expected: [['A', 1450]] },
+      // 섞인 순서.
+      { fn: 'totals', args: [[ride('A', 530), ride('A', 480), ride('A', 505)]], expected: [['A', 1450]] },
+      // 날이 바뀌면 환승이 아니다.
+      { fn: 'totals', args: [[ride('A', 490), ride('A', 500, '2026-12-05')]], expected: [['A', 2900]] },
+      { fn: 'totals', args: [[ride('A', 480), ride('A', 500)], 10], expected: [['A', 2900]] },
+      {
+        fn: 'refunds',
+        args: [
+          [
+            ['A', 5000],
+            ['B', 9000],
+            ['C', 3000],
+          ],
+          4000,
+        ],
+        expected: [
+          ['B', 5000],
+          ['A', 1000],
+        ],
+      },
+      {
+        fn: 'refunds',
+        args: [
+          [
+            ['B', 5000],
+            ['A', 5000],
+          ],
+          4000,
+        ],
+        expected: [
+          ['A', 1000],
+          ['B', 1000],
+        ],
+      },
+      { fn: 'refunds', args: [[['A', 4000]], 4000], expected: [] },
+    ],
+    reference: `"""맑은 출근길 · 환승 할인 정산 (캡스톤)"""
+
+
+def parse(line):
+    """탑승 한 줄을 dict 로. 형식이 틀리면 None."""
+    parts = line.strip().split(',')
+    if len(parts) != 3 or not parts[2].isdigit():
+        return None
+    day, clock = parts[1].split(' ')
+    hour, minute = clock.split(':')
+    return {'card': parts[0], 'at': int(hour) * 60 + int(minute), 'day': day, 'fare': int(parts[2])}
+
+
+def totals(rows, window=30):
+    """카드마다 낼 돈. 바로 앞 탑승에서 window 분 안이면 환승이라 0원."""
+    bills, last = {}, {}
+    for r in sorted(rows, key=lambda r: (r['day'], r['at'])):
+        before = last.get(r['card'])
+        transfer = before and before['day'] == r['day'] and r['at'] - before['at'] <= window
+        bills[r['card']] = bills.get(r['card'], 0) + (0 if transfer else r['fare'])
+        last[r['card']] = r
+    return [[card, bills[card]] for card in sorted(bills)]
+
+
+def refunds(bills, cap):
+    """cap 원을 넘은 카드와 넘은 금액 (많은 것부터, 같으면 이름순)."""
+    over = [[card, won - cap] for card, won in bills if won > cap]
+    return sorted(over, key=lambda b: (-b[1], b[0]))
+`,
+    presentation: [
+      {
+        question: 'totals 에서 먼저 정렬한 까닭은 무엇인가요?',
+        choices: [
+          '정렬하면 합계가 더 정확해져서',
+          '환승은 바로 앞 탑승과 견줘야 하는데, 기록이 시간 순서로 온다는 보장이 없어서',
+          '카드 이름순으로 내보내야 해서',
+        ],
+        answer: 1,
+        explain: '단말기마다 늦게 보내는 기록이 있어요. 순서를 믿는 코드는 섞여 들어온 날 조용히 틀려요.',
+      },
+      {
+        question: '정류장 단말기가 같은 탑승을 두 번 보내면 지금 코드는 어떻게 되나요?',
+        choices: [
+          '두 번째는 0분 뒤의 환승으로 보여 0원이지만, 탑승 수를 세는 통계는 틀려진다',
+          '오류가 나서 멈춘다',
+          '요금을 두 번 받는다',
+        ],
+        answer: 0,
+        explain:
+          '돈은 우연히 맞아요. 우연에 기대지 말고, 탑승마다 고유 번호를 받아 겹친 것을 먼저 걷어 내는 게 좋아요.',
+      },
+      {
+        question: '환승 시간 30분을 코드 안에 바로 적지 않고 window 로 받은 까닭은요?',
+        choices: [
+          '인자가 많을수록 좋은 함수라서',
+          '실행이 빨라져서',
+          '정책이 바뀌거나 밤에는 60분일 때 함수를 고치지 않고, 테스트에서도 짧은 값으로 확인할 수 있어서',
+        ],
+        answer: 2,
+        explain: '바뀔 만한 숫자는 밖에서 받아요. 기본값이 있으니 평소에는 신경 쓰지 않아도 되고요.',
       },
     ],
   },

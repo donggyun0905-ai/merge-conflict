@@ -16,7 +16,7 @@ import { note, post, say, stamp, store } from './store'
 import { assign, hasOpenWork } from './work'
 import { isTraining } from '../missions/onboarding'
 import { installVisitRules } from './visits'
-import { installWalletRules } from './wallet'
+import { installWalletRules, won } from './wallet'
 import { installConditionRules } from './condition'
 import { installShopRules } from './shop'
 import { installRecordRules } from './record'
@@ -52,7 +52,8 @@ import { installTextbookRules } from './textbook'
 import { installMasteryRules } from './mastery'
 import { installDailyRules } from './daily'
 import { installDrillRules } from './drill'
-import { installWeakRules } from './weak'
+import { installWeakRules, weakSpots } from './weak'
+import { hardBoard } from './hard'
 import { mainWorkspace } from './workspaces'
 import { installEndingRules } from './ending'
 import { installLookRules } from './look'
@@ -172,6 +173,23 @@ export function nextTrackMission(): string | null {
   return track.find((id) => !store.records[id] && !taken.has(id) && !optionalTraining(id)) ?? null
 }
 
+/**
+ * Something worth doing on a morning with no new work, from where this player stands: the weakest
+ * wiki chapter, a 하드 업무 open to them, a finished job with few stars. At most one of each.
+ */
+export function quietIdeas(): string[] {
+  const weak = weakSpots.value[0]
+  const hard = hardBoard.value.filter((h) => h.state === 'open').at(-1)
+  const [low] = Object.entries(store.records)
+    .filter(([id, r]) => missionById[id] && r.stars < 2 && !isTraining(id))
+    .sort(([, a], [, b]) => a.stars - b.stars)
+  return [
+    ...(weak ? [`· 약한 곳 다시 보기: 위키 「${weak.chapter.title}」 (${weak.why})`] : []),
+    ...(hard ? [`· 하드 업무: 「${hard.mission.title}」 (포털 게시판, 상금 ${won(hard.mission.prize)})`] : []),
+    ...(low ? [`· 복습: 기록실에서 「${missionById[low[0]]!.title}」 별 2개 이상 받기`] : []),
+  ]
+}
+
 /** A morning with no new work: say what is left before the next promotion, so the day has a direction. */
 export function quietMorning(): Line[] | null {
   const next = nextPromotion.value
@@ -180,6 +198,7 @@ export function quietMorning(): Line[] | null {
     .filter((r) => !r.met)
     .map((r) => r.label)
   if (!unmet.length) return null
+  const ideas = quietIdeas()
   const shown = unmet.slice(0, 3).map((l) => `· ${l}`)
   if (unmet.length > 3) shown.push(`· 그 밖에 ${unmet.length - 3}개 (포털에서 확인)`)
   return [
@@ -189,7 +208,9 @@ export function quietMorning(): Line[] | null {
       text: [
         `좋은 아침이에요! 오늘은 새로 배정된 업무가 없어요. ${rankById[next.to].name} 진급까지 남은 것:`,
         ...shown,
-        '위키 장을 익히거나, 기록실에서 지난 업무로 별을 모으거나, 상사들 메시지에 답해 두기 좋은 날이에요.',
+        ...(ideas.length
+          ? ['오늘은 이런 걸 해 보면 어때요?', ...ideas]
+          : ['위키 장을 익히거나, 기록실에서 지난 업무로 별을 모으거나, 상사들 메시지에 답해 두기 좋은 날이에요.']),
       ].join('\n'),
     },
   ]
