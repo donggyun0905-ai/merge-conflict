@@ -1,12 +1,16 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { incidents } from '../data/incidents'
 import { hellIncidents } from '../data/hellIncidents'
 import { startBlack } from '../game/black'
-import { checkIncident, eligible, startIncident, useIncidentWorkspace } from '../game/incidents'
+import { emit } from '../game/events'
+import { checkIncident, eligible, installIncidentRules, startIncident, useIncidentWorkspace } from '../game/incidents'
 import { initialProgress, store } from '../game/store'
 import { hellIncidentSpecs } from '../missions/black/hellIncidents'
 import { runSql } from '../sql/console'
 import { HOME } from '../terminal/fs'
 import { freshDisk, testWorkspace } from './helpers'
+
+beforeAll(() => installIncidentRules())
 
 let t: ReturnType<typeof testWorkspace>
 beforeEach(() => {
@@ -37,6 +41,32 @@ describe('지옥회사만의 긴급 상황', { timeout: 60_000 }, () => {
     store.career.rank = 'lead'
     store.career.day = 60
     expect(hellIncidents.filter(eligible)).toEqual(hellIncidents)
+  })
+
+  it('아침 일찍 오는 일반 긴급 상황이 그날의 지옥 긴급 상황을 밀어내지 않는다', async () => {
+    startBlack()
+    Object.assign(store, { visit: null, incident: null, lastIncidentDay: 0, incidentLog: {} })
+    store.career.rank = 'senior'
+    store.career.day = 30
+    store.home.at = false
+    for (const i of hellIncidents) if (i.id !== 'hell-bad-coupon') store.incidentLog[i.id] = 'resolved'
+    const own = hellIncidents.find((i) => i.id === 'hell-bad-coupon')!
+    expect(incidents.some((i) => !i.hell && eligible(i) && i.startAt < own.startAt)).toBe(true)
+    emit('clock.tick', { minute: own.startAt - 1 })
+    await new Promise((r) => setTimeout(r, 1000))
+    expect(store.incident).toBeNull()
+    emit('clock.tick', { minute: own.startAt })
+    await vi.waitFor(() => expect(store.incident?.id).toBe(own.id), { timeout: 10_000 })
+  })
+
+  it('준비할 수 없는 긴급 상황 (저장소를 지움) 은 미루고, 다른 것을 막지 않는다', async () => {
+    startBlack()
+    Object.assign(store, { visit: null, incident: null })
+    store.career.day = 30
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    expect(await startIncident('broken-release')).toBe(false)
+    expect(store.incident).toBeNull()
+    expect(eligible(incidents.find((i) => i.id === 'broken-release')!)).toBe(false)
   })
 
   for (const def of hellIncidents)
