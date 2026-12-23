@@ -37,6 +37,8 @@ export const activeIncident = computed<{ def: IncidentDef; mission: MissionDef }
 export const minutesLeft = computed(() => (store.incident ? Math.max(0, store.incident.deadline - store.clock) : 0))
 
 let starting = false
+/** One is being laid out right now (the whole-run test waits for it). */
+export const incidentStarting = () => starting
 
 /** Something breaks: set up the damage and hand the player the fix. */
 export async function startIncident(id: string): Promise<boolean> {
@@ -53,6 +55,12 @@ export async function startIncident(id: string): Promise<boolean> {
     // At work, damage is added to the player's own disk (not a fresh copy).
     await (mission.prepareWork ?? mission.setup)(ws().disk)
     await mission.setupDb?.(ws().db)
+  } catch (e) {
+    // The player may have thrown away what it needs (a repository): put it off, or it would hold up every other one.
+    console.error(`긴급 상황 준비 실패: ${id}`, e)
+    store.incidentLog[id] = 'failed'
+    store.incidentFailedDay[id] = store.career.day
+    return false
   } finally {
     starting = false
   }
@@ -188,8 +196,10 @@ export function installIncidentRules() {
     // One fight at a time: nothing else breaks out during a boss fight (game/boss.ts).
     if (store.boss.id && store.boss.id === store.work.current && store.boss.lostDay === null) return
     if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < incidentGapDays()) return
-    const due = byTurn.find((i) => eligible(i) && minute >= i.startAt)
-    if (due) void startIncident(due.id)
+    const can = byTurn.filter(eligible)
+    // A day with one of 지옥회사's own waits for it, or an ordinary one earlier in the morning would always win.
+    const due = can[0]?.hell ? can[0] : can.find((i) => minute >= i.startAt)
+    if (due && minute >= due.startAt) void startIncident(due.id)
   })
 
   // Walking out on an emergency counts as not fixing it.
