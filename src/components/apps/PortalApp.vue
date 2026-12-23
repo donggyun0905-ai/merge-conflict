@@ -385,7 +385,7 @@ const greeting = computed(() => {
         </section>
         <section v-if="returnInfo" class="card">
           <h2>본사 입사 제안</h2>
-          <p class="retry">이직 면접에 합격했어요. 본사로 가면 연봉은 본사 기준, 블랙기업 CTO 로 가는 길은 닫혀요.</p>
+          <p class="retry">이직 면접에 합격했어요. 본사로 가면 연봉은 본사 기준, 지옥회사 CTO 로 가는 길은 닫혀요.</p>
           <p v-if="returnInfo.blocker" class="retry">{{ returnInfo.blocker }}</p>
           <button class="primary-btn" :disabled="!!returnInfo.blocker" @click="askToReturn()">
             인사팀과 이야기하기

@@ -4,6 +4,8 @@ import { blackLead, staffLooks } from '../data/looks'
 import type { RoomId } from '../data/messages'
 import { deptById, isBossRoom, roomName, staffById } from '../data/staff'
 import BossAvatar from './BossAvatar.vue'
+import { hellFace } from '../game/hellArt'
+import HellFace from './HellFace.vue'
 import FaceAvatar from './FaceAvatar.vue'
 
 /** Anyone in the company: the bosses' own faces, or a colleague drawn on their department color. */
@@ -15,6 +17,7 @@ const look = computed(() => lead.value ?? (isBossRoom(props.id) ? null : staffLo
 </script>
 
 <template>
-  <BossAvatar v-if="isBossRoom(id) && !lead" :boss="id" :size="size" />
+  <HellFace v-if="hellFace(id)" :src="hellFace(id)!" :size="size" :label="roomName(id)" />
+  <BossAvatar v-else-if="isBossRoom(id) && !lead" :boss="id" :size="size" />
   <FaceAvatar v-else-if="look" :look="look" :size="size" :bg="deptById[person.dept].color" :label="roomName(id)" />
 </template>

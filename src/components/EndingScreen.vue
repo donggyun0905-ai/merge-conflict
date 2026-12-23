@@ -8,7 +8,7 @@ import { closeEnding, ending, retrospective, routes } from '../game/ending'
 import { store } from '../game/store'
 import { won } from '../game/wallet'
 import { careerRecord } from '../game/record'
-import { SUBSIDIARY } from '../data/black'
+import { HELL } from '../data/black'
 
 // The first time each look back opens, it leads back to work.
 const firstLook = computed(() => (ending.mode === 'epilogue' ? !store.ending.epilogue : !store.ending.seen))
@@ -61,13 +61,13 @@ const stats = computed(() => {
         class="paper"
         :class="{ black }"
         role="dialog"
-        :aria-label="black ? '블랙기업 CTO 엔딩 · 커리어 회고' : 'CTO 엔딩 · 커리어 회고'"
+        :aria-label="black ? '지옥회사 CTO 엔딩 · 커리어 회고' : 'CTO 엔딩 · 커리어 회고'"
       >
         <header class="hero">
           <p class="kicker">
             {{
               black
-                ? `${SUBSIDIARY} · 블랙기업 회고`
+                ? `${HELL} · 지옥회사 회고`
                 : `(주)다티부스 · ${ending.mode === 'epilogue' ? 'CTO 1년 차 회고' : '커리어 회고'}`
             }}
           </p>

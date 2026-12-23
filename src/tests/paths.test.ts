@@ -55,7 +55,7 @@ describe('세 갈래 루트', () => {
     expect(store.path).toEqual({ id: 'black', since: 40, how: 'transfer' })
     expect(seen).toEqual([{ from: 'cto', to: 'black', how: 'transfer' }])
     expect(onPath('black')).toBe(true)
-    expect(pathLabel()).toBe('블랙기업 루트 · Day 40부터')
+    expect(pathLabel()).toBe('지옥회사 루트 · Day 40부터')
 
     expect(cannotEnter('founder')).toBe('이 슬롯은 이미 다른 루트로 갈라졌어요.')
     expect(enterPath('founder', 'resign')).toBe(false)

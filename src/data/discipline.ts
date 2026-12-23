@@ -275,7 +275,7 @@ export function praiseScene(work: string, minutes: number): SceneDef {
   }
 }
 
-/** At the subsidiary: 구태호's kind of praise (no wave, no smile, and more work). */
+/** At the subsidiary: 한백야's kind of praise (no wave, no smile, and more work). */
 const blackPraise = (work: string, minutes: number): SceneDef => ({
   id: 'praise-incident',
   title: '팀장 칭찬',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bosses } from '../../data/messages'
 import { computed } from 'vue'
 import { onBlack } from '../../game/black'
 import { stage } from '../../game/scene'
@@ -303,7 +304,7 @@ const art = computed(() => backdropArt(props.place, black.value, byDay()))
         font-weight="700"
         fill="#8fcdf0"
       >
-        실장 마도진
+        실장 {{ bosses.devil.name }}
       </text>
       <rect x="1240" y="380" width="160" height="260" rx="8" fill="#2a3038" />
       <g fill="#8fcdf0" opacity="0.35">

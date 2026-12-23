@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { store, totalUnread } from './game/store'
+import { cast } from './data/blackCast'
 import { rankName } from './game/career'
 import OfficeScene from './components/OfficeScene.vue'
 import HomeScene from './components/HomeScene.vue'
@@ -33,6 +34,13 @@ import { gameReady } from './game/save'
 import { startClock } from './game/clock'
 import { conditionLevel } from './game/condition'
 import { debugEnabled } from './game/debug'
+
+/** The hell company's colours (style.css), only while playing a slot that is there. */
+watch(
+  () => cast.black && !store.title,
+  (hell) => document.documentElement.classList.toggle('hell', hell),
+  { immediate: true },
+)
 
 const unread = computed(() => totalUnread())
 
@@ -103,6 +111,17 @@ watch(
     <TitleScreen />
     <PhoneNotice />
     <CrashScreen />
+    <!-- 지옥회사: a drawn place in black, blood red and ember by its brightness (style.css html.hell .office-art) -->
+    <svg width="0" height="0" class="defs" aria-hidden="true">
+      <filter id="hellfire" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues=".06 .28 .54 .72 .88" />
+          <feFuncG type="table" tableValues=".02 .04 .06 .2 .46" />
+          <feFuncB type="table" tableValues=".04 .1 .15 .28 .53" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
     <DevPanel v-if="debugEnabled" />
     <Transition name="banner">
       <div v-if="store.banner" class="banner" @click="store.banner = null">
@@ -118,6 +137,9 @@ watch(
   position: relative;
   height: 100vh;
   overflow: hidden;
+}
+.defs {
+  position: absolute;
 }
 .root.shaking {
   animation: shake 0.45s ease-in-out;

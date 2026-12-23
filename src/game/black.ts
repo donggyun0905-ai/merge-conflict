@@ -1,5 +1,5 @@
 import { balance } from '../config/balance'
-import { blackTexts, returnScene, returnTexts, SUBSIDIARY } from '../data/black'
+import { blackTexts, returnScene, returnTexts, HELL } from '../data/black'
 import { paths } from '../data/paths'
 import { rankById, ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -136,23 +136,23 @@ export const blackPay = (salary: number) => Math.round((salary * B().salaryRate)
 export const rankFloor = (rank: keyof typeof rankById) =>
   onBlack() ? blackPay(rankById[rank].salary) : rankById[rank].salary
 
-/** 구태호's own words, as written (not passed through his voice again). */
-function lead(text: string) {
-  store.messages.push({ from: 'angel', time: stamp(), text })
+/** First words, as written (not passed through that person's voice again). */
+function greet(from: 'angel' | 'devil', text: string) {
+  store.messages.push({ from, time: stamp(), text })
 }
 
 /** Pay cut and the first words, once the slot is on the path. */
 function arrive(how: 'start' | 'transfer') {
   cast.black = true
   store.wallet.salary = blackPay(store.wallet.salary)
-  note('devil', `${SUBSIDIARY} 소속 · 연봉 ${Math.round(store.wallet.salary / 10_000).toLocaleString('ko-KR')}만 원`)
+  note('devil', `${HELL} 소속 · 연봉 ${Math.round(store.wallet.salary / 10_000).toLocaleString('ko-KR')}만 원`)
   if (how === 'transfer') {
     store.affinity.devil = B().afterTransfer
-    say('devil', blackTexts.transferDevil)
-    lead(blackLeadTexts.transfer)
+    greet('devil', blackTexts.transferDevil)
+    greet('angel', blackLeadTexts.transfer)
   } else {
-    say('devil', blackTexts.startDevil)
-    lead(blackLeadTexts.start)
+    greet('devil', blackTexts.startDevil)
+    greet('angel', blackLeadTexts.start)
   }
 }
 
@@ -248,7 +248,7 @@ export function exitInterviewDue(): boolean {
 
 /** Why 본사's offer cannot be talked about today, or null if it can. */
 export function returnBlocker(): string | null {
-  if (!onBlack()) return '블랙기업 루트에서만 있어요.'
+  if (!onBlack()) return '지옥회사 루트에서만 있어요.'
   if (!store.records[EXIT_MISSION]) return '이직 면접 업무를 먼저 끝내요.'
   if (store.career.rank === 'cto') return 'CTO 가 된 뒤에는 옮기지 않아요.'
   const stay = store.black.stayDay ?? null
@@ -281,6 +281,6 @@ export async function askToReturn(opts: PlayOptions = {}): Promise<boolean> {
   recordScene('black-return', store.career.day, store.career.rank)
   if (r.picked.includes('confirm')) return returnToHq()
   store.black.stayDay = store.career.day
-  if (r.picked.includes('stay')) lead(returnTexts.stayAngel)
+  if (r.picked.includes('stay')) greet('angel', returnTexts.stayAngel)
   return false
 }

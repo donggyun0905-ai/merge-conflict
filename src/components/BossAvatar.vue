@@ -4,6 +4,8 @@ import { bosses } from '../data/messages'
 import { computed } from 'vue'
 import { blackLead } from '../data/looks'
 import type { Mood } from '../data/looks'
+import { hellFace } from '../game/hellArt'
+import HellFace from './HellFace.vue'
 import FaceAvatar from './FaceAvatar.vue'
 
 /**
@@ -19,8 +21,14 @@ const lead = computed(() => (props.boss === 'angel' ? blackLead() : null))
 </script>
 
 <template>
+  <HellFace
+    v-if="hellFace(boss)"
+    :src="hellFace(boss)!"
+    :size="size"
+    :label="`${bosses[boss].name} ${bosses[boss].title}`"
+  />
   <FaceAvatar
-    v-if="lead"
+    v-else-if="lead"
     :look="lead"
     :size="size"
     bg="#5a6672"

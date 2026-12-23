@@ -65,7 +65,7 @@ describe('블랙기업에서 본사로 (G-9e-3)', () => {
   it('CTO 루트에서는 면접 업무도 제안도 없다', () => {
     store.career.rank = 'senior'
     expect(nextTrackMission()).not.toBe(EXIT_MISSION)
-    expect(returnBlocker()).toContain('블랙기업')
+    expect(returnBlocker()).toContain('지옥회사')
   })
 
   it('남기로 하면 한동안 다시 묻지 않고, 가기로 하면 CTO 루트로 돌아와 다시는 보내지지 않는다', async () => {

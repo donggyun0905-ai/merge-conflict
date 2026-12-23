@@ -230,7 +230,7 @@ export const staffLooks = new Proxy(headOfficeLooks, {
   },
 })
 
-/** The 팀장's look on the 블랙기업 path (구태호, in 한결's place), or null on other paths. */
+/** The 팀장's look on the 블랙기업 path (한백야, in 한결's place), or null on other paths. */
 export const blackLead = () =>
   cast.black && blackCast.angel ? { ...blackCast.angel.look, mark: blackCast.angel.mark } : null
 

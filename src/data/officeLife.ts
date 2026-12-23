@@ -214,7 +214,7 @@ export const floorLines: Record<
 // ── 7-4: the subsidiary's floor, and my seat by rank ──
 
 /**
- * 블랙기업 자회사 층 (OFFICE_LIFE.md 4장 결정 5): the same floor with other people. 구태호 팀장 (in
+ * 블랙기업 자회사 층 (OFFICE_LIFE.md 4장 결정 5): the same floor with other people. 한백야 팀장 (in
  * 한결's place) and four colleagues; the third island is empty, the boxes of people who left on it.
  * The roles keep their ids (blackCast.ts gives them the subsidiary's names and faces).
  */

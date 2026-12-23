@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { blackLead, bossLooks, staffLooks } from '../../data/looks'
-import type { Look, Mark } from '../../data/looks'
+import type { Look, Mark, Mood } from '../../data/looks'
 import { deptById, roomName, staffById } from '../../data/staff'
 import { playerLook } from '../../game/look'
 import { advance, choose, prefersReducedMotion, skipScene, stage } from '../../game/scene'
 import { spriteUrl } from '../../game/sceneArt'
+import { hellFace, hellSprite } from '../../game/hellArt'
+import HellFace from '../HellFace.vue'
 import { cast } from '../../data/blackCast'
 import type { ActorId, Spot } from '../../game/scene'
 import { store } from '../../game/store'
@@ -35,10 +37,11 @@ const actors = computed(() =>
   Object.entries(stage.actors)
     .map(([id, a]) => ({ id: id as ActorId, ...a! }))
     // On a picture backdrop the scene is seen through the player's eyes.
-    .filter((a) => !(stage.still && a.id === 'player')),
+    .filter((a) => !((stage.still || cast.black) && a.id === 'player')),
 )
-/** A person's standing picture on a picture backdrop (head office only), else the drawn figure. */
-const spriteOf = (id: ActorId, mood: string) => (stage.still && !cast.black ? spriteUrl(id, mood) : undefined)
+/** A person's standing picture: on a picture backdrop at the head office, always at the hell company; else drawn. */
+const spriteOf = (id: ActorId, mood: Mood) =>
+  cast.black ? hellSprite(id, mood) : stage.still ? spriteUrl(id, mood) : undefined
 
 // Recorded voices load as the scene starts, so none waits on a download when its line comes.
 watch(
@@ -149,6 +152,7 @@ onUnmounted(() => {
       reduced,
       replay: stage.replay,
       still: stage.still,
+      hell: cast.black,
     }"
     role="dialog"
     :aria-label="stage.scene.title"
@@ -194,8 +198,9 @@ onUnmounted(() => {
     <section v-if="stage.line || stage.choices" class="box" aria-live="polite" @click.stop="next">
       <template v-if="stage.line">
         <header>
+          <HellFace v-if="hellFace(stage.line.who)" :src="hellFace(stage.line.who)!" size="38" />
           <BossAvatar
-            v-if="bossOf(stage.line.who)"
+            v-else-if="bossOf(stage.line.who)"
             :boss="bossOf(stage.line.who)!"
             :mood="stage.actors[stage.line.who]?.mood"
             size="38"
@@ -300,10 +305,14 @@ onUnmounted(() => {
   }
 }
 /* Standing pictures are bigger than the drawn figures and stand on the bottom edge. */
-.still .actor:has(.sprite) {
+.still .actor:has(.sprite),
+.hell .actor:has(.sprite) {
   bottom: 0;
   width: clamp(240px, 30vw, 460px);
   aspect-ratio: 2 / 3;
+}
+.hell .place {
+  filter: url('#hellfire') brightness(0.8);
 }
 .sprite {
   display: block;
