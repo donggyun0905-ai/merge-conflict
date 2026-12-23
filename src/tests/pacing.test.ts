@@ -74,7 +74,8 @@ describe('빈 아침', () => {
 
   it('블랙기업 경력직도 마찬가지', () => {
     startBlack()
-    few(career(), { mid: 14, senior: 21, lead: 14 })
+    few(career(), { mid: 5, senior: 7, lead: 7 })
     expect(store.career.rank).toBe('cto')
+    expect(store.career.day).toBeLessThanOrEqual(46)
   })
 })

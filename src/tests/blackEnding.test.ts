@@ -94,10 +94,10 @@ describe('블랙기업 전용 업무', () => {
     expect(req('캡스톤')).toBeUndefined()
     for (const id of trackOf('mid')) record(id)
     expect(req('자회사 미들 업무').met).toBe(true)
-    store.career.day = 19
-    expect(req('근무 20일').met).toBe(false)
-    store.career.day = 20
-    expect(req('근무 20일').met).toBe(true)
+    store.career.day = 13
+    expect(req('근무 14일').met).toBe(false)
+    store.career.day = 14
+    expect(req('근무 14일').met).toBe(true)
     expect(met()).toBeGreaterThan(1)
     // Back at 본사 the usual list asks again, with the earlier career counted.
     store.path = { id: 'cto', since: 60, how: 'return' }
