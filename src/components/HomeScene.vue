@@ -485,7 +485,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
   width: 340px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 14px;
   border-radius: var(--radius);
   background: rgba(255, 255, 255, 0.94);
@@ -522,7 +522,7 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
   align-items: flex-start;
   gap: 10px;
   width: 100%;
-  padding: 10px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -592,10 +592,14 @@ const night = computed(() => Math.min(1, Math.max(0, (store.clock - 18 * 60) / (
   font-weight: 400;
 }
 .sleep {
+  /* Always in reach: the list above it is longer than a small screen. */
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 8px;
   margin-top: 0;
   padding: 12px;
   border: 0;
