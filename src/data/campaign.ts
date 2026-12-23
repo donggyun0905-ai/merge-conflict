@@ -192,7 +192,20 @@ export const blackTrack: Partial<Record<RankId, string[]>> = {
     'black-skewed-join',
     'black-double-count',
   ],
-  lead: ['black-hiring-case', 'black-working-agreement', 'black-bus-factor', 'black-no-downtime', 'black-cut-servers'],
+  lead: [
+    'black-hiring-case',
+    'black-working-agreement',
+    'black-bus-factor',
+    'black-no-downtime',
+    'black-cut-servers',
+    'black-vendor-review',
+    'black-promised-date',
+    'black-sunk-cost',
+    'black-alert-diet',
+    'black-first-week',
+    'black-api-gone',
+    'black-audit-eve',
+  ],
 }
 
 /**
