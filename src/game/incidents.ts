@@ -14,7 +14,7 @@ import { solutionLines } from './solution'
 import { adjustAffinity, note, post, say, store } from './store'
 import { workingNow } from './leave'
 import { onPath } from './path'
-import { incidentGapDays, workEnd } from './black'
+import { incidentGapDays, skippedByCareer, workEnd } from './black'
 import { earn, won } from './wallet'
 import { mainWorkspace } from './workspaces'
 
@@ -151,7 +151,7 @@ const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
 export const eligible = (i: IncidentDef) =>
   canHappen(i.id) &&
   store.career.day >= i.minDay &&
-  (!i.after || !!store.records[i.after]) &&
+  (!i.after || !!store.records[i.after] || skippedByCareer(i.after)) &&
   (!i.minRank || rankIndex(store.career.rank) >= rankIndex(i.minRank))
 const atWork = (m: number) => m >= balance.workStart && m < workEnd()
 

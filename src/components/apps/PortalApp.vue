@@ -39,7 +39,7 @@ import FounderBoard from './FounderBoard.vue'
 import { askToResign, canAskToResign, onFounder, portfolio, resignBlockers } from '../../game/founder'
 import { allTraining } from '../../data/campaign'
 import { archiveView, TRAINING_FILTER } from '../../game/practice'
-import { askToReturn, careerHire, EXIT_MISSION, onBlack, returnBlocker } from '../../game/black'
+import { askToReturn, careerHire, EXIT_MISSION, onBlack, returnBlocker, skippedByCareer } from '../../game/black'
 import { onPath } from '../../game/path'
 import RestartDayButton from '../RestartDayButton.vue'
 
@@ -101,7 +101,11 @@ function openTraining() {
 const services = computed(() => [
   { name: 'Dativus', desc: '사내 AI 챗봇', uptime: 99.2 },
   { name: 'Engram', desc: '데이터 파이프라인', uptime: 100 },
-  { name: '맑은 출근길', desc: '레거시 데스크톱 앱', uptime: store.records['commute-dust-grade'] ? 99.9 : 96.4 },
+  {
+    name: '맑은 출근길',
+    desc: '레거시 데스크톱 앱',
+    uptime: store.records['commute-dust-grade'] || skippedByCareer('commute-dust-grade') ? 99.9 : 96.4,
+  },
 ])
 </script>
 
