@@ -219,7 +219,7 @@ export const stationSearchReview: MissionDef = {
     },
     complete: [
       { from: 'angel', text: '승인 둘! 리뷰를 할 일 목록처럼 하나씩 지운 거, 정말 좋았어요.' },
-      { from: 'devil', text: '검색창은 아무나 쓰는 곳이에요. 입력은 늘 의심해요.' },
+      { from: 'devil', text: '검색창은 아무나 쓰는 곳이야. 입력은 늘 의심해.' },
     ],
   },
 }

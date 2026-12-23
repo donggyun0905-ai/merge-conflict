@@ -253,7 +253,7 @@ export const dbHostTypo: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '[긴급] 13시 30분 배포 뒤로 commute-api 가 안 떠요. 앱이 통째로 먹통. 60분 안에 살려요.',
+        text: '[긴급] 13시 30분 배포 뒤로 commute-api 가 안 떠. 앱이 통째로 먹통. 60분 안에 살려.',
       },
     ],
     steps: {
@@ -279,14 +279,14 @@ export const dbHostTypo: MissionDef = {
       restart: [
         {
           from: 'devil',
-          text: '살았네요. ~/oncall/db/update.md 에 정리해요. 원인에 "무슨 실패였는지" 꼭 쓰고.',
+          text: '살았네. ~/oncall/db/update.md 에 정리해. 원인에 "무슨 실패였는지" 꼭 쓰고.',
         },
       ],
     },
     complete: [
       {
         from: 'devil',
-        text: '"DB 가 안 돼요" 가 아니라 "이름 오타였고 방화벽은 정상" 이라고 쓰는 사람, 그게 미들이에요.',
+        text: '"DB 가 안 돼요" 가 아니라 "이름 오타였고 방화벽은 정상" 이라고 쓰는 사람, 그게 미들이야.',
       },
       { from: 'angel', text: '오류가 바뀔 때마다 한 칸씩 좁혀 간 거, 정말 좋았어요!' },
     ],

@@ -352,7 +352,7 @@ export const apiContract: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '앱에 버스 도착이 안 뜬다고 민원이 들어왔어요. 서버는 200 을 준다는데. 직접 curl 로 확인해 봐요. 소스는 ~/commute-api.',
+        text: '앱에 버스 도착이 안 뜬다고 민원이 들어왔어. 서버는 200 을 준다는데. 직접 curl 로 확인해 봐. 소스는 ~/commute-api.',
       },
       {
         from: 'seojun',
@@ -363,20 +363,18 @@ export const apiContract: MissionDef = {
       repro: [
         {
           from: 'devil',
-          text: '이름이 바뀌었네요. 누가 언제 바꿨는지 커밋을 찾아서 ~/oncall/api/cause.txt 에 적어요.',
+          text: '이름이 바뀌었네. 누가 언제 바꿨는지 커밋을 찾아서 ~/oncall/api/cause.txt 에 적어.',
         },
       ],
       cause: [
         { from: 'park', text: '아 제가 어제 정리하면서 바꿨어요... 앱이 그 이름을 쓰는 줄 몰랐어요. 되돌려 주세요!' },
       ],
-      fix: [
-        { from: 'devil', text: '커밋했으면 배포까지. `systemctl restart commute-api` 하고 다시 curl 로 확인해요.' },
-      ],
+      fix: [{ from: 'devil', text: '커밋했으면 배포까지. `systemctl restart commute-api` 하고 다시 curl 로 확인해.' }],
     },
     complete: [
       {
         from: 'devil',
-        text: '복구됐네요. 상태 코드가 200 이어도 모양이 틀리면 장애예요. 계약 테스트를 CI 에 넣자고 최유나 님께 말해 둘게요.',
+        text: '복구됐네. 상태 코드가 200 이어도 모양이 틀리면 장애야. 계약 테스트를 CI 에 넣자고 최유나한테 말해 둘게.',
       },
     ],
   },

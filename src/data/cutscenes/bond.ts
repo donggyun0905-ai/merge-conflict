@@ -1027,6 +1027,73 @@ export const bondStories: Record<BondPerson, BondStory> = {
   },
 }
 
+/**
+ * 블랙기업: 구태호 팀장 is in 한결's place, so the 팀장's 인연 scenes are his own story. The lesson
+ * (the callers nobody looked for before approving) and the gift stay the same as hers.
+ */
+const blackLeadScenes: BondStory['scenes'] = {
+  50: [
+    { place: 'pantry' },
+    { enter: 'player', at: 'left', from: 'left' },
+    { enter: 'angel', at: 'right' },
+    { say: 'angel', text: '믹스커피밖에 없어요. 원두는 작년에 비용 절감으로 없앴고.' },
+    { say: 'angel', text: '온 지 얼마 안 됐죠. 보통 여기서 한 달을 못 채우고 나가는데, 버틸 만해요?' },
+    {
+      choose: [
+        {
+          id: 'fine',
+          label: '할 만합니다.',
+          then: [{ say: 'angel', text: '다들 처음엔 그렇게 말해요. 두 달 뒤에 다시 물어볼게요.' }],
+        },
+        {
+          id: 'lost',
+          label: '솔직히 문서가 없어서 힘들어요.',
+          then: [
+            { say: 'angel', text: '문서 쓸 사람이 다 나갔으니까요. 본인이 알아낸 건 적어 둬요. 다음 사람이 살아요.' },
+          ],
+        },
+      ],
+    },
+    { say: 'angel', text: '질문은 하루 한 번. 대신 그 한 번은 제대로 답할게요. 그건 약속해요.' },
+    { exit: 'angel', to: 'right' },
+  ],
+  80: [
+    { place: 'rooftop' },
+    { enter: 'player', at: 'left', from: 'left' },
+    { enter: 'angel', at: 'right' },
+    { say: 'angel', text: '나도 본사에서 왔어요. 몰랐죠? 7년 전에.' },
+    { say: 'angel', text: '금요일 저녁에 할인 계산 함수를 고친 PR 이 올라왔어요. 실장님은 오늘 안에 내보내라고 했고.' },
+    {
+      say: 'angel',
+      text: 'diff 는 깔끔했고 테스트도 통과. 2분 보고 승인했어요. 주말 내내 주문 금액이 두 번씩 깎였어요.',
+    },
+    {
+      say: 'angel',
+      text: '그 함수를 부르는 데가 한 군데 더 있었어요. 거기선 이미 할인을 한 번 하고 넘기고 있었고.',
+      mood: 'sigh',
+    },
+    ...quiz(
+      '본인이 그 금요일의 리뷰어였으면, 승인 전에 뭐부터 봤겠어요?',
+      'angel',
+      ['바뀐 함수를 부르는 곳을 전부 찾아본다', '그래요. 1분이면 됐어요. 그 1분을 안 써서 주말 이틀을 환불에 썼고.'],
+      ['변수 이름과 들여쓰기를 꼼꼼히 본다', '이름이 예뻐도 돈은 두 번 깎여요. 부르는 데를 먼저 봐야죠.'],
+      ['테스트가 통과했으니 믿고 넘긴다', '내가 그랬다니까요. 테스트는 테스트가 있는 데만 지켜요.'],
+      [2, 0, 1],
+    ),
+    { say: 'angel', text: '그 뒤로 급하다는 말 들으면 오히려 grep -rn 부터 쳐요. 급할 때 터지니까.' },
+    { say: 'angel', text: '내가 까다롭게 구는 거, 이유 없는 건 아니에요. 가끔은 그냥 피곤해서지만.' },
+  ],
+  100: [
+    { place: 'rooftop' },
+    { enter: 'player', at: 'left', from: 'left' },
+    { enter: 'angel', at: 'right' },
+    { say: 'angel', text: '이거 받아요. 그 주말 뒤로 쓴 리뷰 노트. 놓친 것만 적혀 있어요. 7년 치.' },
+    { say: 'player', text: '이걸 왜 저한테 주세요?' },
+    { say: 'angel', text: '여기서 질문을 준비해서 온 사람이 본인밖에 없었어요.' },
+    { say: 'angel', text: '본사 자리 나면 가요. 붙잡지 않을 테니까. 노트는 가져가고.', mood: 'smile' },
+  ],
+}
+
 export const bondPeople = Object.keys(bondStories) as BondPerson[]
 export const isBondPerson = (id: string): id is BondPerson => id in bondStories
 export const bondSceneId = (person: BondPerson, level: BondLevel) => `bond-${person}-${level}`
@@ -1046,7 +1113,10 @@ export const bondCutscenes: CutsceneEntry[] = bondPeople.flatMap((person) =>
       place,
       people: [person],
       // The pictures are of the head office's people: the subsidiary's version plays without them.
-      make: () => ({ id, title: `인연 ${level}`, steps: cast.black ? steps.filter((s) => !('art' in s)) : steps }),
+      make: () => {
+        const own = person === 'angel' ? blackLeadScenes[level] : steps.filter((s) => !('art' in s))
+        return { id, title: `인연 ${level}`, steps: cast.black ? own : steps }
+      },
     }
   }),
 )

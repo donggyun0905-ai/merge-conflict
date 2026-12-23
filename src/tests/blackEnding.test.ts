@@ -4,6 +4,7 @@ import { balance } from '../config/balance'
 import { blackEndingLine, SUBSIDIARY } from '../data/black'
 import { allTraining, blackReview, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
 import type { RankId } from '../data/ranks'
+import { staffById } from '../data/staff'
 import { optionalTraining, startBlack, trackOf, transferToSubsidiary } from '../game/black'
 import { startDay } from '../game/career'
 import { requirementStatus } from '../game/promotion'
@@ -204,6 +205,15 @@ describe('블랙기업 CTO 엔딩', () => {
     collect(store as unknown as Progress)
     expect(gallery.endings.black).toBe(300)
     expect(gallery.endings.cto).toBeUndefined()
+  })
+
+  it('블랙 CTO 가 돼도 본사 백도윤은 상무 그대로고, 마도진은 마감 안내도 존댓말로 한다', () => {
+    blackCto(17)
+    expect(staffById.cto.title).toBe('상무')
+    store.messages = []
+    assign('cto-error-budget')
+    const said = store.messages.filter((m) => m.from === 'devil').map((m) => m.text)
+    expect(said.at(-1)).toContain('체크해 두십쇼')
   })
 
   it('블랙기업 루트에는 CTO 1년 차 회고가 없고, CTO 루트 회고는 그대로', () => {

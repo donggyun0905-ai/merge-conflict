@@ -139,13 +139,13 @@ export const blackExit: MissionDef = {
 
   story: {
     assign: [
-      { from: 'devil', text: '본사에서 경력 채용 공고 났더군요. …보든 말든 알아서 해요. 일은 그대로 해 놓고.' },
+      { from: 'devil', text: '본사에서 경력 채용 공고 났더군. …보든 말든 알아서 해. 일은 그대로 해 놓고.' },
       { from: 'angel', text: '면접 질문 받아 왔어요. ~/interview. 여기서 한 일, 생각보다 많아요. 그걸로 답하면 돼요.' },
     ],
     steps: {},
     complete: [
       { from: 'angel', text: '면접 잘 봤대요! 본사 인사팀에서 포털로 연락 준대요. 가든 남든, 당신이 정해요.' },
-      { from: 'devil', text: '…답변 봤어요. 우리 회사 욕은 없더군요. 그건 고맙네요.' },
+      { from: 'devil', text: '…답변 봤어. 우리 회사 욕은 없더군. 그건 고맙네.' },
     ],
   },
 }

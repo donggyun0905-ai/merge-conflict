@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
 import { blackTexts, transferScene } from '../data/black'
-import { blackLeadTexts } from '../data/blackCast'
+import { blackLeadTexts, blackVoice, cast } from '../data/blackCast'
 import { promotionFrom } from '../data/promotions'
 import { rankById } from '../data/ranks'
 import {
@@ -27,7 +27,8 @@ import { installRules } from '../game/rules'
 import { advance, choose, stage } from '../game/scene'
 import { setPendingMode, takePendingMode } from '../game/slots'
 import { adjustAffinity, initialProgress, store } from '../game/store'
-import { setRandom } from '../game/visits'
+import { chooseVisit, setRandom, visitLines } from '../game/visits'
+import { bondCutscenes } from '../data/cutscenes/bond'
 
 const instant = () => Promise.resolve()
 const tick = () => new Promise((r) => setTimeout(r, 0))
@@ -63,6 +64,26 @@ beforeEach(() => {
   store.career.day = 40
   store.bond.seeded = true
   setRandom(() => 0.99)
+})
+
+describe('구태호 팀장은 한결이 아니다', () => {
+  it('찾아올 때도 인연 장면에서도 자기 말을 하고, 장면 대사에는 말버릇이 끼지 않는다', () => {
+    startBlack()
+    store.visit = { id: 'angel-break', shielded: false, choice: null, reply: null }
+    const lines = visitLines().map((l) => l.text)
+    expect(lines[0]).toContain('같은 줄만')
+    chooseVisit(0)
+    expect(visitLines().at(-1)!.text).toContain('서버실')
+
+    const make = () => JSON.stringify(bondCutscenes.find((c) => c.id === 'bond-angel-80')!.make({} as never).steps)
+    expect(make()).toContain('7년 전')
+    cast.black = false
+    expect(make()).not.toContain('7년 전')
+    cast.black = true
+
+    const said = '그래서 바로 승인했어요.'
+    expect(blackVoice('angel', said, true)).toBe(said)
+  })
 })
 
 describe('블랙기업 루트로 가는 길', () => {

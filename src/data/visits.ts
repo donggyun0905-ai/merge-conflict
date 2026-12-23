@@ -46,6 +46,8 @@ export interface VisitDef {
   /** What the boss says on arrival. */
   lines: string[]
   choices: VisitChoice[]
+  /** At the subsidiary (블랙기업) 구태호 팀장 comes instead of 한결: what he says, and his reply to each choice. */
+  black?: { lines: string[]; replies: string[] }
 }
 
 const atWork = (m: number) => m >= balance.workStart && m < balance.workEnd
@@ -119,6 +121,13 @@ export const visits: VisitDef[] = [
         reply: '아쉽네요… 그래도 끼니는 꼭 챙겨요!',
       },
     ],
+    black: {
+      lines: ['12시예요. 국밥집 갈 건데, 갈 거면 지금 일어나요.', '배달은 시키지 마요. 영수증 처리 귀찮아요.'],
+      replies: [
+        '계산은 각자. …아니, 오늘은 내가 낼게요. 소문내지 마요.',
+        '그래요. 책상에서 먹을 거면 키보드에 흘리지 마요.',
+      ],
+    },
   },
   {
     id: 'angel-break',
@@ -142,10 +151,17 @@ export const visits: VisitDef[] = [
         reply: '무리하지 말고요!',
       },
     ],
+    black: {
+      lines: ['아까부터 같은 줄만 보고 있던데.', '15분 나갔다 와요. 그 상태로 짠 코드 고치는 게 더 오래 걸려요.'],
+      replies: ['실장님 물으면 서버실 갔다고 할게요.', '알아서 해요. 틀리면 본인이 다시 하는 거예요.'],
+    },
   },
 ]
 
 /** The angel's line when she steps in during a devil visit. */
 export const shieldLine = '실장님, 제가 잠깐 다른 걸 부탁했었어요. 제 탓이에요'
+
+/** 구태호's cover: no warmth, but he does stand in front. */
+export const blackShieldLine = '실장님, 그건 제가 먼저 시킨 게 있어서요. 저랑 얘기하시죠.'
 
 export const visitById = Object.fromEntries(visits.map((v) => [v.id, v])) as Record<string, VisitDef>
