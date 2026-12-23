@@ -39,7 +39,7 @@ import FounderBoard from './FounderBoard.vue'
 import { askToResign, canAskToResign, onFounder, portfolio, resignBlockers } from '../../game/founder'
 import { allTraining } from '../../data/campaign'
 import { archiveView, TRAINING_FILTER } from '../../game/practice'
-import { askToReturn, careerHire, EXIT_MISSION, onBlack, returnBlocker, skippedByCareer } from '../../game/black'
+import { askToReturn, careerHire, EXIT_MISSION, onBlack, returnBlocker, skippedByCareer, workEnd } from '../../game/black'
 import { onPath } from '../../game/path'
 import RestartDayButton from '../RestartDayButton.vue'
 
@@ -107,6 +107,11 @@ const services = computed(() => [
     uptime: store.records['commute-dust-grade'] || skippedByCareer('commute-dust-grade') ? 99.9 : 96.4,
   },
 ])
+
+const greeting = computed(() => {
+  if (store.clock >= workEnd()) return '늦게까지 수고 많아요'
+  return store.clock >= 12 * 60 ? '좋은 오후예요' : '좋은 아침이에요'
+})
 </script>
 
 <template>
@@ -119,7 +124,7 @@ const services = computed(() => [
     <header class="hero">
       <div>
         <p class="eyebrow">(주)다티부스 업무 포털</p>
-        <h1>좋은 아침이에요, {{ rankName }}님</h1>
+        <h1>{{ greeting }}, {{ rankName }}님</h1>
         <p v-if="store.hard.badge" class="badge">「{{ store.hard.badge }}」</p>
       </div>
       <div class="quick">
@@ -209,54 +214,57 @@ const services = computed(() => [
     </p>
 
     <CapstoneCard />
-    <DailyCard />
-    <WeakCard />
-    <TeamCard v-if="store.career.rank !== 'intern'" />
-    <HardCard v-if="store.career.day >= 2" />
-    <HardCard v-if="companyBoard.length" company />
 
     <div class="grid">
-      <section v-if="ticket" class="card ticket">
-        <div class="ticket-head">
-          <span :class="['requester', ticket.from]">
-            <BossAvatar :boss="ticket.from" /> {{ bosses[ticket.from].name }} {{ bosses[ticket.from].title }} 요청
-          </span>
-          <span class="count">
-            <span v-if="ticket.due" class="due" :class="{ late: ticket.due.late }">{{ ticket.due.text }}</span>
-            {{ doneCount }}/{{ ticket.steps.length }}
-          </span>
-        </div>
-        <h3>{{ ticket.title }}</h3>
-        <div class="progress">
-          <div class="fill" :style="{ width: `${(doneCount / ticket.steps.length) * 100}%` }" />
-        </div>
-        <NamingNote v-if="missionById[ticket.id]" :mission="missionById[ticket.id]!" />
-        <ol class="steps">
-          <li v-for="step in ticket.steps" :key="step.id" :class="{ done: step.done }">
-            <span class="check">{{ step.done ? '✓' : '' }}</span>{{ step.label }}
-          </li>
-        </ol>
-        <StepHint v-if="!ticket.completed && currentMission" :mission="currentMission" :done="store.work.done" />
-        <p v-if="ticket.completed" class="complete"><GameIcon name="check" /> 업무 완료</p>
-        <div v-else class="work-tools">
-          <button
-            class="ghost-btn"
-            :disabled="busyWork"
-            title="단계가 안 넘어갈 때: 지금 PC 상태로 단계를 다시 확인해요"
-            @click="refreshWork"
-          >
-            새로고침
-          </button>
-          <span class="work-note" role="status">{{ workNote }}</span>
-        </div>
-        <RestartDayButton class="restart" />
-        <p v-if="store.work.queue.length" class="queued">대기 중인 업무 {{ store.work.queue.length }}건</p>
-      </section>
-      <section v-else class="card ticket empty">
-        <h3>오늘 배정된 업무가 없어요</h3>
-        <p>업무 기록실에서 지난 업무를 복습하거나 사내 위키를 읽어 보세요.</p>
-        <button class="ghost-btn" @click="openApp('archive')">업무 기록실 열기</button>
-      </section>
+      <!-- The day's work comes first; what can be picked up besides it is below. -->
+      <div class="col">
+        <section v-if="ticket" class="card ticket">
+          <div class="ticket-head">
+            <span :class="['requester', ticket.from]">
+              <BossAvatar :boss="ticket.from" /> {{ bosses[ticket.from].name }} {{ bosses[ticket.from].title }} 요청
+            </span>
+            <span class="count">
+              <span v-if="ticket.due" class="due" :class="{ late: ticket.due.late }">{{ ticket.due.text }}</span>
+              {{ doneCount }}/{{ ticket.steps.length }}
+            </span>
+          </div>
+          <h3>{{ ticket.title }}</h3>
+          <div class="progress">
+            <div class="fill" :style="{ width: `${(doneCount / ticket.steps.length) * 100}%` }" />
+          </div>
+          <NamingNote v-if="missionById[ticket.id]" :mission="missionById[ticket.id]!" />
+          <ol class="steps">
+            <li v-for="step in ticket.steps" :key="step.id" :class="{ done: step.done }">
+              <span class="check">{{ step.done ? '✓' : '' }}</span>{{ step.label }}
+            </li>
+          </ol>
+          <StepHint v-if="!ticket.completed && currentMission" :mission="currentMission" :done="store.work.done" />
+          <p v-if="ticket.completed" class="complete"><GameIcon name="check" /> 업무 완료</p>
+          <div v-else class="work-tools">
+            <button
+              class="ghost-btn"
+              :disabled="busyWork"
+              title="단계가 안 넘어갈 때: 지금 PC 상태로 단계를 다시 확인해요"
+              @click="refreshWork"
+            >
+              새로고침
+            </button>
+            <span class="work-note" role="status">{{ workNote }}</span>
+          </div>
+          <RestartDayButton class="restart" />
+          <p v-if="store.work.queue.length" class="queued">대기 중인 업무 {{ store.work.queue.length }}건</p>
+        </section>
+        <section v-else class="card ticket empty">
+          <h3>오늘 배정된 업무가 없어요</h3>
+          <p>업무 기록실에서 지난 업무를 복습하거나 사내 위키를 읽어 보세요.</p>
+          <button class="ghost-btn" @click="openApp('archive')">업무 기록실 열기</button>
+        </section>
+        <DailyCard />
+        <WeakCard />
+        <TeamCard v-if="store.career.rank !== 'intern'" />
+        <HardCard v-if="store.career.day >= 2" />
+        <HardCard v-if="companyBoard.length" company />
+      </div>
 
       <div class="col">
         <section class="card">
@@ -617,6 +625,9 @@ h1 {
   flex-direction: column;
   gap: 14px;
 }
+.col > .card {
+  margin-bottom: 0;
+}
 .card {
   padding: 16px;
   border: 1px solid var(--line);
@@ -826,7 +837,7 @@ h3 {
 }
 .mastery li {
   display: grid;
-  grid-template-columns: 64px 1fr 56px;
+  grid-template-columns: 64px 1fr 62px;
   align-items: center;
   gap: 10px;
 }

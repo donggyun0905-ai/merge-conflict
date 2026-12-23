@@ -2,7 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import lessons from '../data/lessons.json'
 import { filmLength } from '../data/lessonShelf'
+import { film as nowPlaying } from '../game/film'
 import { busLevel, hushForFilm, soundSettings } from '../game/sound'
+import { store } from '../game/store'
 import LessonQuiz from './LessonQuiz.vue'
 import RichText from './RichText.vue'
 
@@ -21,8 +23,13 @@ const length = computed(() => filmLength(film.value?.seconds ?? 0))
 const video = ref<HTMLVideoElement | null>(null)
 const failed = ref(false)
 const ended = ref(false)
+/** While it plays the music is quiet and the company clock waits. */
+function setPlaying(on: boolean) {
+  hushForFilm(on)
+  nowPlaying.playing = on
+}
 function onEnded() {
-  hushForFilm(false)
+  setPlaying(false)
   ended.value = true
   // The questions are under the film, so the big picture has to go.
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
@@ -38,7 +45,7 @@ watch([video, () => [soundSettings.master, soundSettings.voice, soundSettings.mu
 onMounted(() => {
   if (props.autoplay) video.value?.play().catch(() => {})
 })
-onBeforeUnmount(() => hushForFilm(false))
+onBeforeUnmount(() => setPlaying(false))
 </script>
 
 <template>
@@ -51,8 +58,8 @@ onBeforeUnmount(() => hushForFilm(false))
       :poster="url('webp')"
       :src="url('mp4')"
       :aria-label="`교육 영상: ${film.title}`"
-      @play="hushForFilm(true)"
-      @pause="hushForFilm(false)"
+      @play="setPlaying(true)"
+      @pause="setPlaying(false)"
       @ended="onEnded"
       @error="failed = true"
       @keydown.stop
@@ -60,7 +67,8 @@ onBeforeUnmount(() => hushForFilm(false))
       <track default kind="captions" srclang="ko" label="한국어" :src="url('vtt')" />
     </video>
     <figcaption>
-      <b>교육 영상 · {{ film.title }}</b> <span>{{ length }}</span>
+      <b>교육 영상 · {{ film.title }}</b>
+      <span>{{ length }}<template v-if="!store.title"> · 보는 동안 회사 시계는 멈춰요</template></span>
       <p v-if="failed">
         영상을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.<template v-if="!autoplay">
           아래 글과 그림에도 같은 내용이 있어요.</template

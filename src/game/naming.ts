@@ -15,7 +15,12 @@ const usesGit = (def: MissionDef) => /Git/.test(def.skill) && !isTraining(def.id
 /** The line the boss adds when handing out work, or null if nothing has a fixed name. */
 export function namingLine(def: MissionDef): string | null {
   if (!def.names?.length) return null
+  // A lesson's own words already carry every name: saying them twice only makes it longer.
+  const told = def.story.assign.map((l) => l.text).join(' ')
+  if (isTraining(def.id) && def.names.every((n) => told.includes(n.split('/').at(-1)!))) return null
   const list = def.names.map((n) => `\`${n}\``).join(', ')
+  // Most names in a lesson are there already (a table, a file): nobody else looks for them.
+  if (isTraining(def.id)) return `이번 교육에서 쓰는 이름이에요: ${list}.`
   // The player outranks him once they are CTO.
   if (def.from === 'devil' && store.career.rank === 'cto')
     return `이름은 이대로 써 주십쇼: ${list}. 다들 이 이름으로 찾습니다.`

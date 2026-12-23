@@ -144,6 +144,14 @@ export function installRules() {
   })
   on('mission.step', ({ missionId, stepId }) => missionById[missionId]?.story.steps?.[stepId]?.forEach(post))
   on('mission.completed', ({ missionId }) => missionById[missionId]?.story.complete.forEach(post))
+  // The first time there is nothing left to do, say how a day ends (nothing on screen did).
+  on('mission.completed', () => {
+    if (store.career.day === 0 && !store.work.queue.length)
+      say(
+        'angel',
+        '오늘 연습은 여기까지예요! 왼쪽 아래 시작 버튼 → `퇴근하기` 를 누르면 집에 가요. 집에서 쉬거나 공부하고 `잠자기` 를 누르면 내일이에요.',
+      )
+  })
   // 두 상사의 길 (G-9f): after the mission's own lines, 마도진 asks which way.
   installForkRules()
   // 권한 신청 1 (G-2b): the approved DB 읽기 request is what opens the DB client.

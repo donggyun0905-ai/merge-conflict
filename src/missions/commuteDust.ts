@@ -39,9 +39,14 @@ export const commuteDust: MissionDef = {
   steps: [
     {
       id: 'enter',
-      label: '저장소로 이동하기',
-      hint: '`cd commute-app` 으로 저장소 폴더에 들어가요. 어디 있는지 모르겠으면 `ls`.',
+      label: '업무 저장소 ~/commute-app 으로 이동하기',
+      hint: '`cd ~/commute-app` 으로 저장소 폴더에 들어가요. 어디 있는지 모르겠으면 `ls`.',
       check: async (ws) => ws.cwd === REPO_DIR || ws.cwd.startsWith(REPO_DIR + '/'),
+      // The clone lesson just before this leaves the player in a copy of the same repository.
+      async stuck(ws) {
+        if (!ws.cwd.startsWith(`${HOME}/commute-copy`)) return null
+        return '지금 있는 `~/commute-copy` 는 교육 때 받은 연습용이에요. 업무는 `~/commute-app` 에서 해요: `cd ~/commute-app`.'
+      },
     },
     {
       id: 'branch',

@@ -525,7 +525,8 @@ export function pushToast(from: RoomId, text: string) {
   const id = ++toastId
   desktop.toasts.push({ id, from, text })
   if (desktop.toasts.length > 3) desktop.toasts.shift()
-  setTimeout(() => dismissToast(id), 6000)
+  // Long messages stay longer: about as long as they take to read.
+  setTimeout(() => dismissToast(id), Math.min(14_000, 5_000 + text.length * 60))
 }
 
 export function dismissToast(id: number) {

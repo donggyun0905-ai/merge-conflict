@@ -627,6 +627,10 @@ export function unreadIn(room: RoomId): number {
     .filter((m) => !m.mine && !m.system).length
 }
 
+/** The room to open when the player goes to their messages: `first` or else the first with something unread (bosses first). */
+export const roomToRead = (first?: RoomId): RoomId | null =>
+  [...(first ? [first] : []), ...roomOrder].find((r) => unreadIn(r) > 0) ?? null
+
 export function totalUnread(): number {
   return roomOrder.reduce((sum, room) => sum + unreadIn(room), 0)
 }

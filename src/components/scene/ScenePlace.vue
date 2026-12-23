@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { onBlack } from '../../game/black'
+import { stage } from '../../game/scene'
 import type { Place } from '../../game/scene'
 import { backdropArt } from '../../game/sceneArt'
+
+/** Lunch (scenes `lunch-…`) is not at night: the restaurant and the street also have a daytime picture. */
+const byDay = () => !!stage.scene?.id.startsWith('lunch-')
 
 /**
  * The backdrop of a scene. People stand on the floor line. A place with a picture
@@ -12,7 +16,7 @@ const props = defineProps<{ place: Place }>()
 /** On the 블랙기업 path the desk is in the subsidiary: grey walls, blinds down. */
 const black = computed(() => onBlack())
 /** The head office's pictures; the subsidiary's desk stays drawn. */
-const art = computed(() => backdropArt(props.place, black.value))
+const art = computed(() => backdropArt(props.place, black.value, byDay()))
 </script>
 
 <template>

@@ -23,7 +23,6 @@ export const firstDay: MissionDef = {
   service: '입사 교육',
   from: 'angel',
   chapter: 'security-login',
-  names: [ACCOUNT_ID],
   parSeconds: 240,
   parCommands: 6,
 

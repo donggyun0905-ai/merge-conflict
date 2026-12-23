@@ -1,7 +1,7 @@
 import git from 'isomorphic-git'
 import type LightningFS from '@isomorphic-git/lightning-fs'
 import { REPO_DIR } from './fs'
-import { hasConflictMarkers, isStaged, isUnstaged, mergeHead } from './git'
+import { hasConflictMarkers, isStaged, isUnstaged, mergeHead, readBlobText, stagedOids } from './git'
 import type { Row } from './git'
 import { lineDiff } from './textTools'
 import type { DiffOp } from './textTools'
@@ -73,18 +73,8 @@ export async function readAt(fs: LightningFS, dir: string, oid: string, file: st
 }
 
 /** A file's text as staged (in the index), or null when the index does not have it. */
-async function readStaged(fs: LightningFS, dir: string, file: string): Promise<string | null> {
-  const found = await git.walk({
-    fs,
-    dir,
-    trees: [git.STAGE()],
-    map: async (path, [entry]) => (path === file && entry ? entry.oid() : undefined),
-  })
-  const oid = (found as unknown[]).flat(Infinity).find((x) => typeof x === 'string') as string | undefined
-  if (!oid) return null
-  const { blob } = await git.readBlob({ fs, dir, oid })
-  return new TextDecoder().decode(blob)
-}
+const readStaged = async (fs: LightningFS, dir: string, file: string): Promise<string | null> =>
+  readBlobText(fs, dir, (await stagedOids(fs, dir)).get(file))
 
 const lines = (t: string | null) => (t === null || t === '' ? [] : t.replace(/\n$/, '').split('\n'))
 

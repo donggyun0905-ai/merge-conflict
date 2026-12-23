@@ -20,9 +20,9 @@ export const artUrl = (id: string | undefined): string | undefined => (id ? scen
 /** The people-free backdrop of a place (`place-<place>`), if it was made. */
 export const placeArt = (place: string): string | undefined => sceneArt[`place-${place}`]
 
-/** The backdrop picture the stage shows: the head office's; the subsidiary's desk stays drawn. */
-export const backdropArt = (place: string, black: boolean): string | undefined =>
-  black && place === 'desk' ? undefined : placeArt(place)
+/** The backdrop picture the stage shows (by day `place-<place>-day`, if there is one): the head office's; the subsidiary's desk stays drawn. */
+export const backdropArt = (place: string, black: boolean, day = false): string | undefined =>
+  black && place === 'desk' ? undefined : ((day ? placeArt(`${place}-day`) : undefined) ?? placeArt(place))
 
 const spriteFiles = import.meta.glob<string>('../assets/sprites/*.webp', {
   eager: true,

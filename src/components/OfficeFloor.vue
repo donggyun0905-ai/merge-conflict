@@ -425,7 +425,12 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
           stroke="#121417"
           stroke-width="3"
         />
-        <g v-for="s in seats.filter((x) => x.island === isl.id)" :key="'name-' + s.person">
+        <g
+          v-for="s in seats.filter((x) => x.island === isl.id)"
+          :key="'name-' + s.person"
+          :class="{ 'name-talk': canTalk(s) }"
+          @click="talkAtDesk(s)"
+        >
           <rect :x="s.x - 34" y="496" width="68" height="22" rx="4" fill="#e4f2fb" />
           <text :x="s.x" y="512" text-anchor="middle" class="name">{{ nameOf(s.person) }}</text>
           <g v-if="s.where.state !== 'seat'">
@@ -589,6 +594,7 @@ svg {
   cursor: pointer;
 }
 .talk,
+.name-talk,
 .walker.talk {
   cursor: pointer;
 }

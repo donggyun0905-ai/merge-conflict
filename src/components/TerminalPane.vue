@@ -304,6 +304,17 @@ onMounted(async () => {
     }
   }
 
+  // As in a Windows console: Ctrl+V pastes, and Ctrl+C copies while text is selected (^C otherwise).
+  // `false` leaves the key to the browser, whose paste and copy events xterm already understands.
+  t.attachCustomKeyEventHandler((e) => {
+    if (e.type !== 'keydown' || !e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || app) return true
+    if (e.code === 'KeyC' && t.hasSelection()) {
+      setTimeout(() => t.clearSelection())
+      return false
+    }
+    return e.code !== 'KeyV'
+  })
+
   // Handle keystrokes strictly in order, even while a command is still running.
   let queue: Promise<void> = Promise.resolve()
   t.onData((data) => {

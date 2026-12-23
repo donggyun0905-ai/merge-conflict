@@ -87,6 +87,26 @@ export async function headBranch(fs: LightningFS, dir: string): Promise<string> 
 /** Conflict markers git leaves in a file it could not merge. */
 export const hasConflictMarkers = (text: string) => /^(<{7}|={7}|>{7})( |$)/m.test(text)
 
+/** What is staged: every path in the index, with its blob. */
+export async function stagedOids(fs: LightningFS, dir: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  await git.walk({
+    fs,
+    dir,
+    trees: [git.STAGE()],
+    map: async (path, [entry]) => {
+      if (entry && (await entry.type()) === 'blob') out.set(path, await entry.oid())
+    },
+  })
+  return out
+}
+
+export async function readBlobText(fs: LightningFS, dir: string, oid: string | undefined): Promise<string | null> {
+  if (!oid) return null
+  const { blob } = await git.readBlob({ fs, dir, oid })
+  return new TextDecoder().decode(blob)
+}
+
 const mergeHeadPath = (dir: string) => `${dir}/.git/MERGE_HEAD`
 
 /** The commit being merged in, while a merge waits for its conflicts to be resolved. */
@@ -431,13 +451,21 @@ export function createGit(ws: Workspace) {
         if (before !== after) pairs.push({ file: f, before, after })
       }
     } else {
-      const rows = (await git.statusMatrix({ fs, dir })) as Row[]
-      for (const [f, h, w, s] of rows) {
-        if (h !== 1 || w !== 2 || !wanted(f)) continue
-        const show = staged ? s === 2 : s === 1 || s === 3
-        if (!show) continue
-        const before = (await readAt(dir, 'HEAD', f)) ?? ''
-        pairs.push({ file: f, before, after: await readText(`${dir}/${f}`) })
+      // Like git: --staged is HEAD → index (new and deleted files too), else index → folder.
+      const rows = ((await git.statusMatrix({ fs, dir })) as Row[]).filter(
+        (r) => wanted(r[0]) && (staged ? isStaged(r) : r[3] !== 0 && isUnstaged(r)),
+      )
+      const index = rows.length ? await stagedOids(fs, dir) : new Map<string, string>()
+      for (const [f, h, w] of rows) {
+        const inIndex = await readBlobText(fs, dir, index.get(f))
+        const pair = staged
+          ? { file: f, before: h ? await readAt(dir, 'HEAD', f) : null, after: inIndex }
+          : {
+              file: f,
+              before: inIndex ?? (h ? await readAt(dir, 'HEAD', f) : null),
+              after: w === 0 ? null : await readText(`${dir}/${f}`),
+            }
+        if (pair.before !== pair.after) pairs.push(pair)
       }
     }
     printPairs(io, pairs, mode)
