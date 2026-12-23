@@ -527,7 +527,7 @@ const TARGETS = CUSTOMERS.filter((c) => !c[4] && spentOf(c[0]) >= VIP_MIN)
 const gradeAfter = (c: (typeof CUSTOMERS)[number]) => (TARGETS.includes(c) || c[3] ? 'VIP' : 'BASIC')
 const VIPS = CUSTOMERS.filter((c) => gradeAfter(c) === 'VIP')
 const ordered = (id: number) => SALES.filter((s) => s[0] === id).reduce((a, s) => a + s[2], 0) >= VIP_MIN
-/** Customers 마도진's sentence would leave VIP who should not be. */
+/** Customers 야근희's sentence would leave VIP who should not be. */
 const WRONG = CUSTOMERS.filter((c) => (ordered(c[0]) || c[2] === 'VIP') && gradeAfter(c) !== 'VIP')
 const TARGET_VIEW = `CREATE VIEW black_vip_targets AS SELECT c.id AS customer_id, SUM(s.amount - COALESCE(r.back, 0)) AS spent FROM black_customers c JOIN black_sales s ON s.customer_id = c.id LEFT JOIN (SELECT sale_id, SUM(amount) AS back FROM black_refunds GROUP BY sale_id) r ON r.sale_id = s.id WHERE NOT c.left_company AND s.status = 'paid' AND DATE_TRUNC('month', s.paid_at + INTERVAL '9 hours') = '2026-11-01' GROUP BY c.id HAVING SUM(s.amount - COALESCE(r.back, 0)) >= ${VIP_MIN};`
 const BOSS_IDS = `SELECT customer_id FROM black_sales GROUP BY customer_id HAVING SUM(amount) >= ${VIP_MIN}`

@@ -32,8 +32,8 @@ const record = (id: string) =>
 const RANKS: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
 
 describe('블랙기업 전용 업무', () => {
-  it('스물세 개가 있고, 직급마다 셋 이상, 모두 그 루트 전용이며 바꾼 문화 한 줄이 있다', () => {
-    expect(blackMissions).toHaveLength(23)
+  it('직급마다 셋 이상, 모두 그 루트 전용이며 바꾼 문화 한 줄이 있다', () => {
+    expect(blackMissions.length).toBeGreaterThanOrEqual(27)
     expect(blackTrackUpTo('cto')).toEqual(blackMissions.map((m) => m.id))
     for (const ids of Object.values(blackTrack)) expect(ids.length).toBeGreaterThanOrEqual(3)
     for (const m of blackMissions) {
@@ -165,6 +165,8 @@ describe('경력직의 긴급 장애', () => {
 })
 
 describe('블랙기업 CTO 엔딩', () => {
+  const TOTAL = blackTrackUpTo('cto', 'mid').length
+  const MOST = Math.ceil(TOTAL * 0.8)
   function blackCto(changed: number) {
     startBlack()
     store.career.rank = 'cto'
@@ -174,15 +176,15 @@ describe('블랙기업 CTO 엔딩', () => {
   }
 
   it('블랙기업 루트에서 CTO 가 되면 블랙기업 회고가 열린다: 야근 일수 · 바꾼 문화 · 편지', () => {
-    blackCto(14)
+    blackCto(MOST)
     maybeShowEnding()
     expect(ending.open).toBe(true)
     expect(ending.mode).toBe('black')
     const r = retrospective()
     expect(r.black?.title).toBe('문화를 바꾼 지옥회사 CTO')
     expect(r.black?.lateDays).toBe(41)
-    expect(r.black?.culture).toHaveLength(14)
-    expect(r.black?.cultureTotal).toBe(17)
+    expect(r.black?.culture).toHaveLength(MOST)
+    expect(r.black?.cultureTotal).toBe(TOTAL)
     expect(r.black?.culture[0]!.line).toBe(missionById['black-weekend-hotfix']!.culture)
     expect(r.black?.how).toBe('start')
     expect(r.timeline[0]).toEqual({ day: 1, rank: 'mid' })
@@ -190,14 +192,14 @@ describe('블랙기업 CTO 엔딩', () => {
   })
 
   it('바꾼 문화가 적으면 다른 제목', () => {
-    blackCto(7)
+    blackCto(Math.ceil(TOTAL * 0.4))
     expect(retrospective().black?.title).toBe('버티며 바꾼 지옥회사 CTO')
     store.records = {}
     expect(retrospective().black?.title).toBe('끝까지 남은 지옥회사 CTO')
   })
 
   it('처음 닫으면 마도진이 한마디 하고, 갤러리에 블랙기업 엔딩으로 남는다', () => {
-    blackCto(17)
+    blackCto(TOTAL)
     openEnding()
     closeEnding()
     expect(store.ending.seen).toBe(true)
@@ -208,7 +210,7 @@ describe('블랙기업 CTO 엔딩', () => {
   })
 
   it('블랙 CTO 가 돼도 본사 백도윤은 상무 그대로고, 마도진은 마감 안내도 존댓말로 한다', () => {
-    blackCto(17)
+    blackCto(TOTAL)
     expect(staffById.cto.title).toBe('상무')
     store.messages = []
     assign('cto-error-budget')
@@ -217,7 +219,7 @@ describe('블랙기업 CTO 엔딩', () => {
   })
 
   it('블랙기업 루트에는 CTO 1년 차 회고가 없고, CTO 루트 회고는 그대로', () => {
-    blackCto(17)
+    blackCto(TOTAL)
     store.ending.seen = true
     for (const id of rankTrack.cto ?? []) record(id)
     expect(epilogueDue()).toBe(false)

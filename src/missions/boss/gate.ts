@@ -219,7 +219,7 @@ export const gateBoss: BlackSpec = {
         sql('SELECT * FROM black_gate_jobs ORDER BY tries DESC LIMIT 3'),
         sh(`echo ${POISON} > answers/poison.txt`),
       ],
-      note: '맨 앞의 일이 영원히 실패하면 뒤의 스물세 건은 시작도 못 해요 (독이 든 메시지).',
+      note: '한 건이 영원히 실패하면 뒤에 선 환불은 시작도 못 해요 (독이 든 메시지).',
     },
     {
       label: '그 일만 black_gate_dead 로 옮기기 (나머지 환불은 줄에 그대로)',

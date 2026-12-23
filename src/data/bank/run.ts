@@ -5,10 +5,30 @@ import { formatReply, withRedis } from '../../redis/cli'
 import { MONGO_DB } from '../daily/data'
 import { answerIs, readOr } from '../daily/types'
 import type { DailyCtx, DailyProblem, DailyTemplate } from '../daily/types'
-import type { BankCheck, BankProblem, BankSetup } from './types'
+import type { BankCheck, BankCommit, BankProblem, BankSetup } from './types'
 
 /** Carries out a bank problem's declarative setup and checks on a workspace. */
 const AUTHOR = { name: '최유나', email: 'yuna@commute.dev' }
+
+/** HEAD's reflog as it would be had the overwritten commits been made on main and then reset away. */
+function reflogOf(commits: BankCommit[], oids: string[], overwritten: string): string {
+  const lines: string[] = []
+  let head = '0'.repeat(40)
+  let base = head
+  const move = (to: string, message: string) => {
+    lines.push(
+      `${head} ${to} ${AUTHOR.name} <${AUTHOR.email}> ${1772150400 + (lines.length + 1) * 60} +0900\t${message}\n`,
+    )
+    head = to
+  }
+  commits.forEach((commit, i) => {
+    const lost = commit.branch === overwritten
+    if (!lost && head !== base) move(base, `reset: moving to ${base.slice(0, 7)}`)
+    move(oids[i]!, `commit: ${commit.message}`)
+    if (!lost) base = head
+  })
+  return lines.join('')
+}
 
 async function setupGit(c: DailyCtx, g: Extract<BankSetup, { git: unknown }>['git']) {
   const fs = c.ws.disk.fs
@@ -39,6 +59,11 @@ async function setupGit(c: DailyCtx, g: Extract<BankSetup, { git: unknown }>['gi
         author: { ...AUTHOR, timestamp: 1772150400 + ++tick * 60, timezoneOffset: -540 },
       }),
     )
+  }
+  if (g.overwritten) {
+    await git.deleteBranch({ fs, dir, ref: g.overwritten })
+    await c.ws.disk.mkdirp(`${dir}/.git/logs`)
+    await c.ws.disk.writeText(`${dir}/.git/logs/HEAD`, reflogOf(g.commits, oids, g.overwritten))
   }
   for (const [tag, i] of Object.entries(g.tags ?? {})) await git.tag({ fs, dir, ref: tag, object: oids[i] })
   if (g.checkout) await git.checkout({ fs, dir, ref: g.checkout })

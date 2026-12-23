@@ -1,12 +1,14 @@
 import { deepSpecs } from './deep'
 import { hardLead } from './hardLead'
 import { hardMid } from './hardMid'
+import { hardMid2 } from './hardMid2'
 import { hardSenior } from './hardSenior'
+import { hardSenior2 } from './hardSenior2'
 import { blackMission } from './kit'
 import type { BlackSpec } from './kit'
 
 /**
- * 블랙기업 전용 업무 (인턴 · 주니어 것은 여기, 미들부터는 하드 hard*.ts 와 deep.ts): 마도진 wants it done tonight; the player does it, and leaves the
+ * 블랙기업 전용 업무 (인턴 · 주니어 것은 여기, 미들부터는 하드 hard*.ts 와 deep.ts): 야근희 wants it done tonight; the player does it, and leaves the
  * company a little better (each one's `culture` is a line in the black ending).
  */
 
@@ -192,12 +194,12 @@ const nightDeploy: BlackSpec = {
 
 // ── 야근 장부 ──
 
-const PEOPLE = ['지훈', '서준', '유나', '태식']
+const PEOPLE = ['사윤', '하빈', '리안', '태화']
 const OUT: Record<string, string[]> = {
-  지훈: ['19:10', '22:40', '23:05', '21:30', '18:55'],
-  서준: ['18:30', '19:00', '20:45', '19:20', '18:10'],
-  유나: ['22:10', '21:50', '23:40', '22:30', '20:00'],
-  태식: ['21:15', '18:40', '19:30', '22:05', '19:00'],
+  사윤: ['19:10', '22:40', '23:05', '21:30', '18:55'],
+  하빈: ['18:30', '19:00', '20:45', '19:20', '18:10'],
+  리안: ['22:10', '21:50', '23:40', '22:30', '20:00'],
+  태화: ['21:15', '18:40', '19:30', '22:05', '19:00'],
 }
 const lateOf = (n: string) => OUT[n]!.filter((t) => t > '21:00').length
 const LATE = PEOPLE.map((n) => [n, lateOf(n)] as const)
@@ -410,8 +412,10 @@ export const blackSpecs: BlackSpec[] = [
   legacyNoDoc,
   ...hardMid,
   ...deepSpecs.mid,
+  ...hardMid2,
   ...hardSenior,
   ...deepSpecs.senior,
+  ...hardSenior2,
   ...hardLead,
   ...deepSpecs.lead,
 ]

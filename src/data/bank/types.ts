@@ -25,6 +25,11 @@ export type BankSetup =
         dirty?: Record<string, string>
         /** Tag name → index of the commit in `commits`. */
         tags?: Record<string, number>
+        /**
+         * This branch's commits were on main until someone force-pushed over them: the branch is gone,
+         * and only the reflog (commits in the order given, then the reset) still knows their hashes.
+         */
+        overwritten?: string
       }
     }
   /** SQL run on the company database (daily_* tables only). */
