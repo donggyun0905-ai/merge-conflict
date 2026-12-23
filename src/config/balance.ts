@@ -143,9 +143,9 @@ export const balance = {
   },
   /** Capstone project contest: a few days to build a small Python feature, then judging. */
   capstone: {
-    /** Chosen so a round never falls on a coding contest day (15 + 30n). */
+    /** Chosen so a round never falls on a coding contest day (15 + 30n). A round for each rank from 미들 on. */
     firstDay: 50,
-    everyDays: 60,
+    everyDays: 30,
     /** Days the round stays open (submissions until the end of work on the last one). */
     days: 3,
     announceDaysBefore: 5,

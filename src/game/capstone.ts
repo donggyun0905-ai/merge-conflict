@@ -47,7 +47,7 @@ const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
 export const eligible = () => !onPath('founder') && rankIndex(store.career.rank) >= rankIndex(K.minRank)
 
 export const themeFor = (round: number): CapstoneTheme =>
-  capstoneThemes[Math.floor(round / K.everyDays) % capstoneThemes.length]!
+  capstoneThemes[Math.max(0, Math.floor((round - K.firstDay) / K.everyDays)) % capstoneThemes.length]!
 
 export const kitBranch = (t: CapstoneTheme) => `capstone/${t.id}`
 export const modulePath = (t: CapstoneTheme) => `capstone/${t.module}.py`
@@ -55,9 +55,11 @@ export const testPath = (t: CapstoneTheme) => `capstone/test_${t.module}.py`
 
 export const recordFor = (round: number) => store.capstone.history.find((h) => h.round === round) ?? null
 
-/** The starter kit, as a branch from main (left alone if it is already there). */
+/** The starter kit, as a branch from main (left alone if it is already there).
+ * Without a main yet there is nothing to branch from: the next morning or the portal card lays it out. */
 export async function prepareKit(disk: Disk, theme: CapstoneTheme) {
   if (await branchExists(disk, kitBranch(theme))) return
+  if (!(await branchExists(disk, 'main'))) return
   await commitToBranch(disk, {
     branch: kitBranch(theme),
     files: {

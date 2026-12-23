@@ -143,7 +143,7 @@ describe('진급 심사: 주니어 → 미들', { timeout: 30_000 }, () => {
       () => (store.affinity.devil = 59),
       () => (store.review.history = []),
       () => (store.review.history[0]!.grade = 'C'),
-      () => (store.career.day = 39),
+      () => (store.career.day = 29),
     ]
     for (const [i, breakIt] of breakers.entries()) {
       Object.assign(store, initialProgress())
@@ -216,7 +216,7 @@ describe('진급 심사: 미들 → 시니어', { timeout: 30_000 }, () => {
       () => (store.review.history = [review(20, 'A')]),
       () => (store.review.history[1]!.grade = 'C'),
       () => (store.capstone.history = []),
-      () => (store.career.day = 89),
+      () => (store.career.day = 59),
     ]
     for (const [i, breakIt] of breakers.entries()) {
       Object.assign(store, initialProgress())
@@ -289,7 +289,7 @@ describe('진급 심사: 시니어 → 리드', { timeout: 30_000 }, () => {
       () => (store.review.history = store.review.history.slice(1)),
       () => (store.review.history[2]!.grade = 'B'),
       () => (store.capstone.history = store.capstone.history.slice(1)),
-      () => (store.career.day = 149),
+      () => (store.career.day = 89),
     ]
     for (const [i, breakIt] of breakers.entries()) {
       Object.assign(store, initialProgress())
@@ -363,7 +363,7 @@ describe('진급 심사: 리드 → CTO', { timeout: 30_000 }, () => {
       () => (store.review.history = store.review.history.slice(1)),
       () => (store.review.history[3]!.grade = 'B'),
       () => (store.capstone.history = store.capstone.history.slice(1)),
-      () => (store.career.day = 239),
+      () => (store.career.day = 114),
     ]
     for (const [i, breakIt] of breakers.entries()) {
       Object.assign(store, initialProgress())

@@ -117,7 +117,7 @@ day.ended ─▶ wallet: 5의 배수 날이면 주급
 
 ## 캡스톤 대회
 
-- `game/capstone.ts` · `data/capstone.ts`. 주니어부터, `balance.capstone` 일정(Day 50 + 60일마다, 3일간 — 코딩 대회 날과 겹치지 않게)으로 열려요. 개발자 패널에서 오늘부터 열 수도 있어요 (`store.capstone.forcedStart`).
+- `game/capstone.ts` · `data/capstone.ts`. 주니어부터, `balance.capstone` 일정(Day 50 + 30일마다, 3일간 — 코딩 대회 날과 겹치지 않게)으로 열려요. 개발자 패널에서 오늘부터 열 수도 있어요 (`store.capstone.forcedStart`).
 - 회차 첫날 아침(또는 포털 카드가 보일 때) 키트를 `capstone/<주제>` 브랜치로 깔아요 (`commitToBranch`, 작업 폴더는 건드리지 않음).
 - 제출 = main 이 아닌 브랜치의 **가장 최근 push** 중 모듈이 키트와 다른 것. 포털 "발표하고 제출" → 발표 질문 → 심사:
   - 기능: 숨겨진 케이스를 Python 으로 실행 (`runPython` 의 `extraFiles` 로 /tmp 에 제출 코드와 심사 스크립트를 넣음, 디스크엔 안 남음)
