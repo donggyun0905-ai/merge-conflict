@@ -140,11 +140,23 @@ export async function notYet(c: DailyCtx, checks: BankCheck[], files?: Record<st
   return null
 }
 
-/** Put some of a job's files, or all its tables, back as they were handed out (보스전, game/boss.ts). */
-export async function putBack(ws: Workspace, s: BlackSpec, files: string[], tables: boolean) {
+/** What a boss fight puts back as it was handed out: some files, all its tables, its Redis keys, its repository. */
+export interface PutBack {
+  files?: string[]
+  tables?: boolean
+  redis?: boolean
+  /** The repository's history (the player's own files in the folder stay, but not what the commits held). */
+  repo?: boolean
+}
+
+export async function putBack(ws: Workspace, s: BlackSpec, what: PutBack) {
   const dir = blackDir(s.id)
-  for (const f of files) await ws.disk.writeText(`${dir}/${f}`, s.files?.[f] ?? '')
-  if (tables) for (const step of s.setup ?? []) if ('sql' in step) await ws.db.exec(step.sql)
+  for (const f of what.files ?? []) await ws.disk.writeText(`${dir}/${f}`, s.files?.[f] ?? '')
+  const c: DailyCtx = { ws, dir, mongoDb: BLACK_MONGO_DB }
+  if (what.repo && (await ws.disk.exists(`${dir}/.git`))) await removeTree(ws.disk, `${dir}/.git`)
+  for (const step of s.setup ?? [])
+    if (('sql' in step && what.tables) || ('redis' in step && what.redis) || ('git' in step && what.repo))
+      await runSetup(c, step)
 }
 
 /** Start a job over: its folder and tables as on the first morning. */
@@ -152,7 +164,7 @@ export async function startOver(ws: Workspace, s: BlackSpec) {
   const dir = blackDir(s.id)
   if (await ws.disk.exists(dir)) await removeTree(ws.disk, dir)
   await layOut(ws.disk, s, BLACK_PLACE)
-  await putBack(ws, s, [], true)
+  await putBack(ws, s, { tables: true })
 }
 
 /** Whether these checks hold in a job's folder now. */

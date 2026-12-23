@@ -107,7 +107,7 @@ async function springTraps(ws: Workspace): Promise<void> {
   if (!now || now.lost) return
   for (const trap of now.boss.traps) {
     if (!(await holdsIn(ws, now.boss.missionId, trap.when))) continue
-    await putBack(ws, specOf(now.boss.missionId), trap.files ?? [], !!trap.tables)
+    await putBack(ws, specOf(now.boss.missionId), trap.back)
     store.boss.traps.push(trap.id)
     store.boss.mind = Math.max(0, store.boss.mind - 1)
     bossScene.hurts++
