@@ -61,6 +61,7 @@ export const sqlAdvancedBook: Book = {
       id: 'sql-cte',
       title: 'WITH 절: 긴 쿼리를 단계로 나누기',
       blocks: [
+        { video: 'sql-cte' },
         {
           p: '서브쿼리를 세 겹 쌓으면 **안쪽부터 거꾸로** 읽어야 해요. `WITH 이름 AS (…)` 는 중간 결과에 이름을 붙여서 위에서 아래로 읽게 해요. **CTE** (common table expression) 라고 불러요.',
         },
@@ -101,6 +102,7 @@ export const sqlAdvancedBook: Book = {
       id: 'sql-plan',
       title: '실행 계획 읽기: 조인 방식 세 가지',
       blocks: [
+        { video: 'sql-plan' },
         {
           p: '같은 `JOIN` 도 DB 는 세 가지 방식 중 하나로 실행해요. SQL 에는 **무엇**을 원하는지만 쓰고, **어떻게** 할지는 DB 가 표의 크기 · 인덱스 · 통계를 보고 골라요. 어떻게 골랐는지 보여 주는 것이 `EXPLAIN` 이에요.',
         },
@@ -154,6 +156,7 @@ export const sqlAdvancedBook: Book = {
       id: 'sql-isolation',
       title: '격리 수준: 동시에 일할 때 무엇이 보이나',
       blocks: [
+        { video: 'sql-isolation' },
         {
           p: '트랜잭션 둘이 동시에 돌면, 한쪽이 바꾼 것이 다른 쪽에 **언제 보이는지** 정해야 해요. 그 약속이 **격리 수준**이에요. 엄격할수록 이상한 일이 줄지만, 기다리거나 다시 해야 하는 일이 늘어요.',
         },
@@ -204,6 +207,7 @@ export const sqlAdvancedBook: Book = {
       id: 'sql-locks',
       title: '잠금과 교착: FOR UPDATE · SKIP LOCKED',
       blocks: [
+        { video: 'sql-locks' },
         {
           p: '`UPDATE` · `DELETE` 는 고치는 줄을 **잠가요**. 다른 트랜잭션이 같은 줄을 고치려면 앞사람이 `COMMIT` 이나 `ROLLBACK` 할 때까지 기다려요. 보통의 `SELECT` 는 기다리지 않아요.',
         },
@@ -254,6 +258,7 @@ export const sqlAdvancedBook: Book = {
       id: 'sql-normalize',
       title: '정규화와 반정규화',
       blocks: [
+        { video: 'sql-normalize' },
         {
           p: '**정규화**는 한 사실을 **한 곳에만** 적는 거예요. 주문 줄마다 상품 이름과 고객 주소를 적어 두면, 주소가 바뀔 때 수백 줄을 고쳐야 하고 하나라도 빠뜨리면 서로 다른 주소가 남아요.',
         },

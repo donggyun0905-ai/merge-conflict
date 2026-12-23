@@ -96,8 +96,15 @@ export function table(ctx, t, { x, y, cols, head, rows, at = 0, size = 36, rh = 
 export function card(ctx, { x, y, w, h = 150 }, head, sub, { tone = color.sky, fill = color.white, size = 44 } = {}) {
   box(ctx, { x, y, w, h, r: 24 }, { fill, stroke: tone, width: 6, shadow: true })
   text(ctx, head, x + w / 2, y + (sub ? h / 2 - 8 : h / 2 + size * 0.36), { size, weight: 800, align: 'center' })
-  if (sub)
-    text(ctx, sub, x + w / 2, y + h / 2 + 46, { size: size * 0.78, weight: 700, align: 'center', fill: color.gray })
+  if (sub) {
+    const small = Math.min(size * 0.78, 46)
+    text(ctx, sub, x + w / 2, y + h / 2 + Math.max(46, small * 1.2), {
+      size: small,
+      weight: 700,
+      align: 'center',
+      fill: color.gray,
+    })
+  }
 }
 
 export { chip }

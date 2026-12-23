@@ -11,6 +11,7 @@ export const systemDesignBook: Book = {
       id: 'design-steps',
       title: '설계 질문에 답하는 순서',
       blocks: [
+        { video: 'design-steps' },
         {
           p: '"유튜브를 설계해 보세요" 에는 정답이 없어요. 듣는 사람은 결과 그림보다 **무엇을 묻고, 왜 그걸 골랐고, 무엇을 포기했는지**를 봐요. 순서를 정해 두면 큰 질문도 작아져요.',
         },
@@ -57,6 +58,7 @@ export const systemDesignBook: Book = {
       id: 'design-estimate',
       title: '숫자 어림하기: 한 대로 되나?',
       blocks: [
+        { video: 'design-estimate' },
         {
           p: '정확할 필요는 없어요. **자릿수**만 맞으면 돼요. 초당 10번인지 1만 번인지에 따라 설계가 완전히 달라지니까요. 하루는 86,400초인데, 어림할 때는 **10만 초**로 봐요.',
         },
@@ -95,6 +97,7 @@ export const systemDesignBook: Book = {
       id: 'design-shortener',
       title: '설계 1: 짧은 주소 서비스 (읽기가 훨씬 많다)',
       blocks: [
+        { video: 'design-shortener' },
         {
           p: '긴 주소를 `mc.kr/a8Kd2` 로 줄이고, 누르면 원래 주소로 보내요. 만들기는 하루 100만 번, 누르기는 하루 1억 번. **읽기가 100배**예요. 여기서 거의 모든 선택이 나와요.',
         },
@@ -145,6 +148,7 @@ export const systemDesignBook: Book = {
       id: 'design-location',
       title: '설계 2: 실시간 버스 위치 (쓰기가 훨씬 많다)',
       blocks: [
+        { video: 'design-location' },
         {
           p: '버스 1만 대가 3초마다 위치를 보내요. 초당 3,300번 쓰기예요. 손님은 지도를 열어 **지금 위치**만 봐요. 그리고 분석팀은 **지난 1년**의 기록을 원해요. 두 질문이 아주 달라요.',
         },
@@ -251,6 +255,7 @@ return 'OK'`,
       id: 'design-pipeline',
       title: '설계 4: 로그에서 대시보드까지',
       blocks: [
+        { video: 'design-pipeline' },
         {
           p: '데이터 엔지니어 면접의 단골이에요. "앱에서 생기는 클릭을 모아 아침 9시에 대시보드로 보여 주세요. 장애 감지는 1분 안에요." **얼마나 빨라야 하는지**가 둘로 갈리는 게 실마리예요.',
         },
