@@ -6,6 +6,9 @@ export const REPO_DIR = `${HOME}/commute-app`
 
 const PRACTICE_DISK_NAME = 'merge-conflict-practice'
 
+/** The longest a disk's folder tree may stay unsaved while files keep being written (ms). */
+const MAX_UNSAVED = 2000
+
 /** When the last file write on any disk finished (ms). */
 let lastWrite = 0
 
@@ -31,13 +34,21 @@ export function createDisk(name: string, wipe = false): Disk {
   // isomorphic-git skips hashing a file whose size and time match the index.
   // Two same-size edits in one millisecond (fast machines, scripted setups)
   // would look unchanged, so never let two writes share a millisecond.
+  // The disk keeps its folder tree in memory and stores it half a second after the last write. Writes
+  // that never pause that long (a job every moment) would put it off for good, and everything since
+  // would be gone after a reload: store it at least every MAX_UNSAVED ms.
   const write = pfs.writeFile.bind(pfs)
+  let lastFlush = Date.now()
   pfs.writeFile = async (...args: Parameters<typeof write>) => {
     while (Date.now() <= lastWrite) await new Promise((r) => setTimeout(r, 1))
     try {
       return await write(...args)
     } finally {
       lastWrite = Date.now()
+      if (lastWrite - lastFlush > MAX_UNSAVED) {
+        lastFlush = lastWrite
+        void pfs.flush().catch(console.error)
+      }
     }
   }
 
@@ -95,6 +106,11 @@ const wipeRequested = localStorage.getItem(active.wipeFlag) === '1'
 localStorage.removeItem(active.wipeFlag)
 
 export const mainDisk = createDisk(active.disk, wipeRequested)
+
+// Closing or leaving the tab right after a command: store the folder tree now, as save.ts does for the
+// progress, so that the two do not disagree next time.
+if (typeof window !== 'undefined')
+  window.addEventListener('pagehide', () => void mainDisk.pfs.flush().catch(console.error))
 
 /** A separate disk for replaying missions; wiped at the start of every practice run. */
 export const practiceDisk = createDisk(PRACTICE_DISK_NAME)

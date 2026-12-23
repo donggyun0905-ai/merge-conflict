@@ -36,7 +36,7 @@ async function setupGit(c: DailyCtx, g: Extract<BankSetup, { git: unknown }>['gi
         fs,
         dir,
         message: commit.message,
-        author: { ...AUTHOR, timestamp: 1772755200 + ++tick * 60, timezoneOffset: -540 },
+        author: { ...AUTHOR, timestamp: 1772150400 + ++tick * 60, timezoneOffset: -540 },
       }),
     )
   }

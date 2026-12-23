@@ -258,10 +258,13 @@ dt {
 }
 dd {
   margin: 4px 0 0;
-  font-size: 16px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
   font-weight: 700;
 }
 dd small {
+  white-space: normal;
   display: block;
   margin-top: 2px;
   font-size: 12px;

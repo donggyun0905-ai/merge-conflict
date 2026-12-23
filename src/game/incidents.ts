@@ -11,6 +11,7 @@ import type { Workspace } from '../terminal/workspace'
 import { emit, on } from './events'
 import { expertFor } from '../data/staff'
 import { solutionLines } from './solution'
+import { explainStuck } from './naming'
 import { adjustAffinity, note, post, say, store } from './store'
 import { workingNow } from './leave'
 import { onPath } from './path'
@@ -43,6 +44,11 @@ export async function startIncident(id: string): Promise<boolean> {
   if (!def || !mission || store.incident || starting) return false
   starting = true
   try {
+    if (store.incidentLog[id] === 'failed')
+      for (const file of def.again ?? [])
+        await ws()
+          .disk.pfs.unlink(file)
+          .catch(() => {})
     // At work, damage is added to the player's own disk (not a fresh copy).
     await (mission.prepareWork ?? mission.setup)(ws().disk)
     await mission.setupDb?.(ws().db)
@@ -122,18 +128,28 @@ let running: Promise<void> = Promise.resolve()
 
 /** Re-check the emergency's steps against the real state; called after every command and query. */
 export function checkIncident(): Promise<void> {
-  running = running.then(async () => {
-    const active = activeIncident.value
-    if (!active || !store.incident) return
-    const { mission } = active
-    for (const [i, step] of mission.steps.entries()) {
-      if (store.incident.done[i]) continue
-      if (!(await step.check(ws()))) break
-      store.incident.done[i] = true
-      emit('mission.step', { missionId: mission.id, stepId: step.id })
-    }
-    if (store.incident.done.every(Boolean)) resolve()
-  })
+  running = running
+    .then(async () => {
+      const active = activeIncident.value
+      const now = store.incident
+      if (!active || !now) return
+      const { mission } = active
+      for (const [i, step] of mission.steps.entries()) {
+        if (now.done[i]) continue
+        const ok = await step.check(ws())
+        // Time ran out (or the player left) while this was being checked: nothing to mark any more.
+        if (store.incident !== now) return
+        if (!ok) {
+          await explainStuck(mission, i, ws()).catch(() => {})
+          break
+        }
+        now.done[i] = true
+        emit('mission.step', { missionId: mission.id, stepId: step.id })
+      }
+      if (store.incident === now && now.done.every(Boolean)) resolve()
+    })
+    // One failed check must not stop every later one: no emergency could be solved until a reload.
+    .catch((e) => console.error('긴급 상황 확인 실패', e))
   return running
 }
 

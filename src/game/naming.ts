@@ -76,10 +76,10 @@ export async function handedInWrong(def: MissionDef, at: number, ws: Workspace):
  * The first step that is not passing may know why (a branch cut from the wrong place).
  * 한결 팀장 says it once per mission and reason, so a silent block gets a reason.
  */
-export async function explainStuck(def: MissionDef, doneUpTo: number) {
+export async function explainStuck(def: MissionDef, doneUpTo: number, ws: Workspace = mainWorkspace) {
   const step = def.steps[doneUpTo]
   if (!step) return
-  const reason = step.stuck ? await step.stuck(mainWorkspace) : await handedInWrong(def, doneUpTo, mainWorkspace)
+  const reason = step.stuck ? await step.stuck(ws) : await handedInWrong(def, doneUpTo, ws)
   if (!reason) return
   const key = `${def.id}:${step.id}:${reason}`
   if (store.nudged.includes(key)) return

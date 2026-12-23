@@ -2,14 +2,14 @@ import type { Disk } from '../terminal/fs'
 import { recoverDiskFull } from '../missions/serverDiskFull'
 import { recoverLoginAttack } from '../missions/loginAttack'
 import { recoverConsumerLag } from '../missions/consumerLag'
-import { recoverRedisOom } from '../missions/redisOom'
-import { recoverKafkaDisk } from '../missions/kafkaDisk'
-import { recoverK8sOom } from '../missions/k8sOom'
-import { recoverSpcDrift } from '../missions/spcDrift'
-import { recoverHdfsDatanode } from '../missions/hdfsDatanode'
-import { recoverCloudPublic } from '../missions/cloudPublicBucket'
-import { recover5xx } from '../missions/api5xx'
-import { recoverDbHost } from '../missions/dbHostTypo'
+import { OOM_NOTE, recoverRedisOom } from '../missions/redisOom'
+import { DISK_NOTE, recoverKafkaDisk } from '../missions/kafkaDisk'
+import { JOB_FILE, recoverK8sOom } from '../missions/k8sOom'
+import { CVD_FILE, HOLD, recoverSpcDrift } from '../missions/spcDrift'
+import { BACKUP, recoverHdfsDatanode } from '../missions/hdfsDatanode'
+import { PUBLIC_NOTE, REPORT, recoverCloudPublic } from '../missions/cloudPublicBucket'
+import { API_MARK, recover5xx } from '../missions/api5xx'
+import { DB_HOST_MARK, recoverDbHost } from '../missions/dbHostTypo'
 import { recoverYarnOom } from '../missions/yarnContainerOom'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
@@ -40,6 +40,11 @@ export interface IncidentDef {
   failLines: Line[]
   /** When time runs out, someone else repairs the work PC (SQL incidents replay their solution instead). */
   recover?: (disk: Disk) => Promise<void>
+  /**
+   * The files that say the damage is already there. A missed emergency comes back days later: without
+   * removing these first it would come back already repaired, and solve itself.
+   */
+  again?: string[]
   /**
    * The Alertmanager notification it starts with (docs/GAPS_PLAN.md G-5b), for the ones monitoring
    * would catch: rule name, what it saw. Ones people notice first (a wrong UPDATE, a leaked key) have none.
@@ -203,6 +208,7 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'INFO memory 랑 MEMORY USAGE 만 기억해요. 기록실에서 다시 해 봐요.' },
     ],
     recover: recoverRedisOom,
+    again: [OOM_NOTE],
   },
   {
     id: 'kafka-disk',
@@ -225,6 +231,7 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: '보존 기간은 kafka-configs 로 봐요. 다음엔 꼭 같이 막아요.' },
     ],
     recover: recoverKafkaDisk,
+    again: [DISK_NOTE],
   },
   {
     id: 'k8s-oom',
@@ -248,6 +255,7 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'OOMKilled 는 kubectl describe pod 의 Last State 에 남아요. 다음엔 꼭 같이 해요.' },
     ],
     recover: recoverK8sOom,
+    again: [JOB_FILE],
   },
   {
     id: 'cvd-drift',
@@ -270,6 +278,7 @@ export const incidents: IncidentDef[] = [
       { from: 'haneul', text: '장비마다 관리도를 나눠 그리고, 패턴의 시작부터 멈춰요. 다음엔 같이 봐요.' },
     ],
     recover: recoverSpcDrift,
+    again: [CVD_FILE, HOLD],
   },
   {
     id: 'datanode-down',
@@ -293,6 +302,7 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: 'hdfs fsck 가 어떤 파일이 블록을 잃었는지 알려 줘요. 다음엔 같이 봐요.' },
     ],
     recover: recoverHdfsDatanode,
+    again: [BACKUP],
   },
   {
     id: 'yarn-oom',
@@ -343,6 +353,7 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: '공개된 버킷은 공개 차단부터 켜면 돼요. 다음엔 같이 해요.' },
     ],
     recover: recoverCloudPublic,
+    again: [PUBLIC_NOTE, REPORT],
   },
   {
     id: 'api-5xx',
@@ -367,6 +378,7 @@ export const incidents: IncidentDef[] = [
       { from: 'angel', text: '어느 경로가 아픈지 curl 로 좁히는 것부터예요. 기록실에서 다시 해 봐요.' },
     ],
     recover: recover5xx,
+    again: [API_MARK],
   },
   {
     id: 'db-host-typo',
@@ -395,6 +407,7 @@ export const incidents: IncidentDef[] = [
       },
     ],
     recover: recoverDbHost,
+    again: [DB_HOST_MARK],
   },
   {
     id: 'lead-command',

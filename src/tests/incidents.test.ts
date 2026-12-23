@@ -68,6 +68,19 @@ describe('긴급 이벤트: DB 삭제 사고', { timeout: 30_000 }, () => {
     expect(await countRows(ws.db, 'members')).toBe(MEMBER_COUNT + 3)
   })
 
+  it('확인하는 사이에 시간이 끝나도 오류 없이 지나가고, 다음 긴급 상황도 그대로 확인된다', async () => {
+    morningOfDay2()
+    await startIncident('db-delete')
+    const checking = runSql(ws, 'SELECT count(*) FROM members_backup_1203;')
+    await failIncident()
+    await checking
+    expect(store.incident).toBeNull()
+    delete store.incidentLog['db-delete']
+    await startIncident('db-delete')
+    for (const step of mission.solution) for (const sql of step.sql ?? []) await runSql(ws, sql)
+    expect(store.incidentLog['db-delete']).toBe('resolved')
+  })
+
   it('백업만 되돌리면 아직 해결이 아니다', async () => {
     morningOfDay2()
     await startIncident('db-delete')

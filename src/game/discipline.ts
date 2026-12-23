@@ -147,7 +147,7 @@ export function closeLetter(): boolean {
 /** Leaving with a 시말서 still due: the 실장 wants it first. Returns whether leaving was stopped. */
 export function letterBlocksLeaving(): boolean {
   if (!letterWaiting()) return false
-  say('devil', '시말서는 내고 퇴근해요.')
+  say('devil', '시말서는 내고 퇴근해.')
   openLetterIfDue()
   return true
 }
@@ -173,7 +173,7 @@ export function submitLetter(): boolean {
   store.discipline.letterDue = null
   draftFor = ''
   letter.open = false
-  say('devil', '시말서 받았어요. 쓴 대로 하는지 지켜볼게요. 이번 분기 평가에 반영돼요.')
+  say('devil', '시말서 받았다. 쓴 대로 하는지 지켜볼 거야. 이번 분기 평가에 반영된다.')
   return true
 }
 

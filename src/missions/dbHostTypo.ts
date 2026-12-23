@@ -27,7 +27,7 @@ import type { MissionDef } from './types'
  * fix it, restart, and write the incident update saying which failure it was (not the firewall).
  */
 export const UPDATE_FILE = `${HOME}/oncall/db/update.md`
-const MARK = '/srv/commute-api/.scenario-db-host'
+export const DB_HOST_MARK = '/srv/commute-api/.scenario-db-host'
 export const GOOD_HOST = 'db-01.dativus.internal'
 export const BAD_HOST = 'db-01.dativus.interal'
 export const GOOD_URL = `jdbc:postgresql://${GOOD_HOST}:5432/commute`
@@ -66,7 +66,7 @@ async function prepare(disk: Disk) {
   await disk.mkdirp(HOME)
   await ensureServer(disk)
   await installKey(disk, ['bastion', 'web-01', 'db-01'])
-  if (await disk.exists(MARK)) return
+  if (await disk.exists(DB_HOST_MARK)) return
   // Infra already opened 6432 for the pgbouncer planned for next week (not installed yet).
   const ufw = await readUfw(disk, 'db-01')
   if (!ufw.rules.some((r) => r.port === 6432))
@@ -82,7 +82,7 @@ async function prepare(disk: Disk) {
     config: conf,
   })
   if (await disk.exists(UPDATE_FILE)) await disk.pfs.unlink(UPDATE_FILE)
-  await disk.writeText(MARK, 'prepared')
+  await disk.writeText(DB_HOST_MARK, 'prepared')
 }
 
 /** When time runs out, 오태식 puts the old address back and restarts the service. */

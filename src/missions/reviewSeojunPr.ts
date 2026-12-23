@@ -183,12 +183,12 @@ export const reviewSeojunPr: MissionDef = {
   solution: [
     {
       title: 'PR 읽기',
-      commands: ['cd ~/commute-app', 'gh pr list', 'gh pr view 101', 'gh pr diff 101'],
-      text: '설명이 약속이에요: 81 이상이면 알림, 측정값이 없으면 알림 없음. 코드를 그 약속에 비춰 봐요.',
+      commands: ['cd ~/commute-app', 'gh pr list', `gh pr view ${BRANCH}`, `gh pr diff ${BRANCH}`],
+      text: '번호 (gh pr list) 대신 브랜치 이름을 써도 돼요. 설명이 약속이에요: 81 이상이면 알림, 측정값이 없으면 알림 없음. 코드를 그 약속에 비춰 봐요.',
     },
     {
       title: '줄 번호 보기',
-      commands: ['gh pr checkout 101', 'cat -n src/DustAlertService.java'],
+      commands: [`gh pr checkout ${BRANCH}`, 'cat -n src/DustAlertService.java'],
       text: `L${DIVIDE_LINE} 은 빈 목록이면 0 으로 나눠요. L${BOUNDARY_LINE} 은 81 - 1 = 80 부터 알림이 가요.`,
     },
     {
@@ -203,8 +203,8 @@ export const reviewSeojunPr: MissionDef = {
     },
     {
       title: '결론과 함께 남기기',
-      commands: ['gh pr review 101 --request-changes -F ~/review.md', 'gh pr view 101'],
-      text: '버그가 있으면 변경 요청이에요. "괜찮은 것 같아요" 는 결론이 아니에요.',
+      commands: ['gh pr review --request-changes -F ~/review.md', 'gh pr view'],
+      text: '번호를 빼면 지금 브랜치의 PR 이에요. 버그가 있으면 변경 요청이에요. "괜찮은 것 같아요" 는 결론이 아니에요.',
     },
   ],
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readRuns, runSeed } from '../ci/engine'
+import { RUNS_FILE, readRuns, runSeed, type CiRun } from '../ci/engine'
 import { rankTrack } from '../data/campaign'
 import {
   FIXED,
@@ -50,6 +50,21 @@ describe('가끔만 실패하는 CI 테스트 (G-3c)', () => {
     expect(runs.map((r) => r.status)).toEqual(['success', 'failure', 'success'])
     expect(await t.run(`gh run view ${runs[1]!.id} --log`)).toContain(`Using --randomly-seed=${RED_SEED}`)
     expect(testOrder(RED_SEED)[0]).toMatch(/^test_settings/)
+  })
+
+  it('다른 저장소의 실행이 먼저 있어도 번호는 1 부터고, gh run 은 지금 저장소 것만 본다', async () => {
+    const t = await ready()
+    const runs = await readRuns(t.ws.disk)
+    await t.ws.disk.writeText(RUNS_FILE, JSON.stringify(runs.map((r) => ({ ...r, dir: '/home/intern/ci-practice' }))))
+    await ciFlakyTest.setup(t.ws.disk)
+    const ids = (dir: string, all: CiRun[]) => all.filter((r) => r.dir === dir).map((r) => r.id)
+    const now = await readRuns(t.ws.disk)
+    expect(ids(REPO, now)).toEqual([1, 2, 3])
+    expect(ids('/home/intern/ci-practice', now)).toEqual([1, 2, 3])
+    for (const id of [1, 2, 3]) await t.run(`gh run view ${id} --log`)
+    expect(await ciFlakyTest.steps[0]!.check(t.ws)).toBe(true)
+    await t.run('cd ~')
+    expect(await t.run('gh run list')).toContain('git 저장소가 아니에요')
   })
 
   it('같은 시드면 내 PC 의 pytest 도 로그와 같은 순서 · 같은 결과', async () => {

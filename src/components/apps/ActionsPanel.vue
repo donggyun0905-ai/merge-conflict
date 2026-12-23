@@ -10,26 +10,29 @@ import type { Workspace } from '../../terminal/workspace'
  * `gh run rerun` in the shell, so it is the same as typing it. Showing a failed run counts as reading its
  * failed log (`viewed`), for lessons that ask for it.
  */
-const props = defineProps<{ ws: Workspace; tick: number }>()
-const emit = defineEmits<{ rerun: [id: number]; viewed: [id: number] }>()
+const props = defineProps<{ ws: Workspace; dir: string | null; tick: number }>()
+const emit = defineEmits<{ rerun: [run: CiRun]; viewed: [id: number] }>()
 
 const runs = ref<CiRun[]>([])
-const picked = ref<number | null>(null)
+/** `dir#id`: each repository counts its runs from 1. */
+const picked = ref<string | null>(null)
 const openStep = ref<string | null>(null)
 
+const key = (r: CiRun) => `${r.dir}#${r.id}`
 async function load() {
-  runs.value = [...(await readRuns(props.ws.disk))].reverse()
-  if (picked.value === null || !runs.value.some((r) => r.id === picked.value)) picked.value = runs.value[0]?.id ?? null
+  // The open repository's runs; with none open, everything on this PC.
+  runs.value = (await readRuns(props.ws.disk)).filter((r) => !props.dir || r.dir === props.dir).reverse()
+  if (!runs.value.some((r) => key(r) === picked.value)) picked.value = runs.value[0] ? key(runs.value[0]) : null
 }
 onMounted(load)
-watch(() => props.tick, load)
+watch(() => [props.tick, props.dir], load)
 
-const run = computed(() => runs.value.find((r) => r.id === picked.value) ?? null)
+const run = computed(() => runs.value.find((r) => key(r) === picked.value) ?? null)
 // A failed run shows its failing step's log at once: that is reading `gh run view N --log-failed`.
 watch(
-  () => (run.value?.status === 'failure' ? run.value.id : null),
-  (id) => {
-    if (id !== null) emit('viewed', id)
+  () => (run.value?.status === 'failure' ? key(run.value) : null),
+  (failed) => {
+    if (failed !== null) emit('viewed', run.value!.id)
   },
 )
 const word = (c: Conclusion) => (c === 'success' ? '통과' : c === 'failure' ? '실패' : '건너뜀')
@@ -46,14 +49,17 @@ function toggle(key: string) {
       </p>
       <button
         v-for="r in runs"
-        :key="r.id"
+        :key="key(r)"
         class="run"
-        :class="[r.status, { on: r.id === picked }]"
-        @click="picked = r.id"
+        :class="[r.status, { on: key(r) === picked }]"
+        @click="picked = key(r)"
       >
         <span class="badge">{{ word(r.status) }}</span>
         <b>{{ r.message }}</b>
-        <small>{{ r.workflow }} #{{ r.id }} · {{ r.branch }} · {{ r.sha.slice(0, 7) }}</small>
+        <small
+          >{{ r.workflow }} #{{ r.id }} · <template v-if="!dir">{{ r.dir.split('/').at(-1) }} · </template
+          >{{ r.branch }} · {{ r.sha.slice(0, 7) }}</small
+        >
       </button>
     </aside>
     <section v-if="run" class="detail">
@@ -61,7 +67,7 @@ function toggle(key: string) {
         <h3>{{ run.workflow }} #{{ run.id }}</h3>
         <span class="badge" :class="run.status">{{ word(run.status) }}</span>
         <small v-if="run.attempt > 1">시도 {{ run.attempt }}</small>
-        <button @click="emit('rerun', run.id)">다시 실행</button>
+        <button @click="emit('rerun', run)">다시 실행</button>
       </header>
       <p v-if="run.error" class="error">{{ run.error }}</p>
       <div v-for="j in run.jobs" :key="j.id" class="job">

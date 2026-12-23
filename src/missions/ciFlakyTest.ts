@@ -1,5 +1,5 @@
 import git from 'isomorphic-git'
-import { RUNS_FILE, fileOrder, fnv, forgetRuns, readRuns } from '../ci/engine'
+import { RUNS_FILE, fileOrder, fnv, forgetRuns, nextRunId, readRuns } from '../ci/engine'
 import type { CiRun } from '../ci/engine'
 import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
@@ -207,7 +207,7 @@ async function seed(disk: Disk) {
     const { log, failed } = historyLog(s)
     const status = failed ? 'failure' : 'success'
     const run: CiRun = {
-      id: (runs.at(-1)?.id ?? 0) + 1,
+      id: nextRunId(runs, REPO),
       ...{ workflow: 'CI', file: WORKFLOW_PATH, event: 'push', branch: 'main', sha: shas[i]!, message },
       status,
       attempt: 1,
