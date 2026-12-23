@@ -7,6 +7,8 @@ import type { StaffId } from './staff'
  * path). `later`: a second generation's time (game/heir.ts, 8-10), years on (이서준 is a 선임).
  */
 export const cast = reactive({ black: false, later: false })
+/** The company on the signs: 본사, or 지옥회사 on its path. */
+export const companyName = () => (cast.black ? '헬티부스' : '다티부스')
 
 /**
  * 지옥회사 (주)헬티부스의 사람들 (docs/HELL_PLAN.md): on the 블랙기업 path each role in the game (both

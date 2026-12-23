@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cast, companyName } from '../../data/blackCast'
 import { wornTitle } from '../../game/titles'
 import PlayerAvatar from '../PlayerAvatar.vue'
 import LogoMark from '../LogoMark.vue'
@@ -37,7 +38,7 @@ function logIn() {
     <Transition name="fade" mode="out-in">
       <div v-if="!desktop.booted" key="boot" class="boot">
         <LogoMark :size="72" />
-        <p>Dativus OS</p>
+        <p>{{ cast.black ? 'Helltivus' : 'Dativus' }} OS</p>
         <div class="boot-bar"><div /></div>
       </div>
 
@@ -49,7 +50,7 @@ function logIn() {
           <span v-if="wornTitle()" class="login-title">「{{ wornTitle()!.name }}」</span>
           <span class="login-mail">{{ PLAYER.email }}</span>
           <button @click="logIn">로그인</button>
-          <span class="login-hint">(주)다티부스 사내 PC</span>
+          <span class="login-hint">(주){{ companyName() }} 사내 PC</span>
         </div>
         <button class="login-leave" @click="emit('standUp')">{{ store.home.at ? '← 노트북 덮기' : '← 자리로' }}</button>
       </div>

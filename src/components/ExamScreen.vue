@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companyName } from '../data/blackCast'
 import GameIcon from './GameIcon.vue'
 import BossAvatar from './BossAvatar.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
@@ -62,7 +63,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`)
       <section class="paper" role="dialog" aria-label="분기 연봉 평가">
         <header>
           <div>
-            <p class="kicker">(주)다티부스 · 분기 연봉 평가</p>
+            <p class="kicker">(주){{ companyName() }} · 분기 연봉 평가</p>
             <h2>Day {{ store.career.day }} 평가 시험</h2>
           </div>
           <div v-if="exam.phase === 'exam'" class="meta">

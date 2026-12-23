@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companyName } from '../../data/blackCast'
 import { roomName } from '../../data/staff'
 import { computed, onMounted, ref } from 'vue'
 import {
@@ -189,7 +190,7 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
     <!-- Not signed in: the login page with the welcome mail beside it. -->
     <section v-if="!s.signedIn" class="login">
       <form class="card" @submit.prevent="doLogin">
-        <h3>다티부스 그룹웨어</h3>
+        <h3>{{ companyName() }} 그룹웨어</h3>
         <label>사번 <input v-model="id" autocomplete="off" /></label>
         <label>비밀번호 <input v-model="pw" type="password" autocomplete="off" /></label>
         <button class="primary" type="submit" :disabled="locked">로그인</button>
@@ -198,7 +199,7 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
       </form>
       <article class="mail">
         <h4>개인 메일함 · 인사팀 나은비</h4>
-        <b>[다티부스] 입사를 환영합니다</b>
+        <b>[{{ companyName() }}] 입사를 환영합니다</b>
         <p>첫 출근 전에 그룹웨어 계정을 만들어 두었어요.</p>
         <dl>
           <dt>사번 (아이디)</dt>

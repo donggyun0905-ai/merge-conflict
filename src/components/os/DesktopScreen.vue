@@ -60,15 +60,12 @@ import type { AppId } from '../../os/windows'
 import { onPath } from '../../game/path'
 import { currentWallpaper, pcUi, wallpaperCss } from '../../game/pc'
 import { cast } from '../../data/blackCast'
+import { appName } from '../../os/appName'
 import BossBar from '../BossBar.vue'
 import { fight } from '../../game/boss'
 import { artUrl } from '../../game/sceneArt'
 import DesktopDecor from './DesktopDecor.vue'
 import TodoWidget from './TodoWidget.vue'
-
-/** On the founder path the portal is the project board. */
-const nameOf = (app: { id: AppId; name: string }) =>
-  app.id === 'portal' && onPath('founder') ? '프로젝트 보드' : app.name
 
 /** The Mongo shell brings a query engine: loaded the first time it opens. */
 const MongoApp = defineAsyncComponent(() => import('../apps/MongoApp.vue'))
@@ -262,7 +259,11 @@ function menuAction(action: 'refresh' | 'wallpaper' | 'stickers' | 'arrange' | '
   } else if (action === 'arrange') {
     think('아이콘은 이미 반듯하다. 내 책상과 달리.', at.x, at.y)
   } else {
-    think(`Dativus OS 2.6 · 가동 ${store.career.day}일째 · 사용자 ${rankName.value}`, at.x, at.y)
+    think(
+      `${cast.black ? 'Helltivus' : 'Dativus'} OS 2.6 · 가동 ${store.career.day}일째 · 사용자 ${rankName.value}`,
+      at.x,
+      at.y,
+    )
   }
 }
 
@@ -340,13 +341,13 @@ const appDesc: Record<string, string> = {
         <li v-for="app in apps" :key="app.id">
           <button
             :class="['icon', { selected: selected === app.id }]"
-            :title="`${nameOf(app)} — ${appDesc[app.id] ?? ''} (더블클릭으로 열기)`"
+            :title="`${appName(app)} — ${appDesc[app.id] ?? ''} (더블클릭으로 열기)`"
             @click="selected = app.id"
             @dblclick="openApp(app.id)"
             @keydown.enter="openApp(app.id)"
           >
             <AppIcon :app="app.id" :size="52" />
-            <span class="label">{{ nameOf(app) }}</span>
+            <span class="label">{{ appName(app) }}</span>
           </button>
         </li>
       </ul>
@@ -437,7 +438,7 @@ const appDesc: Record<string, string> = {
           :aria-selected="i === switcher.index"
         >
           <AppIcon :app="app" :size="44" />
-          <span>{{ nameOf(apps.find((a) => a.id === app) ?? { id: app, name: app }) }}</span>
+          <span>{{ appName(apps.find((a) => a.id === app) ?? { id: app, name: app }) }}</span>
         </div>
         <p class="sw-tip">Alt 를 누른 채 ` 로 넘기기 · Shift 는 거꾸로</p>
       </div>
@@ -455,7 +456,7 @@ const appDesc: Record<string, string> = {
           <div class="start-apps">
             <button v-for="app in apps" :key="app.id" @click="openApp(app.id)">
               <AppIcon :app="app.id" :size="40" />
-              <span>{{ nameOf(app) }}</span>
+              <span>{{ appName(app) }}</span>
             </button>
           </div>
           <p class="section">단축키</p>
@@ -498,7 +499,7 @@ const appDesc: Record<string, string> = {
           v-for="app in apps"
           :key="app.id"
           :class="['task', { open: isOpen(app.id), focused: focusedApp === app.id }]"
-          :title="nameOf(app)"
+          :title="appName(app)"
           @click="taskbarClick(app.id)"
         >
           <AppIcon :app="app.id" :size="30" />

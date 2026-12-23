@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companyName } from '../../data/blackCast'
 import { computed, ref } from 'vue'
 import { categoryNames, shopItems } from '../../data/shop'
 import type { ShopCategory, ShopItem } from '../../data/shop'
@@ -66,7 +67,7 @@ function putOnDesk(item: ShopItem) {
     <header>
       <div class="brand">
         <h1>다티몰</h1>
-        <span>다티부스 임직원 복지몰</span>
+        <span>{{ companyName() }} 임직원 복지몰</span>
       </div>
       <dl class="mine">
         <div>

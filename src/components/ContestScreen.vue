@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companyName } from '../data/blackCast'
 import RichText from './RichText.vue'
 import GameIcon from './GameIcon.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
@@ -83,7 +84,7 @@ const show = (v: unknown) => (contest.lang === 'py' ? pyShow(v) : JSON.stringify
       <section class="paper" role="dialog" aria-label="사내 코딩 대회">
         <header>
           <div>
-            <p class="kicker">(주)다티부스 · 사내 코딩 대회</p>
+            <p class="kicker">(주){{ companyName() }} · 사내 코딩 대회</p>
             <h2>Day {{ contest.day }} 알고리즘 대회</h2>
           </div>
           <div v-if="contest.phase === 'coding'" class="meta">
