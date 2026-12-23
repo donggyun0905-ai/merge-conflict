@@ -16,6 +16,8 @@
 
 면접 공부 영상은 `interview.js` 의 틀을 써요: 질문 카드 (`question` · 약한 답 `weak`) → 위에 켜지는 답의 뼈대 (`rail`) → 영상마다 다른 그림 (`body`) → 끝의 정리 (`bones`). 방법 견주기는 `ways`, 막대는 `bar`, 코드는 `code`.
 
+위키 심화 영상 (`sql-window` · `algo-*` · `cs-*` · `design-*`) 은 `lecture.js` 의 틀을 써요: 선생님과 제목 (`title`) → 가운데 그림 (`body`) → 끝의 정리 (`rules`). 새 위키 영상도 이 틀로 시작하세요. 표는 `table`, 숫자 칸은 `cells`, 카드는 `card`.
+
 ## 알아 둘 것
 
 - 연기 지시를 같이 보내면 모델이 지시문까지 읽어요. 그래서 대사만 보내요.

@@ -14,6 +14,7 @@ export const sqlAdvancedBook: Book = {
       id: 'sql-window',
       title: '윈도 함수: 줄을 줄이지 않고 계산하기',
       blocks: [
+        { video: 'sql-window' },
         {
           p: '`GROUP BY` 는 여러 줄을 **한 줄로 합쳐요**. 그래서 "역마다 최고치"는 알아도 "그게 어느 제보였는지"는 사라져요. **윈도 함수**는 줄을 그대로 두고, 옆 칸에 순위 · 이전 값 · 누적 합을 붙여요.',
         },
