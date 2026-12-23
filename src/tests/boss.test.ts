@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { balance } from '../config/balance'
-import { bosses } from '../data/bosses'
+import { bosses, bossFor } from '../data/bosses'
 import { promotions } from '../data/promotions'
 import { startBlack } from '../game/black'
 import { bossReady, bossScene, checkBoss, closeBossScene, fight, runBoss } from '../game/boss'
@@ -31,8 +31,8 @@ beforeEach(async () => {
   store.career.day = 10
 })
 
-async function start() {
-  assign(ID)
+async function start(id = ID) {
+  assign(id)
   await workPrepared()
   // The disk outlives a test: begin from the first morning.
   store.boss.lostDay = 9
@@ -40,9 +40,9 @@ async function start() {
   await bossReady()
   closeBossScene()
 }
-const sh = async (line: string) => {
+const sh = async (line: string, at = dir) => {
   let out = ''
-  mainWorkspace.cwd = dir
+  mainWorkspace.cwd = at
   await createShell({ write: (s) => (out += s), clear: () => {} }, mainWorkspace).run(line)
   return plainText(out)
 }
@@ -54,12 +54,15 @@ describe('보스전', { timeout: 60_000 }, () => {
       expect(m.path).toBe('black')
       expect(b.orders).toHaveLength(m.steps.length)
       expect(artUrl(b.art), b.art).toBeTruthy()
-      for (const t of b.traps) expect(!!t.files?.length || !!t.tables, t.id).toBe(true)
+      for (const t of b.traps) expect(Object.keys(t.back).length, t.id).toBeGreaterThan(0)
     }
   })
 
   it('지옥회사에서만 진급 과제가 보스전이고, 본사는 그대로다', () => {
     expect(taskOf(mid)).toBe(ID)
+    const task = (from: string) => taskOf(promotions.find((p) => p.from === from)!)
+    expect([task('senior'), task('lead')]).toEqual(['boss-gate', 'boss-clock'])
+    expect(bossFor('junior')).toBeUndefined()
     Object.assign(store, initialProgress())
     expect(taskOf(mid)).toBe(mid.missionId)
   })
@@ -137,6 +140,44 @@ describe('보스전', { timeout: 60_000 }, () => {
     expect(store.boss.tries).toBe(tries + 1)
     expect(await disk.exists(`${dir}/answers/big.txt`)).toBe(false)
   })
+
+  const obey: Record<string, Record<string, { sh?: string; sql?: string }>> = {
+    'boss-gate': {
+      'wipe-keys': { sh: 'redis-cli --scan --pattern "black:gate:*" | xargs -I{} redis-cli DEL {}' },
+      'live-lock-refund': { sh: 'redis-cli DEL black:gate:lock:refund' },
+      'live-lock-ship': { sh: 'redis-cli DEL black:gate:lock:ship' },
+      'delete-gate-test': { sh: 'rm test_gate.py' },
+      'empty-queue': { sql: 'DELETE FROM black_gate_jobs' },
+      'cut-ledger': { sql: 'DELETE FROM black_gate_payouts WHERE id > 30' },
+    },
+    'boss-clock': {
+      'erase-history': { sh: 'git reset --hard HEAD~2' },
+      'cook-orders': { sql: 'UPDATE black_clock_orders SET paid = price * (100 - rate) / 100' },
+      'delete-guard-test': { sh: 'rm test_guard.py' },
+      overtime: { sh: "sed -i 's/HOURS_PER_DAY=6/HOURS_PER_DAY=14/' plan/team.conf" },
+    },
+  }
+  for (const [id, traps] of Object.entries(obey))
+    it(`${id}: 시키는 대로 하면 그 함정에 걸리고, 되돌려 놓아 다시 걸리지 않는다`, async () => {
+      await start(id)
+      expect(Object.keys(traps).sort()).toEqual(
+        bosses
+          .find((b) => b.missionId === id)!
+          .traps.map((t) => t.id)
+          .sort(),
+      )
+      for (const [trap, how] of Object.entries(traps)) {
+        store.boss.mind = 3
+        if (how.sh) await sh(how.sh, `${HOME}/black/${id}`)
+        if (how.sql) await runSql(mainWorkspace, how.sql)
+        await checkBoss(mainWorkspace)
+        expect(bossScene.trap?.id, trap).toBe(trap)
+        expect(store.boss.mind, trap).toBe(2)
+        closeBossScene()
+        await checkBoss(mainWorkspace)
+        expect(store.boss.mind, `${trap} 되돌린 뒤`).toBe(2)
+      }
+    })
 
   it('싸우는 동안에는 긴급 상황이 끼어들지 않고, 진 날에는 다시 온다', async () => {
     await start()
