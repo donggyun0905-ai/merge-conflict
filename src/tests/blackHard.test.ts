@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BankStep } from '../data/bank/types'
 import { blackMission } from '../missions/black/kit'
 import { hardLead } from '../missions/black/hardLead'
+import { hardLead2 } from '../missions/black/hardLead2'
 import { hardMid } from '../missions/black/hardMid'
 import { hardMid2 } from '../missions/black/hardMid2'
 import { hardSenior } from '../missions/black/hardSenior'
@@ -13,7 +14,7 @@ import { plainText } from '../terminal/io'
 import { HOME } from '../terminal/fs'
 import { freshDisk, testWorkspace } from './helpers'
 
-const specs = [...hardMid, ...hardMid2, ...hardSenior, ...hardSenior2, ...hardLead, ...bossSpecs]
+const specs = [...hardMid, ...hardMid2, ...hardSenior, ...hardSenior2, ...hardLead, ...hardLead2, ...bossSpecs]
 
 /** 블랙기업 하드 업무 (2026-12-23): long, and each step only passes once it is really solved. */
 describe('블랙기업 하드 업무', () => {
