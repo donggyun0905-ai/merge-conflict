@@ -27,6 +27,12 @@
   --angel-soft: #fbf1d6;
   --devil: #c8443a;
   --devil-soft: #fbe3e0;
+  /* 지옥회사 (하드모드): only the hell company uses these (docs/HELL_PLAN.md) */
+  --hell: #d3123f;
+  --hell-deep: #4a0a1b;
+  --hell-night: #14060b;
+  --hell-ink: #ffe9ec;
+  --hell-dim: #d9a2ae;
   --ok: #23885a;
   --ok-soft: #dff2e8;
   --warn: #b7741f;

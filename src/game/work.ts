@@ -132,6 +132,8 @@ export function checkWork(): Promise<void> {
     .then(async () => {
       const def = currentMission.value
       if (!def || store.work.completed) return
+      // A boss fight lost today goes on tomorrow (game/boss.ts).
+      if (store.boss.id === def.id && store.boss.lostDay !== null) return
       for (const [i, step] of def.steps.entries()) {
         if (store.work.done[i]) continue
         if (!(await stepHolds(() => step.check(mainWorkspace)))) {

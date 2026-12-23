@@ -103,6 +103,7 @@ const HELP = `사내 PC 명령어
   doccheck <문서.md>    회사 문서 검토 (계획서 · 설계 문서 · 회의록 · 주간 보고, --templates: 템플릿 목록)
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
   dash check|show <대시보드.json>  대시보드 패널 검사 · 값 보기 (패널마다 SQL 실행)
+  boss [log|retreat]         보스전: 보스 체력 · 정신력 · 걸린 함정 (지옥회사)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
@@ -301,6 +302,12 @@ export function createShell(io: TermIO, ws: Workspace) {
       await runScript(args[0], io, false)
     },
     sh: (args, io, stdin) => commands.bash!(args, io, stdin),
+
+    /** The boss fight going on (game/boss.ts; the bar over the desktop shows the same). */
+    async boss(args, io) {
+      if (!ws.boss) return println(io, 'boss: 보스전은 회사 PC 에서만 볼 수 있어요')
+      if (!(await ws.boss(args, io))) status = 1
+    },
 
     /** The team board of the running team project (game/team.ts, the 팀 보드 app runs the same). */
     async board(args, io) {

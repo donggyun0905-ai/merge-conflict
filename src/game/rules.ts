@@ -65,6 +65,7 @@ import { installLeaveRules, offToday } from './leave'
 import { installChangeRules } from './change'
 import { installCronRules } from './cron'
 import { installForkRules } from './fork'
+import { installBossRules } from './boss'
 
 const rooms: BossId[] = ['devil', 'angel']
 
@@ -120,6 +121,7 @@ export function installRules() {
   installDailyRules(() => mainWorkspace)
   installEndingRules()
   installBlackRules()
+  installBossRules()
   installFounderRules()
   installLookRules()
   // Last: achievements look at the save after every other rule has had its say.

@@ -180,6 +180,8 @@ export function installIncidentRules() {
     }
     // No incidents at your own company: there is no service running yet.
     if (store.home.at || store.visit || !atWork(minute) || !workingNow(minute) || onPath('founder')) return
+    // One fight at a time: nothing else breaks out during a boss fight (game/boss.ts).
+    if (store.boss.id && store.boss.id === store.work.current && store.boss.lostDay === null) return
     if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < incidentGapDays()) return
     const due = incidents.find((i) => eligible(i) && minute >= i.startAt)
     if (due) void startIncident(due.id)

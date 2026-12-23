@@ -139,6 +139,7 @@ import { kafkaDisk } from './kafkaDisk'
 import { rebalanceStorm } from './rebalanceStorm'
 import { leadRealtime } from './leadRealtime'
 import { blackMissions } from './black'
+import { bossMissions } from './boss'
 import { blackExit } from './blackExit'
 import { followUps } from './followUps'
 import type { MissionDef } from './types'
@@ -292,6 +293,8 @@ export const missions: MissionDef[] = [
   ctoRoadmap,
   // 블랙기업 전용 (blackTrack in data/campaign.ts)
   ...blackMissions,
+  // 보스전: 지옥회사의 진급 과제 (data/bosses.ts)
+  ...bossMissions,
   // 본사로 돌아가는 길의 면접 (G-9e, game/black.ts exitInterviewDue)
   blackExit,
   // 마도진 길로 한 업무가 며칠 뒤 돌아오는 후속 버그 (G-9f, game/fork.ts)

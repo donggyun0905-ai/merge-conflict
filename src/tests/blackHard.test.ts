@@ -4,13 +4,14 @@ import { blackMission } from '../missions/black/kit'
 import { hardLead } from '../missions/black/hardLead'
 import { hardMid } from '../missions/black/hardMid'
 import { hardSenior } from '../missions/black/hardSenior'
+import { bossSpecs } from '../missions/boss'
 import { migrate } from '../game/saveMigrations'
 import { runSql } from '../sql/console'
 import { plainText } from '../terminal/io'
 import { HOME } from '../terminal/fs'
 import { freshDisk, testWorkspace } from './helpers'
 
-const specs = [...hardMid, ...hardSenior, ...hardLead]
+const specs = [...hardMid, ...hardSenior, ...hardLead, ...bossSpecs]
 
 /** 블랙기업 하드 업무 (2026-12-23): long, and each step only passes once it is really solved. */
 describe('블랙기업 하드 업무', () => {

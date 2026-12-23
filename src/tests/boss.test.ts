@@ -1,0 +1,165 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { balance } from '../config/balance'
+import { bosses } from '../data/bosses'
+import { promotions } from '../data/promotions'
+import { startBlack } from '../game/black'
+import { bossReady, bossScene, checkBoss, closeBossScene, fight, runBoss } from '../game/boss'
+import { emit } from '../game/events'
+import { taskOf } from '../game/promotion'
+import { installRules } from '../game/rules'
+import { artUrl } from '../game/sceneArt'
+import { initialProgress, store } from '../game/store'
+import { assign, checkWork, workPrepared } from '../game/work'
+import { mainWorkspace } from '../game/workspaces'
+import { missionById } from '../missions'
+import { bossSpecs } from '../missions/boss'
+import { runSql } from '../sql/console'
+import { HOME } from '../terminal/fs'
+import { plainText } from '../terminal/io'
+import { createShell } from '../terminal/shell'
+
+const ID = 'boss-grave'
+const dir = `${HOME}/black/${ID}`
+const disk = mainWorkspace.disk
+const mid = promotions.find((p) => p.from === 'mid')!
+
+beforeAll(() => installRules())
+beforeEach(async () => {
+  Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null, examOpen: false })
+  bossScene.kind = null
+  startBlack()
+  store.career.day = 10
+})
+
+async function start() {
+  assign(ID)
+  await workPrepared()
+  // The disk outlives a test: begin from the first morning.
+  store.boss.lostDay = 9
+  emit('day.started', { day: 10 })
+  await bossReady()
+  closeBossScene()
+}
+const sh = async (line: string) => {
+  let out = ''
+  mainWorkspace.cwd = dir
+  await createShell({ write: (s) => (out += s), clear: () => {} }, mainWorkspace).run(line)
+  return plainText(out)
+}
+
+describe('보스전', { timeout: 60_000 }, () => {
+  it('보스마다 업무 · 그림 · 단계 수만큼의 지시가 있고, 함정은 되돌릴 것이 있다', () => {
+    for (const b of bosses) {
+      const m = missionById[b.missionId]!
+      expect(m.path).toBe('black')
+      expect(b.orders).toHaveLength(m.steps.length)
+      expect(artUrl(b.art), b.art).toBeTruthy()
+      for (const t of b.traps) expect(!!t.files?.length || !!t.tables, t.id).toBe(true)
+    }
+  })
+
+  it('지옥회사에서만 진급 과제가 보스전이고, 본사는 그대로다', () => {
+    expect(taskOf(mid)).toBe(ID)
+    Object.assign(store, initialProgress())
+    expect(taskOf(mid)).toBe(mid.missionId)
+  })
+
+  it('풀 때마다 체력이 깎이고, 다 풀면 이긴다', async () => {
+    await start()
+    expect(fight.value).toMatchObject({ hp: 100, mind: 3, step: 0 })
+    let hp = 100
+    for (const step of bossSpecs[0]!.steps) {
+      for (const x of step.solve) {
+        if ('sh' in x) await sh(x.sh)
+        else if ('sql' in x) await runSql(mainWorkspace, x.sql)
+        else {
+          const path = `${dir}/${x.edit.file}`
+          await disk.writeText(
+            path,
+            (await disk.readText(path)).replace(x.edit.find, () => x.edit.replace),
+          )
+        }
+      }
+      await checkBoss(mainWorkspace)
+      await checkWork()
+      const now = fight.value?.hp ?? 0
+      expect(now, step.label).toBeLessThan(hp)
+      hp = now
+    }
+    expect(store.boss.mind).toBe(balance.boss.mind)
+    expect(bossScene.kind).toBe('win')
+    expect(store.boss).toMatchObject({ id: null, beaten: [ID] })
+    expect(store.records[ID]).toBeTruthy()
+  })
+
+  it('엉뚱한 명령은 괜찮고, 시키는 대로 하면 정신력을 잃고 망가진 것은 돌아온다', async () => {
+    await start()
+    await sh('ls -la; cat nothing.txt; lsof')
+    await checkBoss(mainWorkspace)
+    expect(store.boss.mind).toBe(3)
+
+    const traps: [string, () => Promise<unknown>][] = [
+      ['rm-open-log', () => sh('rm logs/chant.log')],
+      ['delete-test', () => sh('rm test_tomb.py')],
+      ['wipe-settle', () => runSql(mainWorkspace, 'TRUNCATE black_grave_settle')],
+    ]
+    for (const [i, [id, spring]] of traps.entries()) {
+      await spring()
+      await checkBoss(mainWorkspace)
+      expect(bossScene.kind, id).toBe('trap')
+      expect(bossScene.trap?.id).toBe(id)
+      expect(store.boss.mind).toBe(2 - i)
+      if (i < 2) closeBossScene()
+      const again = store.boss.mind
+      if (i < 2) await checkBoss(mainWorkspace)
+      expect(store.boss.mind, '되돌려 놓아서 또 걸리지 않는다').toBe(again)
+    }
+    const left = await mainWorkspace.db.query(
+      "SELECT count(*)::int AS n FROM black_grave_settle WHERE day < '2026-01-01'",
+    )
+    expect(left).toEqual([{ n: 31 }])
+
+    // 정신력 0: lost for today, and solving more today does not count.
+    expect(store.boss.lostDay).toBe(10)
+    closeBossScene()
+    expect(bossScene.kind).toBe('lose')
+    closeBossScene()
+    expect(store.examOpen).toBe(false)
+    await sh('echo logs/chant.log > answers/big.txt')
+    await checkWork()
+    expect(store.work.done[0]).toBe(false)
+
+    // The next morning it starts over.
+    const tries = store.boss.tries
+    emit('day.started', { day: 11 })
+    await bossReady()
+    expect(fight.value).toMatchObject({ hp: 100, mind: 3, lost: false })
+    expect(store.boss.tries).toBe(tries + 1)
+    expect(await disk.exists(`${dir}/answers/big.txt`)).toBe(false)
+  })
+
+  it('싸우는 동안에는 긴급 상황이 끼어들지 않고, 진 날에는 다시 온다', async () => {
+    await start()
+    store.career.day = 30
+    emit('clock.tick', { minute: 15 * 60 })
+    await new Promise((r) => setTimeout(r, 500))
+    expect(store.incident).toBeNull()
+    await runBoss(mainWorkspace, ['retreat'], { write: () => {}, clear: () => {} })
+    emit('clock.tick', { minute: 15 * 60 })
+    await vi.waitFor(() => expect(store.incident).not.toBeNull(), 10_000)
+    store.incident = null
+  })
+
+  it('boss 명령은 화면의 막대와 같은 것을 보여 준다', async () => {
+    await start()
+    let out = ''
+    const io = { write: (s: string) => (out += s), clear: () => {} }
+    expect(await runBoss(mainWorkspace, [], io)).toBe(true)
+    expect(plainText(out)).toContain('고태오')
+    expect(plainText(out)).toContain('정신력 3 / 3')
+    expect(await runBoss(mainWorkspace, ['retreat'], io)).toBe(true)
+    expect(store.boss.lostDay).toBe(10)
+    store.work.current = null
+    expect(await runBoss(mainWorkspace, [], io)).toBe(false)
+  })
+})

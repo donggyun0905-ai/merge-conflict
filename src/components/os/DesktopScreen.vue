@@ -59,6 +59,9 @@ import {
 import type { AppId } from '../../os/windows'
 import { onPath } from '../../game/path'
 import { currentWallpaper, pcUi, wallpaperCss } from '../../game/pc'
+import BossBar from '../BossBar.vue'
+import { fight } from '../../game/boss'
+import { artUrl } from '../../game/sceneArt'
 import DesktopDecor from './DesktopDecor.vue'
 import TodoWidget from './TodoWidget.vue'
 
@@ -222,8 +225,12 @@ function pokeWallpaper(e: MouseEvent) {
 
 /** The wallpaper (data/pcItems.ts, game/pc.ts): the four that come with the PC, or one bought. */
 const wallpaper = computed(() => currentWallpaper())
-const wallpaperBg = computed(() => wallpaperCss(wallpaper.value))
-const darkWallpaper = computed(() => !!wallpaper.value.dark)
+/** During a boss fight (game/boss.ts) the boss takes the desktop over. */
+const bossArt = computed(() => artUrl(fight.value?.boss.art))
+const wallpaperBg = computed(() =>
+  bossArt.value ? `url(${bossArt.value}) 70% 20% / cover` : wallpaperCss(wallpaper.value),
+)
+const darkWallpaper = computed(() => !!bossArt.value || !!wallpaper.value.dark)
 
 /** Right-click menu on the empty desktop. */
 const menu = ref<{ x: number; y: number } | null>(null)
@@ -309,6 +316,7 @@ const appDesc: Record<string, string> = {
 
 <template>
   <div class="desktop">
+    <BossBar />
     <div
       ref="area"
       class="area"
@@ -317,7 +325,7 @@ const appDesc: Record<string, string> = {
       @pointerdown.self="clickDesktop"
       @contextmenu.self.prevent="openMenu"
     >
-      <div v-if="!wallpaper.image" class="wallpaper" aria-hidden="true" @click="pokeWallpaper">
+      <div v-if="!wallpaper.image && !bossArt" class="wallpaper" aria-hidden="true" @click="pokeWallpaper">
         <span class="wp-logo">DATIVUS</span>
         <span class="wp-tag">AI · DATA · TRUST</span>
       </div>

@@ -5,6 +5,7 @@ import type { CommandRecord, Workspace } from '../terminal/workspace'
 import { openInEditor, store } from './store'
 import { checkWork } from './work'
 import { checkIncident } from './incidents'
+import { checkBoss, runBoss } from './boss'
 import { emit } from './events'
 import { isAttempt, noteTry, stepKey } from './help'
 import { checkDb, checkDisk, snapshotDb } from './accidents'
@@ -62,6 +63,8 @@ export const mainWorkspace: Workspace = {
     action = null
     // Accidents first: they are judged against the work at hand before it may finish.
     if (a?.shell) await checkDisk(mainWorkspace, a.shell)
+    // The boss first: a step may pass on top of what the trap broke.
+    await checkBoss(mainWorkspace)
     await checkWork()
     await checkIncident()
     await checkDaily(mainWorkspace)
@@ -77,4 +80,5 @@ export const mainWorkspace: Workspace = {
   afterSql: () => checkDb(mainWorkspace),
   onMainPushRejected: () => emit('push.rejected', { branch: 'main' }),
   board: (args, io) => runBoard(mainWorkspace, args, io),
+  boss: (args, io) => runBoss(mainWorkspace, args, io),
 }
