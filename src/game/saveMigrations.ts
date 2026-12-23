@@ -1,6 +1,6 @@
 import type { Progress } from './store'
 
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 
 export interface SaveData {
   version: number
@@ -8,6 +8,18 @@ export interface SaveData {
   savedAt: number
   progress: Progress
 }
+
+const REWORKED = new Set([
+  'black-weekend-hotfix',
+  'black-request-flood',
+  'black-prod-db-order',
+  'black-oncall-roster',
+  'black-hidden-outage',
+  'black-untested-backup',
+  'black-hiring-case',
+  'black-working-agreement',
+  'black-bus-factor',
+])
 
 /**
  * Upgrades from each old save version to the next one.
@@ -69,6 +81,20 @@ const migrations: Record<number, (save: OldSave) => OldSave> = {
       },
     },
   }),
+  // v7 (2026-12-23): nine of the subsidiary's jobs became other, longer work under the same ids. One of
+  // them left open belongs to the old version: take it back, and it is handed out again another morning.
+  6: (save) => {
+    const work = save.progress.work ?? {}
+    const open = REWORKED.has(work.current) && !work.completed
+    return {
+      ...save,
+      version: 7,
+      progress: {
+        ...save.progress,
+        ...(open ? { work: { ...work, current: null, done: [], completed: false, deadline: null, late: false } } : {}),
+      },
+    }
+  },
 }
 
 /** Remove emoji from a line of text, tidying the spaces around them. */

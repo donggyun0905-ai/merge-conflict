@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { BankStep } from '../data/bank/types'
 import { blackMission } from '../missions/black/kit'
+import { hardLead } from '../missions/black/hardLead'
 import { hardMid } from '../missions/black/hardMid'
+import { hardSenior } from '../missions/black/hardSenior'
+import { migrate } from '../game/saveMigrations'
 import { runSql } from '../sql/console'
 import { plainText } from '../terminal/io'
 import { HOME } from '../terminal/fs'
 import { freshDisk, testWorkspace } from './helpers'
 
-const specs = [...hardMid]
+const specs = [...hardMid, ...hardSenior, ...hardLead]
 
 /** 블랙기업 하드 업무 (2026-12-23): long, and each step only passes once it is really solved. */
 describe('블랙기업 하드 업무', () => {
@@ -16,6 +19,29 @@ describe('블랙기업 하드 업무', () => {
       expect(s.steps.length, s.id).toBeGreaterThanOrEqual(6)
       expect(s.steps.length, s.id).toBeLessThanOrEqual(10)
     }
+  })
+
+  it('예전 저장: 다시 쓴 업무가 열려 있었으면 내려놓고, 예전 폴더는 새로 깐다', async () => {
+    const old = {
+      version: 6,
+      progress: { work: { current: 'black-bus-factor', done: [true, false], completed: false } },
+    }
+    expect(migrate(old)!.progress.work).toMatchObject({ current: null, done: [] })
+    const done = { version: 6, progress: { work: { current: 'black-bus-factor', done: [true], completed: true } } }
+    expect(migrate(done)!.progress.work.current).toBe('black-bus-factor')
+
+    const disk = freshDisk()
+    const dir = `${HOME}/black/black-bus-factor`
+    await disk.mkdirp(`${dir}/answers`)
+    await disk.writeText(`${dir}/answers/alone.txt`, '정산\n')
+    const def = blackMission(specs.find((s) => s.id === 'black-bus-factor')!)
+    await def.prepareWork!(disk)
+    expect(await disk.exists(`${dir}/changes.csv`)).toBe(true)
+    expect(await disk.exists(`${dir}/answers/alone.txt`)).toBe(false)
+    // The new one is left as the player has it.
+    await disk.writeText(`${dir}/deps.py`, 'mine\n')
+    await def.prepareWork!(disk)
+    expect(await disk.readText(`${dir}/deps.py`)).toBe('mine\n')
   })
 
   for (const spec of specs)

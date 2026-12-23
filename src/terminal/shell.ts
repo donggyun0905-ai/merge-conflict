@@ -42,7 +42,17 @@ import { jq } from '../http/jq'
 import { ensureToken } from '../http/server'
 import { POINT_APP, pointAppInstalled, pointAppStatus, restartPointApp, stopPointApp } from '../kafka/apps'
 import { EDU_COUNTER, eduCounterCtl, eduCounterInstalled, counterUnit } from '../kafka/eduCounter'
-import { ToolError, cutLines, normalDiff, options, runSed, sortLines, unifiedDiff, uniqLines } from './textTools'
+import {
+  ToolError,
+  cutLines,
+  normalDiff,
+  options,
+  runSed,
+  sortKey,
+  sortLines,
+  unifiedDiff,
+  uniqLines,
+} from './textTools'
 
 const HELP = `사내 PC 명령어
   ls [-a] [-l] [경로]   파일 목록 (-l: 권한 · 크기까지)
@@ -544,14 +554,15 @@ export function createShell(io: TermIO, ws: Workspace) {
       const o = options(args, 'kt')
       const lines = await input('sort', o.rest, stdin, io)
       if (!lines) return
-      const key = o.values.has('k') ? Number.parseInt(o.values.get('k')!, 10) : undefined
-      if (key !== undefined && !(key >= 1))
-        throw new ToolError(`invalid number at field start: invalid count at start of '${o.values.get('k')}'`)
+      const keys = args.flatMap((a, i) => {
+        const m = /^-([nru]*)k(.*)$/.exec(a)
+        return m ? [sortKey(m[2] || (args[i + 1] ?? ''))] : []
+      })
       const out = sortLines(lines, {
         reverse: o.flags.has('r'),
         numeric: o.flags.has('n'),
         unique: o.flags.has('u'),
-        key,
+        keys,
         sep: o.values.get('t'),
       })
       if (out.length) println(io, out.join('\n'))

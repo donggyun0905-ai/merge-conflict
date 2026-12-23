@@ -56,11 +56,18 @@ export const incidentGapDays = () => (onBlack() ? B().incidentGapDays : balance.
 /** Now, counted in minutes from Day 0 (so a deadline survives the night). */
 export const nowAbs = () => store.career.day * 1440 + store.clock
 
-/** A mission handed out at the subsidiary is due `limitMinutes` later; elsewhere it has no deadline. */
-export function startDeadline() {
-  store.work.deadline = store.work.black ? nowAbs() + B().limitMinutes : null
+/**
+ * A mission handed out at the subsidiary has a deadline by its size (`steps`, without the handover):
+ * `limitMinutes`, or days for the long ones. Elsewhere there is none.
+ */
+export function startDeadline(steps: number) {
+  const limit = steps >= B().longSteps ? Math.floor(steps / B().stepsPerDay) * 1440 : B().limitMinutes
+  store.work.deadline = store.work.black ? nowAbs() + limit : null
   store.work.late = false
 }
+
+/** Today's work is not due before tomorrow: going home with it open is fine. */
+export const dueLater = () => (store.work.deadline ?? 0) >= (store.career.day + 1) * 1440
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
@@ -95,7 +102,10 @@ export function checkDeadline() {
 export function blackAssignLine(missionId: string): string | null {
   if (!store.work.black || store.work.current !== missionId) return null
   const due = dueText()
-  return `${due ? `${due.text} 끝내요. ` : ''}끝나면 ~/handover/${missionId}.md 인수인계 문서도 채워서 체크해 두고요. 전임자가 하다 말았어요.`
+  const by = due ? `${due.text} 끝내요. ` : ''
+  // Its own long work has no handover step (game/work.ts asHandedOut).
+  if (missionId.startsWith('black-') && store.work.done.length >= B().longSteps) return by.trim() || null
+  return `${by}끝나면 ~/handover/${missionId}.md 인수인계 문서도 채워서 체크해 두고요. 전임자가 하다 말았어요.`
 }
 
 // ── 한결's hints: once a day there ──

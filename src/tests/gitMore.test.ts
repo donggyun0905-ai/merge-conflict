@@ -196,6 +196,23 @@ describe('소스 제어 앱이 읽는 것 (gitView)', () => {
     expect(st.files.every((f) => !f.staged)).toBe(true)
   })
 
+  it('git checkout <커밋> -- 파일: 그 파일만 그때 모습으로 돌아가고 스테이징된다', async () => {
+    const { repoStatus } = await import('../terminal/gitView')
+    const before = await t.ws.disk.readText(`${REPO_DIR}/src/DustGrade.java`)
+    await write('src/DustGrade.java', 'broken\n')
+    await run('git commit -am "docs: 오타"')
+    expect(await run('git checkout 없는곳 -- src/DustGrade.java')).toContain('invalid reference')
+    await run('git checkout HEAD~1 -- src/DustGrade.java')
+    expect(await t.ws.disk.readText(`${REPO_DIR}/src/DustGrade.java`)).toBe(before)
+    expect((await repoStatus(t.ws.disk.fs, REPO_DIR)).files.map((f) => [f.file, f.staged])).toEqual([
+      ['src/DustGrade.java', 'M'],
+    ])
+    // Without a commit it undoes the change not staged yet.
+    await write('README.md', 'x\n')
+    await run('git checkout -- README.md')
+    expect(await t.ws.disk.readText(`${REPO_DIR}/README.md`)).not.toBe('x\n')
+  })
+
   it('갈라졌다 합친 기록은 두 줄(lane)로 그린다', async () => {
     const { historyGraph } = await import('../terminal/gitView')
     await run('git switch -c feat/g')

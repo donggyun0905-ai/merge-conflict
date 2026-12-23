@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { achievements } from '../data/achievements'
+import { balance } from '../config/balance'
 import { blackEndingLine, SUBSIDIARY } from '../data/black'
 import { allTraining, blackReview, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
 import type { RankId } from '../data/ranks'
@@ -133,6 +134,16 @@ describe('블랙기업 전용 업무', () => {
 })
 
 describe('경력직의 긴급 장애', () => {
+  it('경력직의 첫 이틀에는 장애가 없다', () => {
+    startBlack()
+    for (const day of [1, balance.black.firstIncidentDay - 1]) {
+      store.career.day = day
+      expect(incidents.filter(eligible)).toEqual([])
+    }
+    store.career.day = balance.black.firstIncidentDay
+    expect(incidents.filter(eligible).length).toBeGreaterThan(0)
+  })
+
   it('건너뛴 업무 뒤에 오는 장애도 나고, 앞으로 받을 업무 뒤의 장애는 그 업무를 기다린다', () => {
     const inc = (id: string) => incidents.find((i) => i.id === id)!
     startBlack()

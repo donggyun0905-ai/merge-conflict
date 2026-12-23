@@ -4,7 +4,16 @@ import { blackTexts, transferScene } from '../data/black'
 import { blackLeadTexts } from '../data/blackCast'
 import { promotionFrom } from '../data/promotions'
 import { rankById } from '../data/ranks'
-import { blackPay, dueText, fatigueRate, incidentGapDays, rankFloor, startBlack, workEnd } from '../game/black'
+import {
+  blackPay,
+  dueLater,
+  dueText,
+  fatigueRate,
+  incidentGapDays,
+  rankFloor,
+  startBlack,
+  workEnd,
+} from '../game/black'
 import { askAngelForHint } from '../game/help'
 import { assign, currentMission, ticket } from '../game/work'
 import { handoverPath } from '../missions/blackVariant'
@@ -184,6 +193,21 @@ describe('블랙 변형 업무', () => {
     expect(texts('devil').at(-1)).toContain(`~/handover/${DUST}.md`)
     expect(texts('devil').at(-1)).toContain('14:00까지')
     expect(handoverPath(DUST)).toBe(`/home/intern/handover/${DUST}.md`)
+  })
+
+  it('긴 하드 업무는 마감이 며칠이고, 인수인계 단계 대신 자기 기록으로 끝난다', () => {
+    startBlack()
+    store.clock = 10 * 60
+    const id = 'black-weekend-hotfix'
+    assign(id)
+    expect(currentMission.value!.steps).toEqual(missionById[id]!.steps)
+    expect(store.work.deadline).toBe((40 + 2) * 1440 + 10 * 60)
+    expect(texts('devil').at(-1)).toContain('Day 42 10:00까지')
+    expect(texts('devil').at(-1)).not.toContain('handover')
+    // Not due before tomorrow: he does not stop the player at the door.
+    expect(dueLater()).toBe(true)
+    store.career.day = 42
+    expect(dueLater()).toBe(false)
   })
 
   it('CTO 루트의 업무는 그대로', () => {

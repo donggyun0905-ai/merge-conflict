@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { HOME, REPO_DIR } from '../terminal/fs'
 import { plainText } from '../terminal/io'
 import { seedCommuteApp } from '../terminal/seed'
-import { normalDiff, runSed, sortLines, unifiedDiff, uniqLines } from '../terminal/textTools'
+import { normalDiff, runSed, sortKey, sortLines, unifiedDiff, uniqLines } from '../terminal/textTools'
 import { awkFormat, runAwk } from '../terminal/awk'
 import { freshDisk, testWorkspace } from './helpers'
 
@@ -59,7 +59,14 @@ describe('sort · uniq', () => {
   })
 
   it('함수로도 같은 결과', () => {
-    expect(sortLines(['b 2', 'a 10', 'c 1'], { key: 2, numeric: true })).toEqual(['c 1', 'b 2', 'a 10'])
+    expect(sortLines(['b 2', 'a 10', 'c 1'], { keys: [{ from: 2 }], numeric: true })).toEqual(['c 1', 'b 2', 'a 10'])
+    // -k1,1 -k2,2nr: by the name, and the bigger number first within one.
+    expect(sortLines(['b 2', 'a 9', 'b 10', 'a 30'], { keys: [sortKey('1,1'), sortKey('2,2nr')] })).toEqual([
+      'a 30',
+      'a 9',
+      'b 10',
+      'b 2',
+    ])
     expect(uniqLines(['a', 'a', 'b'], { count: true })).toEqual(['      2 a', '      1 b'])
   })
 })
