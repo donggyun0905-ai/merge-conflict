@@ -12,9 +12,13 @@
 3. `films/<id>.js`: `cues` (어느 낱말에 그림이 바뀌는지), `draw(ctx, t, q, img)` (그 시각의 그림 한 장), `sounds`, `music`, `poster`. 화면 아래 150px 은 자막 자리라 비워 둬요.
 4. `lesson.mjs still <id> 12 28.5` 로 몇 장 보고, `lesson.mjs build <id>` 로 만들어요 (2분쯤). `public/lessons/<id>.mp4 · .vtt · .webp` 와 `src/data/lessons.json` 이 바뀌어요.
 5. `src/data/textbook.ts` 의 장에 `{ video: '<id>' }`. 파일이 빠지거나 안 쓰는 영상이 남으면 `src/tests/lessons.test.ts` 가 실패해요.
+   면접 공부 영상 (`iv-*`) 은 장 대신 `src/data/lessonShelf.ts` 의 `interviewShelf` 에 적어요. 모든 영상은 영상 모음 (타이틀 → 갤러리 → 교육 영상, 사내 위키 → 교육 영상 모아 보기) 에 저절로 나와요.
+
+면접 공부 영상은 `interview.js` 의 틀을 써요: 질문 카드 (`question` · 약한 답 `weak`) → 위에 켜지는 답의 뼈대 (`rail`) → 영상마다 다른 그림 (`body`) → 끝의 정리 (`bones`). 방법 견주기는 `ways`, 막대는 `bar`, 코드는 `code`.
 
 ## 알아 둘 것
 
 - 연기 지시를 같이 보내면 모델이 지시문까지 읽어요. 그래서 대사만 보내요.
+- Gemini 음성은 하루 한도가 있어요 (pro 50회 · flash 100회, 한 번 녹음에 2회). 넘으면 `voice <id> --model flash` 나 `lite`.
 - 필요한 것: `ffmpeg`, Playwright (전역 설치본), JetBrains Mono 글꼴. jsDelivr 가 막힌 곳에서는 `LESSON_FONT=<PretendardVariable.ttf 경로>`.
 - 크기: 1080p 30fps, 1분에 몇 MB. Cloudflare Pages 는 파일 하나에 25MB 까지예요.

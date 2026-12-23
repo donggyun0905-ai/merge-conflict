@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import lessons from '../data/lessons.json'
+import { filmLength } from '../data/lessonShelf'
 import { busLevel, hushForFilm, soundSettings } from '../game/sound'
 import RichText from './RichText.vue'
 
@@ -8,16 +9,13 @@ import RichText from './RichText.vue'
  * A narrated lesson film in the wiki (교육 영상, tools/lessons). Nothing but the poster is fetched
  * until 재생; captions are on from the start. It starts at the game's voice volume.
  */
-const props = defineProps<{ id: string; caption?: string }>()
+const props = defineProps<{ id: string; caption?: string; autoplay?: boolean }>()
 
 const film = computed(
   () => (lessons as Record<string, { title: string; seconds: number; v: string }>)[props.id] ?? null,
 )
 const url = (ext: string) => `/lessons/${props.id}.${ext}?v=${film.value?.v}`
-const length = computed(() => {
-  const s = film.value?.seconds ?? 0
-  return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`
-})
+const length = computed(() => filmLength(film.value?.seconds ?? 0))
 
 const video = ref<HTMLVideoElement | null>(null)
 const failed = ref(false)
@@ -28,6 +26,10 @@ function matchVolume() {
   video.value.muted = soundSettings.muted
 }
 watch([video, () => [soundSettings.master, soundSettings.voice, soundSettings.muted]], matchVolume)
+// Picked from the shelf: the click is the go-ahead. A browser that still says no leaves the controls.
+onMounted(() => {
+  if (props.autoplay) video.value?.play().catch(() => {})
+})
 onBeforeUnmount(() => hushForFilm(false))
 </script>
 
@@ -51,7 +53,11 @@ onBeforeUnmount(() => hushForFilm(false))
     </video>
     <figcaption>
       <b>교육 영상 · {{ film.title }}</b> <span>{{ length }}</span>
-      <p v-if="failed">영상을 불러오지 못했어요. 인터넷 연결을 확인해 주세요. 아래 글과 그림에도 같은 내용이 있어요.</p>
+      <p v-if="failed">
+        영상을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.<template v-if="!autoplay">
+          아래 글과 그림에도 같은 내용이 있어요.</template
+        >
+      </p>
       <p v-else-if="caption"><RichText :text="caption" /></p>
     </figcaption>
   </figure>

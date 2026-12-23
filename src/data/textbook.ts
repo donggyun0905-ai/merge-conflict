@@ -54,6 +54,7 @@ export const books: Book[] = [
         id: 'term-move',
         title: '폴더 돌아다니기',
         blocks: [
+          { video: 'term-move', caption: '지금 어디에 있는지, 무엇이 있는지, 어디로 갈지를 폴더 그림으로 보여 줘요.' },
           {
             p: '터미널은 글자로 컴퓨터에 명령하는 창이에요. 프롬프트 `dev@dativus:~/commute-app (main)$` 은 "누가 · 어느 폴더에서 · 어느 브랜치에" 있는지 알려줘요.',
           },
@@ -983,6 +984,7 @@ scp -r ./conf web-01:/tmp/conf                                  # 폴더를 서�
         id: 'linux-network',
         title: '네트워크 기초: ping · dig · nc · ss · ufw',
         blocks: [
+          { video: 'linux-network', caption: '접속이 안 될 때 이름, 길, 문을 순서대로 좁히는 법이에요.' },
           {
             p: '"DB 에 안 붙어요" 는 원인이 셋 중 하나예요. **이름** 이 안 풀리거나 (DNS), **길** 이 막혔거나 (방화벽 · 라우팅), 그 포트에 **듣는 프로그램** 이 없거나. 도구 하나씩 차례로 써서 어디서 끊겼는지 좁혀요.',
           },
@@ -1180,6 +1182,7 @@ find archive -name "*.gz" -mtime +7 -delete   # 7일보다 오래된 것 지우�
         id: 'incident-metrics',
         title: '모니터링: 지표 · PromQL',
         blocks: [
+          { video: 'incident-metrics', caption: '평균이 숨기는 느린 사람을 p95 로 찾는 법이에요.' },
           {
             p: '**Prometheus** 는 서비스마다 15초에 한 번 숫자를 모아 **시계열** 로 쌓아요. 시계열 하나는 지표 이름 + 라벨 묶음이에요: `http_requests_total{route="/api/bus", status="504"}`. 그 위에서 **PromQL** 로 묻고, Grafana 같은 대시보드 · 알림이 같은 식을 써요. 회사 Prometheus 는 `http://prometheus:9090`, 문서 작업실의 `탐색` 탭이나 터미널 `promtool` 로 봐요.',
           },
@@ -1432,6 +1435,7 @@ except ProviderError:
         id: 'python-rate-limit',
         title: '요청 제한: 토큰 버킷',
         blocks: [
+          { video: 'python-rate-limit', caption: '토큰 버킷이 차고 비는 모습으로 요청 제한을 보여 줘요.' },
           {
             p: '한 고객이 요청을 쏟아부으면 서버가 모두에게 느려져요. **고객마다 따로** 속도를 제한하면, 폭주한 한 곳만 잠깐 막히고 나머지는 평소대로예요.',
           },
@@ -1473,6 +1477,7 @@ except ProviderError:
         id: 'security-login',
         title: '로그인 공격: 비밀번호 대입 · SQL 인젝션',
         blocks: [
+          { video: 'security-login', caption: '로그인을 계속 찔러 보는 공격과 SQL 주입을 막는 법이에요.' },
           {
             p: '**비밀번호 대입(브루트 포스)**: 흔한 아이디 · 비밀번호를 자동으로 수없이 넣어 보는 공격. 로그에는 **한 IP 에서 짧은 시간에 쏟아지는 로그인 실패**로 보여요.',
           },
@@ -1553,6 +1558,7 @@ jdbc.queryForObject(sql, memberMapper, username, hash(password));`,
         id: 'redis-cache',
         title: 'Redis 캐시와 TTL',
         blocks: [
+          { video: 'redis-cache', caption: '캐시가 왜 빠른지, 옛날 값이 왜 남는지를 TTL 로 보여 줘요.' },
           {
             p: '**캐시**는 느린 곳(DB · 외부 API)에서 가져온 값을 빠른 곳(Redis)에 잠깐 두는 거예요. "잠깐"이 핵심이에요. 원본이 바뀌어도 캐시는 모르니까요.',
           },
@@ -2071,6 +2077,7 @@ parquet meta lake/visits/dt=2026-03-12      # 행 그룹 · 열마다 min/max ·
         id: 'partitioning',
         title: '파티셔닝과 작은 파일 문제',
         blocks: [
+          { video: 'partitioning', caption: '폴더를 나누면 왜 빨라지는지, 너무 잘게 나누면 왜 느려지는지 보여 줘요.' },
           {
             p: '매일 쌓이는 데이터는 `dt=2026-03-04/` 처럼 **날짜 폴더**로 나눠요. "3월 4일만" 읽을 때 다른 날 폴더는 열지도 않아요(파티션 가지치기). 하루를 다시 만들 때도 그 폴더만 바꿔요.',
           },
@@ -2250,6 +2257,10 @@ yarn application -kill <앱 id>               # 내 앱만!`,
         id: 'spark-streaming',
         title: 'Spark 스트리밍: 창 · 워터마크 · 체크포인트',
         blocks: [
+          {
+            video: 'spark-streaming',
+            caption: '늦게 온 데이터를 언제까지 기다릴지, 워터마크가 움직이는 모습으로 보여 줘요.',
+          },
           {
             p: '**Structured Streaming** 은 Kafka 토픽을 끝없는 표처럼 다뤄요. `spark.readStream` 으로 읽고, 평소의 select · filter · groupBy 를 쓰고, `writeStream.start()` 로 돌려요. Spark 는 새로 온 데이터를 **마이크로 배치** (Batch 0, 1, 2 …) 로 잘라 처리하고, 집계 결과는 배치 사이에 **상태 (state)** 로 들고 있어요.',
           },
@@ -2566,6 +2577,7 @@ bad["defects"].cov(bad["temp"]) / bad["temp"].var()  # 회귀 기울기`,
         id: 'hdfs-blocks',
         title: 'HDFS: 블록 · 복제 · NameNode',
         blocks: [
+          { video: 'hdfs-blocks', caption: '큰 파일을 잘라 세 벌씩 두면 서버가 고장 나도 괜찮은 이유예요.' },
           {
             p: 'HDFS (하둡 분산 파일 시스템) 는 서버 여러 대의 디스크를 하나의 큰 파일 시스템처럼 써요. **NameNode** 한 대가 "어떤 파일이 어떤 블록이고 블록이 어느 서버에 있는지" 를 메모리에 들고 있고, **DataNode** 들이 블록을 디스크에 저장해요. 지금은 S3 같은 오브젝트 스토리지로 많이 옮겼지만, 공장 · 통신 · 금융처럼 데이터가 사내에 있어야 하는 곳은 여전히 하둡을 써요.',
           },
@@ -2883,6 +2895,7 @@ models/schema.yml                 # 열 테스트 · exposures (대시보드)`,
         id: 'cdc',
         title: 'CDC: DB 변경을 Kafka 로',
         blocks: [
+          { video: 'cdc', caption: '표를 통째로 옮기지 않고 바뀐 줄만 흘려보내는 법이에요.' },
           {
             p: '매일 밤 표를 통째로 덤프하는 배치는 느리고, 하루 동안 무슨 일이 있었는지 (누가 등급을 바꿨다 되돌렸는지, 언제 탈퇴했는지) 를 잃어요. **CDC** (Change Data Capture) 는 DB 의 변경 기록 (PostgreSQL 은 WAL) 을 읽어 **바뀐 줄 하나하나를 이벤트로** 보내요. 대표 도구가 Kafka Connect 위의 **Debezium** 이에요.',
           },
@@ -2933,6 +2946,7 @@ models/schema.yml                 # 열 테스트 · exposures (대시보드)`,
         id: 'iceberg',
         title: 'Iceberg: 스냅샷 · 타임 트래블 · 되돌리기',
         blocks: [
+          { video: 'iceberg', caption: '스냅샷이 쌓이는 모습과, 잘못 넣은 데이터를 되돌리는 법이에요.' },
           {
             p: '**Iceberg** 표는 파일을 고치지 않아요. 쓰기 (INSERT · DELETE) 를 할 때마다 새 파일을 쓰고, "지금 표는 이 파일들" 이라는 목록 (**스냅샷**) 을 하나 더 만들어 한 번에 바꿔요. 옛 스냅샷과 그 파일이 남아 있으니 예전 표를 그대로 읽을 수 있고 (**타임 트래블**), 잘못 쓴 커밋 앞으로 **되돌릴** 수도 있어요.',
           },
@@ -3653,6 +3667,7 @@ python3 plan.py backlog.csv requests/planning.csv # 요청 후 → 무엇이 "�
         id: 'cto-error-budget',
         title: 'SLO 와 에러 예산',
         blocks: [
+          { video: 'cto-error-budget', caption: '얼마까지 멈춰도 되는지를 숫자로 정하는 법이에요.' },
           {
             p: '**SLO** 는 "한 달에 이만큼은 살아 있겠다" 는 약속이에요. 99.9% 면 한 달 43,200분 중 **43.2분** 까지는 멈춰도 약속을 지킨 거예요. 이 허용치가 **에러 예산** 이에요.',
           },
