@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roomName } from '../../data/staff'
 import { computed, onMounted, ref } from 'vue'
 import {
   ACCESS,
@@ -318,8 +319,8 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
         <section v-else-if="tab === 'change' && ch">
           <h3>배포 승인 · 코드 프리즈</h3>
           <p class="lead">
-            운영 배포 전에 변경 요청서 (무엇 · 영향 · 되돌리기 방법) 를 올리면 마도진 실장이 승인해요. 코드 프리즈
-            기간에는 장애 · 버그를 고치는 핫픽스만 나가요.
+            운영 배포 전에 변경 요청서 (무엇 · 영향 · 되돌리기 방법) 를 올리면 {{ roomName('devil') }}이 승인해요. 코드
+            프리즈 기간에는 장애 · 버그를 고치는 핫픽스만 나가요.
           </p>
           <p class="rule" :class="{ bad: !!ch.freeze }">
             {{

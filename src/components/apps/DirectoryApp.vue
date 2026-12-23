@@ -34,7 +34,7 @@ const count = (id: DeptId) => staff.filter((s) => s.dept === id).length + (id ==
 <template>
   <div class="directory">
     <aside class="depts">
-      <p class="head">{{ cast.black ? '(주)다티부스 솔루션즈 조직도' : '(주)다티부스 조직도' }}</p>
+      <p class="head">{{ cast.black ? '(주)헬티부스 조직도' : '(주)다티부스 조직도' }}</p>
       <button :class="{ on: pick === 'all' }" @click="pick = 'all'">
         전체 <small>{{ staff.length + 1 }}</small>
       </button>

@@ -257,10 +257,11 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
 <template>
   <div class="floor">
     <svg
+      class="office-art"
       viewBox="0 0 1200 720"
       preserveAspectRatio="xMidYMid slice"
       role="img"
-      :aria-label="black ? '다티부스 솔루션즈 층' : '개발 층'"
+      :aria-label="black ? '헬티부스 층' : '개발 층'"
     >
       <defs>
         <linearGradient id="floorSky" x1="0" y1="0" x2="0" y2="1">

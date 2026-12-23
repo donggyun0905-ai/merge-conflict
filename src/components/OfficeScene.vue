@@ -278,11 +278,11 @@ const buildings = [
   <div ref="scene" class="office">
     <div class="camera" :class="{ zoomed, animate }" :style="{ transformOrigin: origin }">
       <svg
-        class="scene"
+        class="scene office-art"
         viewBox="0 0 1200 720"
         preserveAspectRatio="xMidYMid slice"
         role="img"
-        :aria-label="black ? '다티부스 솔루션즈 사무실' : '다티부스 사무실'"
+        :aria-label="black ? '헬티부스 사무실' : '다티부스 사무실'"
       >
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
@@ -854,7 +854,7 @@ const buildings = [
         <div>
           <strong>Merge Conflict</strong>
           <span>{{
-            onFounder() ? '내 사무실 · 창업 준비' : black ? '(주)다티부스 솔루션즈 · 개발팀' : '(주)다티부스 · 개발팀'
+            onFounder() ? '내 사무실 · 창업 준비' : black ? '(주)헬티부스 · 개발팀' : '(주)다티부스 · 개발팀'
           }}</span>
         </div>
       </div>

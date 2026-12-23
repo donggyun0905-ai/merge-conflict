@@ -1028,7 +1028,7 @@ export const bondStories: Record<BondPerson, BondStory> = {
 }
 
 /**
- * 블랙기업: 구태호 팀장 is in 한결's place, so the 팀장's 인연 scenes are his own story. The lesson
+ * 블랙기업: 한백야 팀장 is in 한결's place, so the 팀장's 인연 scenes are his own story. The lesson
  * (the callers nobody looked for before approving) and the gift stay the same as hers.
  */
 const blackLeadScenes: BondStory['scenes'] = {
@@ -1037,7 +1037,7 @@ const blackLeadScenes: BondStory['scenes'] = {
     { enter: 'player', at: 'left', from: 'left' },
     { enter: 'angel', at: 'right' },
     { say: 'angel', text: '믹스커피밖에 없어요. 원두는 작년에 비용 절감으로 없앴고.' },
-    { say: 'angel', text: '온 지 얼마 안 됐죠. 보통 여기서 한 달을 못 채우고 나가는데, 버틸 만해요?' },
+    { say: 'angel', text: '온 지 얼마 안 됐죠. 보통 여기서 보름달을 두 번 못 보고 나가는데, 버틸 만해요?' },
     {
       choose: [
         {
@@ -1061,7 +1061,7 @@ const blackLeadScenes: BondStory['scenes'] = {
     { place: 'rooftop' },
     { enter: 'player', at: 'left', from: 'left' },
     { enter: 'angel', at: 'right' },
-    { say: 'angel', text: '나도 본사에서 왔어요. 몰랐죠? 7년 전에.' },
+    { say: 'angel', text: '나도 본사에서 온 사람이었어요. 몰랐죠? 70년 전에.' },
     { say: 'angel', text: '금요일 저녁에 할인 계산 함수를 고친 PR 이 올라왔어요. 실장님은 오늘 안에 내보내라고 했고.' },
     {
       say: 'angel',
@@ -1087,7 +1087,7 @@ const blackLeadScenes: BondStory['scenes'] = {
     { place: 'rooftop' },
     { enter: 'player', at: 'left', from: 'left' },
     { enter: 'angel', at: 'right' },
-    { say: 'angel', text: '이거 받아요. 그 주말 뒤로 쓴 리뷰 노트. 놓친 것만 적혀 있어요. 7년 치.' },
+    { say: 'angel', text: '이거 받아요. 그 주말 뒤로 쓴 리뷰 노트. 놓친 것만 적혀 있어요. 70년 치.' },
     { say: 'player', text: '이걸 왜 저한테 주세요?' },
     { say: 'angel', text: '여기서 질문을 준비해서 온 사람이 본인밖에 없었어요.' },
     { say: 'angel', text: '본사 자리 나면 가요. 붙잡지 않을 테니까. 노트는 가져가고.', mood: 'smile' },

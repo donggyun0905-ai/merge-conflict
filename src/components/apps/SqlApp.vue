@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roomName } from '../../data/staff'
 import GameIcon from '../GameIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { store } from '../../game/store'
@@ -121,7 +122,7 @@ onMounted(async () => {
     <div class="lock"><GameIcon name="lock" :size="40" /></div>
     <p class="title">DB 접근 권한이 없습니다</p>
     <p>바탕화면 <b>그룹웨어</b> 의 <b>권한 신청</b> 탭에서 DB 읽기 권한을 신청하고 승인을 받으면 열려요.</p>
-    <p class="sub">DB 읽기 승인: 데이터팀 윤성호 책임 (DBA) · 운영 쓰기 승인: 마도진 실장</p>
+    <p class="sub">DB 읽기 승인: 데이터팀 {{ roomName('sungho') }} (DBA) · 운영 쓰기 승인: {{ roomName('devil') }}</p>
   </div>
 
   <div v-else class="sql">

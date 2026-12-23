@@ -5,8 +5,10 @@ import type { SceneDef } from '../game/scene'
  * or sent to the subsidiary when 마도진's affinity reaches 0 (warned once at 10 or below).
  */
 
-/** The subsidiary the player ends up at. */
+/** What the subsidiary is called in 본사's papers (the transfer scene is recorded with it) … */
 export const SUBSIDIARY = '다티부스 솔루션즈'
+/** … and what is written over its door: 지옥회사 (docs/HELL_PLAN.md). */
+export const HELL = '(주)헬티부스'
 
 export const blackTexts = {
   /** 한결, when 마도진's affinity first falls to the warning line. */
@@ -15,9 +17,9 @@ export const blackTexts = {
   /** A coworker passes on the rumour the same day. */
   warnRumor: `혹시 들었어요? 실적 안 나오는 사람은 ${SUBSIDIARY}로 보낸다는 얘기 돌던데… 조심해요.`,
   /** After the transfer scene, in the messenger. */
-  transferDevil: `오늘부터 ${SUBSIDIARY} 소속이야. 거긴 내가 직접 맡아. 일은 두 배, 핑계는 0. 퇴근은 일 끝나면.`,
+  transferDevil: `${HELL}에 온 걸 환영… 하진 않아. 서류에는 ${SUBSIDIARY}, 마도진 실장 담당이라고 적혀 있었지? 그 사람은 서명만 해. 여기는 나, 야근희 실장이 봐. 일은 두 배, 핑계는 0. 퇴근은 일 끝나면.`,
   /** A slot that started on the path (the new-game mode): the first morning. */
-  startDevil: `${SUBSIDIARY}에 온 걸 환영… 하진 않아. 경력직이라고 해서 뽑았으니까 교육은 없어. 바로 일부터 해. 마감은 지키고, 퇴근은 일 끝나면 해.`,
+  startDevil: `${HELL}에 온 걸 환영… 하진 않아. 나는 실장 야근희. 뿔은 신경 쓰지 마. 경력직이라고 해서 뽑았으니까 교육은 없어. 바로 일부터 해. 마감은 지키고, 퇴근은 일 끝나면 해.`,
 }
 
 /** Called to 마도진's office: the transfer. */
@@ -55,7 +57,10 @@ export function transferScene(name: string | null): SceneDef {
         ],
       },
       { gesture: 'devil', is: 'none' },
-      { say: 'devil', text: '거긴 내가 직접 봐요. 일은 두 배예요. 버티면, 거기서 끝까지 올라갈 수도 있겠죠.' },
+      {
+        say: 'devil',
+        text: '거긴 내가 직접 봐요. 일은 두 배예요. 버티면, 거기서 끝까지 올라갈 수도 있겠죠.',
+      },
       { enter: 'angel', at: 'center', from: 'left', mood: 'sigh' },
       { say: 'angel', text: '…제가 더 챙겼어야 했는데. 가서도 연락해요. 꼭이요.' },
       { mood: 'player', is: 'neutral' },
@@ -78,21 +83,21 @@ export const blackEndings: { atLeast: number; ending: BlackEnding }[] = [
   {
     atLeast: 0.8,
     ending: {
-      title: '문화를 바꾼 블랙기업 CTO',
+      title: '문화를 바꾼 지옥회사 CTO',
       desc: '마감과 야근뿐이던 회사를, 기록하고 합의하고 사람을 뽑는 회사로 바꿨어요.',
     },
   },
   {
     atLeast: 0.4,
     ending: {
-      title: '버티며 바꾼 블랙기업 CTO',
+      title: '버티며 바꾼 지옥회사 CTO',
       desc: '모든 걸 바꾸진 못했어요. 그래도 몇 가지 규칙은 다음 사람에게 남겼어요.',
     },
   },
   {
     atLeast: 0,
     ending: {
-      title: '끝까지 남은 블랙기업 CTO',
+      title: '끝까지 남은 지옥회사 CTO',
       desc: '바꾸지는 못했지만 끝까지 남았어요. 이제는 바꿀 수 있는 자리예요.',
     },
   },
@@ -101,18 +106,18 @@ export const blackEndings: { atLeast: number; ending: BlackEnding }[] = [
 export const blackEndingOf = (changed: number, total: number): BlackEnding =>
   blackEndings.find((e) => changed >= e.atLeast * total)!.ending
 
-/** The bosses' last letters on the black path (the 팀장's is from 구태호, the subsidiary's). */
+/** The bosses' last letters on the black path (the 팀장's is from 한백야). */
 export function blackLetter(from: 'angel' | 'devil', changed: number): string {
   if (from === 'angel')
     return changed >= 4
-      ? `처음엔 ${SUBSIDIARY}에서 오래 못 갈 줄 알았어요. 그런데 당신이 만든 규칙 때문에 나도 요즘 8시에 퇴근해요. …말은 안 했지만, 그거 편하더라고요.`
+      ? `처음엔 ${HELL}에서 오래 못 갈 줄 알았어요. 그런데 당신이 만든 규칙 때문에 나도 요즘 8시에 퇴근해요. …말은 안 했지만, 그거 편하더라고요.`
       : '버틴 건 인정해요. 여기선 그게 제일 어려운 일이니까. 이제 당신 밑에 올 사람들한텐, 나처럼 하지 마요.'
   return changed >= 4
     ? '솔직히 못 버틸 줄 알았어요. 내가 시킨 일 절반은 숫자로 되받아쳤죠. …그게 맞았어요. 이제 이 회사는 당신 방식으로 가요.'
     : '끝까지 남았네요. 그거 하나는 인정해요. 이제 당신이 정해요. 나처럼 하든, 다르게 하든.'
 }
 
-/** 마도진, the first time the black ending closes. */
+/** 야근희, the first time the black ending closes. */
 export const blackEndingLine =
   '오늘부로 자회사 기술은 당신이 맡아요. 내가 만든 규칙들, 마음에 안 들면 바꿔요. …이미 꽤 바꿨지만.'
 
@@ -121,7 +126,7 @@ export const blackEndingLine =
 export const returnTexts = {
   /** 한결 (본사), in the messenger the morning after. */
   welcome: '다시 본사예요! 자리 그대로 비워 뒀어요. 저쪽에서 바꾼 것들, 여기서도 들려 주세요.',
-  /** 마도진, staying behind at the subsidiary. */
+  /** 야근희, staying behind at the subsidiary. */
   devil: '…가. 거기서도 마감은 지켜. 여기서 배운 거 써먹고.',
   /** 한결, when the player says no to the offer. */
   stayAngel: '남기로 했군요. 그 회사가 조금씩 바뀌는 게 여기서도 보여요. 다음에 또 자리 나면 말해 줄게요.',
@@ -143,7 +148,7 @@ export function returnScene(name: string | null): SceneDef {
       },
       {
         say: 'eunbi',
-        text: `연봉은 본사 기준으로 돌아가요. 대신 ${SUBSIDIARY}에서 끝까지 가는 길 (블랙기업 CTO) 은 이 슬롯에서 닫혀요. 한 번 오면 다시 자회사로 가지 않아요.`,
+        text: `연봉은 본사 기준으로 돌아가요. 대신 ${HELL}에서 끝까지 가는 길 (지옥회사 CTO) 은 이 슬롯에서 닫혀요. 한 번 오면 다시 자회사로 가지 않아요.`,
       },
       { enter: 'devil', at: 'left', from: 'left', mood: 'angry' },
       { gesture: 'devil', is: 'crossArms' },

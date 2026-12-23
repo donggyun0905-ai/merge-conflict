@@ -59,6 +59,7 @@ import {
 import type { AppId } from '../../os/windows'
 import { onPath } from '../../game/path'
 import { currentWallpaper, pcUi, wallpaperCss } from '../../game/pc'
+import { cast } from '../../data/blackCast'
 import BossBar from '../BossBar.vue'
 import { fight } from '../../game/boss'
 import { artUrl } from '../../game/sceneArt'
@@ -227,10 +228,15 @@ function pokeWallpaper(e: MouseEvent) {
 const wallpaper = computed(() => currentWallpaper())
 /** During a boss fight (game/boss.ts) the boss takes the desktop over. */
 const bossArt = computed(() => artUrl(fight.value?.boss.art))
-const wallpaperBg = computed(() =>
-  bossArt.value ? `url(${bossArt.value}) 70% 20% / cover` : wallpaperCss(wallpaper.value),
-)
-const darkWallpaper = computed(() => !!bossArt.value || !!wallpaper.value.dark)
+/** The hell company's PC comes with its own wallpaper in place of the 다티부스 스카이. */
+const hellSky = computed(() => cast.black && wallpaper.value.id === 'sky')
+const wallpaperBg = computed(() => {
+  if (bossArt.value) return `url(${bossArt.value}) 70% 20% / cover`
+  if (hellSky.value)
+    return 'radial-gradient(900px 480px at 78% 112%, #d3123f 0%, transparent 65%), linear-gradient(165deg, #14060b 0%, #4a0a1b 100%)'
+  return wallpaperCss(wallpaper.value)
+})
+const darkWallpaper = computed(() => !!bossArt.value || hellSky.value || !!wallpaper.value.dark)
 
 /** Right-click menu on the empty desktop. */
 const menu = ref<{ x: number; y: number } | null>(null)
@@ -326,8 +332,8 @@ const appDesc: Record<string, string> = {
       @contextmenu.self.prevent="openMenu"
     >
       <div v-if="!wallpaper.image && !bossArt" class="wallpaper" aria-hidden="true" @click="pokeWallpaper">
-        <span class="wp-logo">DATIVUS</span>
-        <span class="wp-tag">AI · DATA · TRUST</span>
+        <span class="wp-logo">{{ cast.black ? 'HELLTIVUS' : 'DATIVUS' }}</span>
+        <span class="wp-tag">{{ cast.black ? 'DEADLINE · DATA · DOOM' : 'AI · DATA · TRUST' }}</span>
       </div>
 
       <ul class="icons" :class="{ refreshing }" @pointerdown.self="clickDesktop" @contextmenu.self.prevent="openMenu">

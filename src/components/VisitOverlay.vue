@@ -2,6 +2,7 @@
 import BossAvatar from './BossAvatar.vue'
 import { computed, watch } from 'vue'
 import { bosses } from '../data/messages'
+import { hellSprite } from '../game/hellArt'
 import { blackLead } from '../data/looks'
 import { visitById } from '../data/visits'
 import { store } from '../game/store'
@@ -11,7 +12,7 @@ import { stopReading, voiceLine } from '../game/voice'
 const def = computed(() => (store.visit ? visitById[store.visit.id] : undefined))
 const boss = computed(() => (def.value ? bosses[def.value.boss] : undefined))
 const lines = computed(() => visitLines())
-/** On the 블랙기업 path the 팀장 at the desk is 구태호, not 한결. */
+/** On the 블랙기업 path the 팀장 at the desk is 한백야, not 한결. */
 const lead = computed(() => (def.value?.boss === 'angel' ? blackLead() : null))
 const answered = computed(() => store.visit?.reply != null)
 const atPc = computed(() => store.view === 'computer')
@@ -49,7 +50,13 @@ watch(
     <div v-if="def && boss" class="visit" :class="[def.boss, { pc: atPc }]">
       <!-- The boss, standing next to the desk -->
       <div class="figure" aria-hidden="true">
-        <svg viewBox="0 0 160 300">
+        <img
+          v-if="hellSprite(def.boss)"
+          class="hell-sprite"
+          :src="hellSprite(def.boss, def.boss === 'devil' ? 'angry' : 'neutral')"
+          alt=""
+        />
+        <svg v-else viewBox="0 0 160 300">
           <g v-if="def.boss === 'devil' || lead">
             <path d="M52 52 L44 18 L66 40 Z" fill="var(--devil)" />
             <path d="M108 52 L116 18 L94 40 Z" fill="var(--devil)" />
@@ -64,7 +71,7 @@ watch(
             <circle cx="93" cy="72" r="4" fill="#121417" />
             <path d="M68 90 Q80 84 92 90" fill="none" stroke="#121417" stroke-width="4" stroke-linecap="round" />
           </template>
-          <!-- 구태호 팀장 (블랙기업): no halo, tired eyes, a flat mouth -->
+          <!-- 한백야 팀장 (블랙기업): no halo, tired eyes, a flat mouth -->
           <template v-else-if="lead">
             <path d="M58 60 L74 62 M102 60 L86 62" stroke="#121417" stroke-width="4" stroke-linecap="round" />
             <path d="M61 72 L73 72 M87 72 L99 72" stroke="#121417" stroke-width="4" stroke-linecap="round" />
@@ -135,6 +142,10 @@ watch(
   align-self: flex-end;
   margin-bottom: -48px;
 }
+.figure:has(.hell-sprite) {
+  width: 300px;
+}
+.hell-sprite,
 .figure svg {
   display: block;
   width: 100%;

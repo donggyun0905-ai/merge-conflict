@@ -34,7 +34,7 @@ export interface Line {
 }
 
 export const bosses: Record<BossId, Boss> = {
-  // On the 블랙기업 path the 팀장 is the subsidiary's 구태호 (blackCast.ts).
+  // On the 블랙기업 path the 팀장 is the hell company's 한백야, and the 실장 야근희 (blackCast.ts).
   angel: {
     id: 'angel',
     get name() {
@@ -42,5 +42,11 @@ export const bosses: Record<BossId, Boss> = {
     },
     title: '팀장',
   },
-  devil: { id: 'devil', name: '마도진', title: '실장' },
+  devil: {
+    id: 'devil',
+    get name() {
+      return cast.black ? (blackCast.devil?.name ?? '마도진') : '마도진'
+    },
+    title: '실장',
+  },
 }

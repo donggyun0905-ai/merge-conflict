@@ -1,6 +1,5 @@
 import { passes, runSetup } from '../../data/bank/run'
 import type { BankCheck, BankSetup, BankStep } from '../../data/bank/types'
-import { SUBSIDIARY } from '../../data/black'
 import { ANSWER, readOr } from '../../data/daily/types'
 import type { DailyCtx } from '../../data/daily/types'
 import { rankById } from '../../data/ranks'
@@ -68,7 +67,7 @@ export interface KitPlace {
   black: boolean
 }
 
-const BLACK_PLACE: KitPlace = { folder: 'black', service: SUBSIDIARY, black: true }
+const BLACK_PLACE: KitPlace = { folder: 'black', service: '헬티부스', black: true }
 
 /** The folder as the player types it from home. */
 const relDir = (place: KitPlace, id: string) => `${place.folder}/${id}`

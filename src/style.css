@@ -56,6 +56,26 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* 지옥회사 (하드모드): the sky blue turns to hellfire, and the light surfaces to ash. */
+html.hell {
+  --bg: #f3ecee;
+  --surface-2: #f8f1f2;
+  --line: #e6d5d9;
+  --accent: #1a080d;
+  --accent-soft: #f7e0e5;
+  --sky: #f0869b;
+  --sky-strong: #d3123f;
+  --sky-soft: #fbe6ea;
+  --code: #a80e33;
+}
+/* The drawn office and the app tiles are sky blue in their own right: turn them too. */
+html.hell .office-art {
+  filter: url('#hellfire');
+}
+html.hell .app-tile {
+  filter: hue-rotate(142deg) saturate(1.25);
+}
+
 *,
 *::before,
 *::after {

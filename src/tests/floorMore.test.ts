@@ -1,3 +1,4 @@
+import { blackCast } from '../data/blackCast'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { achievementById } from '../data/achievements'
 import { cast } from '../data/blackCast'
@@ -54,7 +55,7 @@ describe('자회사 층 (7-4)', () => {
     expect(floorKind()).toBeNull()
   })
 
-  it('구태호 팀장 + 동료 4명, 같은 배치 (책상 섬 3개, 하나는 빈자리)', () => {
+  it('한백야 팀장 + 동료 4명, 같은 배치 (책상 섬 3개, 하나는 빈자리)', () => {
     expect(blackFloorPeople).toHaveLength(5)
     expect(peopleOn('black')).toEqual(blackFloorPeople)
     expect(peopleOn('head')).toEqual(floorPeople)
@@ -93,11 +94,7 @@ describe('자회사 층 (7-4)', () => {
   it('자회사 사람의 말은 그 사람 잡담 (blackCast), 본사 말투가 아니에요', () => {
     onBlackPath()
     const { text } = talkTo('park', 'seat')
-    expect([
-      '그거 제 담당 아닌데요? 전임자가 짠 거예요.',
-      '점심이요? 저는 자리에서 먹어요. 실장님 보시라고.',
-      '커밋 메시지? "fix" 면 됐죠. 누가 읽어요.',
-    ]).toContain(text)
+    expect(blackCast.park!.talk).toContain(text)
     expect(talkTo('park', 'incident').gained).toBe(0)
   })
 })

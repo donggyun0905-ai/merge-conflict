@@ -66,7 +66,7 @@ beforeEach(() => {
   setRandom(() => 0.99)
 })
 
-describe('구태호 팀장은 한결이 아니다', () => {
+describe('한백야 팀장은 한결이 아니다', () => {
   it('찾아올 때도 인연 장면에서도 자기 말을 하고, 장면 대사에는 말버릇이 끼지 않는다', () => {
     startBlack()
     store.visit = { id: 'angel-break', shielded: false, choice: null, reply: null }
@@ -76,9 +76,9 @@ describe('구태호 팀장은 한결이 아니다', () => {
     expect(visitLines().at(-1)!.text).toContain('서버실')
 
     const make = () => JSON.stringify(bondCutscenes.find((c) => c.id === 'bond-angel-80')!.make({} as never).steps)
-    expect(make()).toContain('7년 전')
+    expect(make()).toContain('70년 전')
     cast.black = false
-    expect(make()).not.toContain('7년 전')
+    expect(make()).not.toContain('70년 전')
     cast.black = true
 
     const said = '그래서 바로 승인했어요.'
@@ -268,7 +268,7 @@ describe('블랙 변형 업무', () => {
   })
 
   // Each hint waits 0.9 s of "typing", three times.
-  it('팀장 힌트는 자회사에서 하루 한 번 (구태호 말투, 명령은 그대로)', { timeout: 15_000 }, async () => {
+  it('팀장 힌트는 자회사에서 하루 한 번 (한백야 말투, 명령은 그대로)', { timeout: 15_000 }, async () => {
     startBlack()
     assign(DUST)
     expect(await askAngelForHint()).toBe(true)
@@ -295,7 +295,7 @@ describe('자회사 사무실', () => {
 })
 
 describe('자회사 사람들', () => {
-  it('블랙기업 루트에서는 팀장 자리가 구태호, 동료 자리는 자회사 사람이고, 루트를 벗어나면 본사 사람으로 돌아온다', async () => {
+  it('블랙기업 루트에서는 팀장 자리가 한백야, 동료 자리는 자회사 사람이고, 루트를 벗어나면 본사 사람으로 돌아온다', async () => {
     const { cast, blackCast } = await import('../data/blackCast')
     const { staffById, roomName } = await import('../data/staff')
     const { bosses } = await import('../data/messages')
@@ -304,9 +304,9 @@ describe('자회사 사람들', () => {
     store.career.day = 1
     startBlack()
     expect(cast.black).toBe(true)
-    expect(bosses.angel.name).toBe('구태호')
-    expect(staffById.angel.name).toBe('구태호')
-    expect(roomName('park')).toBe('염동석 과장')
+    expect(bosses.angel.name).toBe('한백야')
+    expect(staffById.angel.name).toBe('한백야')
+    expect(roomName('park')).toBe('백사윤 과장')
     expect(staffById.park.dept).toBe('service') // same role, same team
     expect(texts('angel').at(-1)).toBe(blackLeadTexts.start)
     for (const [id, p] of Object.entries(blackCast)) {
@@ -318,7 +318,7 @@ describe('자회사 사람들', () => {
     expect(roomName('park')).toBe('박지훈 대리')
   })
 
-  it('말투는 바뀌어도 명령 · 경로 · 파일 이름은 그대로, 위로하는 말은 빠지고, 실장 말은 그대로', async () => {
+  it('말투는 바뀌어도 명령 · 경로 · 파일 이름은 그대로, 위로하는 말은 빠지고, 실장은 야근희', async () => {
     const { blackVoice } = await import('../data/blackCast')
     const said = blackVoice(
       'angel',
@@ -335,7 +335,7 @@ describe('자회사 사람들', () => {
     expect(blackVoice('yuna', '배포 전에 테스트를 돌려 봐요.')).toBe(
       blackVoice('yuna', '배포 전에 테스트를 돌려 봐요.'),
     )
-    expect(blackVoice('devil', '나가 봐요!')).toBe('나가 봐요!')
+    expect(blackVoice('devil', '마도진 실장이야. 나가 봐요!')).toContain('야근희 실장이야. 나가 봐요.')
   })
 
   it('메신저 말과 장면 대사가 자회사 사람 말투로 나온다', async () => {

@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { achievements } from '../data/achievements'
 import { balance } from '../config/balance'
-import { blackEndingLine, SUBSIDIARY } from '../data/black'
+import { blackEndingLine, HELL } from '../data/black'
 import { allTraining, blackReview, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
 import type { RankId } from '../data/ranks'
 import { staffById } from '../data/staff'
@@ -179,21 +179,21 @@ describe('블랙기업 CTO 엔딩', () => {
     expect(ending.open).toBe(true)
     expect(ending.mode).toBe('black')
     const r = retrospective()
-    expect(r.black?.title).toBe('문화를 바꾼 블랙기업 CTO')
+    expect(r.black?.title).toBe('문화를 바꾼 지옥회사 CTO')
     expect(r.black?.lateDays).toBe(41)
     expect(r.black?.culture).toHaveLength(14)
     expect(r.black?.cultureTotal).toBe(17)
     expect(r.black?.culture[0]!.line).toBe(missionById['black-weekend-hotfix']!.culture)
     expect(r.black?.how).toBe('start')
     expect(r.timeline[0]).toEqual({ day: 1, rank: 'mid' })
-    expect(r.letters.find((l) => l.from === 'angel')!.text).toContain(SUBSIDIARY)
+    expect(r.letters.find((l) => l.from === 'angel')!.text).toContain(HELL)
   })
 
   it('바꾼 문화가 적으면 다른 제목', () => {
     blackCto(7)
-    expect(retrospective().black?.title).toBe('버티며 바꾼 블랙기업 CTO')
+    expect(retrospective().black?.title).toBe('버티며 바꾼 지옥회사 CTO')
     store.records = {}
-    expect(retrospective().black?.title).toBe('끝까지 남은 블랙기업 CTO')
+    expect(retrospective().black?.title).toBe('끝까지 남은 지옥회사 CTO')
   })
 
   it('처음 닫으면 마도진이 한마디 하고, 갤러리에 블랙기업 엔딩으로 남는다', () => {
@@ -201,7 +201,7 @@ describe('블랙기업 CTO 엔딩', () => {
     openEnding()
     closeEnding()
     expect(store.ending.seen).toBe(true)
-    expect(store.messages.some((m) => m.from === 'devil' && m.text === blackEndingLine)).toBe(true)
+    expect(store.messages.some((m) => m.from === 'devil' && m.text.includes(blackEndingLine))).toBe(true)
     collect(store as unknown as Progress)
     expect(gallery.endings.black).toBe(300)
     expect(gallery.endings.cto).toBeUndefined()

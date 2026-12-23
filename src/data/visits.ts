@@ -46,7 +46,7 @@ export interface VisitDef {
   /** What the boss says on arrival. */
   lines: string[]
   choices: VisitChoice[]
-  /** At the subsidiary (블랙기업) 구태호 팀장 comes instead of 한결: what he says, and his reply to each choice. */
+  /** At the subsidiary (블랙기업) 한백야 팀장 comes instead of 한결: what he says, and his reply to each choice. */
   black?: { lines: string[]; replies: string[] }
 }
 
@@ -161,7 +161,7 @@ export const visits: VisitDef[] = [
 /** The angel's line when she steps in during a devil visit. */
 export const shieldLine = '실장님, 제가 잠깐 다른 걸 부탁했었어요. 제 탓이에요'
 
-/** 구태호's cover: no warmth, but he does stand in front. */
+/** 한백야's cover: no warmth, but he does stand in front. */
 export const blackShieldLine = '실장님, 그건 제가 먼저 시킨 게 있어서요. 저랑 얘기하시죠.'
 
 export const visitById = Object.fromEntries(visits.map((v) => [v.id, v])) as Record<string, VisitDef>

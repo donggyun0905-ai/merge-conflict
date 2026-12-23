@@ -10,7 +10,7 @@ const meta = computed(() => appMeta[props.app])
 
 <template>
   <span
-    class="tile"
+    class="tile app-tile"
     :style="{
       width: `${size}px`,
       height: `${size}px`,

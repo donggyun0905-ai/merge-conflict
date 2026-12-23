@@ -13,7 +13,7 @@ describe('그림 목록 (CUTSCENE_PROMPTS.md)', () => {
       expect(catalog.blocks[tag], tag).toBeTruthy()
   })
 
-  it('has the 14 head-office people and 4 of the subsidiary, each with a reference sheet', () => {
+  it('has the 14 head-office people and 4 of the hell company, each with a reference sheet', () => {
     expect(catalog.cast).toHaveLength(18)
     for (const c of catalog.cast) expect(existsSync(`tools/art/refs/${c.id}.webp`), c.id).toBe(true)
     // Korean names match the game's staff lists.
