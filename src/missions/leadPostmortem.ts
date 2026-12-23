@@ -203,7 +203,8 @@ const DATE = /\d{1,2}\s*\/\s*\d{1,2}|\d{4}-\d{2}-\d{2}|\d{1,2}\s*월\s*\d{1,2}\s
 export function postmortemProblem(doc: string | null): string | null {
   if (!doc) return 'POSTMORTEM.md 가 아직 없어요.'
   const body = (s: string) => sectionBody(doc, s)
-  for (const s of ['요약', '영향', '원인', '잘한 것', '액션 아이템']) if (!body(s)) return `"${s}" 칸이 비었어요.`
+  for (const s of ['요약', '영향', '원인', '잘한 것', '액션 아이템'])
+    if (!body(s)) return `\`POSTMORTEM.md\` 에 "${s}" 칸이 없거나 비었어요. 틀은 \`~/templates/postmortem.md\` 예요.`
   const impact = body('영향')!
   if (!impact.includes(FIRST_ERROR) || !impact.includes(LAST_ERROR) || !new RegExp(`\\b${MINUTES}\\s*분`).test(impact))
     return `영향에 시각 (${FIRST_ERROR} ~ ${LAST_ERROR}) 과 분 수를 impact.py 결과대로 적어요.`
@@ -258,7 +259,10 @@ export const leadPostmortem: MissionDef = {
         postmortemProblem(await ws.disk.readText(DOC).catch(() => null)) === null,
       async stuck(ws) {
         const doc = await ws.disk.readText(DOC).catch(() => null)
-        return doc ? postmortemProblem(doc) : null
+        if (!doc) return null
+        return (
+          postmortemProblem(doc) ?? '회고는 좋아요. 숫자가 기록과 맞는지 `python3 impact.py` 를 돌려서 확인해 봐요.'
+        )
       },
     },
   ],
