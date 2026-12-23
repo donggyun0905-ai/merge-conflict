@@ -174,6 +174,10 @@ export const blackTrack: Partial<Record<RankId, string[]>> = {
     'black-kafka-nodoc',
     'black-no-backup',
     'black-emptied-config',
+    'black-force-push',
+    'black-image-secret',
+    'black-slow-api',
+    'black-dst-settle',
   ],
   senior: [
     'black-oncall-roster',
@@ -182,6 +186,11 @@ export const blackTrack: Partial<Record<RankId, string[]>> = {
     'black-double-charge',
     'black-redis-no-owner',
     'black-mongo-mixed',
+    'black-green-lies',
+    'black-memory-truth',
+    'black-left-account',
+    'black-skewed-join',
+    'black-double-count',
   ],
   lead: ['black-hiring-case', 'black-working-agreement', 'black-bus-factor', 'black-no-downtime', 'black-cut-servers'],
 }

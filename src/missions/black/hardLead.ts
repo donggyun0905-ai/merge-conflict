@@ -15,13 +15,13 @@ const values = (rows: string[]) => rows.join(', ')
 
 /** [name, team, hourly pay, late nights a week, Saturday hours] */
 const PEOPLE: [string, string, number, number, number][] = [
-  ['태식', '결제팀', 32_000, 5, 6],
-  ['지훈', '결제팀', 28_000, 4, 5],
-  ['유나', '결제팀', 30_000, 4, 0],
-  ['서준', '앱팀', 27_000, 1, 0],
+  ['태화', '결제팀', 32_000, 5, 6],
+  ['사윤', '결제팀', 28_000, 4, 5],
+  ['리안', '결제팀', 30_000, 4, 0],
+  ['하빈', '앱팀', 27_000, 1, 0],
   ['하린', '앱팀', 26_000, 0, 0],
   ['민재', '앱팀', 29_000, 1, 0],
-  ['보라', '운영팀', 31_000, 4, 4],
+  ['안나', '운영팀', 31_000, 4, 4],
   ['도윤', '운영팀', 33_000, 2, 3],
   ['은서', '운영팀', 27_000, 3, 0],
 ]
@@ -55,9 +55,9 @@ const hoursOf = (name: string) => WEEKS.map((w) => HOURS.get(`${name} ${w}`) ?? 
 const overOf = (team: string) =>
   PEOPLE.filter((p) => p[1] === team).reduce((n, p) => n + hoursOf(p[0]).filter((h) => h > 52).length, 0)
 const PAID: [string, number][] = [
-  ['태식', 300_000],
-  ['태식', 200_000],
-  ['보라', 150_000],
+  ['태화', 300_000],
+  ['태화', 200_000],
+  ['안나', 150_000],
 ]
 const OWED = PEOPLE.map((p): [string, number] => {
   const over = hoursOf(p[0]).reduce((a, h) => a + Math.max(0, h - 40), 0)
@@ -275,12 +275,12 @@ const hiringCase: BlackSpec = {
 
 const dr = rand(816)
 const DAYS = ['월', '화', '수', '목', '금', '토', '일']
-const MAKERS = ['태식', '지훈', '유나', '서준', '마도진']
+const MAKERS = ['태화', '사윤', '리안', '하빈', '야근희']
 const DEPLOYS = Array.from({ length: 64 }, (_, i) => {
   const off = i % 4 === 3
   const day = off && i % 8 === 7 ? dr.pick(['토', '일']) : DAYS[i % 5]!
   const hour = off && day !== '토' && day !== '일' ? dr.pick([7, 19, 21, 23]) : dr.int(9, 17)
-  const author = off && i % 3 ? '마도진' : dr.pick(MAKERS)
+  const author = off && i % 3 ? '야근희' : dr.pick(MAKERS)
   const others = MAKERS.filter((m) => m !== author)
   const reviewer = i % 9 === 4 ? '' : i % 11 === 6 ? author : off && i % 5 < 3 ? '' : dr.pick(others)
   const incident = off && i % 16 === 11 ? `INC-${20 + i}` : i === 13 ? 'INC-7' : ''
@@ -341,13 +341,13 @@ const TEST_GATE = `"""gate.py 테스트. 실행: python3 test_gate.py (테스트
 from gate import reason
 
 
-def deploy(day='화', time='14:00', author='유나', reviewer='서준', incident=''):
+def deploy(day='화', time='14:00', author='리안', reviewer='하빈', incident=''):
     return {'day': day, 'time': time, 'author': author, 'reviewer': reviewer, 'incident': incident}
 
 
 assert reason(deploy()) is None
 assert reason(deploy(reviewer='')) == '리뷰 없음'
-assert reason(deploy(reviewer='유나')) == '자기 리뷰', '자기가 쓴 것을 자기가 봐 주는 건 리뷰가 아니에요'
+assert reason(deploy(reviewer='리안')) == '자기 리뷰', '자기가 쓴 것을 자기가 봐 주는 건 리뷰가 아니에요'
 assert reason(deploy(day='토')) == '시간 외'
 assert reason(deploy(time='18:00')) == '시간 외' and reason(deploy(time='17:59')) is None
 assert reason(deploy(time='08:59')) == '시간 외' and reason(deploy(time='09:00')) is None
@@ -508,48 +508,48 @@ const workingAgreement: BlackSpec = {
 // ── 한 사람만 아는 코드: 위키에는 세 명, 실제로는 한 명 ──
 
 const STAFF: [string, string][] = [
-  ['유나', '재직'],
-  ['태식', '재직'],
-  ['지훈', '재직'],
-  ['서준', '재직'],
+  ['리안', '재직'],
+  ['태화', '재직'],
+  ['사윤', '재직'],
+  ['하빈', '재직'],
   ['민호', '퇴사'],
   ['가영', '퇴사'],
 ]
 /** module: [who, changes since 2026-06-20, changes before] */
 const TOUCHED: Record<string, [string, number, number][]> = {
   정산: [
-    ['유나', 9, 6],
+    ['리안', 9, 6],
     ['민호', 4, 12],
-    ['서준', 2, 3],
+    ['하빈', 2, 3],
   ],
   결제: [
-    ['지훈', 6, 2],
-    ['서준', 5, 4],
-    ['태식', 3, 1],
+    ['사윤', 6, 2],
+    ['하빈', 5, 4],
+    ['태화', 3, 1],
   ],
   환율: [
     ['가영', 5, 9],
     ['민호', 0, 7],
-    ['태식', 1, 5],
-    ['유나', 2, 2],
+    ['태화', 1, 5],
+    ['리안', 2, 2],
   ],
   배치: [
-    ['태식', 8, 5],
-    ['지훈', 1, 6],
-    ['유나', 0, 2],
+    ['태화', 8, 5],
+    ['사윤', 1, 6],
+    ['리안', 0, 2],
   ],
   알림: [
-    ['서준', 4, 3],
-    ['유나', 3, 0],
+    ['하빈', 4, 3],
+    ['리안', 3, 0],
   ],
   원장: [
-    ['지훈', 7, 1],
+    ['사윤', 7, 1],
     ['가영', 3, 8],
-    ['태식', 2, 2],
+    ['태화', 2, 2],
   ],
   보고서: [
-    ['유나', 3, 1],
-    ['서준', 4, 0],
+    ['리안', 3, 1],
+    ['하빈', 4, 0],
   ],
 }
 const MODULES = Object.keys(TOUCHED)
@@ -694,18 +694,18 @@ const busFactor: BlackSpec = {
   id: 'black-bus-factor',
   title: '위키에는 세 명, 실제로는 한 명',
   summary:
-    '유나가 휴가 간 날 정산이 멈췄다. 위키에는 모듈마다 담당이 두세 명이지만 퇴사했거나 손 뗀 지 오래다. 변경 기록으로 정말 아는 사람을 세고, 하나가 멈추면 어디까지 번지는지와 배우는 순서를 계산해, 모듈마다 두 사람을 정한다.',
+    '리안이 휴가 간 날 정산이 멈췄다. 위키에는 모듈마다 담당이 두세 명이지만 퇴사했거나 손 뗀 지 오래다. 변경 기록으로 정말 아는 사람을 세고, 하나가 멈추면 어디까지 번지는지와 배우는 순서를 계산해, 모듈마다 두 사람을 정한다.',
   rank: 'lead',
   skill: 'Python',
   chapter: 'algo-graph',
   culture: '한 사람만 아는 코드는 짝을 지어 나눈다',
   names: ['deps.py', 'plan.txt', 'OWNERS'],
   order:
-    '유나 씨 휴가 취소시켜. 정산 아는 사람 세 명이라고 위키에 있던데 나머지 둘은 뭐 하는 거야? 아무튼 휴가는 다음 분기야.',
+    '리안 씨 휴가 취소시켜. 정산 아는 사람 세 명이라고 위키에 있던데 나머지 둘은 뭐 하는 거야? 아무튼 휴가는 다음 분기야.',
   advice:
     '위키의 담당자는 처음 적은 날에서 멈춰 있어요. `changes.csv` 에는 누가 언제 어떤 모듈을 고쳤는지가 있어요. "안다" 의 기준은 `rule.md` 에 있고요. 휴가를 막으면 다음엔 퇴사로 와요.',
   done: [
-    `나머지 둘이 퇴사자랑 반년 전에 손 뗀 사람이라고. ${NOBODY.join(' · ')}은 아예 아는 사람이 없고. …유나 씨 휴가, 그대로 가.`,
+    `나머지 둘이 퇴사자랑 반년 전에 손 뗀 사람이라고. ${NOBODY.join(' · ')}은 아예 아는 사람이 없고. …리안 씨 휴가, 그대로 가.`,
     '휴가 가는 사람이 미안해하지 않아도 되는 팀이 됐어요. 그게 리드가 남기는 거예요.',
   ],
   files: {

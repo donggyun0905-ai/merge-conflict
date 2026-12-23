@@ -17,10 +17,10 @@ const hhmm = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`
 /** [day, minute of day, rule, severity, person, minutes until acknowledged, what they did] */
 type Page = [number, number, string, string, string, number, string]
 const pr = rand(1220)
-const ON_CALL = ['태식', '지훈', '태식', '태식', '유나', '태식', '서준', '태식', '태식', '지훈', '태식', '서준']
+const ON_CALL = ['태화', '사윤', '태화', '태화', '리안', '태화', '하빈', '태화', '태화', '사윤', '태화', '하빈']
 const PAGES: Page[] = ON_CALL.flatMap((who, d): Page[] => {
   const night = (h: number) => ((h + 24) % 24) * 60 + pr.int(0, 58)
-  const noise = Array.from({ length: who === '태식' ? 5 : 3 }, (_, k): Page => {
+  const noise = Array.from({ length: who === '태화' ? 5 : 3 }, (_, k): Page => {
     return [d + 1, night(23 + k * 2), 'disk-80', 'warning', who, pr.int(2, 14), '없음']
   })
   const day = Array.from({ length: 6 }, (_, k): Page => {
@@ -30,14 +30,14 @@ const PAGES: Page[] = ON_CALL.flatMap((who, d): Page[] => {
   return [...noise, ...day, ...real]
 })
 /** The one that mattered, lost among the noise. */
-const LOST_PAGE: Page = [9, 4 * 60 + 12, 'pay-5xx', 'critical', '태식', 96, '롤백']
+const LOST_PAGE: Page = [9, 4 * 60 + 12, 'pay-5xx', 'critical', '태화', 96, '롤백']
 const SORTED = [...PAGES, LOST_PAGE].sort((a, b) => a[0] - b[0] || a[1] - b[1])
 const pageId = (i: number) => `P${401 + i}`
 const PAGES_CSV = `id,day,time,rule,severity,person,ack_min,action\n${SORTED.map(
   (p, i) => `${pageId(i)},${p[0]},${hhmm(p[1])},${p[2]},${p[3]},${p[4]},${p[5]},${p[6]}`,
 ).join('\n')}\n`
 const atNight = (p: Page) => p[1] >= 22 * 60 || p[1] < 8 * 60
-const WOKEN = SORTED.filter((p) => atNight(p) && p[4] === '태식').length
+const WOKEN = SORTED.filter((p) => atNight(p) && p[4] === '태화').length
 const NIGHT_AWK = `awk -F, 'NR > 1 && ($3 >= "22:00" || "08:00" > $3) {n[$6]++} END {for (p in n) print n[p], p}' pages.csv | sort -rn | head -1`
 
 const RULES_BUG = `    out = []
@@ -134,11 +134,11 @@ if __name__ == '__main__':
         print(week, who)
 `
 const TEAM = {
-  people: ['태식', '지훈', '유나', '서준'],
+  people: ['태화', '사윤', '리안', '하빈'],
   weeks: [13, 14, 15, 16, 17, 18],
-  off: { 지훈: [13, 14], 유나: [16], 서준: [15, 16, 18] },
-  past: { 태식: 7, 지훈: 2, 유나: 1, 서준: 2 },
-  last: '서준',
+  off: { 사윤: [13, 14], 리안: [16], 하빈: [15, 16, 18] },
+  past: { 태화: 7, 사윤: 2, 리안: 1, 하빈: 2 },
+  last: '하빈',
 }
 const TEST_ROSTER = `"""roster.py 테스트. 실행: python3 test_roster.py (테스트는 고치지 마세요)"""
 from roster import make
@@ -180,12 +180,12 @@ const oncallRoster: BlackSpec = {
   culture: '당직은 한 사람에게 몰지 않고 돌아가며 선다',
   names: ['rules.py', 'roster.py', 'next.txt'],
   order:
-    '9일 새벽에 결제가 죽었는데 태식 씨가 한 시간 반 동안 전화를 안 받았어. 책임감 문제야. 경위서 받고, 당직은 계속 태식 씨가 서. 잘하는 사람이 서야지.',
+    '9일 새벽에 결제가 죽었는데 태화 씨가 한 시간 반 동안 전화를 안 받았어. 책임감 문제야. 경위서 받고, 당직은 계속 태화 씨가 서. 잘하는 사람이 서야지.',
   advice:
     '경위서 전에 `pages.csv` 를 봐요. 12일 동안 울린 전화 전부예요. 매일 밤 몇 번씩 헛걸음하면 누구라도 진짜를 놓쳐요. 사람이 아니라 알림과 당직표를 고치는 게 우리 일이에요.',
   done: [
     `밤에만 ${WOKEN}번? …경위서는 없던 일로 해. 나였으면 전화기를 던졌어.`,
-    '밤에 전화가 울리면 이제 진짜예요. 태식 씨가 오랜만에 잘 잤대요.',
+    '밤에 전화가 울리면 이제 진짜예요. 태화 씨가 오랜만에 잘 잤대요.',
   ],
   files: {
     ...ANSWERS,
@@ -198,7 +198,7 @@ const oncallRoster: BlackSpec = {
   },
   steps: [
     {
-      label: '밤 (22:00 ~ 07:59) 에 태식 씨에게 울린 전화는 몇 번인가 → answers/night.txt',
+      label: '밤 (22:00 ~ 07:59) 에 태화 씨에게 울린 전화는 몇 번인가 → answers/night.txt',
       hint: `밤은 자정을 넘으니 "22시부터이거나 8시 전" 이에요: \`${NIGHT_AWK}\` 에서 나온 숫자를 적어요.`,
       check: [{ answer: String(WOKEN), file: 'answers/night.txt' }],
       solve: [sh('head -4 pages.csv'), sh(`${NIGHT_AWK} | awk '{print $1}' > answers/night.txt`)],
@@ -240,7 +240,7 @@ const oncallRoster: BlackSpec = {
       hint: '`python3 roster.py > next.txt`',
       check: [{ lines: { file: 'next.txt', equals: NEXT } }],
       solve: [sh('python3 roster.py > next.txt'), sh('cat next.txt')],
-      note: '태식 씨는 모두 쉬는 주 한 번뿐이에요. 누가 봐도 왜 그런지 설명되는 당직표예요.',
+      note: '태화 씨는 모두 쉬는 주 한 번뿐이에요. 누가 봐도 왜 그런지 설명되는 당직표예요.',
     },
   ],
 }
