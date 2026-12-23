@@ -28,5 +28,75 @@
     "title": "셔플: 분산 처리가 느려지는 곳",
     "seconds": 63,
     "v": "fed0269f"
+  },
+  "git-why": {
+    "title": "Git은 왜 쓰나요?",
+    "seconds": 52,
+    "v": "bdc3e746"
+  },
+  "sql-group": {
+    "title": "묶어서 세기: GROUP BY · HAVING",
+    "seconds": 48,
+    "v": "c23a53b1"
+  },
+  "linux-http": {
+    "title": "HTTP · API: 요청과 응답",
+    "seconds": 60,
+    "v": "95e40b6e"
+  },
+  "collab-revert": {
+    "title": "이미 push 한 커밋 되돌리기",
+    "seconds": 44,
+    "v": "afc8dc00"
+  },
+  "collab-cherry-pick": {
+    "title": "커밋 하나만 옮겨 오기",
+    "seconds": 52,
+    "v": "f68203ce"
+  },
+  "collab-ci": {
+    "title": "CI: push 하면 테스트가 저절로",
+    "seconds": 53,
+    "v": "d9a9707c"
+  },
+  "sql-restore": {
+    "title": "트랜잭션과 백업",
+    "seconds": 52,
+    "v": "6b2d6025"
+  },
+  "linux-logs": {
+    "title": "로그 읽기: grep 과 파이프",
+    "seconds": 56,
+    "v": "9a26dfdd"
+  },
+  "linux-ssh": {
+    "title": "서버 접속: 키와 bastion",
+    "seconds": 72,
+    "v": "67029038"
+  },
+  "docker-images": {
+    "title": "Docker: 이미지와 층",
+    "seconds": 55,
+    "v": "f6f0322d"
+  },
+  "k8s-pods": {
+    "title": "Kubernetes: 파드가 죽고 다시 뜨는 법",
+    "seconds": 55,
+    "v": "b6a87a49"
+  },
+  "columnar-storage": {
+    "title": "행 저장과 열 저장",
+    "seconds": 57,
+    "v": "20b8e692"
+  },
+  "event-outbox": {
+    "title": "이중 쓰기와 Outbox 패턴",
+    "seconds": 67,
+    "v": "9309b933"
+  },
+  "exactly-once": {
+    "title": "적어도 한 번과 멱등 컨슈머",
+    "seconds": 56,
+    "v": "5a1c4c65"
   }
 }
