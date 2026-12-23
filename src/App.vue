@@ -13,6 +13,7 @@ import InterviewScreen from './components/InterviewScreen.vue'
 import InterviewPractice from './components/InterviewPractice.vue'
 import ContestScreen from './components/ContestScreen.vue'
 import CapstoneScreen from './components/CapstoneScreen.vue'
+import BossScreen from './components/BossScreen.vue'
 import EndingScreen from './components/EndingScreen.vue'
 import FounderEnding from './components/FounderEnding.vue'
 import PauseOverlay from './components/PauseOverlay.vue'
@@ -87,6 +88,7 @@ watch(
     <InterviewPractice />
     <ContestScreen />
     <CapstoneScreen />
+    <BossScreen />
     <EndingScreen />
     <FounderEnding />
     <VisitOverlay />

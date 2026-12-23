@@ -136,6 +136,18 @@ export function initialProgress() {
      */
     black: { warned: false, transfer: false, hintDay: 0, stayDay: null as number | null, career: false },
     /**
+     * 보스전 (game/boss.ts): the fight going on (its mission), 정신력 left, the traps fallen for, the day
+     * it was lost (it goes on the next morning), how many times it was tried, and who was beaten.
+     */
+    boss: {
+      id: null as string | null,
+      mind: 3,
+      traps: [] as string[],
+      lostDay: null as number | null,
+      tries: 0,
+      beaten: [] as string[],
+    },
+    /**
      * 두 상사의 길 (game/fork.ts): the way each fork mission was done ('angel' = 한결, tests first;
      * 'devil' = 마도진, ship today), and follow-up bugs waiting for their day.
      */

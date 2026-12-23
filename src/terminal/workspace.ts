@@ -67,6 +67,8 @@ export interface Workspace {
   host?: { name: string; base: Disk }
   /** The team board (`board` command, game/team.ts), on the work PC only. */
   board?(args: string[], io: TermIO): Promise<boolean>
+  /** The boss fight (`boss` command, game/boss.ts), on the work PC only. */
+  boss?(args: string[], io: TermIO): Promise<boolean>
 }
 
 const LOG_SIZE = 300

@@ -13,6 +13,7 @@ import { won } from './wallet'
 import { staffLabel } from '../data/staff'
 import { assign } from './work'
 import { maybeShowEnding } from './ending'
+import { bossFor } from '../data/bosses'
 import { masteryOf } from './mastery'
 
 const P = balance.promotion
@@ -20,6 +21,11 @@ const MA = balance.mastery
 
 /** The next step up from the current rank, if the game has one. */
 export const nextPromotion = computed<PromotionDef | null>(() => promotionFrom[store.career.rank] ?? null)
+
+/** The task before the interview: at the subsidiary, the boss that stands in front of this rank. */
+export const taskOf = (def: PromotionDef): string => (onBlack() && bossFor(def.from)?.missionId) || def.missionId
+/** Passed already (in an earlier attempt, or before there was a boss). */
+const taskDone = (def: PromotionDef) => !!(store.records[taskOf(def)] ?? store.records[def.missionId])
 
 /** Days worked before joining, counted for a 경력직 slot's promotions once it is at 본사. */
 const creditDays = () => (careerHire() && !onBlack() ? balance.black.creditDays : 0)
@@ -70,7 +76,7 @@ export function beginPromotion() {
   store.flags.dbAccess = true
   note('angel', `${staffLabel('eunbi')}: ${rankById[def.to].name} 진급 심사 대상자로 선정되었습니다`)
   emit('promotion.started', { to: def.to })
-  if (store.records[def.missionId]) {
+  if (taskDone(def)) {
     // The task was passed in an earlier attempt: straight to the interview.
     store.promotion.stage = 'interview'
     post({
@@ -83,7 +89,7 @@ export function beginPromotion() {
       from: 'angel',
       text: `축하해요, ${rankById[def.to].name} 진급 심사 대상이에요! 먼저 진급 과제부터 할게요`,
     })
-    assign(def.missionId)
+    assign(taskOf(def))
   }
 }
 
@@ -170,7 +176,7 @@ export function nextQuestion() {
 }
 
 export function scorePromotion(def: PromotionDef, rightAnswers: number): PromotionResult {
-  const task = store.records[def.missionId] ? P.taskPoints : 0
+  const task = taskDone(def) ? P.taskPoints : 0
   const interviewScore = Math.round((rightAnswers / Math.max(1, def.interview.length)) * P.interviewPoints)
   const letters = (['angel', 'devil'] as BossId[]).filter((b) => store.affinity[b] >= P.letterAffinity)
   const portfolio = Math.min(store.stats.portfolio * P.portfolioPoints, P.portfolioCap)
@@ -226,7 +232,7 @@ export function installPromotionRules() {
 
   on('mission.completed', ({ missionId }) => {
     const def = nextPromotion.value
-    if (!def || store.promotion.stage !== 'task' || missionId !== def.missionId) return
+    if (!def || store.promotion.stage !== 'task' || ![taskOf(def), def.missionId].includes(missionId)) return
     store.promotion.stage = 'interview'
   })
 }

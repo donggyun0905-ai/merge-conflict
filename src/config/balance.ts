@@ -231,6 +231,8 @@ export const balance = {
    * the PC wears you down `fatigueRate` times as fast, emergencies come `incidentGapDays` apart.
    * `afterTransfer`: 마도진's affinity on the first day there (a new start, not a second transfer).
    */
+  /** 보스전 (game/boss.ts): 정신력 at the start, and the condition a lost fight costs. */
+  boss: { mind: 3, loseCondition: 20, healPerTrap: 5 },
   black: {
     /** 경력직 입사 (the new-game mode): the rank it starts at, and the days of experience counted for promotions. */
     startRank: 'mid' as const,
