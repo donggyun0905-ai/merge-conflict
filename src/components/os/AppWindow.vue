@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appName } from '../../os/appName'
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { appMeta, closeApp, desktop, focusApp, focusedApp, minimizeApp, toggleMaximize } from '../../os/windows'
@@ -70,12 +71,12 @@ function startResize(e: PointerEvent) {
     :class="{ focused, maximized: win.maximized }"
     :style="style"
     role="dialog"
-    :aria-label="meta.name"
+    :aria-label="appName(meta)"
     @pointerdown="focusApp(win.app)"
   >
     <header class="titlebar" @pointerdown="startDrag" @dblclick="toggleMaximize(win.app)">
       <AppIcon :app="win.app" :size="20" />
-      <span class="title">{{ meta.name }}</span>
+      <span class="title">{{ appName(meta) }}</span>
       <div class="controls">
         <button title="최소화" @click="minimizeApp(win.app)">
           <svg viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" /></svg>

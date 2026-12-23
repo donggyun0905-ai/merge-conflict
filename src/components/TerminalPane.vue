@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cast } from '../data/blackCast'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
@@ -132,7 +133,7 @@ onMounted(async () => {
     println(io, color.dim('연습용 PC — 여기서 한 일은 본 업무에 영향을 주지 않아요.'))
     println(io, `${color.bold('help')} 로 명령어를 볼 수 있어요.`)
   } else {
-    println(io, color.dim('Dativus OS 1.0 — 사내 개발 PC'))
+    println(io, color.dim(`${cast.black ? 'Helltivus' : 'Dativus'} OS 1.0 — 사내 개발 PC`))
     io.write(color.dim('디스크 준비 중...'))
     await gameReady
     println(io, color.dim(' 완료'))

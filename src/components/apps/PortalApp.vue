@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companyName } from '../../data/blackCast'
 import GameIcon from '../GameIcon.vue'
 import BossAvatar from '../BossAvatar.vue'
 import { computed, ref } from 'vue'
@@ -131,7 +132,7 @@ const greeting = computed(() => {
   <div v-else class="portal">
     <header class="hero">
       <div>
-        <p class="eyebrow">(주)다티부스 업무 포털</p>
+        <p class="eyebrow">(주){{ companyName() }} 업무 포털</p>
         <h1>{{ greeting }}, {{ rankName }}님</h1>
         <p v-if="store.hard.badge" class="badge">「{{ store.hard.badge }}」</p>
       </div>

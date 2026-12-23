@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companyName } from '../data/blackCast'
 import GameIcon from './GameIcon.vue'
 import BossAvatar from './BossAvatar.vue'
 import { computed } from 'vue'
@@ -34,7 +35,7 @@ const rankName = computed(() => rankById[store.career.rank].name)
       <section class="paper" role="dialog" aria-label="진급 면접">
         <header>
           <div>
-            <p class="kicker">(주)다티부스 · 진급 심사</p>
+            <p class="kicker">(주){{ companyName() }} · 진급 심사</p>
             <h2>{{ interview.phase === 'result' ? '심사 결과' : '임원 면접' }}</h2>
           </div>
           <span v-if="interview.phase !== 'result'" class="pill">{{ interview.index + 1 }}/{{ total }}</span>
