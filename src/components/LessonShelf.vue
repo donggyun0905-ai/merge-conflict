@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { filmLength, lessonGroups } from '../data/lessonShelf'
+import { filmPassed } from '../game/filmQuiz'
 import LessonVideo from './LessonVideo.vue'
 
 /** Every narrated film on one page: pick a poster and it plays at the top. */
@@ -34,7 +35,8 @@ function play(id: string) {
             <img :src="`/lessons/${f.id}.webp?v=${f.v}`" alt="" loading="lazy" width="320" height="180" />
             <strong>{{ f.title }}</strong>
             <small
-              >{{ filmLength(f.seconds) }}<template v-if="f.book"> · {{ f.book }}</template></small
+              >{{ filmLength(f.seconds) }}<template v-if="f.book"> · {{ f.book }}</template
+              ><template v-if="filmPassed(f.id)"> · 확인 문제 풀었음</template></small
             >
           </button>
         </li>
