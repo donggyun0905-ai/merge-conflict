@@ -81,6 +81,9 @@ export function dueText(): { text: string; late: boolean } | null {
   return { text: `${when}${hhmm(due % 1440)}까지`, late: false }
 }
 
+/** From CTO on, the player outranks 마도진: he speaks politely (as in the CTO work's own lines). */
+const asCto = () => store.career.rank === 'cto'
+
 /** The deadline passed with the work still open: 마도진 notices, once per mission. */
 export function checkDeadline() {
   const due = store.work.deadline
@@ -94,7 +97,12 @@ export function checkDeadline() {
   )
     return
   store.work.late = true
-  say('devil', '마감 지났어요. 여기선 마감이 곧 평가예요. 끝내고 바로 보고해요.')
+  say(
+    'devil',
+    asCto()
+      ? 'CTO님, 마감 지났습니다. 끝나시면 알려 주십쇼.'
+      : '마감 지났어. 여기선 마감이 곧 평가야. 끝내고 바로 보고해.',
+  )
   adjustAffinity('devil', -B().latePenalty)
 }
 
@@ -102,10 +110,10 @@ export function checkDeadline() {
 export function blackAssignLine(missionId: string): string | null {
   if (!store.work.black || store.work.current !== missionId) return null
   const due = dueText()
-  const by = due ? `${due.text} 끝내요. ` : ''
+  const by = due ? `${due.text} ${asCto() ? '끝내 주십쇼.' : '끝내.'} ` : ''
   // Its own long work has no handover step (game/work.ts asHandedOut).
   if (missionId.startsWith('black-') && store.work.done.length >= B().longSteps) return by.trim() || null
-  return `${by}끝나면 ~/handover/${missionId}.md 인수인계 문서도 채워서 체크해 두고요. 전임자가 하다 말았어요.`
+  return `${by}끝나면 ~/handover/${missionId}.md 인수인계 문서도 ${asCto() ? '채워서 체크해 두십쇼. 전임자가 하다 말았습니다.' : '채워서 체크해 둬. 전임자가 하다 말았어.'}`
 }
 
 // ── 한결's hints: once a day there ──

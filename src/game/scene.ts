@@ -227,7 +227,7 @@ async function runStep(step: SceneStep, queue: SceneStep[]) {
     if (step.mood) actor(step.say).mood = step.mood
     // On the 블랙기업 path people talk like the subsidiary's (the player stays the player).
     const rewritten = cast.black && step.say !== 'player'
-    const text = rewritten ? blackVoice(step.say as StaffId, step.text) : step.text
+    const text = rewritten ? blackVoice(step.say as StaffId, step.text, true) : step.text
     stage.line = { who: step.say, text, voice: rewritten ? undefined : (step.voice ?? step.text) }
     if (!stage.skipping) await waitForPlayer()
     stage.line = null

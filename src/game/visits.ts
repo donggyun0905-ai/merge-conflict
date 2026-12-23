@@ -1,7 +1,8 @@
 import { balance } from '../config/balance'
+import { cast } from '../data/blackCast'
 import { bosses } from '../data/messages'
 import type { BossId } from '../data/messages'
-import { shieldLine, visitById, visits } from '../data/visits'
+import { blackShieldLine, shieldLine, visitById, visits } from '../data/visits'
 import type { VisitContext, VisitTrigger } from '../data/visits'
 import { clockOut } from './career'
 import { adjustCondition } from './condition'
@@ -68,8 +69,9 @@ export function visitLines(): { from: BossId; text: string }[] {
   const v = store.visit
   const def = v && visitById[v.id]
   if (!v || !def) return []
-  const lines = def.lines.map((text) => ({ from: def.boss, text }))
-  if (v.shielded) lines.push({ from: 'angel', text: shieldLine })
+  const black = cast.black ? def.black : undefined
+  const lines = (black?.lines ?? def.lines).map((text) => ({ from: def.boss, text }))
+  if (v.shielded) lines.push({ from: 'angel', text: cast.black ? blackShieldLine : shieldLine })
   if (v.reply) lines.push({ from: def.boss, text: v.reply })
   return lines
 }
@@ -89,7 +91,7 @@ export function chooseVisit(index: number) {
     store.clock = Math.min(balance.lastMinute, store.clock + choice.minutes)
     counters.work = 0 // a real break
   }
-  v.reply = choice.reply
+  v.reply = (cast.black && def.black?.replies[index]) || choice.reply
   v.choice = index
 }
 

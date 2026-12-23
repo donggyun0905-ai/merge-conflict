@@ -1,4 +1,5 @@
 import type { AccidentKind } from './accidents'
+import { cast } from './blackCast'
 import type { SceneChoice, SceneDef, SceneStep } from '../game/scene'
 
 /**
@@ -232,6 +233,7 @@ export function scoldEffect(picked: string[], again: boolean): number {
 
 /** An emergency fixed in well under its time: the 팀장 comes to the desk. */
 export function praiseScene(work: string, minutes: number): SceneDef {
+  if (cast.black) return blackPraise(work, minutes)
   return {
     id: 'praise-incident',
     title: '팀장 칭찬',
@@ -272,6 +274,42 @@ export function praiseScene(work: string, minutes: number): SceneDef {
     ],
   }
 }
+
+/** At the subsidiary: 구태호's kind of praise (no wave, no smile, and more work). */
+const blackPraise = (work: string, minutes: number): SceneDef => ({
+  id: 'praise-incident',
+  title: '팀장 칭찬',
+  steps: [
+    { place: 'desk' },
+    { enter: 'player', at: 'center', from: 'right' },
+    { enter: 'angel', at: 'left', mood: 'neutral' },
+    { gesture: 'angel', is: 'crossArms' },
+    { say: 'angel', text: `"${work}", ${minutes}분 걸렸던데. …나였으면 한 시간은 봤어요.` },
+    { mood: 'player', is: 'smile' },
+    {
+      choose: [
+        {
+          id: 'team',
+          label: '다 같이 한 거예요.',
+          then: [
+            { say: 'player', text: '옆에서 다들 바로 알려 주셔서 가능했어요.' },
+            { say: 'angel', text: '보고에도 그렇게 써요. 여기선 안 쓰면 아무도 몰라요.' },
+          ],
+        },
+        {
+          id: 'wiki',
+          label: '순서를 위키에 남겨 둘게요.',
+          then: [
+            { say: 'player', text: '이번에 한 순서를 위키에 정리해 둘게요.' },
+            { say: 'angel', text: '…남겨요. 새벽에 나한테 오는 전화가 줄겠네요.' },
+          ],
+        },
+      ],
+    },
+    { gesture: 'angel', is: 'none' },
+    { exit: 'angel', to: 'left' },
+  ],
+})
 
 /** 한결 affinity for a praise scene. */
 export const PRAISE_EFFECT = 3

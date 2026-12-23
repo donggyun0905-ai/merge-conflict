@@ -205,29 +205,29 @@ export const api5xx: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '[긴급] 출근 시간인데 버스 도착 API 가 504 로 쏟아진대요. 고객센터 문의 폭주 중. 90분 안에 정리해요.',
+        text: '[긴급] 출근 시간인데 버스 도착 API 가 504 로 쏟아진대. 고객센터 문의 폭주 중. 90분 안에 정리해.',
       },
     ],
     steps: {
-      scope: [{ from: 'devil', text: '버스만이네요. 로그 봐요. 우리 문제예요, 밖의 문제예요?' }],
+      scope: [{ from: 'devil', text: '버스만이네. 로그 봐. 우리 문제야, 밖의 문제야?' }],
       why: [
         {
           from: 'taesik',
           text: '공공 API 가 9초씩 걸리네요. 타임아웃을 늘리면 스레드 다 잡혀요. 캐시로 버티는 설정 있어요: bus.api.fallback=cache.',
         },
       ],
-      fallback: [{ from: 'devil', text: '설정만 바꾸면 안 돼요. 다시 띄우고 실제로 200 나오는지 curl 로.' }],
+      fallback: [{ from: 'devil', text: '설정만 바꾸면 안 돼. 다시 띄우고 실제로 200 나오는지 curl 로.' }],
       restart: [
         {
           from: 'devil',
-          text: '살았네요. 마지막으로 ~/oncall/api/update.md 에 영향 · 원인 · 조치 · 다음. 고객센터에 그대로 넘길 거예요.',
+          text: '살았네. 마지막으로 ~/oncall/api/update.md 에 영향 · 원인 · 조치 · 다음. 고객센터에 그대로 넘길 거야.',
         },
       ],
     },
     complete: [
       {
         from: 'devil',
-        text: '정리 깔끔하네요. 밖이 죽어도 우리는 버티는 것, 그게 미들이에요. 다음 주에 서킷 브레이커 이야기해요.',
+        text: '정리 깔끔하네. 밖이 죽어도 우리는 버티는 것, 그게 미들이야. 다음 주에 서킷 브레이커 이야기해.',
       },
       { from: 'angel', text: '상황 공유 네 줄, 정말 좋았어요. 장애 때 그게 제일 어려워요!' },
     ],

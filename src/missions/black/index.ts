@@ -32,12 +32,11 @@ const crunchSchedule: BlackSpec = {
   skill: 'Linux',
   chapter: 'linux-logs',
   culture: '일정은 추정 시간을 더해 보고 정한다',
-  order:
-    '`tasks.txt` 에 있는 거 금요일까지 전부 끝내요. 못 한다는 말은 안 듣습니다. 일단 합이 몇 시간인지, 그거라도 가져와요.',
+  order: '`tasks.txt` 에 있는 거 금요일까지 전부 끝내. 못 한다는 말은 안 들어. 일단 합이 몇 시간인지, 그거라도 가져와.',
   advice:
     '한 주는 40시간이에요. 합을 숫자로 보여 드리면 대화가 달라져요. 열은 우선순위 · 이름 · 시간이고, `awk` 로 더할 수 있어요.',
   done: [
-    '…40시간 넘는 건 알겠어요. 1~3번부터 해요. 나머진 다음 주.',
+    '…40시간 넘는 건 알겠어. 1~3번부터 해. 나머진 다음 주.',
     '숫자로 말하니까 실장님도 일정을 나눴어요. 첫 승리예요.',
   ],
   files: {
@@ -85,11 +84,11 @@ const silentSpec: BlackSpec = {
   chapter: 'git-commands',
   culture: '요구사항이 바뀌면 CHANGELOG 에 남긴다',
   names: ['CHANGELOG.md'],
-  order: '포인트 화면, 고객 문의가 터졌어요. 적립률이 왜 다르냐고. 난 바꾼 적 없어요. 누가 언제 바꿨는지 찾아요.',
+  order: '포인트 화면, 고객 문의가 터졌어. 적립률이 왜 다르냐고. 난 바꾼 적 없어. 누가 언제 바꿨는지 찾아.',
   advice:
     '`git log --oneline` 으로 기록을 보고, 수상한 커밋은 `git show <해시>` 로 무엇이 바뀌었는지 봐요. 메시지가 거짓말일 수도 있어요.',
   done: [
-    '"오타 수정" 이라니. …앞으로 정책 바뀌면 CHANGELOG 부터 봐요. 나도 볼게요.',
+    '"오타 수정" 이라니. …앞으로 정책 바뀌면 CHANGELOG 부터 봐. 나도 볼게.',
     '바뀐 건 기록으로 남기는 거, 이제 이 회사의 규칙이에요.',
   ],
   files: ANSWERS,
@@ -146,11 +145,11 @@ const nightDeploy: BlackSpec = {
   chapter: 'git-commands',
   culture: '배포 전에 되돌리는 길부터 적는다',
   names: ['v2.3.0', 'RUNBOOK.md'],
-  order: '정기 결제, 오늘 밤 11시에 나가요. 대표님 약속이에요. 태그 v2.3.0 달고 대기해요.',
+  order: '정기 결제, 오늘 밤 11시에 나가. 대표님 약속이야. 태그 v2.3.0 달고 대기해.',
   advice:
     '밤 배포는 사람이 제일 지쳐 있을 때예요. 문제가 생기면 바로 돌아갈 버전부터 적어 둬요. `git tag` 로 지금 태그들을 볼 수 있어요.',
   done: [
-    '배포 끝. …되돌릴 버전 적어 둔 거, 다음부턴 배포 체크리스트에 넣어요.',
+    '배포 끝. …되돌릴 버전 적어 둔 거, 다음부턴 배포 체크리스트에 넣어.',
     'RUNBOOK 한 장이 새벽 3시의 당신을 살려요. 다음엔 낮에 배포하자고 같이 말해 봐요.',
   ],
   files: ANSWERS,
@@ -220,12 +219,11 @@ const overtimeLedger: BlackSpec = {
   tool: 'sql',
   culture: '야근은 기록하고 대체휴가로 갚는다',
   names: ['black_late_days', 'black_comp_leave'],
-  order:
-    '인사팀에서 야근 현황 달래요. 적당히 줄여서 보내요. 회사 이미지가 있으니까. `black_timesheet` 에 퇴근 기록 있어요.',
+  order: '인사팀에서 야근 현황 달래. 적당히 줄여서 보내. 회사 이미지가 있으니까. `black_timesheet` 에 퇴근 기록 있어.',
   advice:
     '숫자를 줄이면 다음 달에 똑같이 또 야근해요. 있는 그대로 세어서 보상까지 붙여 봐요. 21시 넘어 퇴근한 날이 야근이에요.',
   done: [
-    '…대체휴가까지 붙여 왔네요. 인사팀이 승인했어요. 이번만이에요.',
+    '…대체휴가까지 붙여 왔네. 인사팀이 승인했어. 이번만이야.',
     '"이번만" 이 규칙이 되는 거예요. 기록이 있으니까요.',
   ],
   setup: [{ sql: TIMESHEET_SQL }],
@@ -289,12 +287,11 @@ const noHandover: BlackSpec = {
   chapter: 'linux-cron',
   culture: '퇴사할 때는 인수인계 문서를 남긴다',
   names: ['HANDOVER.md'],
-  order:
-    '정산 배치 만든 사람 그만뒀어요. 인수인계? 그런 거 없어요. 오늘부터 당신 거예요. 내일 아침 정산 틀리면 당신 책임이에요.',
+  order: '정산 배치 만든 사람 그만뒀어. 인수인계? 그런 거 없어. 오늘부터 네 거야. 내일 아침 정산 틀리면 네 책임이야.',
   advice:
     '`crontab.txt` 가 언제 도는지, `settle.sh` 의 주석이 손으로 할 일을 알려 줘요. 찾은 걸 문서로 남기면 다음 사람은 같은 고생을 안 해요.',
   done: [
-    '…매월 1일에 손으로? 몰랐어요. 그 문서 팀 위키에도 올려요.',
+    '…매월 1일에 손으로? 몰랐어. 그 문서 팀 위키에도 올려.',
     '이제 누가 떠나도 HANDOVER.md 부터 쓰자고 했어요. 첫 문서가 당신 거예요.',
   ],
   files: { ...ANSWERS, 'crontab.txt': CRONTAB, 'settle.sh': SETTLE_SH, 'rates.csv': 'grade,rate\nA,0.012\nB,0.018\n' },
@@ -345,11 +342,11 @@ const legacyNoDoc: BlackSpec = {
   chapter: 'git-commands',
   culture: '저장소에는 README 부터 둔다',
   names: ['README.md'],
-  order: '리포트 저장소 이거 어떻게 돌리는지 아는 사람이 없어요. 내일 데모예요. 돌려 놔요.',
+  order: '리포트 저장소 이거 어떻게 돌리는지 아는 사람이 없어. 내일 데모야. 돌려 놔.',
   advice:
     '`__main__` 이 있는 파일이 둘이에요. 어느 쪽이 살아 있는지는 `git log --oneline` 이 알려 줘요. 찾은 건 README 로 남겨요.',
   done: [
-    '돌아가네요. …README 도 있네? 다음부터 저장소 만들면 README 부터 쓰라고 해요.',
+    '돌아가네. …README 도 있네? 다음부터 저장소 만들면 README 부터 쓰라고 해.',
     '"어떻게 돌려요?" 질문이 이 저장소에선 사라졌어요.',
   ],
   files: ANSWERS,

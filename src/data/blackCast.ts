@@ -97,8 +97,9 @@ export const blackCast: Partial<Record<StaffId, BlackPerson>> = {
     },
     mark: 'horns',
     voice: {
-      open: ['하…', '이걸 지금 물어요?', '한 번만 말할게요.', '시간 없으니까 짧게.', '또요?'],
-      close: ['오늘 안에요.', '다음엔 혼자 해요.', '실장님 알기 전에 끝내요.', '보고는 끝나고 한 줄로.'],
+      // Said on any line (an assignment, a hint, a finished job), so nothing that only answers a question.
+      open: ['하…', '한 번만 말할게요.', '시간 없으니까 짧게.'],
+      close: ['두 번 말 안 해요.', '다음엔 혼자 해요.', '적어 둬요.'],
       drops: KIND,
     },
   },
@@ -364,9 +365,10 @@ const sentences = (text: string) => text.split(/(?<=[.!?…]) +/).filter((s) => 
 /**
  * A line as this person would say it: kind sentences dropped, soft endings made curt, and now and
  * then an opener or a closer of their own. Code, commands and names (anything in backticks or
- * with a path) pass through as they are.
+ * with a path) pass through as they are. `story`: a line of a scene, where one line leads to the
+ * next, so no opener or closer comes between them.
  */
-export function blackVoice(id: StaffId, text: string): string {
+export function blackVoice(id: StaffId, text: string, story = false): string {
   const p = blackCast[id]
   if (!p || !text.trim()) return text
   const v = p.voice
@@ -379,8 +381,8 @@ export function blackVoice(id: StaffId, text: string): string {
   for (const [re, to] of CURT) t = t.replace(re, to)
   for (const [re, to] of v.swaps ?? []) t = t.replace(re, to)
   const h = hash(text)
-  if (h % 5 < 3 && v.open.length) t = `${v.open[h % v.open.length]} ${t}`
-  if (h % 7 < 3 && v.close.length) t = `${t} ${v.close[(h >> 3) % v.close.length]}`
+  if (!story && h % 5 < 3 && v.open.length) t = `${v.open[h % v.open.length]} ${t}`
+  if (!story && h % 7 < 3 && v.close.length) t = `${t} ${v.close[(h >> 3) % v.close.length]}`
   return t
     .replace(new RegExp(`${MARK}([0-9]+)${MARK}`, 'g'), (_, i) => codes[Number(i)]!)
     .replace(/ {2,}/g, ' ')

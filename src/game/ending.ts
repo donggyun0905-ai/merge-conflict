@@ -234,7 +234,8 @@ export function installEndingRules() {
     () => {
       const cto = staffById.cto
       const ceo = staffById.ceo
-      if (store.career.rank === 'cto') {
+      // At the subsidiary the player is its CTO: nobody at 본사 changes seats.
+      if (store.career.rank === 'cto' && !onPath('black')) {
         ceo.title = '이사회 의장'
         ceo.role = '다티부스를 세운 사람. 대표 자리를 백도윤에게 넘기고 이사회를 맡았어요.'
         cto.title = '대표'

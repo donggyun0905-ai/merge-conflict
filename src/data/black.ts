@@ -15,9 +15,9 @@ export const blackTexts = {
   /** A coworker passes on the rumour the same day. */
   warnRumor: `혹시 들었어요? 실적 안 나오는 사람은 ${SUBSIDIARY}로 보낸다는 얘기 돌던데… 조심해요.`,
   /** After the transfer scene, in the messenger. */
-  transferDevil: `오늘부터 ${SUBSIDIARY} 소속이에요. 거긴 내가 직접 맡아요. 일은 두 배, 핑계는 0. 퇴근은 일 끝나면.`,
+  transferDevil: `오늘부터 ${SUBSIDIARY} 소속이야. 거긴 내가 직접 맡아. 일은 두 배, 핑계는 0. 퇴근은 일 끝나면.`,
   /** A slot that started on the path (the new-game mode): the first morning. */
-  startDevil: `${SUBSIDIARY}에 온 걸 환영… 하진 않아요. 경력직이라고 해서 뽑았으니까 교육은 없어요. 바로 일부터 해요. 마감은 지키고, 퇴근은 일 끝나면 해요.`,
+  startDevil: `${SUBSIDIARY}에 온 걸 환영… 하진 않아. 경력직이라고 해서 뽑았으니까 교육은 없어. 바로 일부터 해. 마감은 지키고, 퇴근은 일 끝나면 해.`,
 }
 
 /** Called to 마도진's office: the transfer. */
@@ -122,7 +122,7 @@ export const returnTexts = {
   /** 한결 (본사), in the messenger the morning after. */
   welcome: '다시 본사예요! 자리 그대로 비워 뒀어요. 저쪽에서 바꾼 것들, 여기서도 들려 주세요.',
   /** 마도진, staying behind at the subsidiary. */
-  devil: '…가요. 거기서도 마감은 지켜요. 여기서 배운 거 써먹고.',
+  devil: '…가. 거기서도 마감은 지켜. 여기서 배운 거 써먹고.',
   /** 한결, when the player says no to the offer. */
   stayAngel: '남기로 했군요. 그 회사가 조금씩 바뀌는 게 여기서도 보여요. 다음에 또 자리 나면 말해 줄게요.',
 }

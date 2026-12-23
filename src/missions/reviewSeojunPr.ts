@@ -223,7 +223,7 @@ export const reviewSeojunPr: MissionDef = {
         from: 'angel',
         text: '이서준 님이 "줄 번호랑 고칠 모양까지 있어서 바로 고쳤어요, 칭찬도 고마워요" 래요. 좋은 리뷰였어요!',
       },
-      { from: 'devil', text: '리뷰는 마지막 그물이에요. 결론 분명하게, 좋아요.' },
+      { from: 'devil', text: '리뷰는 마지막 그물이야. 결론 분명하게, 좋아.' },
     ],
   },
 }
