@@ -876,8 +876,9 @@ defineExpose({ command, mode, refresh })
       <ActionsPanel
         v-else-if="mode === 'actions'"
         :ws="ws"
+        :dir="dir"
         :tick="ciTick"
-        @rerun="(id) => runIn(dir ?? ws.cwd, `gh run rerun ${id}`)"
+        @rerun="(r) => runIn(r.dir, `gh run rerun ${r.id}`)"
         @viewed="viewedRun"
       />
 

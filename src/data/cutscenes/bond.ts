@@ -160,7 +160,7 @@ export const bondStories: Record<BondPerson, BondStory> = {
         { enter: 'player', at: 'left', from: 'left' },
         { enter: 'devil', at: 'right' },
         { say: 'devil', text: '…여기서 마주치네. 물 마시러 왔어.' },
-        { say: 'devil', text: '요즘 퇴근이 늦던데. 일이 많아서야, 손이 느려서야?' },
+        { say: 'devil', text: '요즘 힘들어 보이던데. 일이 많아서야, 손이 느려서야?' },
         {
           choose: [
             {

@@ -1010,7 +1010,14 @@ export function createShell(io: TermIO, ws: Workspace) {
         status = area ? 1 : 0
         return
       }
-      const runs = await readRuns(ws.disk)
+      // Like the real gh, `run` sees only the runs of the repository you are in.
+      const dir = await repoRoot(ws.cwd)
+      if (!dir) {
+        println(screen, 'gh: 여기는 git 저장소가 아니에요. cd 로 저장소 폴더에 들어가서 다시 쳐요.')
+        status = 1
+        return
+      }
+      const runs = (await readRuns(ws.disk)).filter((r) => r.dir === dir)
       if (!sub || sub === 'list') return println(io, runList(runs))
       const id = Number(idText ?? runs.at(-1)?.id)
       const run = runs.find((r) => r.id === id)
@@ -1026,7 +1033,7 @@ export function createShell(io: TermIO, ws: Workspace) {
         return
       }
       if (sub === 'rerun') {
-        const again = await rerun(ws.disk, id, ciExec)
+        const again = await rerun(ws.disk, dir, id, ciExec)
         if (!again) {
           println(screen, `gh: 실행 #${id} 의 워크플로 파일을 찾지 못했어요`)
           status = 1
@@ -2622,13 +2629,20 @@ else:
       println(io, `https://git.dativus.example/dativus/${dir.split('/').pop()}/pull/${made.pr.number}`)
       return println(io, reviewNote(made.pr))
     }
-    const idText = rest.find((a) => /^#?\d+$/.test(a))
-    const pr = idText ? prs.find((p) => p.number === Number(idText.replace('#', ''))) : prFor(prs, dir, branch)
+    // Which PR: a number, a PR address or a branch name (like the real gh), else the current branch's.
+    const withValue = ['--title', '-t', '--body', '-b', '--body-file', '-F']
+    const idText = rest.find((a, i) => !a.startsWith('-') && !withValue.includes(rest[i - 1] ?? ''))
+    const number = /^(?:#|https?:.*\/pull\/)?(\d+)$/.exec(idText ?? '')?.[1]
+    const pr = !idText
+      ? prFor(prs, dir, branch)
+      : number
+        ? prs.find((p) => p.number === Number(number))
+        : prFor(prs, dir, idText)
     if (!pr)
       return fail(
-        idText
-          ? `GraphQL: Could not resolve to a PullRequest with the number of ${idText}.`
-          : `no pull requests found for branch "${branch}"`,
+        number
+          ? `GraphQL: Could not resolve to a PullRequest with the number of ${number}. (gh pr list 로 번호를 봐요)`
+          : `no pull requests found for branch "${idText ?? branch}"`,
       )
     if (sub === 'view') return println(io, prView(pr, rest.includes('--comments') || rest.includes('-c')))
     if (sub === 'checks') {

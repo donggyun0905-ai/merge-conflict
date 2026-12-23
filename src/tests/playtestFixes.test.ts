@@ -1,13 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clockRunning } from '../game/clock'
 import { BOND_GAP_MINUTES, playNextCall } from '../game/discipline'
 import { film } from '../game/film'
 import { advance, choose, stage } from '../game/scene'
+import { runSql } from '../sql/console'
 import { explainSqlError } from '../sql/explain'
 import { sqlRead } from '../missions/training/sql'
 import { initialProgress, note, roomToRead, say, store } from '../game/store'
 import { answerCheck, isLearned, isRead, learnedCount, openChapter } from '../game/textbook'
 import { cloneCompany, firstRepo } from '../missions/onboarding'
+import { setRandom, tryVisits } from '../game/visits'
 import { missionById, missions } from '../missions'
 import { handedInWrong } from '../game/naming'
 import { releaseMerge } from '../missions/releaseMerge'
@@ -255,5 +257,54 @@ describe('뒤쪽 업무', () => {
     await ws.disk.writeText(`${HOME}/payments/refunds.csv`, 'payment_id,amount\n1,2\n')
     expect(await handedInWrong(pay, 0, ws)).toContain('지금 2줄')
     expect(await handedInWrong(pay, 1, ws)).toBeNull()
+  }, 20_000)
+
+  it('쉬지 않고 파일을 써도 폴더 구조가 2초 안에 저장된다', async () => {
+    const disk = freshDisk()
+    await disk.writeText('/a.txt', 'a')
+    const flush = vi.spyOn(disk.pfs, 'flush')
+    const until = Date.now() + 2600
+    while (Date.now() < until) {
+      await disk.writeText('/a.txt', 'a')
+      await new Promise((r) => setTimeout(r, 50))
+    }
+    expect(flush).toHaveBeenCalled()
+  })
+
+  it('등급 사고는 두 번 준비돼도 되돌릴 수 있고, 긴급 상황에는 점심 초대가 오지 않는다', async () => {
+    const def = missionById['grade-update-accident']!
+    const { ws } = testWorkspace(freshDisk())
+    await def.setupDb!(ws.db)
+    await def.setupDb!(ws.db)
+    for (const s of def.solution) for (const q of s.sql ?? []) await runSql(ws, q)
+    for (const step of def.steps) expect(await step.check(ws), step.id).toBe(true)
+
+    store.career.day = 4
+    store.clock = 12 * 60
+    store.visit = null
+    store.visitsToday = []
+    store.incident = { id: 'db-delete', startedAt: 700, deadline: 900, done: [false] }
+    expect(tryVisits('tick')).toBe(false)
+    store.incident = null
+    setRandom(() => 0)
+    expect(tryVisits('tick')).toBe(true)
+    setRandom(Math.random)
+    store.visit = null
+  }, 20_000)
+
+  it('BEGIN 뒤에 게임이 없는 테이블을 조회해도 플레이어의 트랜잭션은 깨지지 않는다', async () => {
+    const { ws } = testWorkspace(freshDisk())
+    ws.afterChange = async () => {
+      await ws.db.query('SELECT 1 FROM daily_not_made_yet').catch(() => {})
+    }
+    expect((await runSql(ws, 'BEGIN;')).error).toBeNull()
+    expect((await runSql(ws, "UPDATE members SET grade = 'X' WHERE id = 1;")).error).toBeNull()
+    expect((await runSql(ws, 'COMMIT;')).error).toBeNull()
+    expect(await ws.db.query('SELECT grade FROM members WHERE id = 1')).toEqual([{ grade: 'X' }])
+    // The player's own mistake still aborts it, as in PostgreSQL.
+    await runSql(ws, 'BEGIN;')
+    await runSql(ws, 'SELECT * FROM nowhere;')
+    expect((await runSql(ws, 'SELECT 1;')).error).toMatch(/aborted/)
+    await runSql(ws, 'ROLLBACK;')
   }, 20_000)
 })

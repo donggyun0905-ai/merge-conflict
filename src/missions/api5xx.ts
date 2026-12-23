@@ -23,7 +23,7 @@ import type { MissionDef } from './types'
  * check with curl, and post a short incident update.
  */
 export const UPDATE_FILE = `${HOME}/oncall/api/update.md`
-const MARK = '/srv/commute-api/.scenario-5xx'
+export const API_MARK = '/srv/commute-api/.scenario-5xx'
 export const UPSTREAM_MS = 9200
 const MAX_TIMEOUT = 5000
 const BUS = "'localhost:8080/api/bus?station=228000710'"
@@ -49,13 +49,13 @@ const PEAK_CONF = DEFAULT_CONF.replace('bus.api.timeout-ms=3000', `bus.api.timeo
 async function prepare(disk: Disk) {
   await disk.mkdirp(HOME)
   await ensureServer(disk)
-  if (await disk.exists(MARK)) return
+  if (await disk.exists(API_MARK)) return
   await disk.writeText(APP_LOG, peakLog())
   await disk.writeText(CONF, PEAK_CONF)
   const s = await readState(disk)
   await writeState(disk, { ...s, status: 'active', reason: '', config: PEAK_CONF, busUpstreamMs: UPSTREAM_MS })
   if (await disk.exists(UPDATE_FILE)) await disk.pfs.unlink(UPDATE_FILE)
-  await disk.writeText(MARK, 'prepared')
+  await disk.writeText(API_MARK, 'prepared')
 }
 
 /** When time runs out, 오태식 turns the cache fallback on and restarts the service. */

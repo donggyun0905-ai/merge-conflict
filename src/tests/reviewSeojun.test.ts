@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rankTrack } from '../data/campaign'
 import { BOUNDARY_LINE, DIVIDE_LINE, reviewSeojunPr } from '../missions/reviewSeojunPr'
+import { PRS_FILE, readPrs } from '../pr/engine'
 import { plainText } from '../terminal/io'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
@@ -31,6 +32,17 @@ describe('리뷰 하기: 이서준의 PR (G-8c)', () => {
     await t.run('gh pr checkout 101')
     expect(await t.run('cat -n src/DustAlertService.java')).toContain(`${BOUNDARY_LINE}`)
     expect(DIVIDE_LINE + 1).toBe(BOUNDARY_LINE)
+  })
+
+  it('내 PR 이 먼저 있어 번호가 달라져도, 브랜치 이름으로 보는 정답 순서가 통한다', async () => {
+    const t = await ready()
+    const [pr] = await readPrs(t.ws.disk)
+    const mine = { ...pr!, number: 102, branch: 'fix/mine', author: undefined }
+    await t.ws.disk.writeText(PRS_FILE, JSON.stringify([mine, { ...pr!, number: 103 }]))
+    for (const s of reviewSeojunPr.solution) for (const c of s.commands ?? []) await t.run(c)
+    expect(await passedSteps(reviewSeojunPr, t.ws)).toBe(reviewSeojunPr.steps.length)
+    expect(await t.run('gh pr view 9')).toContain('number of 9')
+    expect(await t.run('gh pr view nope/x')).toContain('branch "nope/x"')
   })
 
   it('버그가 있는데 승인하면 결론 단계가 막히고, 다시 변경 요청하면 된다', async () => {

@@ -501,7 +501,9 @@ const appDesc: Record<string, string> = {
         <GameIcon name="columns" :size="20" /> 나란히
       </button>
       <button class="tray bell" title="알림" @click="openFromBell">
-        <GameIcon name="bell" :size="20" /><span v-if="unread > 0" class="bell-count">{{ unread }}</span>
+        <GameIcon name="bell" :size="20" /><span v-if="unread > 0" class="bell-count">{{
+          unread > 99 ? '99+' : unread
+        }}</span>
       </button>
       <StatusChips class="tray-status" />
       <button

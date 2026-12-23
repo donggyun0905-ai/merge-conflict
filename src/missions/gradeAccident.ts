@@ -37,7 +37,13 @@ export const gradeAccident: MissionDef = {
   setup: async () => {},
 
   async setupDb(db) {
+    // The accident may be here already (the page was reloaded before the emergency was saved). Undo it
+    // first, or the new history would say everyone was EVENT all along and nothing could be restored.
+    if (await scalar(db, `SELECT count(*)::int AS n FROM grade_audit WHERE old_grade <> 'EVENT'`))
+      await db.exec(`UPDATE members m SET grade = a.old_grade FROM grade_audit a
+        WHERE a.member_id = m.id AND a.changed_by = '${ACCIDENT_BY}' AND m.grade = 'EVENT'`)
     await db.exec(`
+      UPDATE members SET grade = CASE WHEN id % 10 = 0 THEN 'VIP' ELSE 'BASIC' END WHERE grade = 'EVENT';
       DROP TABLE IF EXISTS grade_audit;
       CREATE TABLE grade_audit (
         id         serial PRIMARY KEY,

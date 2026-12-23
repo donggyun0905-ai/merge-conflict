@@ -61,7 +61,19 @@ export function createDb(name: string, persist: boolean): Db {
     name,
     async query<T>(sql: string, params?: unknown[]) {
       const pg = await open()
-      return (await pg.query<T>(sql, params)).rows
+      if (!pg.isInTransaction()) return (await pg.query<T>(sql, params)).rows
+      // The player typed BEGIN and the game looks something up (a step's check, a daily problem) on the
+      // same connection. If that fails (a table not made yet) PostgreSQL would abort the player's
+      // transaction and every later statement of theirs, so it runs inside a savepoint.
+      await pg.exec('SAVEPOINT game_lookup')
+      try {
+        const { rows } = await pg.query<T>(sql, params)
+        await pg.exec('RELEASE SAVEPOINT game_lookup')
+        return rows
+      } catch (e) {
+        await pg.exec('ROLLBACK TO SAVEPOINT game_lookup; RELEASE SAVEPOINT game_lookup')
+        throw e
+      }
     },
     async exec(sql: string) {
       const pg = await open()

@@ -27,6 +27,7 @@ export const AGENCY_IP = '203.0.113.10'
 export const STRANGERS = ['198.51.100.23', '192.0.2.77']
 export const PEOPLE = 12
 export const REPORT = `${HOME}/oncall/cloud/report.md`
+export const PUBLIC_NOTE = `${ONCALL}/README.md`
 
 export function winnersCsv() {
   const family = ['김', '이', '박', '최', '정', '강']
@@ -136,9 +137,9 @@ const REPORT_TEMPLATE = `# 개인정보 노출 보고: ${BUCKET}
 `
 
 async function prepare(disk: Disk) {
-  if (await disk.exists(`${ONCALL}/README.md`)) return
+  if (await disk.exists(PUBLIC_NOTE)) return
   await disk.mkdirp(ONCALL)
-  await disk.writeText(`${ONCALL}/README.md`, README)
+  await disk.writeText(PUBLIC_NOTE, README)
   const s = await readState(disk)
   seedPublic(s, Date.now())
   await saveState(disk, s)

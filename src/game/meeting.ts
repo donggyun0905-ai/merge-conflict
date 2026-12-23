@@ -110,7 +110,7 @@ function missMeeting() {
   store.messages.push({
     from: 'devil',
     time: stamp(),
-    text: voiced('devil', '주간회의에 안 보이던데. 일정은 알아서 챙기는 거죠?'),
+    text: voiced('devil', '주간회의에 안 보이던데. 일정은 네가 챙겨.'),
   })
   adjustAffinity('devil', MISSED_MEETING_DEVIL)
 }

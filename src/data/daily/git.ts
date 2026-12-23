@@ -23,7 +23,7 @@ async function commit(c: DailyCtx, message: string, files: Record<string, string
     await c.ws.disk.writeText(full, text)
     await git.add({ fs, dir: c.dir, filepath: path })
   }
-  const timestamp = 1772755200 + ++tick * 60
+  const timestamp = 1772150400 + ++tick * 60
   return git.commit({ fs, dir: c.dir, message, author: { ...AUTHOR, timestamp, timezoneOffset: -540 } })
 }
 

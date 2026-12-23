@@ -107,6 +107,9 @@ export async function readRuns(disk: Disk): Promise<CiRun[]> {
   }
 }
 
+/** Runs are numbered per repository, like GitHub: the next number for `dir`. */
+export const nextRunId = (runs: CiRun[], dir: string) => (runs.filter((r) => r.dir === dir).at(-1)?.id ?? 0) + 1
+
 async function saveRuns(disk: Disk, runs: CiRun[]) {
   await disk.mkdirp(CI_DIR)
   await disk.writeText(RUNS_FILE, JSON.stringify(runs.slice(-KEEP_RUNS)))
@@ -371,7 +374,7 @@ export async function onPush(disk: Disk, dir: string, branch: string, sha: strin
     try {
       wf = (parse(text) ?? {}) as WorkflowDef
     } catch (e) {
-      const id = (runs.at(-1)?.id ?? 0) + 1
+      const id = nextRunId(runs, dir)
       const run: CiRun = {
         ...{ id, workflow: file, file, event: 'push', branch, sha, message, attempt: 1, dir },
         status: 'failure',
@@ -383,7 +386,7 @@ export async function onPush(disk: Disk, dir: string, branch: string, sha: strin
       continue
     }
     if (!triggers(wf.on, branch)) continue
-    const id = (runs.at(-1)?.id ?? 0) + 1
+    const id = nextRunId(runs, dir)
     const result = await runWorkflow(disk, file, wf, { dir, branch, sha, exec, runId: id, attempt: 1 })
     const run: CiRun = {
       id,
@@ -405,9 +408,9 @@ export async function onPush(disk: Disk, dir: string, branch: string, sha: strin
 }
 
 /** Run a finished run again on the same commit (the workflow file as it is in that commit). */
-export async function rerun(disk: Disk, id: number, exec: Exec): Promise<CiRun | null> {
+export async function rerun(disk: Disk, dir: string, id: number, exec: Exec): Promise<CiRun | null> {
   const runs = await readRuns(disk)
-  const old = runs.find((r) => r.id === id)
+  const old = runs.find((r) => r.dir === dir && r.id === id)
   if (!old) return null
   const files = await workflowsAt(disk, old.dir, old.sha)
   const text = files.find(([f]) => f === old.file)?.[1]

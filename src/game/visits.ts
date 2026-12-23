@@ -50,6 +50,9 @@ export function startVisit(id: string, force = false): boolean {
 export function tryVisits(trigger: VisitTrigger): boolean {
   // 0일차 오리엔테이션 is a practice day: nobody walks over to the desk.
   if (store.visit || store.career.day < 1) return false
+  // Nor does anyone invite the player to lunch or a coffee in the middle of an emergency: its clock
+  // keeps running, and the hour away would lose it.
+  if (trigger === 'tick' && store.incident) return false
   const ctx = context()
   for (const def of visits) {
     if (def.trigger !== trigger || store.visitsToday.includes(def.id)) continue

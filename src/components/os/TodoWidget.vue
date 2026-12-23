@@ -4,6 +4,7 @@ import { activeIncident } from '../../game/incidents'
 import { workEnd } from '../../game/black'
 import { dailyToday } from '../../game/daily'
 import { onPath } from '../../game/path'
+import { lunchOpen } from '../../game/breaks'
 import { store } from '../../game/store'
 import { currentMission, hasOpenWork } from '../../game/work'
 import { openApp } from '../../os/windows'
@@ -24,46 +25,63 @@ const todo = computed(() => {
 /** Everything handed out is done (or nothing was), and the player is still at the office: the day can end. */
 const finished = computed(() => !todo.value && !store.home.at && !onPath('founder'))
 const late = computed(() => store.clock >= workEnd())
+/** Lunch is at the desk scene, not on the PC: said here, or the hour passes unnoticed. */
+const lunch = computed(() => (void store.clock, !store.home.at && !store.incident && !onPath('founder') && lunchOpen()))
 const dailyLeft = computed(() => dailyToday.value.filter((i) => !i.done).length)
 const next = computed(() => todo.value?.mission.steps.findIndex((_, i) => !todo.value!.done[i]) ?? -1)
 </script>
 
 <template>
-  <button v-if="todo" class="todo" title="포털에서 자세히 보기" @click="openApp('portal')">
-    <span class="head">{{ todo.urgent ? '긴급 상황' : '지금 할 일' }}</span>
-    <strong>{{ todo.mission.title }}</strong>
-    <span
-      v-for="(step, i) in todo.mission.steps"
-      :key="step.id"
-      :class="['step', { done: todo.done[i], next: i === next }]"
-    >
-      <span class="check" aria-hidden="true">{{ todo.done[i] ? '✓' : '' }}</span>
-      <span><RichText :text="step.label" /></span>
-    </span>
-  </button>
-  <div v-else-if="finished" class="todo">
-    <span class="head">지금 할 일</span>
-    <strong>{{ store.work.current ? '맡은 업무를 다 했어요' : '오늘은 배정된 업무가 없어요' }}</strong>
-    <span class="rest">{{
-      late ? '퇴근 시간이 지났어요.' : '남은 시간은 위키를 읽거나 기록실에서 복습해도 돼요.'
-    }}</span>
-    <button v-if="dailyLeft && !late" class="daily-link" @click="openApp('portal')">
-      포털에 오늘의 미션이 {{ dailyLeft }}개 남았어요
+  <div class="side">
+    <button v-if="todo" class="todo" title="포털에서 자세히 보기" @click="openApp('portal')">
+      <span class="head">{{ todo.urgent ? '긴급 상황' : '지금 할 일' }}</span>
+      <strong>{{ todo.mission.title }}</strong>
+      <span
+        v-for="(step, i) in todo.mission.steps"
+        :key="step.id"
+        :class="['step', { done: todo.done[i], next: i === next }]"
+      >
+        <span class="check" aria-hidden="true">{{ todo.done[i] ? '✓' : '' }}</span>
+        <span><RichText :text="step.label" /></span>
+      </span>
     </button>
-    <button class="leave" @click="emit('leave')">퇴근하기</button>
+    <div v-else-if="finished" class="todo">
+      <span class="head">지금 할 일</span>
+      <strong>{{ store.work.current ? '맡은 업무를 다 했어요' : '오늘은 배정된 업무가 없어요' }}</strong>
+      <span class="rest">{{
+        late ? '퇴근 시간이 지났어요.' : '남은 시간은 위키를 읽거나 기록실에서 복습해도 돼요.'
+      }}</span>
+      <button v-if="dailyLeft && !late" class="daily-link" @click="openApp('portal')">
+        포털에 오늘의 미션이 {{ dailyLeft }}개 남았어요
+      </button>
+      <button class="leave" @click="emit('leave')">퇴근하기</button>
+    </div>
+    <button v-if="lunch" class="todo lunch" @click="store.view = 'office'">
+      <strong>점심시간이에요</strong>
+      <span class="rest">오후 1시까지예요. 자리로 나가면 점심을 먹으러 갈 수 있어요.</span>
+    </button>
   </div>
 </template>
 
 <style scoped>
-.todo {
+.side {
   position: absolute;
   top: 16px;
   right: 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   width: 232px;
   max-height: calc(100% - 32px);
+}
+.lunch {
+  flex: none;
+}
+.todo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
   overflow: hidden;
   padding: 14px;
   border: 1px solid rgba(17, 20, 24, 0.08);

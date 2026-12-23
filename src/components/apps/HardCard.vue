@@ -182,8 +182,9 @@ ul > li {
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   width: 100%;
   padding: 9px 2px;
   border: 0;
@@ -198,6 +199,7 @@ ul > li {
   outline-offset: 2px;
 }
 .title {
+  flex: 1 0 100%;
   font-size: 14px;
   font-weight: 700;
 }
@@ -206,7 +208,7 @@ ul > li {
   color: var(--muted);
 }
 .meta {
-  margin-left: auto;
+  margin-right: auto;
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
