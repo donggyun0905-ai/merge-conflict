@@ -243,6 +243,7 @@ export function createGit(ws: Workspace) {
         case 'switch':
           return await switchTo(io, dir, rest, '-c')
         case 'checkout':
+          if (rest.includes('--')) return await checkoutFiles(io, dir, rest)
           return await switchTo(io, dir, rest, '-b')
         case 'push':
           return await push(io, dir, rest)
@@ -711,6 +712,29 @@ export function createGit(ws: Workspace) {
       for (const f of files) {
         if (stagedOnly) await git.resetIndex({ fs, dir, filepath: f })
         else await git.checkout({ fs, dir, ref: await branchOf(dir), filepaths: [f], force: true })
+      }
+    }
+  }
+
+  /** `git checkout [commit] -- <files>`: those files as they are in that commit, staged; no commit → like restore. */
+  async function checkoutFiles(io: TermIO, dir: string, args: string[]) {
+    const cut = args.indexOf('--')
+    const ref = args.slice(0, cut).find((a) => !a.startsWith('-'))
+    const paths = args.slice(cut + 1)
+    if (!ref || !paths.length) return restore(io, dir, paths)
+    const oid = await resolveCommit(dir, ref)
+    if (!oid) return println(io, `fatal: invalid reference: ${ref}`)
+    const inCommit = await git.listFiles({ fs, dir, ref: oid })
+    for (const arg of paths) {
+      const rel = toRepoPath(dir, arg)
+      const files = inCommit.filter((f) => rel === '.' || rel === '' || f === rel || f.startsWith(`${rel}/`))
+      if (!files.length) return println(io, `error: pathspec '${arg}' did not match any file(s) known to git`)
+      for (const filepath of files) {
+        const { blob } = await git.readBlob({ fs, dir, oid, filepath })
+        const path = `${dir}/${filepath}`
+        await ws.disk.mkdirp(path.slice(0, path.lastIndexOf('/')))
+        await fs.promises.writeFile(path, blob)
+        await git.add({ fs, dir, filepath })
       }
     }
   }

@@ -14,7 +14,7 @@ import { solutionLines } from './solution'
 import { adjustAffinity, note, post, say, store } from './store'
 import { workingNow } from './leave'
 import { onPath } from './path'
-import { incidentGapDays, neverGiven, workEnd } from './black'
+import { careerHire, incidentGapDays, neverGiven, workEnd } from './black'
 import { earn, won } from './wallet'
 import { mainWorkspace } from './workspaces'
 
@@ -150,6 +150,7 @@ const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
 /** May this emergency happen today (leaving out the time of day)? */
 export const eligible = (i: IncidentDef) =>
   canHappen(i.id) &&
+  !(careerHire() && store.career.day < balance.black.firstIncidentDay) &&
   store.career.day >= i.minDay &&
   (!i.after || !!store.records[i.after] || neverGiven(i.after)) &&
   (!i.minRank || rankIndex(store.career.rank) >= rankIndex(i.minRank))

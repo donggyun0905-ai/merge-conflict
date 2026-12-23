@@ -45,33 +45,55 @@ const leadingNumber = (s: string) => {
   return m ? Number(m[1]) : 0
 }
 
+/** One `-k`: fields `from` to `to` (to the end of the line when not given), with its own `n` · `r`. */
+export interface SortKey {
+  from: number
+  to?: number
+  numeric?: boolean
+  reverse?: boolean
+}
+
 export interface SortOptions {
   reverse?: boolean
   numeric?: boolean
   unique?: boolean
-  /** 1-based field to sort by (`-k`). */
-  key?: number
+  /** The fields to sort by (`-k`), the first one that differs decides. */
+  keys?: SortKey[]
   /** Field separator (`-t`); blanks when not given. */
   sep?: string
 }
 
+/** `3` · `3nr` · `1,1` · `3,3nr` → a key; throws the way sort complains. */
+export function sortKey(text: string): SortKey {
+  const m = /^(\d+)([nr]*)(?:,(\d+)([nr]*))?$/.exec(text)
+  if (!m || Number(m[1]) < 1) throw new ToolError(`invalid number at field start: invalid count at start of '${text}'`)
+  const flags = m[2]! + (m[4] ?? '')
+  return {
+    from: Number(m[1]),
+    ...(m[3] ? { to: Number(m[3]) } : {}),
+    ...(flags ? { numeric: flags.includes('n'), reverse: flags.includes('r') } : {}),
+  }
+}
+
 export function sortLines(lines: string[], o: SortOptions = {}): string[] {
-  const keyOf = (line: string) => {
-    if (!o.key) return line
-    const fields = o.sep !== undefined ? line.split(o.sep) : line.trim().split(/\s+/)
-    return fields.slice(o.key - 1).join(o.sep ?? ' ')
+  const fieldsOf = (line: string, k: SortKey) =>
+    (o.sep !== undefined ? line.split(o.sep) : line.trim().split(/\s+/)).slice(k.from - 1, k.to).join(o.sep ?? ' ')
+  const order = (a: string, b: string, numeric = false) =>
+    numeric ? leadingNumber(a) - leadingNumber(b) : a < b ? -1 : a > b ? 1 : 0
+  const compareKeys = (a: string, b: string) => {
+    if (!o.keys?.length) return order(a, b, o.numeric) * (o.reverse ? -1 : 1)
+    for (const k of o.keys) {
+      // A key with its own letters does not take the options given to the whole command.
+      const own = k.numeric !== undefined || k.reverse !== undefined
+      const c = order(fieldsOf(a, k), fieldsOf(b, k), own ? k.numeric : o.numeric)
+      if (c) return (own ? k.reverse : o.reverse) ? -c : c
+    }
+    return 0
   }
-  const compare = (a: string, b: string) => {
-    const ka = keyOf(a)
-    const kb = keyOf(b)
-    const c = o.numeric ? leadingNumber(ka) - leadingNumber(kb) : ka < kb ? -1 : ka > kb ? 1 : 0
-    // Equal keys: whole lines decide, as GNU sort does.
-    return c || (a < b ? -1 : a > b ? 1 : 0)
-  }
-  let out = [...lines].sort(compare)
-  if (o.reverse) out.reverse()
-  if (o.unique) out = out.filter((l, i) => i === 0 || compare(out[i - 1]!, l) !== 0)
-  return out
+  // Equal keys: whole lines decide, as GNU sort does.
+  const compare = (a: string, b: string) => compareKeys(a, b) || order(a, b) * (o.reverse ? -1 : 1)
+  const out = [...lines].sort(compare)
+  return o.unique ? out.filter((l, i) => i === 0 || compareKeys(out[i - 1]!, l) !== 0) : out
 }
 
 /** `uniq`: only neighbouring duplicates fold together (that is why it usually follows `sort`). */

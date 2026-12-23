@@ -73,6 +73,12 @@ const BLACK_PLACE: KitPlace = { folder: 'black', service: SUBSIDIARY, black: tru
 const relDir = (place: KitPlace, id: string) => `${place.folder}/${id}`
 const dirOf = (place: KitPlace, id: string) => `${HOME}/${relDir(place, id)}`
 
+async function removeTree(disk: Disk, path: string): Promise<void> {
+  if (!(await disk.isDir(path))) return disk.fs.promises.unlink(path)
+  for (const child of await disk.fs.promises.readdir(path)) await removeTree(disk, `${path}/${child}`)
+  await disk.fs.promises.rmdir(path)
+}
+
 async function layOut(disk: Disk, s: BlackSpec, place: KitPlace) {
   const dir = dirOf(place, s.id)
   await disk.mkdirp(dir)
@@ -154,7 +160,13 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
       await layOut(disk, s, place)
     },
     async prepareWork(disk) {
-      if (await disk.exists(dirOf(place, s.id))) return
+      const dir = dirOf(place, s.id)
+      if (await disk.exists(dir)) {
+        const there = await Promise.all(Object.keys(s.files ?? {}).map((f) => disk.exists(`${dir}/${f}`)))
+        if (there.every(Boolean)) return
+        // The folder of an earlier version of this work (same id, other files): start over.
+        await removeTree(disk, dir)
+      }
       await layOut(disk, s, place)
     },
     ...(sqlSetup.length

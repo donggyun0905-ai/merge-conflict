@@ -8,6 +8,7 @@ import { adjustCondition } from './condition'
 import { emit, on } from './events'
 import { adjustAffinity, note, store } from './store'
 import { onPath } from './path'
+import { dueLater } from './black'
 import { hasOpenWork, inTraining } from './work'
 import { letterBlocksLeaving } from './discipline'
 
@@ -24,7 +25,7 @@ function context(): VisitContext {
   return {
     minute: store.clock,
     // Nobody comes after you for leaving the 입사 교육 half done; it carries over like any work.
-    openWork: (hasOpenWork() && !inTraining()) || !!store.incident,
+    openWork: (hasOpenWork() && !inTraining() && !dueLater()) || !!store.incident,
     workMinutes: counters.work,
     affinity: store.affinity,
     condition: store.condition.value,

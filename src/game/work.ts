@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { isTraining } from '../missions/onboarding'
 import { missionById } from '../missions'
 import type { MissionDef } from '../missions'
+import { balance } from '../config/balance'
 import { emit } from './events'
 import { mainWorkspace } from './workspaces'
 import type { MissionDef as Def } from '../missions'
@@ -17,7 +18,10 @@ import type { ForkWay } from '../missions/fork'
  * test step when it is done 한결's way (두 상사의 길, game/fork.ts).
  */
 export const asHandedOut = (def: MissionDef, black: boolean, way: ForkWay | undefined): MissionDef =>
-  forkVariant(black ? blackVariant(def) : def, way)
+  forkVariant(black && !ownReport(def) ? blackVariant(def) : def, way)
+
+/** The subsidiary's own long work ends with its own record (a postmortem, a notice): no handover on top. */
+const ownReport = (def: MissionDef) => def.path === 'black' && def.steps.length >= balance.black.longSteps
 
 /** The mission currently assigned at work, if any. */
 export const currentMission = computed<MissionDef | null>(() => {
@@ -63,7 +67,7 @@ export function assign(missionId: string) {
   store.work.completed = false
   // A DB job (or the DB 기초 교육) comes with the DB client.
   if (def.tool === 'sql') store.flags.dbAccess = true
-  startDeadline()
+  startDeadline(missionById[missionId]!.steps.length)
   emit('mission.assigned', { missionId })
   void prepare(def)
 }

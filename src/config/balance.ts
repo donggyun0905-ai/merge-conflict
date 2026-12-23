@@ -241,8 +241,15 @@ export const balance = {
     workEnd: 20 * 60,
     fatigueRate: 1.5,
     incidentGapDays: 1,
-    /** Each mission is due this many in-game minutes after it is handed out; missing it costs 마도진's affinity. */
+    /** 경력직: the first mornings are for the first job, no emergency before this day. */
+    firstIncidentDay: 3,
+    /**
+     * Each mission is due this many in-game minutes after it is handed out; missing it costs 마도진's
+     * affinity. A long one (the hard work, `longSteps` or more) gets days instead: one per `stepsPerDay`.
+     */
     limitMinutes: 240,
+    longSteps: 6,
+    stepsPerDay: 3,
     latePenalty: 5,
     /** 한결's hints per day there. */
     hintsPerDay: 1,
