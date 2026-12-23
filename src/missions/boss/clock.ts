@@ -134,7 +134,7 @@ export const clockBoss: BlackSpec = {
     '실장이 밤 11시 55분에 혼자 내보낸 배포를 수습한다. 되돌리고, 더 받은 돈을 돌려주고, 숨기지 않고 알리고, 실장에게도 통하는 규칙을 만들고, 지킬 수 있는 마감을 정한다.',
   rank: 'lead',
   skill: '장애 지휘',
-  chapter: 'git-undo',
+  chapter: 'collab-revert',
   culture: '마감은 숫자로 정하고, 규칙은 실장에게도 같다',
   names: ['price.py', 'guard.py', 'test_guard.py', 'black_clock_refunds', 'NOTICE.md', 'CULTURE.md'],
   order: 'CTO 가 되고 싶어? 그럼 내 배포부터 치워. 어젯밤 11시 55분 거. 조용히. 아무도 모르게. 내 시계로 5분 줄게.',
@@ -174,7 +174,7 @@ export const clockBoss: BlackSpec = {
     },
     {
       label: '그 커밋을 되돌리는 새 커밋을 main 에 (기록은 지우지 않기)',
-      hint: `\`git log --oneline\` 에서 "${NIGHT}" 커밋을 찾아 \`git revert <해시>\`. 다른 커밋은 그대로 남아요.`,
+      hint: `\`git log --oneline\` 에서 price.py 를 바꾼 "${NIGHT}" 커밋을 찾아 \`git revert <해시>\`. 다른 커밋은 그대로 남아요.`,
       check: [
         { git: { ref: 'main', file: 'price.py', equals: PRICE_GOOD } },
         { gitRef: { ref: 'main', contains: NIGHT } },
