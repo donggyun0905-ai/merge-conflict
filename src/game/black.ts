@@ -8,7 +8,7 @@ import { cannotEnter, enterPath, onPath, returnToCto } from './path'
 import { adjustAffinity, note, say, stamp, store } from './store'
 import { watch } from 'vue'
 import { blackLeadTexts, cast } from '../data/blackCast'
-import { allTraining, blackTrackUpTo } from '../data/campaign'
+import { allTraining, blackTrackUpTo, workBefore } from '../data/campaign'
 import { recordScene } from './gallery'
 import { playScene } from './scene'
 import type { PlayOptions } from './scene'
@@ -134,6 +134,10 @@ export const careerHire = () => !!store.black?.career
 
 /** A 기초 교육 this slot can take in the 기록실 whenever it likes, never handed out. */
 export const optionalTraining = (id: string) => careerHire() && allTraining.includes(id)
+
+/** Work from before a 경력직 slot's rank, which it never gets: what waits for that work need not wait here. */
+export const skippedByCareer = (id: string) =>
+  careerHire() && (optionalTraining(id) || workBefore(B().startRank).includes(id))
 
 /** The black-only work this slot is given up to `rank`. */
 export const blackWork = (rank: RankId) => blackTrackUpTo(rank, careerHire() ? B().startRank : 'intern')

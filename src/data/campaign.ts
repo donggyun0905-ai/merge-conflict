@@ -319,3 +319,10 @@ export const allTraining: string[] = [
       .flatMap((id) => [...(trainingBefore[id] ?? []), id]),
   ]),
 ].filter((id) => /^(onboard|edu)-/.test(id))
+
+/** The usual career's work below `rank`: the first days and the tracks of the ranks before it. */
+export function workBefore(rank: RankId): string[] {
+  const order: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
+  const below = order.slice(0, order.indexOf(rank))
+  return [...campaign.flatMap((d) => d.missions), ...below.flatMap((r) => rankTrack[r] ?? [])]
+}

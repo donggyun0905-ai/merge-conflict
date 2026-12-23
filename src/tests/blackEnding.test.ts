@@ -9,6 +9,8 @@ import { requirementStatus } from '../game/promotion'
 import { assign } from '../game/work'
 import { closeEnding, ending, epilogueDue, maybeShowEnding, openEnding, retrospective } from '../game/ending'
 import { collect, gallery } from '../game/gallery'
+import { incidents } from '../data/incidents'
+import { eligible } from '../game/incidents'
 import { installRules, nextTrackMission } from '../game/rules'
 import { initialProgress, store } from '../game/store'
 import type { Progress } from '../game/store'
@@ -105,6 +107,25 @@ describe('블랙기업 전용 업무', () => {
     expect(all.check(p)).toBe(true)
     delete p.records['commute-dust-grade']
     expect(all.check(p)).toBe(false)
+  })
+})
+
+describe('경력직의 긴급 장애', () => {
+  it('건너뛴 업무 뒤에 오는 장애도 나고, 앞으로 받을 업무 뒤의 장애는 그 업무를 기다린다', () => {
+    const inc = (id: string) => incidents.find((i) => i.id === id)!
+    startBlack()
+    store.career.day = 60
+    for (const i of incidents)
+      if ((i.minRank ?? 'intern') !== 'senior' && i.minRank !== 'lead') expect(eligible(i), i.id).toBe(true)
+    store.career.rank = 'senior'
+    expect(eligible(inc('consumer-lag'))).toBe(false)
+    record('engram-outbox')
+    expect(eligible(inc('consumer-lag'))).toBe(true)
+    // Everyone else still waits for the work first.
+    Object.assign(store, initialProgress())
+    store.career.rank = 'mid'
+    store.career.day = 60
+    expect(eligible(inc('api-5xx'))).toBe(false)
   })
 })
 
