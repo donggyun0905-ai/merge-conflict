@@ -55,9 +55,11 @@ export const testPath = (t: CapstoneTheme) => `capstone/test_${t.module}.py`
 
 export const recordFor = (round: number) => store.capstone.history.find((h) => h.round === round) ?? null
 
-/** The starter kit, as a branch from main (left alone if it is already there). */
+/** The starter kit, as a branch from main (left alone if it is already there).
+ * Without a main yet there is nothing to branch from: the next morning or the portal card lays it out. */
 export async function prepareKit(disk: Disk, theme: CapstoneTheme) {
   if (await branchExists(disk, kitBranch(theme))) return
+  if (!(await branchExists(disk, 'main'))) return
   await commitToBranch(disk, {
     branch: kitBranch(theme),
     files: {

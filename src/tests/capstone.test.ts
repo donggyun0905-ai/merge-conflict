@@ -135,6 +135,10 @@ describe('캡스톤 참가 → 발표 → 시상', { timeout: 60_000 }, () => {
     useCapstoneWorkspace(null)
   })
 
+  it('저장소에 main 이 아직 없으면 키트를 깔지 않고 조용히 넘어간다', async () => {
+    await expect(prepareKit(freshDisk(), capstoneThemes[0]!)).resolves.toBeUndefined()
+  })
+
   it('인턴은 참가할 수 없고, 기간이 아니면 안내만', async () => {
     startDay(K.firstDay)
     expect(await cannotSubmit()).toContain('주니어부터')
