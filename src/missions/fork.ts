@@ -10,6 +10,8 @@ export type ForkWay = 'angel' | 'devil'
 
 /** The reply prompt that asks for the way (data/replies.ts); index 0 is 한결's way. */
 export const FORK_PROMPT = 'fork-way'
+/** The same choice at 지옥회사: do the last step too (index 0), or leave it for later. */
+export const HELL_FORK_PROMPT = 'fork-way-hell'
 
 /** The mission as handed out for `way`: 한결's way gets the test step (and its model answer). */
 export function forkVariant(def: MissionDef, way: ForkWay | undefined): MissionDef {

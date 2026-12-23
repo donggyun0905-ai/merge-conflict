@@ -38,6 +38,25 @@ export const generalPrompts: Record<string, ReplyOption[]> = {
       ],
     },
   ],
+  // 돌아온 선택 (지옥회사): the last step now, or later (it comes back, missions/black/comeback.ts).
+  'fork-way-hell': [
+    {
+      text: '그것까지 하고 올릴게요.',
+      effects: { angel: 3, devil: -2 },
+      reactions: [
+        { from: 'devil', text: '…오늘 안에만 끝내. 난 분명히 됐다고 했어.' },
+        { from: 'angel', text: '업무에 단계가 하나 더 붙었어요. 조금 늦어도, 다시 오지는 않을 거예요.' },
+      ],
+    },
+    {
+      text: '네, 오늘 바로 올리겠습니다.',
+      effects: { devil: 3, angel: -1 },
+      reactions: [
+        { from: 'devil', text: '그래, 그거야. 나중 일은 나중의 네가 하는 거야.' },
+        { from: 'angel', text: '…나중의 당신이 저한테 올 것 같은데요.' },
+      ],
+    },
+  ],
   // after trying to push straight to main
   'd-mainpush': [
     {

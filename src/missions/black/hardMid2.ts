@@ -4,6 +4,7 @@ import type { BlackSpec } from './kit'
 const ANSWERS = { 'answers/README.md': '여기에 답 파일을 둬요.\n' }
 const sh = (s: string) => ({ sh: s })
 const sql = (s: string) => ({ sql: s })
+const csv = (head: string, rows: (string | number)[][]) => [head, ...rows.map((r) => r.join(','))].join('\n') + '\n'
 const edit = (file: string, find: string, replace: string) => ({ edit: { file, find, replace } })
 
 // ── 1. 강제로 덮어쓴 기록 ──
@@ -281,6 +282,12 @@ export const imageSecret: BlackSpec = {
   files: {
     ...ANSWERS,
     'history.txt': HISTORY,
+    'services.csv': csv('service,key,version', [
+      ['pay-api', 'PAY_KEY', 1],
+      ['night-payout', 'PAY_KEY', 1],
+      ['mail-worker', 'MAIL_KEY', 1],
+      ['stat-page', 'STAT_KEY', 1],
+    ]),
     'pulls.csv': ['at,tag,ip', ...PULLS.map((p) => p.join(','))].join('\n') + '\n',
     'tags.txt': 'v39  .env 없음\nv40  .env 없음\nv41  COPY . . 으로 바꿈 (.env 가 들어감)\nv42  RUN rm -f .env 더함\n',
     '.env': ENV_NAMES.map((n) => `${n}=********`).join('\n') + '\n',
@@ -297,6 +304,35 @@ export const imageSecret: BlackSpec = {
     },
     { sql: IMG_SQL },
   ],
+  fork: {
+    ask: '키 바꿨으면 됐지, 그 키를 쓰는 서비스까지 다 찾아? 안 되면 연락 오겠지. 오늘 바로 올려. 어떻게 할지 답해.',
+    followUp: 'hell-old-key',
+    step: {
+      label:
+        '바꾼 키를 쓰는 서비스도 모두 새 버전으로: services.csv 의 PAY_KEY · MAIL_KEY 를 2 로 (STAT_KEY 는 1 그대로)',
+      hint: '`cat services.csv` 다음 `sed -i "s/PAY_KEY,1/PAY_KEY,2/" services.csv`, `sed -i "s/MAIL_KEY,1/MAIL_KEY,2/" services.csv`',
+      check: [
+        {
+          lines: {
+            file: 'services.csv',
+            equals: [
+              'service,key,version',
+              'pay-api,PAY_KEY,2',
+              'night-payout,PAY_KEY,2',
+              'mail-worker,MAIL_KEY,2',
+              'stat-page,STAT_KEY,1',
+            ],
+          },
+        },
+      ],
+      solve: [
+        sh('cat services.csv'),
+        sh('sed -i "s/PAY_KEY,1/PAY_KEY,2/" services.csv'),
+        sh('sed -i "s/MAIL_KEY,1/MAIL_KEY,2/" services.csv'),
+      ],
+      note: '밤에만 도는 정산도 같은 키를 쓰고 있었어요. 낮에는 아무도 몰랐을 거예요.',
+    },
+  },
   steps: [
     {
       label: '.env 가 아직 들어 있는 층 (LAYER) → answers/layer.txt',
@@ -731,9 +767,9 @@ export const dstSettle: BlackSpec = {
     },
     {
       label: 'crontab.txt 고치기: 뉴욕 시계로 매일 18:00 (여름에도 겨울에도)',
-      hint: '`CRON_TZ=UTC` 를 `CRON_TZ=America/New_York` 으로, `0 23` 을 `0 18` 로 바꿔요. `sed -i "s/UTC/America\\/New_York/; s/^0 23/0 18/" crontab.txt`',
+      hint: '`CRON_TZ=UTC` 를 `CRON_TZ=America/New_York` 으로, `0 23` 을 `0 18` 로 바꿔요. `sed -i "s/UTC/America\\/New_York/" crontab.txt`, `sed -i "s/^0 23/0 18/" crontab.txt`',
       check: [{ file: 'crontab.txt', contains: 'CRON_TZ=America/New_York\n0 18 * * * send-close-mail new-york' }],
-      solve: [edit('crontab.txt', 'CRON_TZ=UTC\n0 23', 'CRON_TZ=America/New_York\n0 18')],
+      solve: [sh('sed -i "s/UTC/America\\/New_York/" crontab.txt'), sh('sed -i "s/^0 23/0 18/" crontab.txt')],
       note: 'UTC 로 적은 23시는 겨울에만 뉴욕의 18시예요. 여름에는 19시, 문 닫고 한 시간 뒤예요.',
     },
     {

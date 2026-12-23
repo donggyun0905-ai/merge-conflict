@@ -957,8 +957,20 @@ export const apiGone: BlackSpec = {
       '300ms 안에 답할 것\n가동률 99.9 이상\n열흘 안에 옮길 수 있을 것\n주소 (개인정보) 를 나라 밖에 두지 않을 것\n',
     'asked.log': ASKED.join('\n') + '\n',
     'test_mapclient.py': TEST_FALL,
+    'limits.txt': 'timeout_ms: 300\nkept_days: 무제한\n',
   },
   setup: [{ git: { commits: [{ message: 'feat: 지도', files: { 'mapclient.py': FALL_PY } }] } }],
+  fork: {
+    ask: '기억해 둔 답에 기한? 좌표가 상해? 건물이 걸어 다녀? 그런 거 빼고 오늘 바로 올려. 어떻게 할지 답해.',
+    followUp: 'hell-old-address',
+    step: {
+      label: 'limits.txt: 기억해 둔 답은 7일까지만 믿기 (kept_days: 7, timeout_ms 는 그대로)',
+      hint: '`cat limits.txt` 다음 `sed -i "s/^kept_days: .*/kept_days: 7/" limits.txt`',
+      check: [{ lines: { file: 'limits.txt', equals: ['timeout_ms: 300', 'kept_days: 7'] } }],
+      solve: [sh('cat limits.txt'), sh('sed -i "s/^kept_days: .*/kept_days: 7/" limits.txt')],
+      note: '건물은 안 걸어 다니지만 손님은 이사를 가요.',
+    },
+  },
   steps: [
     {
       label: 'mapclient.py 고치기: 끊기면 기억해 둔 답, 잇달아 실패하면 잠시 부르지 않기 (test_mapclient.py)',

@@ -103,4 +103,6 @@ export interface ForkSpec {
   followUp: string
   /** How likely that is, 0..1 (rolled from the save, not at random each load). */
   chance: number
+  /** 지옥회사's own question (야근희's words) instead of the usual one about the test. */
+  ask?: string
 }
