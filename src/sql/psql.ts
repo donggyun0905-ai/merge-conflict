@@ -1,3 +1,4 @@
+import { explainSqlError } from './explain'
 import { charWidth, resolvePath } from '../terminal/io'
 import type { Workspace } from '../terminal/workspace'
 import { runSql } from './console'
@@ -247,6 +248,8 @@ export class Psql {
     if (error) {
       this.failed = true
       this.err(`ERROR:  ${error}`)
+      const why = explainSqlError(error)
+      if (why) this.err(`(${why.replaceAll('`', '')})`)
     } else {
       const r = results.at(-1)
       if (r && r.columns.length) for (const l of formatTable(r, this.format)) this.out(l)

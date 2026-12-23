@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { mainWorkspace } from '../game/workspaces'
 import { displayPath, resolvePath } from '../terminal/io'
 import type { Workspace } from '../terminal/workspace'
 
-const props = defineProps<{ workspace?: Workspace }>()
+const props = defineProps<{ workspace?: Workspace; active?: boolean }>()
 const ws = props.workspace ?? mainWorkspace
 
 const text = ref('')
 const saved = ref('')
 const notice = ref('')
 const dirty = computed(() => text.value !== saved.value)
+/** The file on disk is no longer what was opened, and there are unsaved edits here. */
+const changedOnDisk = ref(false)
+const area = ref<HTMLTextAreaElement | null>(null)
 
 watch(
   () => ws.openFilePath,
@@ -23,9 +26,48 @@ watch(
       ws.openFilePath = null // file no longer exists (e.g. after a reset)
       return
     }
-    text.value = content
-    saved.value = content
+    show(content)
     notice.value = ''
+    await nextTick()
+    area.value?.setSelectionRange(0, 0)
+    if (props.active) area.value?.focus()
+  },
+  { immediate: true },
+)
+
+function show(content: string) {
+  text.value = content
+  saved.value = content
+  changedOnDisk.value = false
+}
+
+/**
+ * Follow the disk: `git switch`, `git restore` or a script can change the open file. Without this
+ * the old text stays on screen, and saving it writes yesterday's branch over today's.
+ */
+async function followDisk(force = false) {
+  const path = ws.openFilePath
+  if (!path) return
+  const now = await ws.disk.readText(path).catch(() => null)
+  if (path !== ws.openFilePath) return
+  if (now === null) {
+    if (!dirty.value) ws.openFilePath = null
+  } else if (force || (now !== saved.value && !dirty.value)) show(now)
+  else changedOnDisk.value = now !== saved.value && now !== text.value
+}
+const timer = setInterval(() => void followDisk(), 1500)
+onBeforeUnmount(() => clearInterval(timer))
+
+watch(
+  () => props.active,
+  async (active) => {
+    if (!active) return
+    await followDisk()
+    // `code 파일` in the terminal: what is typed next belongs here, not at the prompt.
+    setTimeout(() => {
+      const el = document.activeElement
+      if (props.active && !el?.closest('.editor')) area.value?.focus()
+    })
   },
   { immediate: true },
 )
@@ -57,8 +99,9 @@ async function openByName() {
 
 async function save() {
   if (!ws.openFilePath) return
-  await ws.disk.writeText(ws.openFilePath, text.value)
   saved.value = text.value
+  changedOnDisk.value = false
+  await ws.disk.writeText(ws.openFilePath, text.value)
   notice.value = '저장했습니다'
   setTimeout(() => (notice.value = ''), 1500)
   ws.onSave?.()
@@ -90,7 +133,11 @@ function onKeydown(e: KeyboardEvent) {
       <button :disabled="!dirty" @click="save">저장 (Ctrl+S)</button>
     </div>
     <p v-if="openError" class="err">{{ openError }}</p>
-    <textarea v-model="text" spellcheck="false" @keydown="onKeydown" />
+    <p v-if="changedOnDisk" class="err">
+      터미널에서 이 파일이 바뀌었어요 (브랜치 이동 등). 저장하면 지금 글로 덮어써요.
+      <button class="reread" @click="followDisk(true)">바뀐 파일 다시 읽기</button>
+    </p>
+    <textarea ref="area" v-model="text" spellcheck="false" @keydown="onKeydown" />
   </div>
   <div v-else class="empty">
     <p>열린 파일이 없어요.</p>

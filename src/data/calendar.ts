@@ -129,7 +129,7 @@ export const companyEvents: CompanyEvent[] = [
       { gesture: 'angel', is: 'wave' },
       { say: 'angel', text: '오늘 저녁은 환영 회식이에요! 첫 주 고생 많았어요.' },
       { gesture: 'angel', is: 'none' },
-      { say: 'park', text: '여기 삼겹살 진짜 맛있어요 ㅋㅋ 내일 출근은… 다들 알아서' },
+      { say: 'park', text: '그 집 삼겹살 진짜 맛있어요 ㅋㅋ 내일 출근은… 다들 알아서' },
       {
         choose: [
           {

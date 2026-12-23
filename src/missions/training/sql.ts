@@ -23,6 +23,9 @@ async function scalar(db: Db, sql: string): Promise<number | null> {
 const memoRows = (ws: Workspace, where = 'true') =>
   scalar(ws.db, `SELECT count(*)::int AS n FROM ${MEMO} WHERE ${where}`)
 
+/** A value in quotes is case-sensitive, unlike the words of SQL: 'vip' finds nobody. */
+const vip = (ws: Workspace, value: string) => ranSqlMatching(ws, new RegExp(`=\\s*'${value}'`))
+
 export const sqlRead: MissionDef = {
   id: 'edu-sql-read',
   title: '기초 교육: DB 읽어 보기 (SELECT)',
@@ -59,7 +62,11 @@ export const sqlRead: MissionDef = {
       label: 'VIP 회원 수 세기 (WHERE · count)',
       hint: "`SELECT count(*) FROM members WHERE grade = 'VIP';` 글자 값은 작은따옴표로 감싸요.",
       gui: `DB 클라이언트 입력칸에 위 SQL 을 쓰고 \`실행\`. 결과 표에 숫자 하나가 나와요.`,
-      check: async (ws) => ranSqlMatching(ws, /\bcount\s*\([\s\S]*\bwhere\s+grade\s*=\s*'VIP'/i),
+      check: async (ws) => ranSqlMatching(ws, /\bcount\s*\([\s\S]*\bwhere\s+grade\s*=\s*'VIP'/i) && vip(ws, 'VIP'),
+      stuck: async (ws) =>
+        vip(ws, '(?!VIP)[Vv][Ii][Pp]')
+          ? "0 이 나왔죠? 작은따옴표 안의 글자는 대소문자를 가려요. 표에는 'VIP' 로 들어 있어요."
+          : null,
     },
     {
       id: 'sort',
@@ -170,6 +177,10 @@ export const sqlWrite: MissionDef = {
       gui: `DB 클라이언트 입력칸에 위 SQL 을 쓰고 \`실행\`. 왼쪽 표 목록의 \`practice_memo\` 를 눌러 2번 줄이 true 인지 봐요.`,
       check: async (ws) =>
         (await memoRows(ws, 'done AND id = 2')) === 1 && (await memoRows(ws, 'done AND id <> 2')) === 0,
+      stuck: async (ws) =>
+        (await memoRows(ws, 'done AND id <> 2'))
+          ? `다른 줄까지 true 가 됐어요. 바로 이게 WHERE 를 빠뜨린 사고예요. 연습 표라 다행이죠? \`UPDATE ${MEMO} SET done = false;\` 로 모두 되돌린 다음 \`WHERE id = 2\` 를 붙여서 다시 해 봐요.`
+          : null,
     },
     {
       id: 'rollback',

@@ -80,7 +80,7 @@ export const stationSearchReview: MissionDef = {
   id: 'station-search-review',
   title: '정류장 검색 PR 리뷰 받기',
   summary:
-    '박지훈 선임이 휴가 전에 넘긴 브랜치 feat/station-search 를 push 해 PR 을 만들고, 리뷰 세 가지 (SQL 인젝션 · 이름 · 테스트 없음) 를 같은 브랜치에서 고쳐 승인받는다.',
+    '박지훈 대리이 휴가 전에 넘긴 브랜치 feat/station-search 를 push 해 PR 을 만들고, 리뷰 세 가지 (SQL 인젝션 · 이름 · 테스트 없음) 를 같은 브랜치에서 고쳐 승인받는다.',
   rank: '주니어',
   skill: 'Git · 코드 리뷰',
   service: '맑은 출근길',
@@ -205,14 +205,14 @@ export const stationSearchReview: MissionDef = {
     assign: [
       {
         from: 'angel',
-        text: '박지훈 선임이 내일부터 휴가라 정류장 검색 브랜치를 넘겨줬어요. PR 올리고 리뷰 받아서 승인까지 부탁해요!',
+        text: '박지훈 대리이 내일부터 휴가라 정류장 검색 브랜치를 넘겨줬어요. PR 올리고 리뷰 받아서 승인까지 부탁해요!',
       },
     ],
     steps: {
       pr: [
         {
           from: 'angel',
-          text: '리뷰가 왔어요. 강보라 선임이 보안, 박지훈 선임이 이름이랑 테스트. 세 개 다 같은 브랜치에서 고치면 돼요.',
+          text: '리뷰가 왔어요. 강보라 선임이 보안, 박지훈 대리이 이름이랑 테스트. 세 개 다 같은 브랜치에서 고치면 돼요.',
         },
       ],
       sql: [{ from: 'angel', text: '인젝션은 신입 때 꼭 한 번 듣는 코멘트예요. 이제 평생 안 잊을 거예요.' }],

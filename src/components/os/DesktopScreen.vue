@@ -23,8 +23,9 @@ import StockApp from '../apps/StockApp.vue'
 import NotesApp from '../apps/NotesApp.vue'
 import { hasSideBySide } from '../../game/shop'
 import type { RoomId } from '../../data/messages'
-import { roomName, roomOrder } from '../../data/staff'
-import { store, totalUnread } from '../../game/store'
+import { roomName } from '../../data/staff'
+import { roomToRead, store, totalUnread } from '../../game/store'
+import { currentMission } from '../../game/work'
 import { letter } from '../../game/discipline'
 import { saveInfo, startNewGame } from '../../game/save'
 import { rankName } from '../../game/career'
@@ -59,6 +60,7 @@ import type { AppId } from '../../os/windows'
 import { onPath } from '../../game/path'
 import { currentWallpaper, pcUi, wallpaperCss } from '../../game/pc'
 import DesktopDecor from './DesktopDecor.vue'
+import TodoWidget from './TodoWidget.vue'
 
 /** On the founder path the portal is the project board. */
 const nameOf = (app: { id: AppId; name: string }) =>
@@ -153,7 +155,7 @@ function openToast(id: number, from: RoomId) {
 }
 
 function openFromBell() {
-  const room = roomOrder.find((r) => store.messages.filter((m) => m.from === r).length > (store.seenByRoom[r] ?? 0))
+  const room = roomToRead(currentMission.value?.from)
   if (room) desktop.messengerRoom = room
   openApp('messenger')
 }
@@ -306,13 +308,14 @@ const appDesc: Record<string, string> = {
         </li>
       </ul>
 
+      <TodoWidget @leave="goHome" />
       <DesktopDecor :area="area" />
 
       <AppWindow v-for="win in desktop.windows" v-show="!win.minimized" :key="win.app" :win="win">
         <PortalApp v-if="win.app === 'portal'" />
-        <MessengerApp v-else-if="win.app === 'messenger'" :active="active && !win.minimized" />
+        <MessengerApp v-else-if="win.app === 'messenger'" :active="active && focusedApp === 'messenger'" />
         <TerminalApp v-else-if="win.app === 'terminal'" :active="active && focusedApp === 'terminal'" />
-        <EditorPane v-else-if="win.app === 'editor'" />
+        <EditorPane v-else-if="win.app === 'editor'" :active="active && focusedApp === 'editor'" />
         <WikiPane v-else-if="win.app === 'wiki'" />
         <ArchiveApp v-else-if="win.app === 'archive'" :active="active && focusedApp === 'archive'" />
         <SqlApp v-else-if="win.app === 'sql'" />
@@ -757,7 +760,8 @@ const appDesc: Record<string, string> = {
 .toast-text span {
   color: var(--muted);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 5;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -795,7 +799,11 @@ const appDesc: Record<string, string> = {
   left: 12px;
   bottom: 12px;
   z-index: 9000;
+  display: flex;
+  flex-direction: column;
   width: 380px;
+  /* From senior on there are more apps than fit: they scroll, the header and 퇴근하기 stay. */
+  max-height: calc(100% - 24px);
   padding: 18px;
   border: 1px solid rgba(17, 20, 24, 0.08);
   border-radius: 16px;
@@ -847,6 +855,8 @@ const appDesc: Record<string, string> = {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+  min-height: 120px;
+  overflow-y: auto;
 }
 .start-apps button {
   display: flex;

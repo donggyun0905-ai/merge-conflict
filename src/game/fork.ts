@@ -37,16 +37,19 @@ export function chooseWay(missionId: string, way: ForkWay) {
 
 /** Asked by 마도진; by 한결 when 마도진 is already waiting on another answer (one prompt per room). */
 const ASK = {
-  devil: '이거 오늘 안에 올려. 테스트는 나중에 써도 돼. (한결 팀장은 테스트부터 쓰자고 할 거야. 어떻게 할지 답해.)',
-  angel:
+  // The work itself may come from 한결, so he names it.
+  devil: (work: string) =>
+    `「${work}」 이거 오늘 안에 올려. 테스트는 나중에 써도 돼. (한결 팀장은 테스트부터 쓰자고 할 거야. 어떻게 할지 답해.)`,
+  angel: () =>
     '실장님은 오늘 바로 올리라고 하시는데, 저는 고친 걸 지켜 줄 테스트를 같이 넣는 걸 권해요. 한 단계 더 들어요. 어떻게 할래요?',
 } as const
 
 export function installForkRules() {
   on('mission.assigned', ({ missionId }) => {
-    if (!missionById[missionId]?.fork || store.fork.way[missionId]) return
+    const def = missionById[missionId]
+    if (!def?.fork || store.fork.way[missionId]) return
     const room = store.pending.devil ? 'angel' : 'devil'
-    say(room, ASK[room], FORK_PROMPT)
+    say(room, ASK[room](def.title), FORK_PROMPT)
   })
   on('reply.sent', ({ promptId, index }) => {
     if (promptId !== FORK_PROMPT || !store.work.current) return

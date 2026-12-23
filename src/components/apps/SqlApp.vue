@@ -7,6 +7,8 @@ import { mainWorkspace } from '../../game/workspaces'
 import { runSql } from '../../sql/console'
 import type { SqlResult } from '../../sql/db'
 import { cell, shownResult } from '../../sql/format'
+import { explainSqlError } from '../../sql/explain'
+import RichText from '../RichText.vue'
 import type { Workspace } from '../../terminal/workspace'
 
 const props = defineProps<{
@@ -26,6 +28,7 @@ const MAX_ROWS = 200
 const sql = ref(props.script?.length ? '' : 'SELECT count(*) FROM members;')
 const busy = ref(false)
 const error = ref<string | null>(null)
+const why = computed(() => (error.value ? explainSqlError(error.value) : null))
 const result = ref<SqlResult | null>(null)
 const ran = ref(0)
 const tables = ref<{ name: string; rows: number }[]>([])
@@ -91,7 +94,10 @@ watch(
   },
 )
 
+const input = ref<HTMLTextAreaElement | null>(null)
 onMounted(async () => {
+  // Opened to write a query: the example in the box is selected, so typing replaces it.
+  if (!props.script && !props.workspace) input.value?.select()
   if (unlocked.value) await loadTables()
   if (!props.script?.length) return
   // Type each statement as a person would, then run it and leave the result up for a moment.
@@ -137,7 +143,7 @@ onMounted(async () => {
 
     <section class="main">
       <div class="editor">
-        <textarea v-model="sql" spellcheck="false" placeholder="SQL을 입력하세요" @keydown="onKey" />
+        <textarea ref="input" v-model="sql" spellcheck="false" placeholder="SQL을 입력하세요" @keydown="onKey" />
         <div class="bar">
           <small>Ctrl+Enter 실행 · Alt+↑↓ 이전 쿼리</small>
           <button class="run" :disabled="busy" @click="run">
@@ -148,7 +154,8 @@ onMounted(async () => {
 
       <div class="output">
         <p v-if="error" class="error"><GameIcon name="warn" /> {{ error }}</p>
-        <template v-else-if="result">
+        <p v-if="why" class="why"><RichText :text="why" /></p>
+        <template v-if="!error && result">
           <template v-if="result.columns.length">
             <p class="meta">
               {{ result.rows.length }}행<span v-if="result.rows.length > MAX_ROWS"> (앞 {{ MAX_ROWS }}행만 표시)</span>
@@ -337,6 +344,10 @@ textarea {
   color: var(--devil);
   font-family: var(--mono);
   font-size: 12px;
+}
+.why {
+  margin: 8px 0 0;
+  font-size: 13px;
 }
 .ok {
   margin: 0;

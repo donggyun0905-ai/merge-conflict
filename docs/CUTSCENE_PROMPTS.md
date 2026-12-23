@@ -125,15 +125,17 @@ sky-blue (#E4F2FB) background with a soft glow, no props except those described.
 
 일상 컷신의 배경이에요. 인물은 그 위에 올려요.
 
-| id                | 프롬프트                                                                                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| place-desk        | An open-plan developer office, the viewer's own desk with two monitors and a keyboard in front, colleagues' desks behind, daylight.                                    |
-| place-meetingRoom | Empty small meeting room, long white table, six grey chairs, whiteboard with blank sky-blue sticky notes, glass wall.                                                  |
-| place-pantry      | Office pantry, coffee machine, water purifier, small round table, snack shelf with plain boxes, window with daylight.                                                  |
-| place-rooftop     | Office building rooftop at dusk, railing, a bench, city skyline, wide pale sky with soft clouds.                                                                       |
-| place-street      | Evening street outside the office, crosswalk, street lamps, bus stop, office tower behind, soft blue night.                                                            |
-| place-restaurant  | Korean barbecue restaurant interior, round metal tables with grills, cozy, drawn in sky blue, navy and grey tones.                                                     |
-| place-cafe        | Small cafe on the ground floor of an office building, counter with an espresso machine and a plain menu board, a few small tables, big window to the street, daylight. |
+| id                   | 프롬프트                                                                                                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| place-desk           | An open-plan developer office, the viewer's own desk with two monitors and a keyboard in front, colleagues' desks behind, daylight.                                                                                                    |
+| place-meetingRoom    | Empty small meeting room, long white table, six grey chairs, whiteboard with blank sky-blue sticky notes, glass wall.                                                                                                                  |
+| place-pantry         | Office pantry, coffee machine, water purifier, small round table, snack shelf with plain boxes, window with daylight.                                                                                                                  |
+| place-rooftop        | Office building rooftop at dusk, railing, a bench, city skyline, wide pale sky with soft clouds.                                                                                                                                       |
+| place-street         | Evening street outside the office, crosswalk, street lamps, bus stop, office tower behind, soft blue night.                                                                                                                            |
+| place-restaurant     | Korean barbecue restaurant interior, round metal tables with grills, cozy, drawn in sky blue, navy and grey tones.                                                                                                                     |
+| place-cafe           | Small cafe on the ground floor of an office building, counter with an espresso machine and a plain menu board, a few small tables, big window to the street, daylight.                                                                 |
+| place-restaurant-day | Small Korean lunch restaurant interior at noon, square wooden tables with metal chopstick boxes and small side dishes, steaming stone bowls on the counter, a big window with bright daylight, drawn in sky blue, navy and grey tones. |
+| place-street-day     | Daytime street outside the office at noon, crosswalk, a small convenience store with plain signs, bus stop, office tower behind, clear pale blue sky.                                                                                  |
 
 ### 4-1. 서 있는 그림 (그림 배경 위 인물)
 

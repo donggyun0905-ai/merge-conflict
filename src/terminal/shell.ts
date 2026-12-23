@@ -81,7 +81,7 @@ const HELP = `사내 PC 명령어
   mkdir [-p] <폴더>     폴더 만들기 (rmdir: 빈 폴더 지우기)
   cp <원본> <대상>      파일 복사
   mv <원본> <대상>      옮기기 · 이름 바꾸기
-  code <파일>           코드 에디터로 열기
+  code <파일>           코드 에디터로 열기 (없는 이름이면 새 파일)
   python3 <파일.py> [인자...]  파이썬 프로그램 실행 (python3 -c "코드", python3 -m 모듈 도 가능)
   pytest [-q|-v] [-k 이름] [파일...]  테스트 실행 (pip list: 설치된 패키지)
   spark-submit [--conf 키=값] [--num-executors 4 --executor-cores 2] <앱.py>  PySpark 앱 실행 (잡 · 스테이지는 Spark UI 앱에서)
@@ -955,9 +955,25 @@ export function createShell(io: TermIO, ws: Workspace) {
       }
       if (!args[0]) return println(io, 'code: 열 파일을 입력하세요. 예) code src/DustGrade.java')
       const path = resolvePath(args[0], ws.cwd)
-      if (!(await exists(path)) || (await isDir(path))) return println(io, `code: ${args[0]}: 파일을 찾을 수 없습니다`)
+      if (await isDir(path)) return println(io, `code: ${args[0]}: 폴더예요. 파일 이름까지 써요.`)
+      if (!(await exists(path))) {
+        // A new name makes an empty file, like the editor's own "새 파일" box.
+        const parent = path.slice(0, path.lastIndexOf('/')) || '/'
+        if (!(await isDir(parent))) {
+          status = 1
+          return println(io, `code: ${displayPath(parent)} 폴더가 없어요. mkdir -p 로 먼저 만들어요.`)
+        }
+        await ws.disk.writeText(path, '')
+        ws.openFile(path)
+        return println(
+          io,
+          color.dim(
+            `없던 파일이라 ${displayPath(path)} 파일을 새로 만들어 열었어요. 이름을 잘못 썼으면 rm 으로 지워요.`,
+          ),
+        )
+      }
       ws.openFile(path)
-      println(io, color.dim(`에디터에서 ${displayPath(path)} 을(를) 열었습니다.`))
+      println(io, color.dim(`에디터에서 ${displayPath(path)} 파일을 열었습니다.`))
     },
 
     async git(args, io) {
@@ -2596,7 +2612,10 @@ else:
         body ??= more.join('\n').trim()
       }
       if (!title?.trim())
-        return fail('must provide `--title` and `--body` (or `--fill`) when not running interactively')
+        return fail(
+          'must provide `--title` and `--body` (or `--fill`) when not running interactively\n' +
+            color.dim('(제목과 설명을 같이 써요: gh pr create --title "무엇을 고쳤는지" --body "왜 고쳤는지")'),
+        )
       const pushed = [...ws.pushes].reverse().find((p) => p.branch === branch)?.oid ?? null
       const made = await createPr(ws.disk, dir, branch, pushed, title, body ?? '')
       if ('error' in made) return fail(made.error)

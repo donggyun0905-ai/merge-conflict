@@ -16,13 +16,14 @@ export const wiki = reactive({
   toDiagram: false,
 })
 
-export const isRead = (id: string) => !!store.textbook.read[id]
-export const isLearned = (id: string) => !!store.textbook.learned[id]
+// The records hold the day, and the first day is Day 0: ask whether there is one, not whether it is truthy.
+export const isRead = (id: string) => store.textbook.read[id] !== undefined
+export const isLearned = (id: string) => store.textbook.learned[id] !== undefined
 
 export const learnedCount = computed(() => chapters.filter((c) => isLearned(c.id)).length)
 
 export function markRead(id: string) {
-  if (chapterById[id] && !store.textbook.read[id]) store.textbook.read[id] = store.career.day
+  if (chapterById[id] && !isRead(id)) store.textbook.read[id] = store.career.day
 }
 
 /** Open the wiki at a chapter; with `toDiagram`, scrolled to the chapter's first diagram. */

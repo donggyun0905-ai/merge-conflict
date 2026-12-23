@@ -216,6 +216,8 @@ export function initialProgress() {
       incidentAt: null as { id: string; at: number } | null,
       /** Times the 팀장 came to praise. */
       praised: 0,
+      /** When the last 인연 장면 played (day × 1440 + minute): the next one keeps its distance. */
+      bondAt: null as number | null,
     },
     /**
      * The calendar (game/calendar.ts): the weekend being spent (before Monday `day`), weekends
@@ -626,6 +628,10 @@ export function unreadIn(room: RoomId): number {
     .slice(store.seenByRoom[room] ?? 0)
     .filter((m) => !m.mine && !m.system).length
 }
+
+/** The room to open when the player goes to their messages: `first` or else the first with something unread (bosses first). */
+export const roomToRead = (first?: RoomId): RoomId | null =>
+  [...(first ? [first] : []), ...roomOrder].find((r) => unreadIn(r) > 0) ?? null
 
 export function totalUnread(): number {
   return roomOrder.reduce((sum, room) => sum + unreadIn(room), 0)

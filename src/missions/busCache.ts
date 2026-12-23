@@ -43,7 +43,7 @@ export const busCache: MissionDef = {
   id: 'bus-cache-timeout',
   title: '버스 도착 시간이 늦게 바뀌는 문제',
   summary:
-    '버스 도착 정보 캐시를 30초에서 10초로 줄이고, 규칙에 맞는 커밋 메시지로 올린 뒤 PR 을 만들어 박지훈 선임의 리뷰 (매직 넘버를 상수로) 를 반영해 승인받는다.',
+    '버스 도착 정보 캐시를 30초에서 10초로 줄이고, 규칙에 맞는 커밋 메시지로 올린 뒤 PR 을 만들어 박지훈 대리의 리뷰 (매직 넘버를 상수로) 를 반영해 승인받는다.',
   rank: '인턴',
   skill: 'Git',
   service: '맑은 출근길',
@@ -55,12 +55,12 @@ export const busCache: MissionDef = {
     before: 'pr',
     test: {
       id: 'fork-test',
-      label: `테스트 먼저: ${TEST} 에 10초를 확인하는 테스트를 써서 같이 push 하기`,
+      label: `테스트도 같이: ${TEST} 에 10초를 확인하는 테스트를 써서 같이 push 하기`,
       hint: `\`mkdir -p test\` 다음 \`code ${TEST}\` 로 \`@Test\` 하나를 써요. 예) \`@Test void cacheIsTenSeconds() { assertEquals(10, BusService.cacheSeconds()); }\`. 저장하고 \`git add test\` → \`git commit -m "test: 버스 캐시 10초 테스트"\` → 같은 브랜치에 push.`,
       check: (ws) => pushedFile(ws, TEST, pinsTen),
       async stuck(ws) {
         const here = await workingFile(ws, TEST)
-        if (here === null) return null
+        if (!here?.trim()) return null // just made; still writing
         if (!pinsTen(here)) return '테스트 파일에 `@Test` 와 확인할 값 10 이 들어가야 해요.'
         return '테스트 파일은 만들었어요. `git add test` → `git commit` → `git push` 까지 해야 PR 에 같이 올라가요.'
       },

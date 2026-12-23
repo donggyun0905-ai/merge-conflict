@@ -40,6 +40,18 @@ async function branches(ws: Workspace): Promise<string[]> {
   }
 }
 
+/** Folders the lessons leave the player in: what is made without going home first ends up in one of them. */
+const LEFT_IN = ['edu-terminal', 'edu-terminal/practice', 'git-practice', 'commute-app'].map((d) => `${HOME}/${d}`)
+
+/** Where a folder that belongs in the home folder was made instead, or null. */
+async function madeElsewhere(ws: Workspace, name: string): Promise<string | null> {
+  for (const dir of [...new Set([ws.cwd, ...LEFT_IN])]) {
+    const at = dir.endsWith(`/${name}`) ? dir : `${dir}/${name}`
+    if (at !== `${HOME}/${name}` && (await ws.disk.exists(at))) return at.replace(HOME, '~')
+  }
+  return null
+}
+
 /** The practice repository with its first commit, as 첫 저장소 leaves it. Safe to run twice. */
 async function seedPractice(disk: Disk) {
   await disk.mkdirp(HOME)
@@ -150,6 +162,14 @@ export const firstRepo: MissionDef = {
       hint: '`mkdir git-practice` → `cd git-practice` → `git init`. 폴더 안에 숨은 `.git` 이 생기면 저장소예요.',
       gui: `소스 제어 → \`저장소\` 탭 → "새 저장소 만들기" 에 \`git-practice\` → \`만들기\`. 폴더를 만들고 git init 까지 해요.`,
       check: async (ws) => ws.disk.exists(`${PRACTICE_DIR}/.git`),
+      async stuck(ws) {
+        const at = await madeElsewhere(ws, 'git-practice')
+        if (at)
+          return `git-practice 가 홈이 아니라 \`${at}\` 에 생겼어요. \`mkdir\` 은 지금 있는 폴더 안에 만들어요. \`cd ~\` 로 홈에 간 다음 \`mkdir git-practice\` → \`cd git-practice\` → \`git init\` 을 다시 해요. 잘못 만든 폴더는 그냥 둬도 돼요.`
+        if (await ws.disk.exists(`${HOME}/.git`))
+          return '홈 폴더 전체가 저장소가 됐어요. `rm -rf ~/.git` 으로 되돌리고, `cd ~/git-practice` 로 들어간 다음 `git init` 을 해요.'
+        return null
+      },
     },
     {
       id: 'file',
@@ -219,7 +239,7 @@ export const firstRepo: MissionDef = {
     complete: [
       {
         from: 'angel',
-        text: '첫 커밋 축하해요! 기록은 `git log` 로 언제든 볼 수 있어요. 마지막 교육은 브랜치예요.',
+        text: '첫 커밋 축하해요! 기록은 `git log` 로 언제든 볼 수 있어요. 다음 교육은 브랜치예요.',
       },
     ],
   },
@@ -308,7 +328,7 @@ export const branchPractice: MissionDef = {
     assign: [
       {
         from: 'angel',
-        text: `마지막 교육: 브랜치! \`~/git-practice\` 에서 \`${PRACTICE_BRANCH}\` 브랜치를 만들고, 거기서 \`${BRANCH_FILE}\` 을 커밋한 다음, main 으로 돌아와서 \`git merge\` 로 합쳐 봐요. 이름은 이대로 써 주세요.`,
+        text: `세 번째 교육: 브랜치! \`~/git-practice\` 에서 \`${PRACTICE_BRANCH}\` 브랜치를 만들고, 거기서 \`${BRANCH_FILE}\` 를 커밋한 다음, main 으로 돌아와서 \`git merge\` 로 합쳐 봐요. 이름은 이대로 써 주세요.`,
       },
     ],
     steps: {
@@ -354,6 +374,9 @@ export const cloneCompany: MissionDef = {
       async stuck(ws) {
         if (await ws.disk.exists(`${COPY_DIR}/commute-app/.git`))
           return `${COPY} 폴더 안에 commute-app 으로 받았어요. clone 은 지금 폴더 아래에 새 폴더를 만들어요. \`cd ~\` 로 홈에 가서 \`git clone ${COMPANY_URL} ${COPY}\` 를 하면 돼요 (만들어 둔 ${COPY} 은 \`rm -r ~/${COPY}\` 로 지우고).`
+        const at = await madeElsewhere(ws, COPY)
+        if (at)
+          return `${COPY} 가 홈이 아니라 \`${at}\` 에 받아졌어요. \`cd ~\` 로 홈에 간 다음 \`git clone ${COMPANY_URL} ${COPY}\` 를 다시 해요. 잘못 받은 폴더는 그냥 둬도 돼요.`
         return null
       },
     },

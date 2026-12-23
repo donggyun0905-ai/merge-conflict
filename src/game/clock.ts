@@ -4,6 +4,7 @@ import { crash } from './crash'
 import { deviceNotice } from './device'
 import { letter } from './discipline'
 import { stage } from './scene'
+import { watchingFilm } from './film'
 import { store } from './store'
 
 /** Advance the in-game clock by one minute. */
@@ -15,7 +16,7 @@ export function tickMinute() {
 
 /**
  * Whether game time should pass right now: not on the title screen, before the intro is read,
- * nor during visits, banners, exams, a pause, a scene, a 시말서, the phone notice or the error screen.
+ * nor during visits, banners, exams, a pause, a scene, a 시말서, the phone notice, the error screen or a lesson film.
  */
 export function clockRunning(): boolean {
   return (
@@ -30,7 +31,8 @@ export function clockRunning(): boolean {
     !deviceNotice.open &&
     !crash.open &&
     !letter.open &&
-    !store.calendar.weekend
+    !store.calendar.weekend &&
+    !watchingFilm()
   )
 }
 

@@ -9,7 +9,7 @@ import { ask, questionsFor } from '../../game/colleagues'
 import type { Topic } from '../../game/colleagues'
 import { store, unreadIn } from '../../game/store'
 import { moodOf, optionsFor, reply } from '../../game/replies'
-import { desktop } from '../../os/windows'
+import { desktop, dismissToast } from '../../os/windows'
 import { balance } from '../../config/balance'
 import { askAngelForHint, failedTries, revealed, stuckOn } from '../../game/help'
 import GameIcon from '../GameIcon.vue'
@@ -121,11 +121,15 @@ async function send() {
 
 const list = ref<HTMLDivElement>()
 
-// Reading a room while the window is open marks it as read.
+// Reading a room while the window is in front marks it as read (behind another window nobody reads it).
 watch(
   [() => props.active, room, () => roomMessages.value.length, () => store.typing],
   async () => {
-    if (props.active) store.seenByRoom[room.value] = roomMessages.value.length
+    if (props.active) {
+      store.seenByRoom[room.value] = roomMessages.value.length
+      // Read here, so its pop-ups have nothing left to say.
+      for (const t of desktop.toasts.filter((x) => x.from === room.value)) dismissToast(t.id)
+    }
     await nextTick()
     list.value?.scrollTo({ top: list.value.scrollHeight, behavior: 'smooth' })
   },

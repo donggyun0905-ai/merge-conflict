@@ -5,7 +5,8 @@ import LogoMark from '../LogoMark.vue'
 import { watch } from 'vue'
 import DesktopScreen from './DesktopScreen.vue'
 import { desktop, openApp } from '../../os/windows'
-import { store } from '../../game/store'
+import { roomToRead, store } from '../../game/store'
+import { currentMission } from '../../game/work'
 import { rankById } from '../../data/ranks'
 import { PLAYER } from '../../terminal/account'
 
@@ -25,6 +26,8 @@ function logIn() {
   desktop.loggedIn = true
   // Apps that start with the PC, like a real work laptop.
   openApp('portal')
+  // The one who handed out today's work first.
+  desktop.messengerRoom = roomToRead(currentMission.value?.from) ?? desktop.messengerRoom
   openApp('messenger')
 }
 </script>

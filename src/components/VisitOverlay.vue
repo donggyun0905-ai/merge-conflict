@@ -23,6 +23,22 @@ watch(
   },
   { immediate: true },
 )
+
+// Keys typed at the PC when a boss turns up must not run in the terminal behind them; once they
+// leave, typing goes on where it was.
+let typingAt: HTMLElement | null = null
+watch(
+  () => !!def.value,
+  (here) => {
+    if (here) {
+      typingAt = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      typingAt?.blur()
+    } else if (typingAt?.isConnected) {
+      typingAt.focus()
+      typingAt = null
+    }
+  },
+)
 </script>
 
 <template>
