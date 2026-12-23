@@ -153,6 +153,19 @@ describe('awk', () => {
   })
 
   it('배열로 묶어 세기, for · in · delete', () => {
+    // Two files: NR == FNR holds only in the first one.
+    expect(
+      runAwk(
+        ['b', 'x 1', 'b 2'],
+        'NR == FNR {want[$1] = 1; next} $1 in want {print FILENAME, FNR, $2}',
+        undefined,
+        {},
+        [
+          { name: 'one', from: 0 },
+          { name: 'two', from: 1 },
+        ],
+      ),
+    ).toEqual(['two 2 2'])
     expect(runAwk(LOG, '{s[$1] += $2} END {for (k in s) print k, s[k]}')).toEqual(['a 40', 'b 6', 'c 7'])
     expect(runAwk(LOG, '!seen[$1]++ {print $1}')).toEqual(['a', 'b', 'c'])
     expect(runAwk(LOG, '{l[NR] = $1} END {for (i = NR; i > 0; i--) printf "%s", l[i]; print ""}')).toEqual(['bcaba'])

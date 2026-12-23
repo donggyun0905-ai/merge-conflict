@@ -144,6 +144,10 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
     const got = await fileAt(c, k.gitFile.ref, k.gitFile.file)
     return got !== null && k.gitFile.contains.every((t) => got.includes(t))
   }
+  if ('gitSame' in k) {
+    const got = await fileAt(c, k.gitSame.ref, k.gitSame.file)
+    return got !== null && got === (await readOr(c, k.gitSame.file))
+  }
   if ('gitRef' in k) {
     const fs = c.ws.disk.fs
     const q = k.gitRef

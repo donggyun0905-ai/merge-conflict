@@ -59,6 +59,8 @@ export type BankCheck =
   | { git: { ref: string; file: string; equals: string | null } }
   /** A file in a commit holds every one of these texts. */
   | { gitFile: { ref: string; file: string; contains: string[] } }
+  /** A file in a commit is the same as the one in the folder now (the change was committed). */
+  | { gitSame: { ref: string; file: string } }
   /**
    * `ref` exists; with `contains` / `lacks` a commit whose message starts so is (not) in its
    * history; `commits` is the history's length. `absent`: the ref must not exist.

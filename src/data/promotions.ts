@@ -1,7 +1,7 @@
 import type { BossId } from './messages'
 import type { RankId } from './ranks'
 import type { StackId } from './stacks'
-import { dataPlatformMissions, rankTrack } from './campaign'
+import { blackReview, blackTrack, dataPlatformMissions, rankTrack } from './campaign'
 
 /** What eligibility rules can look at. */
 export interface PromotionContext {
@@ -49,6 +49,39 @@ export interface PromotionDef {
 const GRADE_ORDER = ['S', 'A', 'B', 'C', 'D']
 const atLeast = (grade: string | null, min: string) =>
   grade === null || GRADE_ORDER.indexOf(grade) <= GRADE_ORDER.indexOf(min)
+
+/**
+ * What the subsidiary asks for instead, from 미들 up: its own work (with the few review jobs), more
+ * emergencies, and far fewer days — the pay is low, but the ranks come fast.
+ */
+const blackWorkDone = (rank: RankId) => (c: PromotionContext) =>
+  [...(blackTrack[rank] ?? []), ...(blackReview[rank] ?? [])].every((id) => c.done(id))
+export const blackRequirements: Partial<Record<RankId, Requirement[]>> = {
+  mid: [
+    { label: '자회사 미들 업무 모두 완료', met: blackWorkDone('mid') },
+    { label: '긴급 장애 4건 이상 해결', met: (c) => c.incidentsResolved >= 4 },
+    { label: '교과서 14장 이상 익힘', met: (c) => c.learned >= 14 },
+    { label: '두 상사 모두 호감도 60 이상', met: (c) => c.affinity.angel >= 60 && c.affinity.devil >= 60 },
+    { label: '연봉 평가 1회 이상 · 최근 B 이상', met: (c) => c.reviews >= 1 && atLeast(c.lastGrade, 'B') },
+    { label: '근무 20일 이상', met: (c) => c.day >= 20 },
+  ],
+  senior: [
+    { label: '자회사 시니어 업무 모두 완료', met: blackWorkDone('senior') },
+    { label: '긴급 장애 8건 이상 해결', met: (c) => c.incidentsResolved >= 8 },
+    { label: '교과서 20장 이상 익힘', met: (c) => c.learned >= 20 },
+    { label: '두 상사 모두 호감도 70 이상', met: (c) => c.affinity.angel >= 70 && c.affinity.devil >= 70 },
+    { label: '연봉 평가 2회 이상 · 최근 A 이상', met: (c) => c.reviews >= 2 && atLeast(c.lastGrade, 'A') },
+    { label: '근무 45일 이상', met: (c) => c.day >= 45 },
+  ],
+  lead: [
+    { label: '자회사 리드 업무 모두 완료', met: blackWorkDone('lead') },
+    { label: '긴급 장애 12건 이상 해결', met: (c) => c.incidentsResolved >= 12 },
+    { label: '교과서 26장 이상 익힘', met: (c) => c.learned >= 26 },
+    { label: '두 상사 모두 호감도 80 이상', met: (c) => c.affinity.angel >= 80 && c.affinity.devil >= 80 },
+    { label: '연봉 평가 3회 이상 · 최근 A 이상', met: (c) => c.reviews >= 3 && atLeast(c.lastGrade, 'A') },
+    { label: '근무 65일 이상', met: (c) => c.day >= 65 },
+  ],
+}
 
 export const promotions: PromotionDef[] = [
   {

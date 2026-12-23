@@ -1,4 +1,5 @@
 import { deepSpecs } from './deep'
+import { hardMid } from './hardMid'
 import { blackMission } from './kit'
 import type { BlackSpec } from './kit'
 
@@ -260,133 +261,6 @@ const overtimeLedger: BlackSpec = {
       ],
       solve: [{ sql: 'CREATE TABLE black_comp_leave AS SELECT name, days FROM black_late_days WHERE days >= 3;' }],
       note: '뷰를 표의 재료로 쓰면, 기준(21시 · 3일)이 바뀌어도 고칠 곳이 한 군데예요.',
-    },
-  ],
-}
-
-// ── 주말 핫픽스 ──
-
-const ORDER_CONF = 'retry = 3\ntimeout = 5s\n'
-const BROKEN_CONF = 'retry = 0\ntimeout = 5s\n'
-const COUPON = 'export const coupon = (c) => c.name\n'
-const POSTMORTEM = '원인: 리뷰 없이 주말에 retry = 0 으로 바꿈\n조치: 그 커밋을 revert\n'
-
-const weekendHotfix: BlackSpec = {
-  id: 'black-weekend-hotfix',
-  title: '토요일 밤의 핫픽스',
-  summary: '리뷰 없이 주말에 들어간 "핫픽스" 만 git revert 로 되돌리고, 짧은 회고 postmortem.md 를 main 에 커밋한다.',
-  rank: 'mid',
-  skill: 'Git',
-  chapter: 'collab-revert',
-  culture: '리뷰 없는 주말 배포를 하지 않는다',
-  names: ['postmortem.md'],
-  order:
-    '월요일 아침부터 주문 실패가 쏟아져요. 토요일에 내가 급하게 하나 고친 게 있긴 한데… 아무튼 빨리 고쳐요. 회고 같은 건 필요 없어요.',
-  advice:
-    '`git log --oneline` 에서 "hotfix: 주말 긴급 수정" 을 찾아요. 그 뒤 커밋(쿠폰)은 살려야 하니까 그것만 `git revert`. 회고는 짧게라도 남겨요. 비난이 아니라 기록이에요.',
-  done: [
-    '…retry 0 이 내가 넣은 거였네요. 회고, 팀에 공유해요. 내 이름 빼고.',
-    '사람 이름 대신 원인과 조치. 그게 좋은 회고예요. 주말 배포 금지도 이제 규칙이 됐어요.',
-  ],
-  files: ANSWERS,
-  setup: [
-    {
-      git: {
-        commits: [
-          { message: 'feat: 주문 재시도 설정', files: { 'conf/order.conf': ORDER_CONF } },
-          { message: 'feat: 주문 알림', files: { 'src/notify.js': 'export const notify = () => true\n' } },
-          { message: 'hotfix: 주말 긴급 수정', files: { 'conf/order.conf': BROKEN_CONF } },
-          { message: 'feat: 쿠폰 이름 표시', files: { 'src/coupon.js': COUPON } },
-        ],
-      },
-    },
-  ],
-  steps: [
-    {
-      label: '"hotfix: 주말 긴급 수정" 만 되돌리기 (기록은 남기고, 쿠폰 커밋은 살리고)',
-      hint: '`git log --oneline` 에서 해시를 찾아 `git revert <해시>` (지금보다 한 칸 전이면 `HEAD~1`)',
-      check: [
-        { git: { ref: 'main', file: 'conf/order.conf', equals: ORDER_CONF } },
-        { git: { ref: 'main', file: 'src/coupon.js', equals: COUPON } },
-        { gitRef: { ref: 'main', contains: 'hotfix: 주말 긴급 수정' } },
-      ],
-      solve: [{ sh: 'git log --oneline' }, { sh: 'git revert HEAD~1' }, { sh: 'cat conf/order.conf' }],
-      note: 'retry 가 다시 3. 잘못된 커밋도, 되돌린 커밋도 기록에 남아요.',
-    },
-    {
-      label: 'postmortem.md: "원인: 리뷰 없이 주말에 retry = 0 으로 바꿈", "조치: 그 커밋을 revert"',
-      hint: '`echo "원인: …" > postmortem.md`, 다음 줄은 `>>`',
-      check: [{ file: 'postmortem.md', equals: POSTMORTEM }],
-      solve: [
-        { sh: 'echo "원인: 리뷰 없이 주말에 retry = 0 으로 바꿈" > postmortem.md' },
-        { sh: 'echo "조치: 그 커밋을 revert" >> postmortem.md' },
-      ],
-      note: '누가 했는지가 아니라 무엇이 왜 일어났는지.',
-    },
-    {
-      label: 'postmortem.md 를 main 에 커밋',
-      hint: '`git add postmortem.md` → `git commit -m "docs: 주말 핫픽스 회고"`',
-      check: [{ git: { ref: 'main', file: 'postmortem.md', equals: POSTMORTEM } }],
-      solve: [{ sh: 'git add postmortem.md' }, { sh: 'git commit -m "docs: 주말 핫픽스 회고"' }],
-      note: '회고가 저장소에 있으면 다음 사람이 같은 실수를 안 해요.',
-    },
-  ],
-}
-
-// ── 요청 폭탄 ──
-
-const REQUESTS: [string, string, number, number][] = [
-  ['R1', '마도진', 8, 4],
-  ['R2', '영업팀', 2, 6],
-  ['R3', '마도진', 5, 5],
-  ['R4', 'CS팀', 1, 4],
-  ['R5', '마도진', 13, 8],
-  ['R6', '마케팅', 3, 9],
-  ['R7', '마도진', 2, 2],
-  ['R8', 'CS팀', 4, 10],
-]
-const worth = (r: (typeof REQUESTS)[number]) => r[3] / r[2] >= 2
-
-const requestFlood: BlackSpec = {
-  id: 'black-request-flood',
-  title: '오늘 들어온 요청 여덟 개',
-  summary: '요청 목록에서 마도진의 요청 수를 세고, 가치 ÷ 공수가 2 이상인 요청만 이번 스프린트로 고른다.',
-  rank: 'mid',
-  skill: 'Linux',
-  chapter: 'lead-planning',
-  culture: '요청은 백로그로 받고, 가치 대비 공수로 고른다',
-  order: '`requests.txt` 에 오늘 들어온 요청 있어요. 전부 이번 스프린트에 넣어요. 특히 내 거. 내 건 다 급해요.',
-  advice:
-    '열은 번호 · 요청자 · 공수 · 가치예요. 가치를 공수로 나눠 2 이상인 것부터 하자고 숫자로 말해 봐요. 실장님 요청도 같은 기준으로요.',
-  done: [
-    '…내 요청이 하나만 들어갔네요. 기준이 그렇다면, 할 말은 없어요.',
-    '같은 자로 재니까 아무도 억울하지 않아요. 백로그 회의, 다음 주부터 정례로 한대요.',
-  ],
-  files: {
-    ...ANSWERS,
-    'requests.txt': REQUESTS.map((r) => r.join(' ')).join('\n') + '\n',
-  },
-  steps: [
-    {
-      label: '마도진이 넣은 요청 수 → answers/devil.txt',
-      hint: '`grep -c 마도진 requests.txt`',
-      check: [{ answer: String(REQUESTS.filter((r) => r[1] === '마도진').length), file: 'answers/devil.txt' }],
-      solve: [{ sh: 'grep -c 마도진 requests.txt > answers/devil.txt' }],
-      note: '여덟 개 중 네 개. 급하다는 말만으로는 순서를 정할 수 없어요.',
-    },
-    {
-      label: '가치 ÷ 공수가 2 이상인 요청 번호 → answers/sprint.txt',
-      hint: "`awk '$4 / $3 >= 2 {print $1}' requests.txt`",
-      check: [{ lines: { file: 'answers/sprint.txt', equals: REQUESTS.filter(worth).map((r) => r[0]) } }],
-      solve: [{ sh: "awk '$4 / $3 >= 2 {print $1}' requests.txt > answers/sprint.txt" }],
-      note: '적게 들고 많이 돌려주는 일부터.',
-    },
-    {
-      label: '나머지 요청 번호 → answers/backlog.txt',
-      hint: "`awk '$4 / $3 < 2 {print $1}' requests.txt`",
-      check: [{ lines: { file: 'answers/backlog.txt', equals: REQUESTS.filter((r) => !worth(r)).map((r) => r[0]) } }],
-      solve: [{ sh: "awk '$4 / $3 < 2 {print $1}' requests.txt > answers/backlog.txt" }],
-      note: '버리는 게 아니라 백로그. 다음 스프린트에 다시 잴 거예요.',
     },
   ],
 }
@@ -785,86 +659,6 @@ const legacyNoDoc: BlackSpec = {
   ],
 }
 
-// ── 운영 DB 직접 수정 지시 (G-9e) ──
-
-const CUSTOMERS: [number, string, number, string][] = [
-  [1, '가람', 720000, 'BASIC'],
-  [2, '나래', 130000, 'BASIC'],
-  [3, '다솜', 510000, 'BASIC'],
-  [4, '라온', 480000, 'BASIC'],
-  [5, '마루', 900000, 'BASIC'],
-  [6, '바다', 20000, 'BASIC'],
-  [7, '사랑', 500000, 'BASIC'],
-  [8, '아라', 260000, 'BASIC'],
-]
-const VIP_MIN = 500000
-const VIPS = CUSTOMERS.filter((c) => c[2] >= VIP_MIN)
-const VIP_SQL = `UPDATE black_customers SET grade = 'VIP' WHERE spent >= ${VIP_MIN};`
-const CUSTOMERS_SQL = `DROP TABLE IF EXISTS black_customers_backup;
-DROP TABLE IF EXISTS black_customers;
-CREATE TABLE black_customers (id INT, name TEXT, spent INT, grade TEXT);
-INSERT INTO black_customers VALUES ${CUSTOMERS.map((c) => `(${c[0]}, '${c[1]}', ${c[2]}, '${c[3]}')`).join(', ')};`
-
-const prodDbOrder: BlackSpec = {
-  id: 'black-prod-db-order',
-  title: '운영 DB, 지금 바로 고쳐요',
-  summary:
-    '"지난달 50만원 이상 쓴 고객을 VIP 로, 운영 DB 에서 지금 바로" 라는 지시. 바로 UPDATE 하는 대신 대상 수를 세고, 백업 표를 만들고, 변경 SQL 을 파일로 남긴 뒤 실행한다.',
-  rank: 'mid',
-  skill: 'SQL',
-  chapter: 'sql-change',
-  tool: 'sql',
-  culture: '운영 DB 는 백업과 기록이 있는 변경으로만 바꾼다',
-  names: ['black_customers_backup', 'migrations/001_vip.sql'],
-  order:
-    "VIP 이벤트 오늘 시작이에요. 운영 DB 들어가서 `UPDATE black_customers SET grade = 'VIP'` 바로 쳐요. 리뷰? 그럴 시간 없어요.",
-  advice:
-    '그 문장엔 WHERE 가 없어서 전부 VIP 가 돼요. 거절하지 말고 안전하게 해요: 대상을 세고, 백업하고, 변경을 파일로 남긴 다음에 실행해요. 5분이면 돼요.',
-  done: [
-    '…WHERE 없었으면 여덟 명 다 VIP 될 뻔했네요. 백업 표 있으니 됐어요.',
-    '운영 DB 는 이제 migrations/ 에 파일이 있어야 바꾼다는 규칙이 생겼어요.',
-  ],
-  files: { ...ANSWERS, 'migrations/README.md': '운영 DB 변경 SQL 을 여기에 둬요.\n' },
-  setup: [{ sql: CUSTOMERS_SQL }],
-  steps: [
-    {
-      label: `바꿀 고객 수 (spent ≥ ${VIP_MIN}) → answers/count.txt`,
-      hint: `SQL: \`SELECT COUNT(*) FROM black_customers WHERE spent >= ${VIP_MIN};\` 그 숫자를 터미널에서 \`echo ${VIPS.length} > answers/count.txt\``,
-      check: [{ answer: String(VIPS.length), file: 'answers/count.txt' }],
-      solve: [
-        { sql: `SELECT COUNT(*) FROM black_customers WHERE spent >= ${VIP_MIN};` },
-        { sh: `echo ${VIPS.length} > answers/count.txt` },
-      ],
-      note: `여덟 명 중 ${VIPS.length}명. WHERE 없는 UPDATE 는 여덟 명을 다 바꿔요.`,
-    },
-    {
-      label: '백업 표 black_customers_backup (지금 그대로)',
-      hint: '`CREATE TABLE black_customers_backup AS SELECT * FROM black_customers;`',
-      check: [
-        {
-          sql: "SELECT COUNT(*), SUM(CASE WHEN grade = 'BASIC' THEN 1 ELSE 0 END) FROM black_customers_backup",
-          rows: [[String(CUSTOMERS.length), String(CUSTOMERS.length)]],
-        },
-      ],
-      solve: [{ sql: 'CREATE TABLE black_customers_backup AS SELECT * FROM black_customers;' }],
-      note: '되돌릴 길을 먼저 만들어요.',
-    },
-    {
-      label: 'migrations/001_vip.sql 에 변경 SQL 을 남기고, 그대로 실행',
-      hint: `터미널: \`echo "${VIP_SQL}" > migrations/001_vip.sql\` → SQL 콘솔에서 같은 문장 실행.`,
-      check: [
-        { file: 'migrations/001_vip.sql', contains: `WHERE spent >= ${VIP_MIN}` },
-        {
-          sql: "SELECT name FROM black_customers WHERE grade = 'VIP' ORDER BY id",
-          rows: VIPS.map((c) => [c[1]]),
-        },
-      ],
-      solve: [{ sh: `echo "${VIP_SQL}" > migrations/001_vip.sql` }, { sql: VIP_SQL }],
-      note: '파일로 남긴 변경은 리뷰할 수 있고, 다음 사람이 무엇이 언제 바뀌었는지 알아요.',
-    },
-  ],
-}
-
 // ── 한 번도 복구해 본 적 없는 백업 (G-9e) ──
 
 /** Twelve orders, every other day from 2026-11-20. */
@@ -1006,9 +800,7 @@ export const blackSpecs: BlackSpec[] = [
   nightDeploy,
   overtimeLedger,
   legacyNoDoc,
-  weekendHotfix,
-  requestFlood,
-  prodDbOrder,
+  ...hardMid,
   ...deepSpecs.mid,
   oncallRoster,
   hiddenOutage,

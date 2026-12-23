@@ -7,7 +7,7 @@ import type { RankId } from '../../data/ranks'
 import { HOME } from '../../terminal/fs'
 import type { Disk } from '../../terminal/fs'
 import type { Workspace } from '../../terminal/workspace'
-import type { MissionDef } from '../types'
+import type { MissionDef, SolutionStep } from '../types'
 
 /**
  * 블랙기업 전용 업무: handed out only on the black path (see blackTrack in data/campaign.ts).
@@ -104,19 +104,30 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
   const ctx = (ws: Workspace): DailyCtx => ({ ws, dir: dirOf(place, s.id), mongoDb: BLACK_MONGO_DB })
   const sqlSetup = (s.setup ?? []).flatMap((step) => ('sql' in step ? [step.sql] : []))
   let cdDone = false
-  const solution = s.steps.map((step) => {
-    const commands = step.solve.flatMap((x) => ('sh' in x ? [x.sh] : []))
-    if (commands.length && !cdDone) {
-      commands.unshift(`cd ${relDir(place, s.id)}`)
-      cdDone = true
+  const solution = s.steps.flatMap((step) => {
+    const out: SolutionStep[] = []
+    // Game order within one walkthrough step: commands, SQL, then the edit. A new part starts when that would not hold.
+    let part: SolutionStep = { title: step.label, text: step.note }
+    const next = () => {
+      out.push(part)
+      part = { title: step.label, text: step.note }
     }
-    const sql = step.solve.flatMap((x) => ('sql' in x ? [x.sql] : []))
-    return {
-      title: step.label,
-      ...(commands.length ? { commands } : {}),
-      ...(sql.length ? { sql } : {}),
-      text: step.note,
+    for (const x of step.solve) {
+      if ('sh' in x) {
+        if (part.sql || part.edit) next()
+        part.commands ??= cdDone ? [] : [`cd ${relDir(place, s.id)}`]
+        cdDone = true
+        part.commands.push(x.sh)
+      } else if ('sql' in x) {
+        if (part.edit) next()
+        ;(part.sql ??= []).push(x.sql)
+      } else {
+        if (part.edit) next()
+        part.edit = { ...x.edit, file: `${dirOf(place, s.id)}/${x.edit.file}` }
+      }
     }
+    // The note is said once, under the last part.
+    return [...out.map((o) => ({ ...o, text: '' })), part]
   })
   const folder = `~/${relDir(place, s.id)}`
   // The first step typed in the terminal says where: a player reading only the hints starts there.
@@ -133,7 +144,8 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
     chapter: s.chapter,
     names: [...(usesShell ? [folder] : []), ...(s.names ?? [])],
     parSeconds: 120 + s.steps.length * 90,
-    parCommands: solution.reduce((n, x) => n + (x.commands?.length ?? 0) + (x.sql?.length ?? 0), 0) + 2,
+    parCommands:
+      solution.reduce((n, x) => n + (x.commands?.length ?? 0) + (x.sql?.length ?? 0) + (x.edit ? 1 : 0), 0) + 2,
     ...(s.tool ? { tool: s.tool } : {}),
     ...(place.black ? { path: 'black' as const, culture: s.culture } : {}),
 
