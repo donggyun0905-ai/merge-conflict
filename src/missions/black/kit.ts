@@ -1,6 +1,7 @@
 import { passes, runSetup } from '../../data/bank/run'
 import type { BankCheck, BankSetup, BankStep } from '../../data/bank/types'
 import { SUBSIDIARY } from '../../data/black'
+import { ANSWER, readOr } from '../../data/daily/types'
 import type { DailyCtx } from '../../data/daily/types'
 import { rankById } from '../../data/ranks'
 import type { RankId } from '../../data/ranks'
@@ -106,6 +107,40 @@ function hintOf(step: BlackStep, startIn: string | null): string {
   return hint
 }
 
+/**
+ * Why a step is not passing though its answer is written: the player sees that the file was read,
+ * and how far off it is, but not the answer. Null while there is nothing to say.
+ */
+export async function notYet(c: DailyCtx, checks: BankCheck[], files?: Record<string, string>): Promise<string | null> {
+  for (const k of checks) {
+    // A document committed with parts missing: its label names the parts, so they are no spoiler.
+    if ('gitFile' in k && k.gitFile.file.endsWith('.md') && !(await passes(c, [k]))) {
+      const { ref, file, contains } = k.gitFile
+      if (!(await passes(c, [{ gitFile: { ref, file, contains: [] } }]))) return null
+      for (const part of contains)
+        if (!(await passes(c, [{ gitFile: { ref, file, contains: [part] } }])))
+          return `${ref} 에 커밋된 \`${file}\` 에 "${part.trim()}" 부분이 아직 없어요.`
+    }
+    const file = 'answer' in k ? (k.file ?? ANSWER) : 'lines' in k ? k.lines.file : null
+    if (!file || (await passes(c, [k]))) continue
+    const text = await readOr(c, file)
+    if (!text?.trim() || text === files?.[file]) return null
+    const have = text
+      .split('\n')
+      .map((l) => l.trim().replace(/^\.\//, ''))
+      .filter(Boolean)
+    if ('lines' in k) {
+      const extra = have.filter((l) => !k.lines.equals.includes(l)).length
+      const missing = k.lines.equals.filter((l) => !have.includes(l)).length
+      const off = [extra && `아닌 줄이 ${extra}개`, missing && `빠진 줄이 ${missing}개`].filter(Boolean).join(', ')
+      return `\`${file}\` 를 봤는데 아직이에요. ${off || '같은 줄이 두 번 들어'} 있어요.`
+    }
+    if (have.length > 2) return `\`${file}\` 에는 답 하나만 적어요. 지금은 ${have.length}줄이에요.`
+    return `\`${file}\` 를 봤는데 아직 답이 아니에요 (지금 적힌 것: ${have.at(-1)!.slice(0, 40)}).`
+  }
+  return null
+}
+
 export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): MissionDef {
   const ctx = (ws: Workspace): DailyCtx => ({ ws, dir: dirOf(place, s.id), mongoDb: BLACK_MONGO_DB })
   const sqlSetup = (s.setup ?? []).flatMap((step) => ('sql' in step ? [step.sql] : []))
@@ -182,6 +217,7 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
       label: step.label,
       hint: hintOf(step, i === firstShell ? folder : null),
       check: (ws) => passes(ctx(ws), step.check, s.files),
+      stuck: (ws) => notYet(ctx(ws), step.check, s.files),
     })),
     solution,
     story: {

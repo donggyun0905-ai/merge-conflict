@@ -3,7 +3,7 @@ import GameIcon from '../GameIcon.vue'
 import PersonAvatar from '../PersonAvatar.vue'
 import LogoMark from '../LogoMark.vue'
 import type { IconName } from '../../data/icons'
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import AppWindow from './AppWindow.vue'
 import TerminalApp from '../apps/TerminalApp.vue'
@@ -124,6 +124,36 @@ onBeforeUnmount(() => {
   window.removeEventListener('blur', onBlur)
 })
 
+const apps = computed(() => appsFor(store.career.rank, onPath('founder')))
+
+/** More apps than fit (from 미들 on): the wheel moves the bar, its edge fades, and the app in front is kept in view. */
+const pinned = ref<HTMLElement | null>(null)
+const pinnedMore = ref(false)
+function measurePinned() {
+  const el = pinned.value
+  pinnedMore.value = !!el && el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+}
+let pinnedSize: ResizeObserver | null = null
+watch(pinned, (el) => {
+  pinnedSize?.disconnect()
+  if (!el || typeof ResizeObserver === 'undefined') return
+  pinnedSize = new ResizeObserver(measurePinned)
+  pinnedSize.observe(el)
+})
+onBeforeUnmount(() => pinnedSize?.disconnect())
+function scrollPinned(e: WheelEvent) {
+  if (pinned.value) pinned.value.scrollLeft += e.deltaY || e.deltaX
+}
+watch(
+  () => [apps.value.length, focusedApp.value] as const,
+  async () => {
+    await nextTick()
+    pinned.value?.querySelector('.focused')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    measurePinned()
+  },
+  { immediate: true, flush: 'post' },
+)
+
 const clockText = computed(() => {
   const h = Math.floor(store.clock / 60)
   const m = store.clock % 60
@@ -133,7 +163,6 @@ const savedTitle = computed(() =>
   saveInfo.savedAt ? `자동 저장됨 ${new Date(saveInfo.savedAt).toLocaleTimeString('ko-KR')}` : '',
 )
 const unread = computed(() => totalUnread())
-const apps = computed(() => appsFor(store.career.rank, onPath('founder')))
 
 // New boss messages pop up as notifications unless that chat is already in front.
 watch(
@@ -444,7 +473,13 @@ const appDesc: Record<string, string> = {
       >
         <LogoMark :size="38" />
       </button>
-      <div class="pinned">
+      <div
+        ref="pinned"
+        class="pinned"
+        :class="{ more: pinnedMore }"
+        @wheel.prevent="scrollPinned"
+        @scroll="measurePinned"
+      >
         <button
           v-for="app in apps"
           :key="app.id"
@@ -941,6 +976,9 @@ const appDesc: Record<string, string> = {
   overflow-x: auto;
   scrollbar-width: none;
 }
+.pinned.more {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
 .task {
   flex: none;
   position: relative;
@@ -978,6 +1016,7 @@ const appDesc: Record<string, string> = {
   flex: 1;
 }
 .tray-status {
+  flex-wrap: nowrap;
   margin-right: 4px;
 }
 .tray {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { balance } from '../config/balance'
+import { bosses } from '../data/messages'
+import { onBlack } from '../game/black'
 import { store } from '../game/store'
 import BossAvatar from './BossAvatar.vue'
 import GameIcon from './GameIcon.vue'
@@ -10,6 +12,7 @@ import { openLook } from '../game/look'
 
 /** The first visit: what this game is, in a few lines, before the company clock starts. */
 const start = ref<HTMLButtonElement | null>(null)
+const black = computed(() => onBlack())
 const secondsPerMinute = balance.msPerGameMinute / 1000
 
 watch(
@@ -34,7 +37,11 @@ watch(
             <h1 id="intro-title">Merge Conflict</h1>
           </div>
         </header>
-        <p class="lead">
+        <p v-if="black" class="lead">
+          오늘은 (주)다티부스 솔루션즈에 경력직 미들로 들어온 첫날이에요. 교육은 없고, 첫날부터 남이 남긴 일을 떠맡아요.
+          진짜처럼 동작하는 개발 도구로 버티며 올라가 봐요.
+        </p>
+        <p v-else class="lead">
           오늘은 (주)다티부스 신입 개발자의 첫 출근 날이에요. 인턴에서 시작해 진짜처럼 동작하는 개발 도구로 회사 일을
           해결하며 성장해요.
         </p>
@@ -42,7 +49,13 @@ watch(
         <ul class="points">
           <li>
             <span class="faces"><BossAvatar boss="angel" size="26px" /><BossAvatar boss="devil" size="26px" /></span>
-            <p><b>두 상사가 메신저로 일을 줘요.</b> 다정한 한결 팀장은 힌트를, 깐깐한 마도진 실장은 마감을 줘요.</p>
+            <p v-if="black">
+              <b>두 상사가 메신저로 일을 줘요.</b> {{ bosses.angel.name }} 팀장은 자기 일을 넘기고, 마도진 실장은 마감을
+              줘요. 말을 다 믿지 말고 기록으로 확인해요.
+            </p>
+            <p v-else>
+              <b>두 상사가 메신저로 일을 줘요.</b> 다정한 한결 팀장은 힌트를, 깐깐한 마도진 실장은 마감을 줘요.
+            </p>
           </li>
           <li>
             <span class="icon"><GameIcon name="keyboard" size="20" /></span>

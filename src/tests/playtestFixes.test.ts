@@ -8,12 +8,17 @@ import { sqlRead } from '../missions/training/sql'
 import { initialProgress, note, roomToRead, say, store } from '../game/store'
 import { answerCheck, isLearned, isRead, learnedCount, openChapter } from '../game/textbook'
 import { cloneCompany, firstRepo } from '../missions/onboarding'
+import { missionById, missions } from '../missions'
+import { handedInWrong } from '../game/naming'
+import { releaseMerge } from '../missions/releaseMerge'
 import { chapterById } from '../data/textbook'
 import { closeApp, openApp } from '../os/windows'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
 import { createShell } from '../terminal/shell'
 import { freshDisk, testWorkspace } from './helpers'
+
+const weekend = missionById['black-weekend-hotfix']!
 
 // What a slow, human play-through of the first days ran into (2026-12-23).
 beforeEach(() => {
@@ -195,4 +200,60 @@ describe('DB 와 장면', () => {
     store.clock += BOND_GAP_MINUTES
     expect(await play()).toBe(true)
   })
+})
+
+describe('뒤쪽 업무', () => {
+  it('답 파일이 틀리면 읽었다고 알려 주되 답은 말하지 않는다 (블랙기업 업무)', async () => {
+    const { ws } = testWorkspace(freshDisk())
+    await weekend.setup(ws.disk)
+    const sh = createShell({ write: () => {}, clear: () => {} }, ws)
+    const many = weekend.steps[0]!
+    expect(await many.stuck!(ws)).toBeNull()
+    await sh.run('cd ~/black/black-weekend-hotfix')
+    await sh.run('echo 99 > answers/many.txt')
+    expect(await many.check(ws)).toBe(false)
+    expect(await many.stuck!(ws)).toContain('99')
+    await sh.run('echo A1,1 > answers/refunds.csv')
+    expect(await weekend.steps[4]!.stuck!(ws)).toMatch(/아닌 줄이 1개, 빠진 줄이 \d+개/)
+    const report = weekend.steps.at(-1)!
+    expect(await report.stuck!(ws)).toBeNull()
+    for (const c of ['echo "원인: 새 키" > postmortem.md', 'git add postmortem.md', 'git commit -m "docs: 회고"'])
+      await sh.run(c)
+    expect(await report.stuck!(ws)).toContain('영향:')
+  })
+
+  it('충돌을 잘못 합치고 커밋해도 이유를 알려 주고, 다시 고쳐 커밋하면 이어진다', async () => {
+    const { ws } = testWorkspace(freshDisk())
+    await releaseMerge.setup(ws.disk)
+    const sh = createShell({ write: () => {}, clear: () => {} }, ws)
+    const file = `${HOME}/commute-app/src/DustGrade.java`
+    for (const c of ['cd ~/commute-app', 'git switch release/1.4', 'git merge feat/dust-emoji']) await sh.run(c)
+    const theirs = (await ws.disk.readText(file)).replace(/<<<<<<<[\s\S]*?=======\n/, '').replace(/>>>>>>> .*\n/, '')
+    await ws.disk.writeText(file, theirs)
+    await sh.run('git add .')
+    await sh.run('git commit -m "merge"')
+    const [, , resolve, commit] = releaseMerge.steps
+    expect(await resolve!.check(ws)).toBe(false)
+    expect(await resolve!.stuck!(ws)).toContain('80')
+    await ws.disk.writeText(file, theirs.replace('<= 80) return "좋음', '<= 30) return "좋음'))
+    await sh.run('git commit -am "fix: 기준 30"')
+    expect(await resolve!.check(ws)).toBe(true)
+    expect(await commit!.check(ws)).toBe(true)
+  })
+
+  it('이름이 정해진 파일을 틀리게 내면 어느 업무든 말해 주고, 처음부터 있던 파일로는 말하지 않는다', async () => {
+    const early: string[] = []
+    for (const def of missions) {
+      const { ws } = testWorkspace(freshDisk())
+      await def.setup(ws.disk)
+      for (const i of def.steps.keys()) if (await handedInWrong(def, i, ws)) early.push(`${def.id} ${i}`)
+    }
+    expect(early).toEqual([])
+    const pay = missionById['payment-exactly-once']!
+    const { ws } = testWorkspace(freshDisk())
+    await pay.setup(ws.disk)
+    await ws.disk.writeText(`${HOME}/payments/refunds.csv`, 'payment_id,amount\n1,2\n')
+    expect(await handedInWrong(pay, 0, ws)).toContain('지금 2줄')
+    expect(await handedInWrong(pay, 1, ws)).toBeNull()
+  }, 20_000)
 })

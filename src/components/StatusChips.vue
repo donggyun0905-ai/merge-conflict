@@ -46,6 +46,7 @@ defineProps<{ dark?: boolean }>()
 <style scoped>
 .chips {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
