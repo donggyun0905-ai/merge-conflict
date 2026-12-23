@@ -6,7 +6,7 @@ import { installRules } from '../game/rules'
 import { initialProgress, store } from '../game/store'
 import { assign } from '../game/work'
 import { missionById, missions } from '../missions'
-import { carryDone, FORK_PROMPT, forkVariant } from '../missions/fork'
+import { carryDone, FORK_PROMPT, forkVariant, HELL_FORK_PROMPT } from '../missions/fork'
 import { runSql } from '../sql/console'
 import { freshDisk, letCronRun, passedSteps, testWorkspace } from './helpers'
 
@@ -135,5 +135,20 @@ describe('두 상사의 길 (G-9f): 고르기와 후속 버그', () => {
     missionById[BUS]!.fork!.chance = 0
     emit('mission.completed', { missionId: BUS })
     expect(store.fork.due).toEqual([])
+  })
+
+  it('지옥회사: 마지막 단계를 미루면 며칠 뒤 돌아오고, 끝까지 하면 오지 않는다', () => {
+    const JOB = 'black-green-lies'
+    const def = missionById[JOB]!
+    assign(JOB)
+    const room = store.pending.devil === HELL_FORK_PROMPT ? 'devil' : 'angel'
+    expect(store.pending[room]).toBe(HELL_FORK_PROMPT)
+    emit('reply.sent', { room, promptId: HELL_FORK_PROMPT, index: 0 })
+    expect(store.work.done.length).toBe(def.steps.length + 1)
+    emit('mission.completed', { missionId: JOB })
+    expect(store.fork.due).toEqual([])
+    store.fork.way = { [JOB]: 'devil' }
+    emit('mission.completed', { missionId: JOB })
+    expect(store.fork.due.map((d) => d.mission)).toEqual([def.fork!.followUp])
   })
 })

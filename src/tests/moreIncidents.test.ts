@@ -39,7 +39,8 @@ function quietMorning(day: number, minute: number) {
 
 describe('긴급 이벤트 추가', { timeout: 60_000 }, () => {
   it('모든 사고의 미션이 있고, 날짜 순서대로 정해진 시각에 터진다', async () => {
-    for (const def of incidents) {
+    // 지옥회사의 것은 그 루트에서만 (tests/hellIncidents.test.ts).
+    for (const def of incidents.filter((i) => !i.hell)) {
       expect(missionById[def.missionId], def.id).toBeTruthy()
       if (def.id === 'db-delete') continue
       Object.assign(store, initialProgress(), { visit: null, banner: null })

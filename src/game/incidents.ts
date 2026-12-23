@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { balance } from '../config/balance'
+import { cast } from '../data/blackCast'
 import { incidentById, incidents } from '../data/incidents'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -145,6 +146,7 @@ export function checkIncident(): Promise<void> {
         }
         now.done[i] = true
         emit('mission.step', { missionId: mission.id, stepId: step.id })
+        for (const o of active.def.orders ?? []) if (o.after === i + 1) say('devil', o.text)
       }
       if (store.incident === now && now.done.every(Boolean)) resolve()
     })
@@ -166,10 +168,13 @@ const rankIndex = (id: RankId) => ranks.findIndex((r) => r.id === id)
 /** May this emergency happen today (leaving out the time of day)? */
 export const eligible = (i: IncidentDef) =>
   canHappen(i.id) &&
+  (!i.hell || cast.black) &&
   !(careerHire() && store.career.day < balance.black.firstIncidentDay) &&
   store.career.day >= i.minDay &&
   (!i.after || !!store.records[i.after] || neverGiven(i.after)) &&
   (!i.minRank || rankIndex(store.career.rank) >= rankIndex(i.minRank))
+/** 지옥회사's own come first (they are only eligible there). */
+const byTurn = [...incidents].sort((a, b) => Number(!!b.hell) - Number(!!a.hell))
 const atWork = (m: number) => m >= balance.workStart && m < workEnd()
 
 export function installIncidentRules() {
@@ -183,7 +188,7 @@ export function installIncidentRules() {
     // One fight at a time: nothing else breaks out during a boss fight (game/boss.ts).
     if (store.boss.id && store.boss.id === store.work.current && store.boss.lostDay === null) return
     if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < incidentGapDays()) return
-    const due = incidents.find((i) => eligible(i) && minute >= i.startAt)
+    const due = byTurn.find((i) => eligible(i) && minute >= i.startAt)
     if (due) void startIncident(due.id)
   })
 

@@ -139,6 +139,8 @@ import { kafkaDisk } from './kafkaDisk'
 import { rebalanceStorm } from './rebalanceStorm'
 import { leadRealtime } from './leadRealtime'
 import { blackMissions } from './black'
+import { comebackMissions } from './black/comeback'
+import { hellIncidentMissions } from './black/hellIncidents'
 import { bossMissions } from './boss'
 import { blackExit } from './blackExit'
 import { followUps } from './followUps'
@@ -293,12 +295,16 @@ export const missions: MissionDef[] = [
   ctoRoadmap,
   // 블랙기업 전용 (blackTrack in data/campaign.ts)
   ...blackMissions,
+  // 지옥회사만의 긴급 상황 (data/hellIncidents.ts)
+  ...hellIncidentMissions,
   // 보스전: 지옥회사의 진급 과제 (data/bosses.ts)
   ...bossMissions,
   // 본사로 돌아가는 길의 면접 (G-9e, game/black.ts exitInterviewDue)
   blackExit,
   // 마도진 길로 한 업무가 며칠 뒤 돌아오는 후속 버그 (G-9f, game/fork.ts)
   ...followUps,
+  // 돌아온 선택: 지옥회사에서 마지막 단계를 미룬 업무 (H-8)
+  ...comebackMissions,
 ]
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>

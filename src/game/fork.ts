@@ -1,6 +1,6 @@
 import { balance } from '../config/balance'
 import { missionById } from '../missions'
-import { carryDone, FORK_PROMPT } from '../missions/fork'
+import { carryDone, FORK_PROMPT, HELL_FORK_PROMPT } from '../missions/fork'
 import type { ForkWay } from '../missions/fork'
 import { on } from './events'
 import { randomFrom } from './officeLife'
@@ -49,10 +49,12 @@ export function installForkRules() {
     const def = missionById[missionId]
     if (!def?.fork || store.fork.way[missionId]) return
     const room = store.pending.devil ? 'angel' : 'devil'
-    say(room, ASK[room](def.title), FORK_PROMPT)
+    if (def.fork.ask)
+      say(room, room === 'devil' ? def.fork.ask : `실장님 말씀이에요. “${def.fork.ask}”`, HELL_FORK_PROMPT)
+    else say(room, ASK[room](def.title), FORK_PROMPT)
   })
   on('reply.sent', ({ promptId, index }) => {
-    if (promptId !== FORK_PROMPT || !store.work.current) return
+    if ((promptId !== FORK_PROMPT && promptId !== HELL_FORK_PROMPT) || !store.work.current) return
     chooseWay(store.work.current, index === 0 ? 'angel' : 'devil')
   })
   on('mission.completed', ({ missionId }) => {

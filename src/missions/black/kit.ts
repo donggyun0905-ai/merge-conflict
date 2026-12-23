@@ -52,6 +52,11 @@ export interface BlackSpec {
   /** Names the player must use exactly (besides the folder). */
   names?: string[]
   steps: BlackStep[]
+  /**
+   * 돌아온 선택 (H-8): 야근희 asks to leave `step` (one more, at the end) for later. Left out, the job
+   * comes back as `followUp` (missions/black/comeback.ts) a few days after.
+   */
+  fork?: { step: BlackStep; ask: string; followUp: string }
 }
 
 export const blackDir = (id: string) => `${BLACK_DIR}/${id}`
@@ -175,7 +180,7 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
   const ctx = (ws: Workspace): DailyCtx => ({ ws, dir: dirOf(place, s.id), mongoDb: BLACK_MONGO_DB })
   const sqlSetup = (s.setup ?? []).flatMap((step) => ('sql' in step ? [step.sql] : []))
   let cdDone = false
-  const solution = s.steps.flatMap((step) => {
+  const walk = (step: BlackStep) => {
     const out: SolutionStep[] = []
     // Game order within one walkthrough step: commands, SQL, then the edit. A new part starts when that would not hold.
     let part: SolutionStep = { title: step.label, text: step.note }
@@ -199,6 +204,14 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
     }
     // The note is said once, under the last part.
     return [...out.map((o) => ({ ...o, text: '' })), part]
+  }
+  const solution = s.steps.flatMap(walk)
+  const stepOf = (step: BlackStep, id: string, startIn: string | null) => ({
+    id,
+    label: step.label,
+    hint: hintOf(step, startIn),
+    check: (ws: Workspace) => passes(ctx(ws), step.check, s.files),
+    stuck: (ws: Workspace) => notYet(ctx(ws), step.check, s.files),
   })
   const folder = `~/${relDir(place, s.id)}`
   // The first step typed in the terminal says where: a player reading only the hints starts there.
@@ -242,13 +255,19 @@ export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): Missi
         }
       : {}),
 
-    steps: s.steps.map((step, i) => ({
-      id: `b${i + 1}`,
-      label: step.label,
-      hint: hintOf(step, i === firstShell ? folder : null),
-      check: (ws) => passes(ctx(ws), step.check, s.files),
-      stuck: (ws) => notYet(ctx(ws), step.check, s.files),
-    })),
+    steps: s.steps.map((step, i) => stepOf(step, `b${i + 1}`, i === firstShell ? folder : null)),
+    ...(s.fork
+      ? {
+          fork: {
+            test: stepOf(s.fork.step, 'fork-test', null),
+            // One part: the extra step is shell lines only.
+            testSolution: walk(s.fork.step).at(-1)!,
+            followUp: s.fork.followUp,
+            chance: 1,
+            ask: s.fork.ask,
+          },
+        }
+      : {}),
     solution,
     story: {
       assign: [

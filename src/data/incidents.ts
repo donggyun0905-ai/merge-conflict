@@ -11,6 +11,7 @@ import { PUBLIC_NOTE, REPORT, recoverCloudPublic } from '../missions/cloudPublic
 import { API_MARK, recover5xx } from '../missions/api5xx'
 import { DB_HOST_MARK, recoverDbHost } from '../missions/dbHostTypo'
 import { recoverYarnOom } from '../missions/yarnContainerOom'
+import { hellIncidents } from './hellIncidents'
 import type { BossId, Line } from './messages'
 import type { RankId } from './ranks'
 import type { AppId } from '../os/windows'
@@ -50,9 +51,13 @@ export interface IncidentDef {
    * would catch: rule name, what it saw. Ones people notice first (a wrong UPDATE, a leaked key) have none.
    */
   alert?: { name: string; detail: string }
+  /** Only at 지옥회사 (data/hellIncidents.ts), where it comes before the usual ones. */
+  hell?: boolean
+  /** Wrong orders 야근희 sends once this many steps are done: a later step looks at what they would break. */
+  orders?: { after: number; text: string }[]
 }
 
-export const incidents: IncidentDef[] = [
+const usualIncidents: IncidentDef[] = [
   {
     id: 'db-delete',
     missionId: 'db-delete-accident',
@@ -429,5 +434,7 @@ export const incidents: IncidentDef[] = [
     ],
   },
 ]
+
+export const incidents: IncidentDef[] = [...usualIncidents, ...hellIncidents]
 
 export const incidentById = Object.fromEntries(incidents.map((i) => [i.id, i])) as Record<string, IncidentDef>

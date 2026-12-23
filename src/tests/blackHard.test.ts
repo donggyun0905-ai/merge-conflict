@@ -8,6 +8,8 @@ import { hardMid2 } from '../missions/black/hardMid2'
 import { hardSenior } from '../missions/black/hardSenior'
 import { hardSenior2 } from '../missions/black/hardSenior2'
 import { bossSpecs } from '../missions/boss'
+import { comebackSpecs } from '../missions/black/comeback'
+import { hellIncidentSpecs } from '../missions/black/hellIncidents'
 import { migrate } from '../game/saveMigrations'
 import { runSql } from '../sql/console'
 import { plainText } from '../terminal/io'
@@ -48,7 +50,7 @@ describe('블랙기업 하드 업무', () => {
     expect(await disk.readText(`${dir}/deps.py`)).toBe('mine\n')
   })
 
-  for (const spec of specs)
+  for (const spec of [...specs, ...hellIncidentSpecs, ...comebackSpecs])
     it(`${spec.id} 단계마다: 풀기 전엔 아니고, 풀면 되며, 앞 단계도 그대로다`, async () => {
       const def = blackMission(spec)
       const disk = freshDisk()

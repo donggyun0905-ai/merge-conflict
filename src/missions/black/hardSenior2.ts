@@ -152,11 +152,30 @@ export const greenLies: BlackSpec = {
     'logs/runs.csv': csv('day,task,state,rows', RUNS),
     'logs/extract.log': TASK_LOG + '\n',
     'test_task.py': TEST_TASK,
+    'oncall.csv': 'task,first,second\nextract,,\nload,,\npublish,,\n',
   },
   setup: [
     { git: { commits: [{ message: 'feat: 밤 배치', files: { 'task.py': TASK_PY, 'triggers.txt': DAG_OLD } }] } },
     { sql: GREEN_SQL },
   ],
+  fork: {
+    ask: '빨간불 켜지게 했으면 끝이지, 누가 볼지까지 정해? 켜지면 누군가 보겠지. 오늘 바로 올려. 어떻게 할지 답해.',
+    followUp: 'hell-red-nobody',
+    step: {
+      label: 'oncall.csv: 작업 셋 모두 빨간불을 먼저 볼 사람 rian, 못 보면 habin',
+      hint: '`sed -i "s/,,$/,rian,habin/" oncall.csv` 다음 `cat oncall.csv`',
+      check: [
+        {
+          lines: {
+            file: 'oncall.csv',
+            equals: ['task,first,second', ...['extract', 'load', 'publish'].map((x) => `${x},rian,habin`)],
+          },
+        },
+      ],
+      solve: [sh('cat oncall.csv'), sh('sed -i "s/,,$/,rian,habin/" oncall.csv')],
+      note: '아무도 안 보는 빨간불은 초록불과 같아요.',
+    },
+  },
   steps: [
     {
       label: '초록불인데 아무것도 못 가져온 날 → answers/hollow.txt (한 줄에 하루)',
