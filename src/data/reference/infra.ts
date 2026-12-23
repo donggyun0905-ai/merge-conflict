@@ -316,7 +316,7 @@ export const infraEntries: RefEntry[] = [
         title: '아직 아무것도 안 돌았을 때',
         steps: [
           {
-            cmd: 'gh run list',
+            cmd: 'cd ~/commute-app && gh run list',
             out: '아직 실행된 워크플로가 없어요. .github/workflows/ 에 파일이 있는 커밋을 push 하면 돌아요.',
           },
         ],
