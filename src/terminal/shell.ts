@@ -221,6 +221,7 @@ export function createShell(io: TermIO, ws: Workspace) {
     // Errors go to the screen even when the output is piped or saved to a file.
     if (result.stderr) println(screen, color.red(result.stderr.replace(/\n$/, '')))
     notePythonRun(ws, script, result.exitCode, result.stdout + result.stderr)
+    status = result.exitCode
     return result
   }
 
@@ -558,15 +559,23 @@ export function createShell(io: TermIO, ws: Workspace) {
     },
 
     async cp(args, io) {
-      const [from, to] = args.filter((a) => !a.startsWith('-'))
-      if (!from || !to) return println(io, 'usage: cp <원본 파일> <대상>')
-      const src = resolvePath(from, ws.cwd)
-      if (!(await exists(src)) || (await isDir(src))) return println(io, `cp: '${from}': 그런 파일이 없습니다`)
-      let dest = resolvePath(to, ws.cwd)
-      if (await isDir(dest)) dest = `${dest}/${src.split('/').pop()}`
-      const parent = dest.slice(0, dest.lastIndexOf('/')) || '/'
-      if (!(await isDir(parent))) return println(io, `cp: '${to}': 그런 디렉터리가 없습니다 (먼저 mkdir -p)`)
-      await ws.disk.writeText(dest, await readText(src))
+      const names = args.filter((a) => !a.startsWith('-'))
+      const to = names.pop()
+      if (!to || !names.length) return println(io, 'usage: cp <원본 파일>... <대상>')
+      const target = resolvePath(to, ws.cwd)
+      const intoDir = await isDir(target)
+      if (names.length > 1 && !intoDir) return println(io, `cp: target '${to}': 그런 디렉터리가 없습니다`)
+      for (const from of names) {
+        const src = resolvePath(from, ws.cwd)
+        if (!(await exists(src)) || (await isDir(src))) {
+          println(io, `cp: '${from}': 그런 파일이 없습니다`)
+          continue
+        }
+        const dest = intoDir ? `${target}/${src.split('/').pop()}` : target
+        if (!(await isDir(dest.slice(0, dest.lastIndexOf('/')) || '/')))
+          return println(io, `cp: '${to}': 그런 디렉터리가 없습니다 (먼저 mkdir -p)`)
+        await ws.disk.writeText(dest, await readText(src))
+      }
     },
 
     async sort(args, io, stdin) {
@@ -2416,12 +2425,26 @@ else:
       return false
     }
     const cwd = ws.cwd
+    let stopOnError = false
     scriptDepth++
     try {
       for (const raw of (await readText(path)).split('\n')) {
         const line = raw.trim()
         if (!line || line.startsWith('#')) continue
+        // set -e · set -eu · set -euo pipefail: a line that fails ends the script (set +e: not any more).
+        const set = /^set\s+([-+])([a-z]+)(\s+pipefail)?$/.exec(line)
+        if (set) {
+          if (set[2]!.includes('e')) stopOnError = set[1] === '-'
+          status = 0
+          continue
+        }
         await runChain(line, out)
+        // `exit 1` in a script ends the script, not the shell that called it.
+        if (exited) {
+          exited = false
+          break
+        }
+        if (stopOnError && status !== 0) break
       }
     } finally {
       scriptDepth--

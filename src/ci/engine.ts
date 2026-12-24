@@ -344,7 +344,8 @@ async function runWorkflow(
       })
       continue
     }
-    const cwd = `${CI_DIR}/work/${ctx.runId}-${id}`
+    // Run ids are per repository, so the folder carries the commit too: no job finds another one's files.
+    const cwd = `${CI_DIR}/work/${ctx.sha.slice(0, 7)}-${ctx.runId}-${id}`
     await checkout(disk, ctx.dir, ctx.sha, cwd)
     const env = {
       ...{ CI: 'true', GITHUB_REF: ref, GITHUB_SHA: ctx.sha },

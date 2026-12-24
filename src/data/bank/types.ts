@@ -1,3 +1,5 @@
+import type { Disk } from '../../terminal/fs'
+import type { Workspace } from '../../terminal/workspace'
 import type { StackId } from '../stacks'
 
 /**
@@ -48,6 +50,11 @@ export type BankSetup =
         groups?: { id: string; offsets: number[] }[]
       }
     }
+  /**
+   * For work written in this repository only (missions/black/tools*.ts), where a tool keeps its own
+   * state: Kubernetes, Docker, Airflow, Hive, S3 … Problems kept as data (D1, AI) cannot have it.
+   */
+  | { prepare: (disk: Disk, dir: string) => Promise<void> }
 
 export type BankCheck =
   /** answer.txt (or `file`) holds this (its last line, if there is a header above). */
@@ -93,6 +100,8 @@ export type BankCheck =
     }
   /** A consumer group: gone (`absent`), or its next offset in each partition of `topic`. */
   | { kafkaGroup: { group: string; topic?: string; offsets?: number[]; absent?: boolean } }
+  /** The state a tool keeps, read by code (like `prepare`, only for work written in this repository). */
+  | { state: (ws: Workspace, dir: string) => Promise<boolean> }
   /** This Python test file (unchanged) was run and passed after the problem was laid out. */
   | { pythonPass: string }
 

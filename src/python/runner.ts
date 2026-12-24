@@ -24,6 +24,9 @@ async function collect(disk: Disk, dir: string, out: PyFile[], dirs: string[]) {
   }
 }
 
+/** Where CI jobs check a commit out (CI_DIR in ci/engine.ts). */
+const CI_WORK = '/var/lib/mc/ci/work/'
+
 const mounted = (path: string) => MOUNTS.some((m) => path === m || path.startsWith(m + '/'))
 
 export interface RunOptions {
@@ -145,6 +148,8 @@ async function run(disk: Disk, opts: RunOptions, cell?: { code: string; reset: b
   const files: PyFile[] = []
   const dirs: string[] = []
   for (const m of MOUNTS) await collect(disk, m, files, dirs)
+  // A CI job runs in its own checkout, outside the mirrored folders (ci/engine.ts); its files stay there.
+  if (opts.cwd.startsWith(CI_WORK) && (await disk.isDir(opts.cwd))) await collect(disk, opts.cwd, files, dirs)
   const req = {
     argv: opts.argv,
     cwd: opts.cwd,

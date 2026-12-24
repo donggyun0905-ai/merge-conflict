@@ -415,7 +415,7 @@ async function prepare(disk: Disk, sql: string, m: Metastore, s: HdfsState): Pro
             .join('')
         : ''
       parts.push(
-        `SELECT *${keys} FROM read_csv([${local.map(quote).join(', ')}], header = ${parquet ? false : t.header}, delim = ${quote(parquet ? ',' : t.delimiter)}, columns = ${colDef}, auto_detect = false)`,
+        `SELECT *${keys} FROM read_csv([${local.map(quote).join(', ')}], header = ${parquet ? false : t.header}, delim = ${quote(parquet ? ',' : t.delimiter)}, columns = ${colDef}, auto_detect = false, hive_partitioning = false)`,
       )
     }
     if (!parts.length) {
