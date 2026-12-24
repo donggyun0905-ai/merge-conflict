@@ -4,12 +4,13 @@ import { findImage, imageSize, readState as readDocker } from '../docker/engine'
 import { snapshot } from '../k8s/engine'
 import { readStreamRuns, rowsIn } from '../spark/streams'
 import type { Workspace } from '../terminal/workspace'
-import type { BlackSpec, KitPlace } from './black/kit'
+import type { KitPlace } from './black/kit'
 import {
   ANSWERS,
   csv,
   edit,
   fixCode,
+  job,
   lookUp,
   range,
   repo,
@@ -54,20 +55,33 @@ export const heredoc = (file: string, text: string) =>
 
 // ── 1. Kafka → Spark Streaming → DB: 실시간 매출판 ──
 
-const liveSales = ((): BlackSpec => {
+const liveSales = job((pick) => {
   const ID = 'lead-build-live-sales'
   const TOPIC = 'lead-orders'
   const TABLE = 'lead_live_sales'
-  const stores = ['강남', '판교', '홍대']
+  const stores = pick(
+    ['강남', '판교', '홍대'],
+    ['서면', '광안', '해운대'],
+    ['동성로', '수성', '칠곡'],
+    ['둔산', '유성', '중리'],
+  )
+  const DAY = pick('2026-08-03', '2026-09-07', '2026-10-12', '2026-11-02')
+  const from = pick(1001, 2301, 3701, 5201)
+  const unit = pick(1500, 1800, 2200, 1300)
+  const turn = pick(5, 4, 3, 6)
+  const open = pick(9, 11, 10, 13)
   const paid = range(60).map((i) => ({
-    order: `o-${1001 + i}`,
-    store: stores[((i * 5) % 7) % 3]!,
-    at: `2026-08-03T${two(9 + Math.floor(i / 20))}:${two((i * 3) % 60)}:00`,
-    amount: 1500 * (2 + ((i * 7) % 5)),
+    order: `o-${from + i}`,
+    store: stores[((i * turn) % 7) % 3]!,
+    at: `${DAY}T${two(open + Math.floor(i / 20))}:${two((i * 3) % 60)}:00`,
+    amount: unit * (2 + ((i * 7) % 5)),
     status: 'paid',
   }))
-  const canceled = [4, 17, 33, 48].map((i) => ({ ...paid[i]!, status: 'canceled' }))
-  const twice = [8, 25, 41].map((i) => paid[i]!)
+  const canceled = pick([4, 17, 33, 48], [6, 21, 30, 47], [2, 19, 36, 51], [9, 14, 28, 55]).map((i) => ({
+    ...paid[i]!,
+    status: 'canceled',
+  }))
+  const twice = pick([8, 25, 41], [3, 27, 40], [11, 24, 38], [5, 20, 35]).map((i) => paid[i]!)
   const first = [...paid.slice(0, 42), canceled[0]!, canceled[1]!, twice[0]!, twice[1]!, canceled[2]!]
   const second = [...paid.slice(42), twice[2]!, canceled[3]!]
   const net = (events: typeof paid) => {
@@ -378,22 +392,29 @@ ${TODO}`,
       ),
     ],
   }
-})()
+})
 
 // ── 2. Airflow: 검사하고 격리하는 하루 파이프라인 ──
 
-const dailyPipeline = ((): BlackSpec => {
+const dailyPipeline = job((pick) => {
   const ID = 'lead-build-daily-pipeline'
   const DAG = 'lead_trips_daily'
   const DIR = leadDir(ID)
   const days = range(5).map((i) => `2026-09-${two(7 + i)}`)
-  const lines = ['1호선', '2호선', '9호선']
+  const lines = pick(
+    ['1호선', '2호선', '9호선'],
+    ['3호선', '4호선', '7호선'],
+    ['2호선', '5호선', '6호선'],
+    ['1호선', '7호선', '8호선'],
+  )
+  const [noLine, minus, word] = pick([13, 11, 17], [11, 9, 19], [12, 10, 15], [17, 12, 11])
+  const [base, turn] = pick([12, 5], [15, 4], [9, 3], [18, 6])
   // [id, line, minutes]: a row now and then is broken in one of three ways.
   const raw = (d: number) =>
     range(16).map((i) => {
       const k = d * 16 + i
-      const line = k % 13 === 5 ? '' : lines[((k * 5) % 7) % 3]!
-      const min = k % 11 === 7 ? '-4' : k % 17 === 9 ? '모름' : String(12 + ((k * 7) % 35))
+      const line = k % noLine === 5 ? '' : lines[((k * turn) % 7) % 3]!
+      const min = k % minus === 7 ? '-4' : k % word === 9 ? '모름' : String(base + ((k * 7) % 35))
       return [`t${k + 1}`, line, min] as const
     })
   const ok = (r: readonly [string, string, string]) => !!r[1] && /^\d+$/.test(r[2])
@@ -702,29 +723,53 @@ ${TODO}`,
       ),
     ],
   }
-})()
+})
 
 // ── 3. dbt: 스타 스키마 ──
 
-const starModels = ((): BlackSpec => {
+const starModels = job((pick) => {
   const ID = 'lead-build-star-dbt'
-  const stores = [
-    ['s1', '강남', '서울'],
-    ['s2', '판교', '경기'],
-    ['s3', '해운대', '부산'],
-  ] as const
+  const stores = pick(
+    [
+      ['s1', '강남', '서울'],
+      ['s2', '판교', '경기'],
+      ['s3', '해운대', '부산'],
+    ],
+    [
+      ['s1', '수성', '대구'],
+      ['s2', '둔산', '대전'],
+      ['s3', '송도', '인천'],
+    ],
+    [
+      ['s1', '상무', '광주'],
+      ['s2', '삼산', '울산'],
+      ['s3', '홍대', '서울'],
+    ],
+    [
+      ['s1', '서면', '부산'],
+      ['s2', '성수', '서울'],
+      ['s3', '일산', '경기'],
+    ],
+  ) as [string, string, string][]
+  const from = pick(5001, 6201, 7401, 8801)
+  const won = pick(1200, 1500, 900, 1700)
+  const turn = pick(5, 3, 4, 6)
+  const month = pick(7, 1, 4, 9)
   const orders = range(48).map((i) => ({
-    id: 5001 + i,
-    store: stores[((i * 5) % 7) % 3]![0],
+    id: from + i,
+    store: stores[((i * turn) % 7) % 3]![0],
     status: i % 9 === 4 ? 'canceled' : 'paid',
-    cents: 100 * 1200 * (1 + ((i * 7) % 6)),
-    at: `2026-${two(7 + (i % 3))}-${two(1 + ((i * 5) % 27))} 1${i % 9}:20:00`,
+    cents: 100 * won * (1 + ((i * 7) % 6)),
+    at: `2026-${two(month + (i % 3))}-${two(1 + ((i * 5) % 27))} 1${i % 9}:20:00`,
   }))
   // The app writes an order again when it changes: the later row is the one that holds.
-  const again = [6, 19, 31].map((i) => ({ ...orders[i]!, cents: orders[i]!.cents + 120000 }))
+  const again = pick([6, 19, 31], [2, 16, 37], [9, 24, 42], [11, 28, 34]).map((i) => ({
+    ...orders[i]!,
+    cents: orders[i]!.cents + 100 * won,
+  }))
   const last = orders.map((o) => again.find((a) => a.id === o.id) ?? o).filter((o) => o.status === 'paid')
   const rows = [...orders, ...again].map((o, i) => [i + 1, o.id, o.store, o.status, o.cents, o.at])
-  const months = ['2026-07', '2026-08', '2026-09']
+  const months = range(3).map((i) => `2026-${two(month + i)}`)
   const regions = [...stores.map((s) => s[2])].sort()
   const mart = months
     .flatMap((m) =>
@@ -927,7 +972,7 @@ INSERT INTO lead_raw_orders VALUES ${values(rows)}`,
         note: '회의에서 보는 표는 여기 하나다. 다른 질문이 생기면 원본이 아니라 fct 와 dim 에서 새로 만든다.',
       },
       lookUp(
-        '매출이 가장 컸던 달과 지역 (예: 2026-07 서울)',
+        '매출이 가장 컸던 달과 지역 (예: 2025-12 제주)',
         'top.txt',
         [`${top[0]} ${top[1]}`],
         {
@@ -954,12 +999,14 @@ INSERT INTO lead_raw_orders VALUES ${values(rows)}`,
       ),
     ],
   }
-})()
+})
 
 // ── 4. Docker · CI · Kubernetes: 코드에서 운영까지 ──
 
-const shipService = ((): BlackSpec => {
+const shipService = job((pick) => {
   const ID = 'lead-build-ship-service'
+  const [STEP, WON] = pick([5, 100], [8, 150], [4, 50], [6, 200])
+  const BASE = pick(1550, 1400, 1650, 1500)
   const REG = 'registry.corp.local/lead/fare'
   const BRANCH = 'feat/fare-v2'
   const WF = '.github/workflows/ci.yml'
@@ -1027,10 +1074,10 @@ spec:
     return pods.length >= 3 && pods.every((p) => p.ready && p.spec.image === `${REG}:${tag}`)
   }
   const runs = async (ws: Workspace) => (await readRuns(ws.disk)).filter((r) => r.dir === leadDir(ID))
-  const V1 = `    return BASE + max(0, km - 10) // 5 * 100
+  const V1 = `    return BASE + max(0, km - 10) // ${STEP} * ${WON}
 `
   const V2 = `    extra = max(0, km - 10)
-    return BASE + -(-extra // 5) * 100
+    return BASE + -(-extra // ${STEP}) * ${WON}
 `
   return {
     id: ID,
@@ -1059,9 +1106,9 @@ spec:
       repo('feat: 요금 계산', {
         '.gitignore': '.env\nkey.txt\nanswers/\n__pycache__/\n',
         'requirements.txt': 'requests==2.32.3\n',
-        'fare.py': `"""지하철 요금: 10km 까지 기본, 그 뒤 5km 마다 100원."""
+        'fare.py': `"""지하철 요금: 10km 까지 기본, 그 뒤 ${STEP}km 마다 ${WON}원."""
 
-BASE = 1550
+BASE = ${BASE}
 
 
 def fare(km):
@@ -1079,8 +1126,8 @@ print('fare 준비, 10km =', fare(10))
 
 assert fare(3) == BASE
 assert fare(10) == BASE
-assert fare(15) == BASE + 100
-assert fare(20) == BASE + 200
+assert fare(${10 + STEP}) == BASE + ${WON}
+assert fare(${10 + 2 * STEP}) == BASE + ${2 * WON}
 print('OK — fare')
 `,
         [WF]: CI_TODO,
@@ -1177,9 +1224,8 @@ print('OK — fare')
         note: '길을 깔았으니 이제 규칙을 바꿔 본다. 테스트가 있어야 규칙을 겁내지 않고 바꾼다.',
       },
       {
-        label:
-          '새 규칙 "5km 를 조금이라도 넘으면 100원" 을 테스트에 먼저 더해 (fare(11) == BASE + 100, fare(16) == BASE + 200) push 해서 빨강을 보고, fare.py 를 고쳐 초록 만들기',
-        hint: `test_fare.py 에 두 줄을 더하고 커밋 · push (빨강). 올림은 \`-(-extra // 5)\`. 고쳐서 \`python3 test_fare.py\` 가 통과하면 커밋 · push (초록).`,
+        label: `새 규칙 "${STEP}km 를 조금이라도 넘으면 ${WON}원" 을 테스트에 먼저 더해 (fare(11) == BASE + ${WON}, fare(${11 + STEP}) == BASE + ${2 * WON}) push 해서 빨강을 보고, fare.py 를 고쳐 초록 만들기`,
+        hint: `test_fare.py 에 두 줄을 더하고 커밋 · push (빨강). 올림은 \`-(-extra // ${STEP})\`. 고쳐서 \`python3 test_fare.py\` 가 통과하면 커밋 · push (초록).`,
         check: [
           {
             state: async (ws) => {
@@ -1187,20 +1233,20 @@ print('OK — fare')
               return mine.some((r) => r.status === 'failure') && mine.at(-1)?.status === 'success'
             },
           },
-          { gitFile: { ref: BRANCH, file: 'test_fare.py', contains: ['fare(11)', 'fare(16)'] } },
+          { gitFile: { ref: BRANCH, file: 'test_fare.py', contains: ['fare(11)', `fare(${11 + STEP})`] } },
           { pythonPass: 'test_fare.py' },
         ],
         solve: [
           edit(
             'test_fare.py',
-            'assert fare(15) == BASE + 100\n',
-            'assert fare(11) == BASE + 100\nassert fare(15) == BASE + 100\nassert fare(16) == BASE + 200\n',
+            `assert fare(${10 + STEP}) == BASE + ${WON}\n`,
+            `assert fare(11) == BASE + ${WON}\nassert fare(${10 + STEP}) == BASE + ${WON}\nassert fare(${11 + STEP}) == BASE + ${2 * WON}\n`,
           ),
-          sh('git commit -am "test: 5km 를 넘으면 올림"'),
+          sh('git commit -am "test: 넘으면 올림"'),
           sh(`git push origin ${BRANCH}`),
           edit('fare.py', V1, V2),
           sh('python3 test_fare.py'),
-          sh('git commit -am "feat: 5km 를 넘으면 올림"'),
+          sh('git commit -am "feat: 넘으면 올림"'),
           sh(`git push origin ${BRANCH}`),
           sh('gh run list'),
         ],
@@ -1253,18 +1299,20 @@ print('OK — fare')
       },
     ],
   }
-})()
+})
 
 // ── 5. Spark → Redis: 랭킹을 미리 계산해 바로 보여 주기 ──
 
-const rankingServe = ((): BlackSpec => {
+const rankingServe = job((pick) => {
   const ID = 'lead-build-ranking'
-  const songs = range(12).map((i) => `길-${two(i + 1)}`)
+  const first = pick(1, 21, 41, 61)
+  const [turn, shift, odd] = pick([7, 5, 37], [11, 8, 31], [13, 3, 43], [17, 11, 29])
+  const songs = range(12).map((i) => `길-${two(first + i)}`)
   const walks = (day: number) =>
     range(400).map((i) => ({
-      member: `m${1 + ((i * 7 + day) % 60)}`,
-      path: songs[((i * i + day * 5) % 29) % 12]!,
-      steps: i % 37 === 3 ? 200000 : 900 + ((i * 131 + day * 17) % 4100),
+      member: `m${1 + ((i * turn + day) % 60)}`,
+      path: songs[((i * i + day * shift) % 29) % 12]!,
+      steps: i % odd === 3 ? 200000 : 900 + ((i * 131 + day * 17) % 4100),
     }))
   const MAX = 50000
   const top = (day: number) => {
@@ -1435,7 +1483,7 @@ if __name__ == '__main__':
         note: 'RENAME 은 한순간이다. 바뀌기 전에 읽은 사람은 어제 것을, 뒤에 읽은 사람은 오늘 것을 본다. 빈 화면은 아무도 못 본다.',
       },
       lookUp(
-        'day2 의 1등 길과 다녀간 사람 수 (예: 길-01 12)',
+        'day2 의 1등 길과 다녀간 사람 수 (예: 길-99 12)',
         'first.txt',
         [`${want(2).split('\n')[0]} ${want(2).split('\n')[1]}`],
         { sh: ['redis-cli ZREVRANGE rank:paths 0 0 WITHSCORES'] },
@@ -1454,6 +1502,6 @@ if __name__ == '__main__':
       ),
     ],
   }
-})()
+})
 
 export const leadBuildSpecs1 = [liveSales, dailyPipeline, starModels, shipService, rankingServe]

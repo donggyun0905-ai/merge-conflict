@@ -6,12 +6,12 @@ import { parseAm, receiversFor } from '../metrics/alertmanager'
 import { RULES_DIR, evalRule, readLoaded } from '../metrics/rules'
 import { allSeries, nowSec } from '../metrics/series'
 import type { Workspace } from '../terminal/workspace'
-import type { BlackSpec } from './black/kit'
 import {
   ANSWERS,
   csv,
   edit,
   fixCode,
+  job,
   lookUp,
   range,
   repo,
@@ -29,22 +29,25 @@ import { BS, TODO, readme } from './leadBuild1'
 
 // ── 6. CDC → 이력 표 (SCD2) ──
 
-const memberHistory = ((): BlackSpec => {
+const memberHistory = job((pick) => {
   const TABLE = 'lead_members'
   const HIST = 'lead_member_history'
   const CONN = 'lead-members'
   const TOPIC = `lead.public.${TABLE}`
   const C = 'http://connect:8083'
-  const FIRST = '2026-08-01'
-  const members = range(12).map((i) => ({ id: i + 1, grade: i % 4 === 2 ? 'GOLD' : 'BASIC' }))
+  const [m, askDay] = pick([8, 13], [5, 10], [10, 19], [3, 16])
+  const on = (d: number) => `2026-${two(m)}-${two(d)}`
+  const FIRST = on(1)
+  const shift = pick(0, 1, 2, 3)
+  const members = range(12).map((i) => ({ id: i + 1, grade: (i + 4 - shift) % 4 === 2 ? 'GOLD' : 'BASIC' }))
   const changes = [
-    { id: 3, grade: 'VIP', status: 'active', on: '2026-08-05' },
-    { id: 7, grade: 'BASIC', status: 'active', on: '2026-08-09' },
-    { id: 5, grade: 'GOLD', status: 'active', on: '2026-08-11' },
-    { id: 3, grade: 'VIP', status: 'left', on: '2026-08-14' },
-    { id: 7, grade: 'VIP', status: 'active', on: '2026-08-18' },
-    { id: 9, grade: 'GOLD', status: 'active', on: '2026-08-20' },
-    { id: 5, grade: 'BASIC', status: 'left', on: '2026-08-22' },
+    { id: 3 + shift, grade: 'VIP', status: 'active', on: on(5) },
+    { id: 7 + shift, grade: 'BASIC', status: 'active', on: on(9) },
+    { id: 5 + shift, grade: 'GOLD', status: 'active', on: on(11) },
+    { id: 3 + shift, grade: 'VIP', status: 'left', on: on(14) },
+    { id: 7 + shift, grade: 'VIP', status: 'active', on: on(18) },
+    { id: 9 + shift, grade: 'GOLD', status: 'active', on: on(20) },
+    { id: 5 + shift, grade: 'BASIC', status: 'left', on: on(22) },
   ]
   const history = members.flatMap((m) => {
     const out: { id: number; grade: string; from: string; to: string }[] = [
@@ -57,7 +60,7 @@ const memberHistory = ((): BlackSpec => {
     return out
   })
   const vipOn = (day: string) => history.filter((h) => h.grade !== 'BASIC' && h.from <= day && day < h.to).length
-  const ASK = '2026-08-13'
+  const ASK = on(askDay)
   const CREATE = `curl -s -X POST ${C}/connectors -H 'Content-Type: application/json' -d @connector.json`
   const JSON_FIX = `    "topic.prefix": "lead",
     "table.include.list": "public.${TABLE}",
@@ -74,8 +77,7 @@ const memberHistory = ((): BlackSpec => {
   return {
     id: 'lead-build-member-history',
     title: '회원 등급의 역사 만들기',
-    summary:
-      '"8월 13일에 GOLD 이상이 몇 명이었지?" 에 아무도 답하지 못한다. 표에는 지금 모습만 있어서다. 변경을 CDC 로 흘려 받아, 언제부터 언제까지 어떤 등급이었는지 남는 이력 표를 만든다.',
+    summary: `"${m}월 ${askDay}일에 GOLD 이상이 몇 명이었지?" 에 아무도 답하지 못한다. 표에는 지금 모습만 있어서다. 변경을 CDC 로 흘려 받아, 언제부터 언제까지 어떤 등급이었는지 남는 이력 표를 만든다.`,
     rank: 'lead',
     skill: 'Kafka · CDC · SQL · Python',
     chapter: 'cdc',
@@ -113,7 +115,7 @@ got = build([ev('r', 2, 'GOLD', '2026-01-01'), ev('r', 1, 'BASIC', '2026-01-01')
 assert [r[0] for r in got] == [1, 2, 2], '회원 번호, 시작한 날 순서로'
 print('OK — history')
 `,
-      'changes.sql': `-- 8월에 앱에서 일어난 일 (연습용으로 한 번에)
+      'changes.sql': `-- ${m}월에 앱에서 일어난 일 (연습용으로 한 번에)
 ${changes.map((c) => `UPDATE ${TABLE} SET grade = '${c.grade}', status = '${c.status}', changed_on = '${c.on}' WHERE id = ${c.id};`).join('\n')}
 `,
     },
@@ -190,7 +192,7 @@ INSERT INTO ${TABLE} VALUES ${values(members.map((m) => [m.id, `m${m.id}@example
         note: '만들자마자 지금 모습 (스냅샷, op r) 이 먼저 온다. 이력의 첫 줄은 여기서 나온다.',
       },
       {
-        label: `8월의 변경 (changes.sql) 을 일으키고, 토픽의 이벤트를 처음부터 events.jsonl 로 받기`,
+        label: `${m}월의 변경 (changes.sql) 을 일으키고, 토픽의 이벤트를 처음부터 events.jsonl 로 받기`,
         hint: `\`psql -f changes.sql\` 다음 \`kafka-console-consumer.sh ${BS} --topic ${TOPIC} --from-beginning --timeout-ms 3000 > events.jsonl\``,
         check: [
           {
@@ -247,7 +249,7 @@ INSERT INTO ${TABLE} VALUES ${values(members.map((m) => [m.id, `m${m.id}@example
           ),
           sh('python3 history.py > history.sql'),
           sh('psql -f history.sql'),
-          sql(`SELECT * FROM ${HIST} WHERE id IN (3, 5, 7) ORDER BY id, valid_from`),
+          sql(`SELECT * FROM ${HIST} WHERE id IN (${3 + shift}, ${5 + shift}, ${7 + shift}) ORDER BY id, valid_from`),
         ],
         note: '이벤트에서 언제든 다시 만들 수 있다. 계산을 고치면 지우고 새로 만들면 된다.',
       },
@@ -278,14 +280,36 @@ INSERT INTO ${TABLE} VALUES ${values(members.map((m) => [m.id, `m${m.id}@example
       ),
     ],
   }
-})()
+})
 
 // ── 7. DuckDB: 틀린 파일을 막는 문지기 ──
 
-const qualityGate = ((): BlackSpec => {
+const qualityGate = job((pick) => {
   const BAD = '2026-09-14'
   const GOOD = '2026-09-15'
-  const stores = ['S01', 'S02', 'S03', 'S04']
+  const stores = pick(
+    ['S01', 'S02', 'S03', 'S04'],
+    ['A11', 'A12', 'A13', 'A14'],
+    ['K21', 'K22', 'K23', 'K24'],
+    ['P05', 'P06', 'P07', 'P08'],
+  )
+  const WHO = pick('S99', 'B12', 'K99', 'Q05')
+  const [gone, odd, minus, again] = pick(
+    [
+      [3, 9, 22, 30],
+      [5, 17],
+      [7, 13, 28],
+      [2, 20],
+    ],
+    [
+      [4, 12, 31],
+      [8, 15, 26, 33],
+      [6, 19],
+      [1, 23, 35],
+    ],
+    [[2, 10, 18, 25, 37], [7, 29, 34], [5, 14, 21, 32], [0]],
+    [[6, 16, 27, 38], [3], [9, 11, 24, 30, 36], [4, 19, 28, 33]],
+  )
   const rows = (k: number) =>
     range(40).map(
       (i) =>
@@ -298,11 +322,16 @@ const qualityGate = ((): BlackSpec => {
   const good = rows(2)
   good[11]![1] = ''
   const bad = rows(1)
-  for (const i of [3, 9, 22, 30]) bad[i]![1] = ''
-  for (const i of [5, 17]) bad[i]![1] = 'S99'
-  for (const i of [7, 13, 28]) bad[i]![2] = -500
-  bad.push([...bad[2]!], [...bad[20]!])
-  const found = { duplicate_id: 2, no_store: 4, unknown_store: 2, bad_amount: 3 }
+  for (const i of gone!) bad[i]![1] = ''
+  for (const i of odd!) bad[i]![1] = WHO
+  for (const i of minus!) bad[i]![2] = -500
+  for (const i of again!) bad.push([...bad[i]!])
+  const found = {
+    duplicate_id: again!.length,
+    no_store: gone!.length,
+    unknown_store: odd!.length,
+    bad_amount: minus!.length,
+  }
   const CHECKS_TODO = `-- today.csv 를 검사해 result.csv (rule,n) 로. 규칙마다 한 줄, 0건이어도 한 줄
 -- duplicate_id: 겹친 줄 수 (전체 - 서로 다른 id) · no_store: 매장이 빈 줄
 -- unknown_store: 매장은 적혀 있는데 stores.csv 에 없는 줄 · bad_amount: 0 이하
@@ -387,7 +416,7 @@ if __name__ == '__main__':
       lookUp(
         `${BAD} 파일에서 stores.csv 에 없는 매장 번호`,
         'who.txt',
-        ['S99'],
+        [WHO],
         {
           sh: [
             `duckdb -c "SELECT store, count(*) AS n FROM read_csv('in/${BAD}.csv') WHERE store NOT IN (SELECT store FROM read_csv('stores.csv')) GROUP BY store"`,
@@ -469,10 +498,10 @@ echo "$1 내보냄"
         'REJECT.md',
         [
           `날짜: ${BAD}`,
-          `까닭: 겹친 줄 ${found.duplicate_id}건, 매장 없음 ${found.no_store}건, 모르는 매장 S99 ${found.unknown_store}건, 0원 이하 ${found.bad_amount}건`,
+          `까닭: 겹친 줄 ${found.duplicate_id}건, 매장 없음 ${found.no_store}건, 모르는 매장 ${WHO} ${found.unknown_store}건, 0원 이하 ${found.bad_amount}건`,
           '부탁: 고친 파일을 같은 이름으로 다시 보내 주세요',
         ],
-        [`날짜: ${BAD}`, '까닭:', 'S99', '부탁:'],
+        [`날짜: ${BAD}`, '까닭:', WHO, '부탁:'],
         '세 줄. 건수는 bash publish.sh 가 말해 준 것 그대로요.',
         '막기만 하면 내일도 막는다. 만드는 쪽이 고칠 수 있게 줄 수까지 알려 준다.',
       ),
@@ -489,16 +518,18 @@ echo "$1 내보냄"
       ),
     ],
   }
-})()
+})
 
 // ── 8. PostgreSQL · Python: 눌러도 눌러도 한 장 ──
 
-const couponOnce = ((): BlackSpec => {
-  const CAMP = 'autumn'
-  const LIMIT = 15
+const couponOnce = job((pick) => {
+  const CAMP = pick('autumn', 'spring', 'winter', 'summer')
+  const SEASON = pick('가을', '봄', '겨울', '여름')
+  const LIMIT = pick(15, 12, 14, 10)
+  const [turn, twiceAt] = pick([7, 1], [3, 2], [9, 0], [11, 3])
   // [request, member]: the app sends a request again when the answer is late.
-  const first = range(26).map((i) => ({ req: `r-${101 + i}`, member: 1 + ((i * 7) % 20) }))
-  const calls = first.flatMap((c, i) => (i % 5 === 1 ? [c, c] : [c])).concat(first[3]!, first[8]!)
+  const first = range(26).map((i) => ({ req: `r-${101 + i}`, member: 1 + ((i * turn) % 20) }))
+  const calls = first.flatMap((c, i) => (i % 5 === twiceAt ? [c, c] : [c])).concat(first[3]!, first[8]!)
   const run = (() => {
     const seen = new Map<string, string>()
     const has = new Set<number>()
@@ -558,7 +589,7 @@ END $$ LANGUAGE plpgsql;
     chapter: 'exactly-once',
     culture: '',
     names: ['lead_issue', 'lead_coupon_stock', 'lead_coupon_issued', 'lead_coupon_requests'],
-    order: `가을 쿠폰, 선착순 ${LIMIT}장이다. 지난번엔 스무 장이 나갔고 한 사람이 세 장을 받았다. 이번에는 네트워크가 끊겨도, 버튼을 연타해도 정확히 나가야 한다.`,
+    order: `${SEASON} 쿠폰, 선착순 ${LIMIT}장이다. 지난번엔 스무 장이 나갔고 한 사람이 세 장을 받았다. 이번에는 네트워크가 끊겨도, 버튼을 연타해도 정확히 나가야 한다.`,
     advice:
       '요청마다 번호를 붙이고, 처리한 번호와 답을 적어 둬요. 같은 번호가 또 오면 일은 하지 않고 지난번 답을 돌려주는 거예요 (멱등). 재고는 읽고 나서 빼지 말고, 남았을 때만 빼는 UPDATE 하나로요.',
     done: [
@@ -721,37 +752,42 @@ ${TODO}`,
       ),
     ],
   }
-})()
+})
 
 // ── 9. Prometheus · Python: 약속 (SLO) 을 정하고 지키기 ──
 
-const sloAlert = ((): BlackSpec => {
+const sloAlert = job((pick) => {
   const FILE = `${RULES_DIR}/lead.yml`
-  const TARGET = 95
-  const days = range(14).map((i) => `2026-08-${two(i + 1)}`)
+  const TARGET = pick(95, 90, 96, 92)
+  const FAIL = 100 - TARGET
+  const FAST = pick(10, 6, 12, 8)
+  const [worst, share, step] = pick([9, 0.21, 3700], [4, 0.34, 2900], [11, 0.17, 4100], [6, 0.27, 3300])
+  const days = range(14).map((i) => `2026-${pick('08', '06', '10', '03')}-${two(i + 1)}`)
   const week = days.map((d, i) => {
-    const total = 20000 + ((i * 3700) % 9000)
-    return { d, total, bad: i === 9 ? Math.floor(total * 0.21) : Math.floor(total * (0.012 + (i % 4) * 0.004)) }
+    const total = 20000 + ((i * step) % 9000)
+    return { d, total, bad: i === worst ? Math.floor(total * share) : Math.floor(total * (0.012 + (i % 4) * 0.004)) }
   })
   const total = sum(week.map((w) => w.total))
   const badN = sum(week.map((w) => w.bad))
   const used = Math.floor((badN * 100) / (total * (1 - TARGET / 100)) + 1e-9)
   const burn = (w: (typeof week)[number]) => (w.bad / w.total / (1 - TARGET / 100)).toFixed(1)
+  // The bus route fails 2% as usual and 85% while the public API is slow (metrics/series.ts).
+  const [calmBurn, slowBurn] = [2, 85].map((x) => (x / FAIL).toFixed(1))
   const ERR =
     'sum(rate(http_requests_total{route="/api/bus",status=~"5.."}[5m])) / sum(rate(http_requests_total{route="/api/bus"}[5m]))'
-  const RULE_TODO = `# 여기에 규칙 BusErrorBudgetBurn 을: 버스 API 의 실패 비율이 허용치 (5%) 의 10배를 5분 넘게
+  const RULE_TODO = `# 여기에 규칙 BusErrorBudgetBurn 을: 버스 API 의 실패 비율이 허용치 (${FAIL}%) 의 ${FAST}배를 5분 넘게
 `
   const RULE = `groups:
   - name: lead-slo
     rules:
       - alert: BusErrorBudgetBurn
-        expr: (${ERR}) / 0.05 > 10
+        expr: (${ERR}) / ${FAIL / 100} > ${FAST}
         for: 5m
         labels:
           severity: page
           team: traffic
         annotations:
-          summary: "버스 API 가 실패 예산을 10배 빠르게 쓰고 있어요"
+          summary: "버스 API 가 실패 예산을 ${FAST}배 빠르게 쓰고 있어요"
 `
   const AM_TODO = `route:
   receiver: chat
@@ -791,7 +827,7 @@ const sloAlert = ((): BlackSpec => {
     culture: '',
     names: ['lead.yml', 'alertmanager.yml', 'slo.py'],
     order: `버스 API, 성공률 ${TARGET}% 로 약속한다. 지금 얼마나 지키고 있는지 보고, 어길 것 같으면 먼저 알게 해라. 실패 한 번마다 울리는 알림은 필요 없다.`,
-    advice: `${TARGET}% 를 약속했으면 5% 는 실패해도 되는 예산이에요. 하루 실패율을 5% 로 나누면 예산을 몇 배로 쓰는지 나와요 (번 레이트). 1 이면 딱 맞게, 10 이면 열 배 빠르게요. 알림은 그 숫자에 걸어요.`,
+    advice: `${TARGET}% 를 약속했으면 ${FAIL}% 는 실패해도 되는 예산이에요. 하루 실패율을 ${FAIL}% 로 나누면 예산을 몇 배로 쓰는지 나와요 (번 레이트). 1 이면 딱 맞게, 2 면 두 배 빠르게요. 알림은 그 숫자에 걸어요.`,
     done: [
       '이제 "가끔 느리다" 대신 예산이 얼마 남았다고 말한다. 새 기능을 낼지 말지도 이걸로 정하자.',
       '알림은 원인이 아니라 사용자가 겪는 일에 걸어요. SLO 를 직접 정해 본 사람은 이 말을 알아요.',
@@ -893,9 +929,9 @@ ${TODO}`,
         note: '비율의 평균은 평균의 비율이 아니다. 요청이 적은 새벽의 실패가 부풀지 않게 건수로 더한다.',
       },
       lookUp(
-        '두 주 동안 (daily.csv) 예산을 가장 빨리 쓴 날과 그날의 번 레이트 (예: 2026-08-01 1.2)',
+        '두 주 동안 (daily.csv) 예산을 가장 빨리 쓴 날과 그날의 번 레이트 (예: 2025-12-01 1.2)',
         'worst.txt',
-        [`${week[9]!.d} ${burn(week[9]!)}`],
+        [`${week[worst]!.d} ${burn(week[worst]!)}`],
         {
           sh: ['python3 slo.py > report.csv', 'cat report.csv'],
           hint: '`python3 slo.py > report.csv` 다음 `sort -t, -k2 -n report.csv`',
@@ -904,8 +940,8 @@ ${TODO}`,
       ),
       {
         label:
-          'lead.yml 에 규칙 BusErrorBudgetBurn 을 쓰고 Prometheus 가 읽게: 번 레이트가 10 을 5분 넘게 넘으면 severity: page, team: traffic',
-        hint: `\`expr: (${ERR}) / 0.05 > 10\`, \`for: 5m\`. \`promtool check rules lead.yml\`, \`cp lead.yml ${FILE}\`, \`curl -X POST http://prometheus:9090/-/reload\``,
+          'lead.yml 에 규칙 BusErrorBudgetBurn 을 쓰고 Prometheus 가 읽게: 번 레이트가 ${FAST} 을 5분 넘게 넘으면 severity: page, team: traffic',
+        hint: `\`expr: (${ERR}) / ${FAIL / 100} > ${FAST}\`, \`for: 5m\`. \`promtool check rules lead.yml\`, \`cp lead.yml ${FILE}\`, \`curl -X POST http://prometheus:9090/-/reload\``,
         check: [{ state: good }],
         solve: [
           edit('lead.yml', RULE_TODO, RULE),
@@ -913,7 +949,7 @@ ${TODO}`,
           sh(`cp lead.yml ${FILE}`),
           sh('curl -X POST http://prometheus:9090/-/reload'),
         ],
-        note: '실패 2% 인 평소에는 0.4배라 조용하고, 버스 공공 API 가 멈추면 17배라 바로 울린다.',
+        note: `실패 2% 인 평소에는 ${calmBurn}배라 조용하고, 버스 공공 API 가 멈추면 ${slowBurn}배라 바로 울린다.`,
       },
       {
         label: 'alertmanager.yml: traffic 팀의 page 는 traffic-pager 로, 나머지는 그대로 chat',
@@ -958,7 +994,7 @@ ${TODO}`,
       readme({
         problem: '"가끔 느리다" 는 말뿐, 얼마나면 문제인지 정한 적이 없었다',
         choice: `성공률 ${TARGET}% 를 약속하고 실패 예산의 번 레이트에 알림. 실패 한 건마다 알리지 않음`,
-        result: `두 주 예산의 ${used}% 사용. 평소 0.4배는 조용, 공공 API 장애 17배는 5분 안에 알림`,
+        result: `두 주 예산의 ${used}% 사용. 평소 ${calmBurn}배는 조용, 공공 API 장애 ${slowBurn}배는 5분 안에 알림`,
         next: '천천히 새는 실패는 늦게 안다. 6시간 창의 느린 알림을 더하고 싶다',
       }),
       saveWork(
@@ -968,24 +1004,30 @@ ${TODO}`,
       ),
     ],
   }
-})()
+})
 
 // ── 10. HDFS · Hive · Trino: 늦게 온 자료까지 맞는 창고 ──
 
-const lateArrival = ((): BlackSpec => {
+const lateArrival = job((pick) => {
   const TABLE = 'lead_visits'
   const LOC = `/warehouse/${TABLE}`
   const BEE = 'beeline -u jdbc:hive2://hive:10000'
-  const places = ['남산', '북촌', '서울숲', '여의도']
+  const places = pick(
+    ['남산', '북촌', '서울숲', '여의도'],
+    ['광안리', '남포동', '송도', '태종대'],
+    ['성산', '우도', '중문', '한라산'],
+    ['경포대', '속초', '오죽헌', '정동진'],
+  )
+  const [turn, more] = pick([11, 25], [7, 19], [13, 31], [5, 22])
   const days = range(5).map((i) => `2026-08-${two(17 + i)}`)
   const raw = (d: number, from: number, to: number) =>
     range(to - from).map((k) => {
       const i = from + k
-      return { member: `m${1 + ((i * 11 + d * 3) % 23)}`, place: places[((i * i + d) % 11) % 4]! }
+      return { member: `m${1 + ((i * turn + d * 3) % 23)}`, place: places[((i * i + d * (turn - 4)) % 11) % 4]! }
     })
   const base = days.map((_, d) => raw(d, 0, 60))
-  const LATE = 2
-  const late = raw(LATE, 60, 85)
+  const LATE = pick(2, 1, 3, 0)
+  const late = raw(LATE, 60, 60 + more)
   const roll = (rows: { member: string; place: string }[]) =>
     csv(
       'place,visits,members',
@@ -1048,7 +1090,6 @@ TBLPROPERTIES ('skip.header.line.count'='1');
     files: {
       ...ANSWERS,
       ...Object.fromEntries(days.map((d, i) => [`raw/${d}.csv`, text(base[i]!)])),
-      [`late/${days[LATE]}.csv`]: text(late),
       'test_rollup.py': `"""rollup.py 테스트. 실행: python3 test_rollup.py (테스트는 고치지 마세요)"""
 from rollup import rollup
 
@@ -1099,11 +1140,8 @@ if __name__ == '__main__':
           s.dirs = s.dirs.filter((d) => d !== LOC && !d.startsWith(`${LOC}/`))
           await saveHdfs(disk, s)
           await forgetTable(disk, TABLE)
-          // The late file has not come yet: it is put in place by the player on the day it does.
-          await disk.pfs.rename(
-            `/home/intern/lead/lead-build-late-data/late/${days[LATE]}.csv`,
-            `/home/intern/lead/lead-build-late-data/arrived-late.csv`,
-          )
+          // Not one of `files`: it is moved away on the day it comes.
+          await disk.writeText('/home/intern/lead/lead-build-late-data/arrived-late.csv', text(late))
         },
       },
     ],
@@ -1221,6 +1259,6 @@ ${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'
       ),
     ],
   }
-})()
+})
 
 export const leadBuildSpecs2 = [memberHistory, qualityGate, couponOnce, sloAlert, lateArrival]

@@ -141,6 +141,8 @@ export function initialProgress() {
       stayDay: null as number | null,
       career: false,
       deal: 0,
+      /** Dealt as a new game at 본사: a transfer keeps the numbers. */
+      dealt: false,
       drawn: {} as Partial<Record<RankId, string[]>>,
     },
     /**
