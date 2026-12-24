@@ -202,7 +202,7 @@ export const undrawnWork = (id: string) =>
   !blackWork('cto').includes(id) &&
   (blackTrackUpTo(store.career.rank, B().startRank, blackPool).includes(id) || missedHalfBoss(id))
 
-/** A 중간 보스 of a rank this slot had passed before there was one: its work can still be done, without the fight. */
+/** A 중간 보스 of a rank this slot had passed before there was one: it can still be fought in the 기록실. */
 const missedHalfBoss = (id: string) => {
   const boss = bossByMission[id]
   return !!boss?.half && !store.records[id] && rankIndex(boss.rank) < rankIndex(store.career.rank)

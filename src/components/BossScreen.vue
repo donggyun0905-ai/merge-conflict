@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { bossScene, closeBossScene } from '../game/boss'
+import { bossScene as workScene, closeBossScene } from '../game/boss'
+import { closeRematchScene, rematch, rematchScene } from '../game/rematch'
 import { balance } from '../config/balance'
-import { hellSprite } from '../game/hellArt'
+import { bossSprite } from '../game/hellArt'
 import { artUrl } from '../game/sceneArt'
 import { store } from '../game/store'
 import RichText from './RichText.vue'
 
-/** 보스전's full-screen moments (game/boss.ts): he appears, a trap springs, the player loses or wins. */
+/** 보스전's full-screen moments (game/boss.ts): he appears, a trap springs, the player loses or wins. `practice`: a rematch's (game/rematch.ts). */
+const props = defineProps<{ practice?: boolean }>()
+const bossScene = props.practice ? rematchScene : workScene
+const mind = computed(() => (props.practice ? rematch.mind : store.boss.mind))
 const boss = computed(() => bossScene.boss)
 const art = computed(() => artUrl(boss.value?.art))
 /** Someone of the office without a picture of their own yet stands there as in the scenes. */
 const MOOD = { intro: 'neutral', trap: 'angry', lose: 'angry', win: 'smile' } as const
 const figure = computed(() =>
-  !art.value && boss.value?.staff && bossScene.kind ? hellSprite(boss.value.staff, MOOD[bossScene.kind]) : undefined,
+  !art.value && boss.value?.staff && bossScene.kind ? bossSprite(boss.value.staff, MOOD[bossScene.kind]) : undefined,
 )
 const line = ref(0)
 const go = ref<HTMLButtonElement>()
@@ -25,7 +29,12 @@ const says = computed(() => {
   if (bossScene.kind === 'trap') return bossScene.trap?.line ?? ''
   return bossScene.kind === 'win' ? b.win : b.lose
 })
-const HEAD = { intro: '보스전', trap: '함정에 걸렸어요', lose: '오늘은 졌어요', win: '이겼어요' }
+const HEAD = {
+  intro: props.practice ? '보스 재도전' : '보스전',
+  trap: '함정에 걸렸어요',
+  lose: props.practice ? '졌어요' : '오늘은 졌어요',
+  win: '이겼어요',
+}
 const button = computed(() => {
   if (bossScene.kind === 'intro') return line.value < (boss.value?.intro.length ?? 1) - 1 ? '다음' : '싸우기'
   return bossScene.kind === 'trap' ? '다시 붙기' : '닫기'
@@ -33,6 +42,7 @@ const button = computed(() => {
 
 function next() {
   if (bossScene.kind === 'intro' && line.value < boss.value!.intro.length - 1) line.value++
+  else if (props.practice) closeRematchScene()
   else closeBossScene()
 }
 watch(
@@ -70,10 +80,13 @@ watch(
         </p>
         <template v-if="bossScene.kind === 'trap' && bossScene.trap">
           <p class="note"><RichText :text="bossScene.trap.lesson" /></p>
-          <p class="cost">정신력 {{ store.boss.mind }} / {{ balance.boss.mind }} · 망가진 것은 되돌려 뒀어요</p>
+          <p class="cost">정신력 {{ mind }} / {{ balance.boss.mind }} · 망가진 것은 되돌려 뒀어요</p>
         </template>
         <p v-if="bossScene.kind === 'lose'" class="note">
-          내일 아침 처음부터 다시 싸워요. 걸렸던 함정은 터미널에서 <code>boss log</code> 로 다시 볼 수 있어요.
+          <template v-if="practice">바로 처음부터 다시 싸울 수 있어요.</template>
+          <template v-else>
+            내일 아침 처음부터 다시 싸워요. 걸렸던 함정은 터미널에서 <code>boss log</code> 로 다시 볼 수 있어요.
+          </template>
         </p>
         <button ref="go" @click="next">{{ button }}</button>
       </div>

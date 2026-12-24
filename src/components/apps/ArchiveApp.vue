@@ -23,6 +23,10 @@ import {
   UNDRAWN_FILTER,
   usesSql,
 } from '../../game/practice'
+import BossBar from '../BossBar.vue'
+import BossScreen from '../BossScreen.vue'
+import { bossByMission } from '../../data/bosses'
+import { rematch } from '../../game/rematch'
 import TerminalPane from '../TerminalPane.vue'
 import EditorPane from '../EditorPane.vue'
 import SqlApp from './SqlApp.vue'
@@ -108,11 +112,16 @@ function togglePeek() {
 const def = computed(() => practiceMission())
 const currentStep = computed(() => practice.steps.findIndex((s) => !s.done))
 
-async function start(id: string) {
+async function start(id: string, fight = false) {
   reviewId.value = null
   peekOpen.value = false
-  await startPractice(id, { gallery: props.gallery })
+  await startPractice(id, { gallery: props.gallery, fight })
 }
+/** Another go at the same thing: the fight again, or the work again. */
+const again = () => def.value && start(def.value.id, !!rematch.boss)
+/** A boss beaten without walking into a trap. */
+const flawless = (id: string) =>
+  props.gallery ? !!galleryData.missions[id]?.flawless : !!store.boss.flawless?.includes(id)
 
 function exitPractice() {
   leavePractice()
@@ -152,18 +161,20 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
   <div class="archive">
     <!-- ── practice run ── -->
     <div v-if="def && practice.status !== 'idle'" class="practice">
+      <BossScreen practice />
       <header class="run-bar">
         <button class="ghost" @click="exitPractice">{{ backLabel }}</button>
         <div class="run-title">
-          <span class="chip">연습</span>
+          <span class="chip">{{ rematch.boss ? '보스 재도전' : '연습' }}</span>
           <strong>{{ def.title }}</strong>
         </div>
         <div class="run-stats">
           <span title="걸린 시간"><GameIcon name="timer" /> {{ clock(elapsed) }}</span>
           <span title="입력한 명령 수"><GameIcon name="keyboard" /> {{ practice.commands }}</span>
         </div>
-        <button class="ghost" @click="start(def.id)">처음부터</button>
+        <button class="ghost" @click="again">처음부터</button>
       </header>
+      <BossBar v-if="!practice.result" practice />
 
       <div class="run-body">
         <aside class="side">
@@ -243,9 +254,24 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             </div>
           </template>
 
-          <div v-if="practice.status === 'done' && practice.result" class="result-veil">
+          <div v-if="practice.status === 'done' && rematch.lost" class="result-veil">
             <div class="result">
-              <p class="result-kicker">연습 완료</p>
+              <p class="result-kicker">보스 재도전</p>
+              <h2>{{ rematch.boss?.name }}에게 졌어요</h2>
+              <ul v-if="rematch.traps.length" class="lessons">
+                <li v-for="t in rematch.boss?.traps.filter((x) => rematch.traps.includes(x.id))" :key="t.id">
+                  <RichText :text="t.lesson" />
+                </li>
+              </ul>
+              <div class="result-actions">
+                <button class="soft" @click="exitPractice">목록으로</button>
+                <button class="primary" @click="again">다시 싸우기</button>
+              </div>
+            </div>
+          </div>
+          <div v-else-if="practice.status === 'done' && practice.result" class="result-veil">
+            <div class="result">
+              <p class="result-kicker">{{ rematch.boss ? '보스를 이겼어요' : '연습 완료' }}</p>
               <div class="stars big">
                 <span v-for="(on, i) in starRow(practice.result.stars)" :key="i" :class="{ on }">★</span>
               </div>
@@ -262,11 +288,18 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
                   <dt>힌트 · 풀이</dt>
                   <dd>{{ practice.hints.length || practice.peeked ? '사용함' : '안 씀' }}</dd>
                 </div>
+                <div v-if="rematch.boss">
+                  <dt>걸린 함정</dt>
+                  <dd>{{ rematch.traps.length ? `${rematch.traps.length}번` : '없음' }}</dd>
+                </div>
               </dl>
               <p v-if="practice.result.newBest" class="best"><GameIcon name="medal" /> 최고 기록!</p>
+              <p v-if="practice.result.flawless" class="best">
+                <GameIcon name="medal" /> 완승! 함정에 한 번도 안 걸렸어요
+              </p>
               <div class="result-actions">
                 <button class="soft" @click="exitPractice">목록으로</button>
-                <button class="primary" @click="start(def.id)">한 번 더</button>
+                <button class="primary" @click="again">{{ rematch.boss ? '다시 싸우기' : '한 번 더' }}</button>
               </div>
             </div>
           </div>
@@ -342,6 +375,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
           <div class="card-top">
             <span class="chip">{{ m.skill }}</span>
             <span v-if="isIncidentMission(m.id)" class="chip urgent">긴급 장애</span>
+            <span v-if="bossByMission[m.id] && (!gallery || recordOf(m.id))" class="chip urgent">보스</span>
             <span class="meta">{{ m.rank }} · {{ m.service }}</span>
             <span v-if="!gallery || recordOf(m.id)" :class="['from', m.from]">
               <BossAvatar :boss="m.from" /> {{ bosses[m.from].name }}
@@ -363,11 +397,16 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
               </div>
               <span>최고 {{ clock(recordOf(m.id)!.bestSeconds) }}</span>
               <span v-if="recordOf(m.id)!.runs !== null">연습 {{ recordOf(m.id)!.runs }}회</span>
+              <span v-if="flawless(m.id)" title="함정에 한 번도 안 걸리고 이겼어요" class="flawless">완승</span>
               <span v-if="recordOf(m.id)!.doneAt" class="done-at">{{ recordOf(m.id)!.doneAt }} 완료</span>
             </div>
             <div class="card-actions">
               <button class="soft" @click="reviewId = m.id">풀이 복습</button>
-              <button class="primary" @click="start(m.id)">다시 하기</button>
+              <template v-if="bossByMission[m.id]">
+                <button class="soft" @click="start(m.id)">문제만 풀기</button>
+                <button class="primary" @click="start(m.id, true)">다시 싸우기</button>
+              </template>
+              <button v-else class="primary" @click="start(m.id)">다시 하기</button>
             </div>
           </template>
           <template v-else-if="openHere(m.id)">
@@ -381,7 +420,10 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             </p>
             <div class="card-actions">
               <button class="soft" @click="reviewId = m.id">풀이 보기</button>
-              <button class="primary" @click="start(m.id)">{{ undrawn(m.id) ? '풀어 보기' : '교육 받기' }}</button>
+              <button v-if="bossByMission[m.id]" class="primary" @click="start(m.id, true)">싸워 보기</button>
+              <button v-else class="primary" @click="start(m.id)">
+                {{ undrawn(m.id) ? '풀어 보기' : '교육 받기' }}
+              </button>
             </div>
           </template>
           <p v-else-if="!gallery" class="lock-note">
@@ -400,6 +442,7 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
 
 <style scoped>
 .archive {
+  container-type: inline-size;
   height: 100%;
   background: var(--bg);
   overflow: hidden;
@@ -501,6 +544,18 @@ pre code {
   justify-content: center;
   font-size: 34px;
   gap: 4px;
+}
+
+.flawless {
+  color: var(--text);
+  font-weight: 700;
+}
+.lessons {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
 }
 
 /* list */
@@ -715,6 +770,7 @@ pre code {
 
 /* practice */
 .practice {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -943,5 +999,41 @@ pre code {
   gap: 8px;
   justify-content: center;
   margin-top: 16px;
+}
+
+/* A narrow window (a phone): the steps above, the terminal below, the result over both. */
+@container (max-width: 560px) {
+  .run-bar {
+    gap: 8px;
+  }
+  .run-bar .chip {
+    display: none;
+  }
+  .ghost {
+    white-space: nowrap;
+  }
+  .run-body {
+    position: relative;
+    flex-direction: column;
+  }
+  .side {
+    width: auto;
+    max-height: 42%;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .work {
+    position: static;
+    min-height: 0;
+  }
+  .result-veil {
+    overflow: auto;
+  }
+  .card-actions {
+    flex-wrap: wrap;
+  }
+  .card-actions button {
+    white-space: nowrap;
+  }
 }
 </style>

@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { bossScene, fight, giveUp } from '../game/boss'
+import { bossScene as workScene, fight as workFight, giveUp } from '../game/boss'
+import { giveUpRematch } from '../game/practice'
+import { rematchFight, rematchScene } from '../game/rematch'
 import { balance } from '../config/balance'
 import RichText from './RichText.vue'
 
-/** 보스전 (game/boss.ts): the boss over the desktop — HP, his order now, and the player's 정신력. */
+/** 보스전 (game/boss.ts): the boss over the desktop — HP, his order now, and the player's 정신력. `practice`: a rematch's. */
+const props = defineProps<{ practice?: boolean }>()
+const bossScene = props.practice ? rematchScene : workScene
+const fight = computed(() => (props.practice ? rematchFight.value : workFight.value))
 const hearts = computed(() => Array.from({ length: balance.boss.mind }, (_, i) => i < (fight.value?.mind ?? 0)))
 
 const shaking = ref(false)
@@ -33,7 +38,10 @@ watch(
 /** Retreat costs the day, so it asks once more on the same button. */
 const sure = ref(false)
 function retreat() {
-  if (sure.value) giveUp()
+  if (sure.value) {
+    if (props.practice) giveUpRematch()
+    else giveUp()
+  }
   sure.value = !sure.value
 }
 </script>
@@ -63,7 +71,7 @@ function retreat() {
       <span><i v-for="(full, i) in hearts" :key="i" :class="{ full }" /></span>
       <button
         v-if="!fight.lost"
-        title="오늘은 지고, 내일 아침 처음부터 다시 싸워요"
+        :title="practice ? '이번 판은 지고, 바로 다시 싸울 수 있어요' : '오늘은 지고, 내일 아침 처음부터 다시 싸워요'"
         @click="retreat"
         @blur="sure = false"
       >

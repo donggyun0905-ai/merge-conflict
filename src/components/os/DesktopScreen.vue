@@ -63,7 +63,7 @@ import { cast } from '../../data/blackCast'
 import { appName } from '../../os/appName'
 import BossBar from '../BossBar.vue'
 import { fight } from '../../game/boss'
-import { hellSprite } from '../../game/hellArt'
+import { bossSprite } from '../../game/hellArt'
 import { artUrl } from '../../game/sceneArt'
 import DesktopDecor from './DesktopDecor.vue'
 import TodoWidget from './TodoWidget.vue'
@@ -229,7 +229,7 @@ const bossArt = computed(() => artUrl(fight.value?.boss.art))
 /** One without a picture yet stands on it. */
 const bossFigure = computed(() => {
   const staff = bossArt.value ? undefined : fight.value?.boss.staff
-  return staff && hellSprite(staff, 'angry')
+  return staff && bossSprite(staff, 'angry')
 })
 /** The hell company's PC comes with its own wallpaper in place of the 다티부스 스카이. */
 const hellSky = computed(() => cast.black && wallpaper.value.id === 'sky')
