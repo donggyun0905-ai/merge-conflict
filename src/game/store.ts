@@ -145,7 +145,8 @@ export function initialProgress() {
     },
     /**
      * 보스전 (game/boss.ts): the fight going on (its mission), 정신력 left, the traps fallen for, the day
-     * it was lost (it goes on the next morning), how many times it was tried, and who was beaten.
+     * it was lost (it goes on the next morning), how many times it was tried, who was beaten, and who without
+     * walking into a trap (완승).
      */
     boss: {
       id: null as string | null,
@@ -154,6 +155,7 @@ export function initialProgress() {
       lostDay: null as number | null,
       tries: 0,
       beaten: [] as string[],
+      flawless: [] as string[],
     },
     /**
      * 두 상사의 길 (game/fork.ts): the way each fork mission was done ('angel' = 한결, tests first;

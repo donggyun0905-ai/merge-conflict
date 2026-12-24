@@ -28,14 +28,16 @@ const B = () => balance.boss
 const specOf = (id: string) => inPlay(bossSpecs.find((s) => s.id === id)!)
 
 /** The full-screen moments: he appears, a trap springs, the player loses, the player wins. */
-export const bossScene = reactive({
-  kind: null as 'intro' | 'trap' | 'lose' | 'win' | null,
-  boss: null as BossDef | null,
-  trap: null as BossTrap | null,
-  /** Counts hits and hurts, so the bar can shake on each. */
-  hits: 0,
-  hurts: 0,
-})
+export const newBossScene = () =>
+  reactive({
+    kind: null as 'intro' | 'trap' | 'lose' | 'win' | null,
+    boss: null as BossDef | null,
+    trap: null as BossTrap | null,
+    /** Counts hits and hurts, so the bar can shake on each. */
+    hits: 0,
+    hurts: 0,
+  })
+export const bossScene = newBossScene()
 
 function show(kind: 'intro' | 'trap' | 'lose' | 'win', boss: BossDef, trap: BossTrap | null = null) {
   Object.assign(bossScene, { kind, boss, trap })
@@ -51,23 +53,37 @@ export function closeBossScene() {
   store.examOpen = false
 }
 
+/** A fight as the bar and the `boss` command show it (here, and in a rematch: game/rematch.ts). */
+export interface Fight {
+  boss: BossDef
+  hp: number
+  step: number
+  steps: number
+  mind: number
+  lost: boolean
+  line: string
+}
+
+export function fightNow(boss: BossDef, done: boolean[], mind: number, traps: string[], lost: boolean): Fight {
+  const steps = missionById[boss.missionId]!.steps.length
+  const step = done.filter(Boolean).length
+  return {
+    boss,
+    hp: Math.min(100, Math.round(((steps - step) / steps) * 100) + traps.length * B().healPerTrap),
+    step,
+    steps,
+    mind,
+    lost,
+    line: lost ? boss.lose : (boss.orders[step] ?? ''),
+  }
+}
+
 /** The fight on the desktop now: null when there is none, or it was lost today. */
 export const fight = computed(() => {
   const b = store.boss
   const boss = b.id ? bossByMission[b.id] : undefined
   if (!boss || store.work.current !== b.id || !hasOpenWork()) return null
-  const steps = missionById[b.id!]!.steps.length
-  const done = store.work.done.filter(Boolean).length
-  const hp = Math.min(100, Math.round(((steps - done) / steps) * 100) + b.traps.length * B().healPerTrap)
-  return {
-    boss,
-    hp,
-    step: done,
-    steps,
-    mind: b.mind,
-    lost: b.lostDay !== null,
-    line: b.lostDay !== null ? boss.lose : (boss.orders[done] ?? ''),
-  }
+  return fightNow(boss, store.work.done, b.mind, b.traps, b.lostDay !== null)
 })
 
 function begin(id: string) {
@@ -81,6 +97,13 @@ function begin(id: string) {
 function lose() {
   store.boss.lostDay = store.career.day
   adjustCondition(-B().loseCondition)
+}
+
+/** Won without walking into one trap, at work or in a rematch: 완승, shown on the 기록실's card. */
+export function wonFlawless(id: string) {
+  // A save from before this was kept has no list.
+  store.boss.flawless ??= []
+  if (!store.boss.flawless.includes(id)) store.boss.flawless.push(id)
 }
 
 /** Step back before 정신력 runs out: lost for today, everything new tomorrow (also the way out of a wrecked folder). */
@@ -103,18 +126,26 @@ export function checkBoss(ws: Workspace): Promise<void> {
   return checking
 }
 
+/** The trap the player has just walked into, if any, with what it broke put back. */
+export async function trapSprung(ws: Workspace, boss: BossDef): Promise<BossTrap | null> {
+  for (const trap of boss.traps) {
+    if (!(await holdsIn(ws, boss.missionId, trap.when))) continue
+    await putBack(ws, specOf(boss.missionId), trap.back)
+    return trap
+  }
+  return null
+}
+
 async function springTraps(ws: Workspace): Promise<void> {
   const now = fight.value
   if (!now || now.lost) return
-  for (const trap of now.boss.traps) {
-    if (!(await holdsIn(ws, now.boss.missionId, trap.when))) continue
-    await putBack(ws, specOf(now.boss.missionId), trap.back)
-    store.boss.traps.push(trap.id)
-    store.boss.mind = Math.max(0, store.boss.mind - 1)
-    bossScene.hurts++
-    if (store.boss.mind === 0) lose()
-    return show('trap', now.boss, trap)
-  }
+  const trap = await trapSprung(ws, now.boss)
+  if (!trap) return
+  store.boss.traps.push(trap.id)
+  store.boss.mind = Math.max(0, store.boss.mind - 1)
+  bossScene.hurts++
+  if (store.boss.mind === 0) lose()
+  show('trap', now.boss, trap)
 }
 
 /** The morning after a lost fight: everything back in place, from the first step. */
@@ -131,22 +162,32 @@ let morning: Promise<void> = Promise.resolve()
 export const bossReady = () => morning
 
 const BOSS_HELP =
-  '사용법: boss (싸움이 어디까지 왔는지) · boss log (걸린 함정과 까닭) · boss retreat (오늘은 물러나고 내일 처음부터)'
+  '사용법: boss (싸움이 어디까지 왔는지) · boss log (걸린 함정과 까닭) · boss retreat (물러나고 다음에 처음부터)'
 
 /** The `boss` command: the same fight as the bar over the desktop. */
-export async function runBoss(_ws: Workspace, args: string[], io: TermIO): Promise<boolean> {
-  const now = fight.value
+export const runBoss = async (_ws: Workspace, args: string[], io: TermIO): Promise<boolean> =>
+  bossCommand(fight.value, store.boss.traps, giveUp, '내일 아침', args, io)
+
+/** The command for a fight: `again` says when a lost one can be fought again. */
+export function bossCommand(
+  now: Fight | null,
+  traps: string[],
+  retreat: () => void,
+  again: string,
+  args: string[],
+  io: TermIO,
+): boolean {
   if (args[0] === 'help' || args[0] === '-h' || args[0] === '--help') return (println(io, BOSS_HELP), true)
   if (!now) return (println(io, 'boss: 지금은 싸우는 보스가 없어요'), false)
   if (args[0] === 'log') {
-    const seen = now.boss.traps.filter((t) => store.boss.traps.includes(t.id))
+    const seen = now.boss.traps.filter((t) => traps.includes(t.id))
     println(io, seen.length ? seen.map((t) => `· ${t.lesson}`).join('\n') : '아직 걸린 함정이 없어요.')
     return true
   }
   if (args[0] === 'retreat') {
-    if (now.lost) return (println(io, 'boss: 오늘은 이미 끝났어요. 내일 아침에 다시 싸워요'), false)
-    giveUp()
-    println(io, '물러났어요. 내일 아침 처음부터 다시 싸워요.')
+    if (now.lost) return (println(io, `boss: 이미 졌어요. ${again} 처음부터 다시 싸워요`), false)
+    retreat()
+    println(io, `물러났어요. ${again} 처음부터 다시 싸워요.`)
     return true
   }
   if (args.length) return (println(io, BOSS_HELP), false)
@@ -156,7 +197,7 @@ export async function runBoss(_ws: Workspace, args: string[], io: TermIO): Promi
   println(io, `  체력   ${color.red('█'.repeat(full))}${'░'.repeat(width - full)} ${now.hp}`)
   println(io, `  정신력 ${now.mind} / ${B().mind}`)
   println(io, `  단계   ${now.step} / ${now.steps}  ${missionById[now.boss.missionId]!.steps[now.step]?.label ?? ''}`)
-  println(io, now.lost ? '  오늘은 졌어요. 내일 아침 처음부터 다시 싸워요.' : `  "${now.line}"`)
+  println(io, now.lost ? `  졌어요. ${again} 처음부터 다시 싸워요.` : `  "${now.line}"`)
   return true
 }
 
@@ -175,6 +216,7 @@ export function installBossRules() {
     const boss = bossByMission[missionId]
     if (!boss || store.boss.id !== missionId) return
     if (!store.boss.beaten.includes(missionId)) store.boss.beaten.push(missionId)
+    if (!store.boss.traps.length) wonFlawless(missionId)
     store.boss.id = null
     show('win', boss)
   })

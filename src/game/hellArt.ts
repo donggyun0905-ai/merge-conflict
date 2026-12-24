@@ -18,5 +18,8 @@ export const hellFace = (id: string): string | undefined => (cast.black ? urls[`
 export const hellSprite = (id: string, mood: Mood = 'neutral'): string | undefined =>
   cast.black ? (urls[`${id}-${mood}`] ?? urls[`${id}-neutral`]) : undefined
 
+/** A boss's standing picture, wherever the fight is (a rematch may be in the title screen's gallery). */
+export const bossSprite = (id: StaffId, mood: Mood): string | undefined => urls[`${id}-${mood}`]
+
 /** The small standing picture for the office floor. */
 export const hellMiniUrl = (id: string): string | undefined => (cast.black ? urls[`mini-${id}`] : undefined)

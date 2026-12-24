@@ -32,6 +32,8 @@ export const LINES_KEPT = 60
 export interface GalleryMission {
   stars: number
   bestSeconds: number | null
+  /** A boss beaten without walking into a trap (game/rematch.ts). */
+  flawless?: true
 }
 
 export interface GalleryPerson {
@@ -109,6 +111,12 @@ export function collect(progress: Partial<Progress>): boolean {
       changed = true
     }
   }
+  for (const id of progress.boss?.flawless ?? []) {
+    const g = seen(id)
+    if (g.flawless) continue
+    g.flawless = true
+    changed = true
+  }
   if (progress.work?.current) seen(progress.work.current)
 
   const rank = progress.career?.rank
@@ -173,11 +181,12 @@ export function collectAllSlots() {
 }
 
 /** A practice run from the gallery finished. Returns whether it beat the gallery's best time. */
-export function recordGalleryRun(missionId: string, stars: number, seconds: number): boolean {
+export function recordGalleryRun(missionId: string, stars: number, seconds: number, flawless = false): boolean {
   const g = (gallery.missions[missionId] ??= { stars: 0, bestSeconds: null })
   g.stars = Math.max(g.stars, stars)
   const best = g.bestSeconds === null || seconds < g.bestSeconds
   if (best) g.bestSeconds = seconds
+  if (flawless) g.flawless = true
   write()
   return best
 }

@@ -8,12 +8,25 @@ import type { CommandRecord, PushRecord, PythonRun, Workspace } from '../termina
 import { optionalWork } from './black'
 import { stamp, store } from './store'
 import { recordGalleryRun } from './gallery'
+import { bossCommand, wonFlawless } from './boss'
+import {
+  beginRematch,
+  endRematch,
+  rematch,
+  rematchFight,
+  rematchHit,
+  rematchScene,
+  rematchWon,
+  springRematch,
+} from './rematch'
 
 export interface PracticeResult {
   seconds: number
   commands: number
   stars: number
   newBest: boolean
+  /** A rematch won without walking into a trap. */
+  flawless: boolean
 }
 
 /** The 기록실's skill filter, shared so the portal can open it on the 기초 교육. */
@@ -65,27 +78,44 @@ function checkPractice(): Promise<void> {
   running = running.then(async () => {
     const def = practiceMission()
     if (!def || practice.status !== 'running') return
+    // The boss first: a step may pass on top of what the trap broke.
+    if (rematch.boss && (await springRematch(practiceWorkspace)) && rematch.lost) {
+      practice.status = 'done'
+      return
+    }
     for (const [i, step] of def.steps.entries()) {
       if (practice.steps[i].done) continue
       if (!(await step.check(practiceWorkspace))) break
       practice.steps[i].done = true
+      rematchHit(practice.steps.map((s) => s.done))
     }
     if (practice.steps.every((s) => s.done)) finish(def)
   })
   return running
 }
 
+/** Step back from a rematch: lost, and the next one can start at once. */
+export function giveUpRematch() {
+  if (!rematch.boss || practice.status !== 'running') return
+  rematch.lost = true
+  rematchScene.kind = 'lose'
+  practice.status = 'done'
+}
+
 function finish(def: MissionDef) {
+  const flawless = !!rematch.boss && !rematch.traps.length
+  rematchWon()
   const seconds = Math.round((Date.now() - practice.startedAt) / 1000)
   const clean = practice.hints.length === 0 && !practice.peeked
   const stars = starsFor(def, seconds, practice.commands, clean)
   // A run from the gallery keeps its result in the gallery; the slot's records stay as they were.
   if (practice.gallery) {
-    const newBest = recordGalleryRun(def.id, stars, seconds)
-    practice.result = { seconds, commands: practice.commands, stars, newBest }
+    const newBest = recordGalleryRun(def.id, stars, seconds, flawless)
+    practice.result = { seconds, commands: practice.commands, stars, newBest, flawless }
     practice.status = 'done'
     return
   }
+  if (flawless) wonFlawless(def.id)
   // A 경력직 slot's 기초 교육, and 하드 업무 a game did not draw, are taken here: the first run is what puts it in the records.
   if (!store.records[def.id] && optionalWork(def.id))
     store.records[def.id] = {
@@ -106,7 +136,7 @@ function finish(def: MissionDef) {
       rec.bestCommands = practice.commands
     }
   }
-  practice.result = { seconds, commands: practice.commands, stars, newBest }
+  practice.result = { seconds, commands: practice.commands, stars, newBest, flawless }
   practice.status = 'done'
 }
 
@@ -147,15 +177,17 @@ export const practiceWorkspace: Workspace = {
     logCommand(practiceWorkspace, input, kind)
     if (practice.status === 'running') practice.commands += 1
   },
+  boss: async (args, io) => bossCommand(rematchFight.value, rematch.traps, giveUpRematch, '바로', args, io),
 }
 
 /**
  * Wipe the practice disk, lay out the mission's starting files and start the clock.
- * `gallery`: a run from the title screen's gallery.
+ * `gallery`: a run from the title screen's gallery. `fight`: a boss's work as the fight (game/rematch.ts).
  */
-export async function startPractice(missionId: string, { gallery = false } = {}) {
+export async function startPractice(missionId: string, { gallery = false, fight = false } = {}) {
   const def = missionById[missionId]
   if (!def) return
+  endRematch()
   Object.assign(practice, {
     gallery,
     missionId,
@@ -180,6 +212,7 @@ export async function startPractice(missionId: string, { gallery = false } = {})
   await def.setupDb?.(practiceDb)
   practice.startedAt = Date.now()
   practice.status = 'running'
+  if (fight) beginRematch(missionId)
 }
 
 export function showHint(stepId: string) {
@@ -187,6 +220,7 @@ export function showHint(stepId: string) {
 }
 
 export function leavePractice() {
+  endRematch()
   practice.status = 'idle'
   practice.missionId = null
   practice.gallery = false
