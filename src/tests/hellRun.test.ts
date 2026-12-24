@@ -145,7 +145,7 @@ function sitInterview() {
 beforeAll(() => installRules())
 
 it.runIf(process.env.HELL_RUN)(
-  '첫날부터 CTO 까지 막히지 않고, 보스 셋과 지옥 긴급 상황 다섯이 모두 나온다',
+  '첫날부터 CTO 까지 막히지 않고, 보스 여섯과 지옥 긴급 상황 다섯이 모두 나온다',
   async () => {
     Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null, examOpen: false })
     await ws.disk.mkdirp(HOME)
