@@ -434,4 +434,31 @@ describe('업무를 풀다가 막혔던 것들', () => {
     expect(runAwk(['kim'], '{print "\\047" $1 "\\x27"}')).toEqual(["'kim'"])
     expect(await run(`psql -At -F ' ' -c "SELECT 1, 'a'"`)).toBe('1 a')
   })
+
+  it('sed: 명령 여러 개, 줄 넣기 · 바꾸기', async () => {
+    expect(await run("sed 's/kim/K/; s/lee/L/; /park/d' names.txt")).toBe('K\nL\nK\nL\nK')
+    expect(await run("sed -e 's/kim/K/' -e 's/K/Q/' names.txt | head -1")).toBe('Q')
+    expect(await run("sed -n '2p; 4p' names.txt")).toBe('lee\npark')
+    expect(await run("sed '1a 다음' names.txt | head -2")).toBe('kim\n다음')
+    expect(await run("sed '1i 앞' names.txt | head -2")).toBe('앞\nkim')
+    expect(await run("sed '1c 새 줄' names.txt | head -2")).toBe('새 줄\nlee')
+  })
+
+  it('grep -A · -B · -C: 앞뒤 줄도', async () => {
+    expect(await run('grep -A1 lee users.csv')).toBe('2,lee,infra\n3,park,data')
+    expect(await run('grep -n -B 1 lee users.csv')).toBe('2-1,kim,data\n3:2,lee,infra')
+    expect(await run('grep -C 1 -n lee names.txt')).toBe('1-kim\n2:lee\n3-kim\n4-park\n5:lee\n6-kim')
+    expect(await run('grep -A 1 -e kim nums.txt')).toBe('')
+  })
+
+  it('paste: 옆으로 붙이기 · 한 줄로', async () => {
+    expect(await run('sort -u names.txt | paste -sd,')).toBe('kim,lee,park')
+    expect(await run('head -2 names.txt > a; head -3 nums.txt > b; paste -d : a b')).toBe('kim:10\nlee:9\n:100')
+  })
+
+  it('큰따옴표 안의 \\" 와 \\$ 는 글자다', async () => {
+    expect(await run('echo "a \\"b|c\\" > d" | tr a A')).toBe('A "b|c" > d')
+    expect(await run('n=3; echo "\\$n 은 $n"')).toBe('$n 은 3')
+    expect(await run(`awk -F, "NR==2 {print \\$2}" users.csv`)).toBe('kim')
+  })
 })

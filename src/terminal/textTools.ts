@@ -112,6 +112,17 @@ export function uniqLines(
     .map((g) => (o.count ? `${String(g.n).padStart(7)} ${g.line}` : g.line))
 }
 
+/** `paste -d, a b`: the files side by side; `-s`: each file's lines on one line. */
+export function pasteLines(files: string[][], o: { delim?: string; serial?: boolean } = {}): string[] {
+  const seps = [...(o.delim ?? '\t').replace(/\\t/g, '\t').replace(/\\n/g, '\n')]
+  const joined = (cells: string[]) =>
+    cells.reduce((line, cell, i) => line + (i ? (seps[(i - 1) % seps.length] ?? '') : '') + cell, '')
+  if (o.serial) return files.map(joined)
+  return Array.from({ length: Math.max(0, ...files.map((f) => f.length)) }, (_, i) =>
+    joined(files.map((f) => f[i] ?? '')),
+  )
+}
+
 /** `1,3` · `2-4` · `-2` · `3-` → which 1-based positions to keep. */
 export function parseList(list: string): (n: number) => boolean {
   const ranges = list.split(',').map((part) => {
@@ -150,8 +161,10 @@ type Address = { line: number } | { last: true } | { re: RegExp }
 interface SedScript {
   from: Address | null
   to: Address | null
-  cmd: 'p' | 'd' | 's'
+  cmd: 'p' | 'd' | 's' | 'a' | 'i' | 'c'
   re?: RegExp
+  /** The line of `a` · `i` · `c`. */
+  text?: string
   replacement?: string
   global?: boolean
   print?: boolean
@@ -174,18 +187,19 @@ function sedRegex(source: string, flags: string, extended: boolean): RegExp {
   }
 }
 
-/** Split `s/a/b/g` on its delimiter (any character; `\` escapes it). */
-function splitOn(text: string, delim: string): string[] {
-  const parts: string[] = ['']
+/** Reads `a/b/` of `s/a/b/g` up to its delimiter (any character; `\` escapes it), and what follows. */
+function readPart(text: string, delim: string): { part: string; rest: string } {
+  let part = ''
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!
     if (ch === '\\' && text[i + 1] === delim) {
-      parts[parts.length - 1] += delim
+      part += delim
       i++
-    } else if (ch === delim) parts.push('')
-    else parts[parts.length - 1] += ch
+    } else if (ch === '\\') part += ch + (text[++i] ?? '')
+    else if (ch === delim) return { part, rest: text.slice(i + 1) }
+    else part += ch
   }
-  return parts
+  throw new ToolError("-e expression #1: unterminated `s' command")
 }
 
 function parseAddress(text: string, extended: boolean): { addr: Address | null; rest: string } {
@@ -200,39 +214,58 @@ function parseAddress(text: string, extended: boolean): { addr: Address | null; 
   return { addr: null, rest: text }
 }
 
-/** `extended` is -E: ( ) { } + ? | mean something without a backslash. */
-export function parseSed(script: string, extended = false): SedScript {
-  const first = parseAddress(script.trim(), extended)
-  let rest = first.rest
-  let to: Address | null = null
-  if (first.addr && rest.startsWith(',')) {
-    const second = parseAddress(rest.slice(1), extended)
-    if (!second.addr) throw new ToolError('-e expression #1: unexpected `,`')
-    to = second.addr
-    rest = second.rest
+/** The commands of a script, one after another: `s/a/b/; /c/d`. `extended` is -E: ( ) { } + ? | need no backslash. */
+export function parseSed(script: string, extended = false): SedScript[] {
+  const out: SedScript[] = []
+  let rest = script
+  while ((rest = rest.replace(/^[\s;]+/, ''))) {
+    const first = parseAddress(rest, extended)
+    rest = first.rest
+    let to: Address | null = null
+    if (first.addr && rest.startsWith(',')) {
+      const second = parseAddress(rest.slice(1), extended)
+      if (!second.addr) throw new ToolError('-e expression #1: unexpected `,`')
+      to = second.addr
+      rest = second.rest
+    }
+    rest = rest.trimStart()
+    const cmd = rest[0]
+    const at = { from: first.addr, to }
+    if (cmd === 'a' || cmd === 'i' || cmd === 'c') {
+      // The text runs to the end of the line, `;` and all.
+      const [, text = '', after = ''] = /^.\\?\s*([^\n]*)\n?([\s\S]*)$/.exec(rest)!
+      if (!text) throw new ToolError("-e expression #1: expected \\ after `a', `c' or `i'")
+      out.push({ ...at, cmd, text })
+      rest = after
+      continue
+    }
+    if (cmd === 'p' || cmd === 'd') {
+      out.push({ ...at, cmd })
+      rest = rest.slice(1)
+    } else if (cmd === 's') {
+      const delim = rest[1]
+      if (!delim) throw new ToolError("-e expression #1: unterminated `s' command")
+      const pattern = readPart(rest.slice(2), delim)
+      const replacement = readPart(pattern.rest, delim)
+      const flags = /^\w*/.exec(replacement.rest)![0]
+      if (!/^[gip]*$/i.test(flags)) throw new ToolError("-e expression #1: unknown option to `s'")
+      out.push({
+        ...at,
+        cmd: 's',
+        re: sedRegex(pattern.part, /i/i.test(flags) ? 'i' : '', extended),
+        replacement: replacement.part,
+        global: flags.includes('g'),
+        print: flags.includes('p'),
+      })
+      rest = replacement.rest.slice(flags.length)
+    } else throw new ToolError(`-e expression #1: unknown command: \`${cmd ?? ''}'`)
+    if (/^[^\s;]/.test(rest.trimStart()) && !/^\s*[;\n]/.test(rest))
+      throw new ToolError(
+        cmd === 's' ? "-e expression #1: unknown option to `s'" : '-e expression #1: extra characters after command',
+      )
   }
-  rest = rest.trim()
-  const cmd = rest[0]
-  if (cmd === 'p' || cmd === 'd') {
-    if (rest.length > 1) throw new ToolError(`-e expression #1: extra characters after command`)
-    return { from: first.addr, to, cmd }
-  }
-  if (cmd !== 's') throw new ToolError(`-e expression #1: unknown command: \`${cmd ?? ''}'`)
-  const delim = rest[1]
-  if (!delim) throw new ToolError("-e expression #1: unterminated `s' command")
-  const parts = splitOn(rest.slice(2), delim)
-  if (parts.length < 3) throw new ToolError("-e expression #1: unterminated `s' command")
-  const [pattern, replacement, flags] = parts as [string, string, string]
-  if (!/^[gip]*$/.test(flags)) throw new ToolError(`-e expression #1: unknown option to \`s'`)
-  return {
-    from: first.addr,
-    to,
-    cmd: 's',
-    re: sedRegex(pattern, flags.includes('i') ? 'i' : '', extended),
-    replacement,
-    global: flags.includes('g'),
-    print: flags.includes('p'),
-  }
+  if (!out.length && script.trim()) throw new ToolError("-e expression #1: unknown command: `;'")
+  return out
 }
 
 /** sed's replacement text: `&` is the match, `\1`… the groups, `\&` a literal `&`. */
@@ -245,39 +278,53 @@ function replaceWith(replacement: string) {
     })
 }
 
-/** Run one sed script over lines. `quiet` is `-n` (print only what `p` prints). */
+/** Run a sed script over lines. `quiet` is `-n` (print only what `p` prints). */
 export function runSed(lines: string[], script: string, quiet = false, extended = false): string[] {
-  const s = parseSed(script, extended)
+  const commands = parseSed(script, extended).map((s) => ({ s, inRange: false }))
   const out: string[] = []
   const hits = (a: Address, line: string, n: number) =>
     'line' in a ? n === a.line : 'last' in a ? n === lines.length : a.re.test(line)
-  let inRange = false
-  lines.forEach((line, i) => {
-    const n = i + 1
-    let selected: boolean
-    if (!s.from) selected = true
-    else if (!s.to) selected = hits(s.from, line, n)
-    else if (inRange) {
-      selected = true
-      const end = s.to
-      if ('line' in end ? n >= end.line : hits(end, line, n)) inRange = false
-    } else if (hits(s.from, line, n)) {
-      selected = true
-      // A line-number end that is already behind closes the range at once.
-      inRange = !('line' in s.to && s.to.line <= n)
-    } else selected = false
 
-    let text = line
-    if (selected && s.cmd === 'd') return
-    if (selected && s.cmd === 's') {
-      const re = s.global ? new RegExp(s.re!.source, s.re!.flags + 'g') : s.re!
-      const changed = re.test(text)
-      re.lastIndex = 0
-      text = text.replace(re, replaceWith(s.replacement!))
-      if (changed && s.print) out.push(text)
+  /** Whether this command is for this line; a range remembers that it is open. */
+  const selects = (c: (typeof commands)[number], line: string, n: number): boolean => {
+    const { from, to } = c.s
+    if (!from) return true
+    if (!to) return hits(from, line, n)
+    if (c.inRange) {
+      if ('line' in to ? n >= to.line : hits(to, line, n)) c.inRange = false
+      return true
     }
-    if (selected && s.cmd === 'p') out.push(text)
-    if (!quiet) out.push(text)
+    if (!hits(from, line, n)) return false
+    // A line-number end that is already behind closes the range at once.
+    c.inRange = !('line' in to && to.line <= n)
+    return true
+  }
+
+  lines.forEach((line, i) => {
+    let text = line
+    const after: string[] = []
+    let deleted = false
+    for (const c of commands) {
+      if (!selects(c, text, i + 1)) continue
+      const { s } = c
+      if (s.cmd === 'c') out.push(s.text!)
+      if (s.cmd === 'd' || s.cmd === 'c') {
+        deleted = true
+        break
+      }
+      if (s.cmd === 'a') after.push(s.text!)
+      if (s.cmd === 'i') out.push(s.text!)
+      if (s.cmd === 'p') out.push(text)
+      if (s.cmd === 's') {
+        const re = s.global ? new RegExp(s.re!.source, s.re!.flags + 'g') : s.re!
+        const changed = re.test(text)
+        re.lastIndex = 0
+        text = text.replace(re, replaceWith(s.replacement!))
+        if (changed && s.print) out.push(text)
+      }
+    }
+    if (!deleted && !quiet) out.push(text)
+    out.push(...after)
   })
   return out
 }

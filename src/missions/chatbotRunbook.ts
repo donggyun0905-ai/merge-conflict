@@ -138,6 +138,16 @@ export function runbookOk(doc: string | null): boolean {
   return /healthcheck/.test(body['확인']!) && /오태식/.test(body['연락처']!) && /윤성호/.test(body['연락처']!)
 }
 
+/** What a runbook that is there still lacks. */
+async function runbookGap(ws: Workspace): Promise<string | null> {
+  const doc = await ws.disk.readText(RUNBOOK).catch(() => null)
+  if (!doc) return null
+  const empty = SECTIONS.filter((s) => !sectionBody(doc, s))
+  if (empty.length) return `아직 빈 칸이 있어요: ${empty.join(' · ')}`
+  if (!/healthcheck/.test(sectionBody(doc, '확인') ?? '')) return '확인 칸에 healthcheck.py 를 어떻게 돌리는지 적어요.'
+  return '연락처 칸에 팀 이름만 있으면 새벽에 누구를 깨울지 몰라요. 사내 주소록에서 두 담당자의 이름을 찾아 적어요.'
+}
+
 async function runbookWritten(ws: Workspace): Promise<boolean> {
   return runbookOk(await ws.disk.readText(RUNBOOK).catch(() => null))
 }
@@ -171,6 +181,7 @@ export const chatbotRunbook: MissionDef = {
       label: '런북 RUNBOOK.md 작성 (확인 방법 · 담당자 연락처)',
       hint: '`cp ~/templates/runbook-chatbot.md RUNBOOK.md` → `code RUNBOOK.md`. 확인 칸엔 healthcheck 사용법을, 연락처 칸엔 사내 주소록에서 찾은 GPU 서버 담당(인프라팀)과 벡터 DB 담당(데이터팀 DBA)을 적어요.',
       check: runbookWritten,
+      stuck: runbookGap,
     },
   ],
 

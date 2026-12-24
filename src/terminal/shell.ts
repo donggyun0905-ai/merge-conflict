@@ -2,7 +2,7 @@ import git from 'isomorphic-git'
 import { runAwk } from './awk'
 import { createGit } from './git'
 import { arith } from './arith'
-import { color, displayPath, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
+import { color, displayPath, escaped, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
 import type { TermIO, Word } from './io'
 import { PYSPARK_VERSION } from '../python/pysparkShim'
 import { PYTEST_VERSION } from '../python/pytestShim'
@@ -52,6 +52,7 @@ import {
   sortKey,
   sortLines,
   unifiedDiff,
+  pasteLines,
   uniqLines,
 } from './textTools'
 
@@ -62,10 +63,11 @@ const HELP = `사내 PC 명령어
   cat <파일>            파일 내용 보기
   less <파일>           긴 파일 보기
   head / tail [-n 숫자] <파일>   앞 / 뒤 몇 줄만 보기
-  grep [-i -n -c -v -o -w -l -r -q -m 숫자] <글자> <파일>  글자가 든 줄 찾기 (-r: 폴더 전체, -q: 찾았는지만, -m 1: 첫 줄만)
+  grep [-i -n -c -v -o -w -l -r -q -m 숫자] <글자> <파일>  글자가 든 줄 찾기 (-r: 폴더 전체, -q: 찾았는지만, -m 1: 첫 줄만, -A 3: 뒤 세 줄도, -B: 앞, -C: 앞뒤)
   wc [-l -w -c] <파일>  줄 · 단어 · 바이트 수 세기
   sort [-r -n -u -k 열 -t 구분자]  줄 정렬
   uniq [-c -d]          이웃한 같은 줄 하나로 (보통 sort 다음에)
+  paste [-s -d 구분자] <파일…>   파일을 옆으로 붙이기 (-s: 여러 줄을 한 줄로)
   cut -d 구분자 -f 열   열만 잘라 내기 (-c 3-5: 글자 위치)
   sed 's/찾을것/바꿀것/g' [파일]  바꿔서 출력 (-i: 파일 자체를 고치기)
   awk '{print $1}' [파일]  열 뽑기 · 조건 · 합계 (-F 구분자)
@@ -437,12 +439,20 @@ export function createShell(io: TermIO, ws: Workspace) {
     async grep(typed, io, stdin) {
       // -m N (or -mN): stop after N lines of each file.
       let most = Infinity
+      // -A N · -B N · -C N: lines after, before, on both sides of a hit.
+      let after = 0
+      let before = 0
       const args = typed.filter((a, i) => {
-        const inline = /^-m(\d+)$/.exec(a)
-        if (inline) most = Number(inline[1])
-        else if (a === '-m') most = Number(typed[i + 1])
-        return !inline && a !== '-m' && !(i > 0 && typed[i - 1] === '-m')
+        const [, flag, inline] = /^-([mABC])(\d*)$/.exec(a) ?? []
+        if (!flag) return !(i > 0 && /^-[mABC]$/.test(typed[i - 1]!))
+        const n = Number(inline || typed[i + 1])
+        if (flag === 'm') most = n
+        if (flag === 'A' || flag === 'C') after = n
+        if (flag === 'B' || flag === 'C') before = n
+        return false
       })
+      if (Number.isNaN(after + before))
+        return println(io, 'grep: -A · -B · -C 뒤에는 줄 수를 적어요 (예: grep -A 3 글자 파일)')
       // -f FILE: every line of the file is something to look for.
       const listed = args.findIndex((a) => /^-[a-zA-Z]*f$/.test(a))
       if (listed >= 0) {
@@ -515,6 +525,21 @@ export function createShell(io: TermIO, ws: Workspace) {
           continue
         }
         const out: string[] = []
+        if ((after || before) && !has('o')) {
+          const hit = new Set(hits.map((h) => h.i))
+          let last = -1
+          lines.forEach((l, i) => {
+            if (!hits.some((h) => i >= h.i - before && i <= h.i + after)) return
+            if (last >= 0 && i > last + 1) out.push('--')
+            last = i
+            const mark = hit.has(i) ? ':' : '-'
+            out.push(
+              `${label && f ? `${color.cyan(f)}${mark}` : ''}${has('n') ? `${color.green(String(i + 1))}${mark}` : ''}${l}`,
+            )
+          })
+          if (out.length) println(io, out.join('\n'))
+          continue
+        }
         for (const { l, i } of hits) {
           const at = has('n') ? `${color.green(String(i + 1))}:` : ''
           if (has('o') && !has('v')) {
@@ -643,6 +668,18 @@ export function createShell(io: TermIO, ws: Workspace) {
       if (out.length) println(io, out.join('\n'))
     },
 
+    async paste(args, io, stdin) {
+      const o = options(args, 'd')
+      const files: string[][] = []
+      for (const f of o.rest.length ? o.rest : ['-']) {
+        const lines = await input('paste', f === '-' ? [] : [f], f === '-' ? stdin : null, io)
+        if (!lines) return
+        files.push(lines)
+      }
+      const out = pasteLines(files, { delim: o.values.get('d'), serial: o.flags.has('s') })
+      if (out.length) println(io, out.join('\n'))
+    },
+
     async cut(args, io, stdin) {
       const o = options(args, 'dfc')
       const lines = await input('cut', o.rest, stdin, io)
@@ -655,7 +692,9 @@ export function createShell(io: TermIO, ws: Workspace) {
 
     async sed(args, io, stdin) {
       const o = options(args, 'e')
-      const script = o.values.get('e') ?? o.rest.shift()
+      // -e may be given more than once.
+      const parts = args.flatMap((a, i) => (/^-[nEri]*e$/.test(a) && args[i + 1] !== undefined ? [args[i + 1]!] : []))
+      const script = parts.length ? parts.join('\n') : o.rest.shift()
       if (script === undefined) return println(io, "usage: sed [-n] [-i] 's/찾을것/바꿀것/g' [파일]")
       const extended = o.flags.has('E') || o.flags.has('r')
       if (o.flags.has('i')) {
@@ -1834,6 +1873,7 @@ else:
   /** duckdb with -c or piped SQL; each run is a fresh in-memory database (no interactive mode: that is the 분석 SQL app). */
   commands.duckdb = async (args, io, stdin) => {
     let mode: string | null = null
+    let header = true
     let sql: string | null = null
     let dbFile: string | null = null
     for (let i = 0; i < args.length; i++) {
@@ -1845,8 +1885,10 @@ else:
         const { duckBackend } = await import('../duck/backend')
         return println(io, (await duckBackend()).version)
       } else if (/^-(csv|json|markdown|line|list|box|duckbox)$/.test(a)) mode = a.slice(1)
+      else if (a === '-noheader') header = false
+      else if (a === '-header') header = true
       else if (a.startsWith('-'))
-        return println(io, `duckdb: ${a} 옵션은 지원하지 않아요 (-c, -csv, -json, -markdown, -line, -box)`)
+        return println(io, `duckdb: ${a} 옵션은 지원하지 않아요 (-c, -csv, -noheader, -json, -markdown, -line, -box)`)
       else dbFile = a
     }
     if (dbFile && dbFile !== ':memory:')
@@ -1861,6 +1903,7 @@ else:
     if (!duckLoaded()) println(screen, color.dim('DuckDB 불러오는 중… (처음 한 번만 조금 걸려요)'))
     const s = await DuckSession.open(ws.disk, ws.cwd, true)
     if (mode) s.mode = mode as typeof s.mode
+    s.header = header
     try {
       for (const l of await s.run(sql)) println(io, l)
     } finally {
@@ -2338,7 +2381,9 @@ else:
     let op: ';' | '&&' | '||' = ';'
     for (let i = 0; i < line.length; i++) {
       const ch = line[i]!
-      if (quote) {
+      if (escaped(ch, line[i + 1], quote)) {
+        cur += ch + line[++i]!
+      } else if (quote) {
         if (ch === quote) quote = null
         cur += ch
       } else if (ch === '"' || ch === "'") {
@@ -2388,6 +2433,10 @@ else:
       if (quote === "'") {
         if (ch === "'") quote = null
         out += ch
+        continue
+      }
+      if (escaped(ch, line[i + 1], quote)) {
+        out += ch + line[++i]!
         continue
       }
       if (ch === "'" && !quote) quote = "'"

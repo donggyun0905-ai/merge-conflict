@@ -169,7 +169,7 @@ INSERT INTO ${TABLE} VALUES ${values(members.map((m) => [m.id, `m${m.id}@example
     ],
     steps: [
       {
-        label: `${TABLE} 에 REPLICA IDENTITY FULL 을 주고, connector.json 을 채워 (이 표만, email 은 빼고) 커넥터 ${CONN} 만들기`,
+        label: `${TABLE} 에 REPLICA IDENTITY FULL 을 주고, connector.json 을 채워 (이 표만, email 은 빼고) 커넥터 ${CONN} 만들기 (Kafka Connect 는 ${C})`,
         hint: `\`psql -c "ALTER TABLE ${TABLE} REPLICA IDENTITY FULL"\`. connector.json 에 \`"table.include.list": "public.${TABLE}"\`, \`"column.exclude.list": "public.${TABLE}.email"\`. \`${CREATE}\``,
         check: [
           { sql: `SELECT relreplident::text AS r FROM pg_class WHERE relname = '${TABLE}'`, rows: [['f']] },
@@ -494,7 +494,7 @@ echo "$1 내보냄"
         note: '좋은 날에도 매장이 빈 줄이 하나 있었다. 두 줄까지는 봐주기로 정했으니 나간다. 선이 표에 있어서 누구나 볼 수 있다.',
       },
       writeDoc(
-        `REJECT.md 에 제휴 매장에 보낼 말: 날짜 · 까닭 (건수) · 부탁`,
+        `REJECT.md 에 제휴 매장에 보낼 말: 날짜 · 까닭 (규칙마다 건수, 모르는 매장은 번호까지) · 부탁`,
         'REJECT.md',
         [
           `날짜: ${BAD}`,

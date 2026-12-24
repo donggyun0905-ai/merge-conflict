@@ -324,6 +324,14 @@ function producerSpec(argv: string[]): ProducerSpec | string[] {
     ['sync', 'help', 'version'],
   )
   if (o.has('version')) return [`${KAFKA_VERSION} (Commit:a2c3f1e1d7d0ad54)`]
+  if (o.has('help'))
+    return [
+      'This tool helps to read data from standard input and publish it to Kafka.',
+      '--bootstrap-server <host:port>           REQUIRED: 서버 (localhost:9092)',
+      '--topic <String: topic>                  REQUIRED: 메시지를 넣을 토픽',
+      '--property parse.key=true                한 줄을 키와 값으로 나누기',
+      '--property key.separator=|               키와 값 사이의 글자 (안 적으면 탭)',
+    ]
   checkBootstrap(o, 'broker-list')
   const topic = o.get('topic')
   if (!topic) throw new Usage('Missing required argument "[topic]"')
@@ -380,6 +388,17 @@ function consumer(k: Kafka, argv: string[], decodeValue?: (value: string) => str
     ['from-beginning', 'skip-message-on-error', 'help', 'version'],
   )
   if (o.has('version')) return [`${KAFKA_VERSION} (Commit:a2c3f1e1d7d0ad54)`]
+  if (o.has('help'))
+    return [
+      'This tool helps to read data from Kafka topics and outputs it to standard output.',
+      '--bootstrap-server <host:port>           REQUIRED: 서버 (localhost:9092)',
+      '--topic <String: topic>                  읽을 토픽',
+      '--from-beginning                         처음부터 (안 적으면 지금부터 오는 것만)',
+      '--group <String: group id>               이 컨슈머 그룹으로 읽기 (읽은 자리를 기억)',
+      '--max-messages <Integer>                 이만큼 읽고 끝내기',
+      '--partition <Integer> · --offset <n>     한 파티션의 그 자리부터',
+      '--property print.key=true                키도 보기 (print.partition · print.offset · print.timestamp)',
+    ]
   checkBootstrap(o)
   const topic = o.get('topic')
   if (!topic) throw new Usage('Exactly one of include/topic is required.')
@@ -938,7 +957,6 @@ export async function runKafkaTool(
     if (tool === 'kafka-avro-console-consumer') {
       const reg = await readRegistry(disk)
       const lines = await withKafka(disk, (k) => consumer(k, argv, avroDecoder(reg, argv)), now)
-      const status = (l: string) => l.startsWith('Processed a total of ') || l.startsWith('(실제 컨슈머는')
       return { lines: lines.filter((l) => !status(l)), err: lines.filter(status) }
     }
     if (tool === 'kafka-console-producer') {
@@ -961,7 +979,6 @@ export async function runKafkaTool(
     }[tool]
     const lines = await withKafka(disk, (k) => fn(k, argv), now)
     if (tool !== 'kafka-console-consumer') return { lines }
-    const status = (l: string) => l.startsWith('Processed a total of ') || l.startsWith('(실제 컨슈머는')
     return { lines: lines.filter((l) => !status(l)), err: lines.filter(status) }
   } catch (e) {
     if (e instanceof Usage) return { lines: [e.message, `(${tool}.sh --help 로 옵션을 볼 수 있어요)`] }
@@ -969,6 +986,9 @@ export async function runKafkaTool(
     throw e
   }
 }
+
+/** What the consumer says on the side (stderr), not a message. */
+const status = (l: string) => /^(Processed a total of |\(실제 컨슈머는|WARN \[Consumer )/.test(l)
 
 /** Split a command line the way a shell would (quotes, no expansion). */
 export function splitArgs(line: string): string[] {

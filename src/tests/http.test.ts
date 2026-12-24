@@ -35,6 +35,8 @@ describe('연습용 jq', () => {
   it('경로 · 반복 · 길이 · 키', () => {
     expect(jq(['.arrivals[0].route'], data, noFiles).out).toBe('"7770"')
     expect(jq(['-r', '.arrivals[].route'], data, noFiles).out).toBe('7770\n3000\n1007')
+    expect(jq(['-R', '.'], 'a\nb\n', noFiles).out).toBe('"a"\n"b"')
+    expect(jq(['-R', '-s', '.'], 'a\nb\n', noFiles).out).toBe('"a\\nb\\n"')
     expect(jq(['.arrivals | length'], data, noFiles).out).toBe('3')
     expect(jq(['-c', 'keys'], data, noFiles).out).toBe('["arrivals","station"]')
     expect(jq(['.arrivals[-1].minutes'], data, noFiles).out).toBe('15')

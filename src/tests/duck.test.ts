@@ -83,6 +83,7 @@ describe('출력 모양 (duckdb CLI 와 같게)', () => {
       [true, false],
     )
     expect(formatResult(r, 'csv')).toEqual(['a,b', '1,"x,y"', '2,'])
+    expect(formatResult(r, 'csv', false)).toEqual(['1,"x,y"', '2,'])
     expect(formatResult(r, 'json')).toEqual(['[{"a":1,"b":"x,y"},', '{"a":2,"b":null}]'])
     expect(formatResult(r, 'markdown')).toEqual(['|   a | b   |', '|----:|-----|', '|   1 | x,y |', '|   2 |     |'])
     expect(formatResult(r, 'line')).toEqual(['a = 1', 'b = x,y', '', 'a = 2', 'b = NULL'])

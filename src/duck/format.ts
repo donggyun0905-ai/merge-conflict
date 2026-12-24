@@ -87,7 +87,8 @@ const PHYSICAL_PLAN = [
 ]
 
 /** A result in one of the CLI's modes, as lines. */
-export function formatResult(r: DuckResult, mode: Mode): string[] {
+/** `header`: csv and list only, as -noheader does. */
+export function formatResult(r: DuckResult, mode: Mode, header = true): string[] {
   const names = r.columns.map((c) => c.name)
   if (!names.length) return []
   // EXPLAIN prints the plan itself, whatever the mode.
@@ -101,9 +102,9 @@ export function formatResult(r: DuckResult, mode: Mode): string[] {
     case 'box':
       return duckbox(r)
     case 'csv':
-      return [names.map(csvCell).join(','), ...r.rows.map((row) => row.map(csvCell).join(','))]
+      return [...(header ? [names.map(csvCell).join(',')] : []), ...r.rows.map((row) => row.map(csvCell).join(','))]
     case 'list':
-      return [names.join('|'), ...r.rows.map((row) => row.map((v) => v ?? '').join('|'))]
+      return [...(header ? [names.join('|')] : []), ...r.rows.map((row) => row.map((v) => v ?? '').join('|'))]
     case 'markdown': {
       const w = names.map((n, i) => Math.max(width(n), 3, ...r.rows.map((row) => width(row[i] ?? ''))))
       const fmt = (cells: string[]) =>

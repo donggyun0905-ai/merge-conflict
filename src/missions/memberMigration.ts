@@ -137,7 +137,7 @@ export const memberMigration: MissionDef = dealtMission(() => ({
     {
       id: 'backup',
       label: '이관 전에 members 를 members_backup… 컬렉션으로 통째로 백업',
-      hint: '`db.members.aggregate([{ $out: "members_backup_0306" }])` 는 결과(여기선 전체)를 새 컬렉션에 써요. `db.members_backup_0306.countDocuments()` 로 300개인지 확인해요.',
+      hint: `\`db.members.aggregate([{ $out: "members_backup_0306" }])\` 는 결과(여기선 전체)를 새 컬렉션에 써요. \`db.members_backup_0306.countDocuments()\` 로 ${total()}개인지 확인해요.`,
       check: backedUp,
       async stuck(ws) {
         const late = await withMongo(ws.disk, (m) =>

@@ -298,7 +298,7 @@ if __name__ == '__main__':
       },
       {
         label: 'rollup.py 의 rollup 과 upsert 만들기 (test_rollup.py)',
-        hint: '취소된 주문 번호를 set 으로 모으고, 남은 결제를 주문 번호로 하는 dict 에 담으면 겹침이 사라져요. 그다음 (매장, at[11:13]) 로 더해 정렬. upsert 는 `ON CONFLICT (store, hour) DO UPDATE SET orders = EXCLUDED.orders, amount = EXCLUDED.amount;`',
+        hint: '취소된 주문 번호를 set 으로 모으고, 남은 결제를 주문 번호로 하는 dict 에 담으면 겹침이 사라져요. 그다음 (매장, at[11:13]) 로 더해 정렬. upsert 는 ⟦`ON CONFLICT (store, hour) DO UPDATE SET orders = EXCLUDED.orders, amount = EXCLUDED.amount;`¦`ON CONFLICT` 로 이미 있는 줄의 두 값을 새 값으로 (다시 돌려도 한 줄)⟧',
         check: [{ pythonPass: 'test_rollup.py' }],
         solve: [
           edit(
@@ -573,7 +573,7 @@ ${TODO}`,
     steps: [
       {
         label: 'dags/lead_trips.py 의 빈 함수 넷 (problem · validate · load · report) 만들기 (test_trips.py)',
-        hint: 'problem: 노선이 비면 no_line, `minutes.isdigit()` 이 아니면 bad_minutes. validate: 나눠서 write 두 번, clean 이 비면 `raise ValueError`. load: 그날 (`ds,` 로 시작하는) 줄을 뺀 나머지에 새 줄을 붙여 통째로 다시 쓰기. report: 노선마다 모아 `sum // len`. 고친 뒤 `python3 test_trips.py`',
+        hint: 'problem: 노선이 비면 no_line, `minutes.isdigit()` 이 아니면 bad_minutes. validate: 나눠서 write 두 번, clean 이 비면 `raise ValueError`. load: 그날 (`ds,` 로 시작하는) 줄을 뺀 나머지에 새 줄을 붙여 통째로 다시 쓰기. report: 노선마다 모아 ⟦`sum // len`¦평균을 내되 소수점은 버리기⟧. 고친 뒤 `python3 test_trips.py`',
         check: [{ pythonPass: 'test_trips.py' }],
         solve: [
           edit(
@@ -641,7 +641,7 @@ ${TODO}`,
       },
       {
         label: `dags/lead_trips_daily.py 에 DAG ${DAG} 를 쓰고 (매일 03:00, 재시도 2번) ~/airflow/dags 에 놓은 뒤 ${days[0]} 돌리기`,
-        hint: `\`with DAG("${DAG}", start_date=datetime(2026, 9, 1), schedule="0 3 * * *", catchup=False, default_args={"retries": 2, "retry_delay": timedelta(minutes=10)}) as dag:\` 안에 PythonOperator 넷, 마지막에 \`extract >> validate >> load >> report\`. \`cp dags/*.py ~/airflow/dags/\` 다음 \`airflow dags test ${DAG} ${days[0]}\``,
+        hint: `⟦\`with DAG("${DAG}", start_date=datetime(2026, 9, 1), schedule="0 3 * * *", catchup=False, default_args={"retries": 2, "retry_delay": timedelta(minutes=10)}) as dag:\` 안에 PythonOperator 넷, 마지막에 \`extract >> validate >> load >> report\`¦\`with DAG(…)\` 안에 PythonOperator 넷. 시각은 cron 다섯 칸, 재시도는 \`default_args\` 에. 마지막 줄에서 \`>>\` 로 차례를 이어요⟧. \`cp dags/*.py ~/airflow/dags/\` 다음 \`airflow dags test ${DAG} ${days[0]}\``,
         check: [
           {
             state: async (ws) => {
@@ -1225,7 +1225,7 @@ print('OK — fare')
       },
       {
         label: `새 규칙 "${STEP}km 를 조금이라도 넘으면 ${WON}원" 을 테스트에 먼저 더해 (fare(11) == BASE + ${WON}, fare(${11 + STEP}) == BASE + ${2 * WON}) push 해서 빨강을 보고, fare.py 를 고쳐 초록 만들기`,
-        hint: `test_fare.py 에 두 줄을 더하고 커밋 · push (빨강). 올림은 \`-(-extra // ${STEP})\`. 고쳐서 \`python3 test_fare.py\` 가 통과하면 커밋 · push (초록).`,
+        hint: `test_fare.py 에 두 줄을 더하고 커밋 · push (빨강). ⟦올림은 \`-(-extra // ${STEP})\`¦파이썬의 \`//\` 는 버림이에요. 올림이 되게 바꿔요⟧. 고쳐서 \`python3 test_fare.py\` 가 통과하면 커밋 · push (초록).`,
         check: [
           {
             state: async (ws) => {

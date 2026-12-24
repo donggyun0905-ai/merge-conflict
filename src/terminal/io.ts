@@ -50,14 +50,22 @@ export function displayPath(path: string): string {
   return path
 }
 
+/** Outside '…' a backslash keeps a quote or a $ (in "…" also a backtick) as a plain letter. */
+export const escaped = (ch: string, next: string | undefined, quote: string | null): boolean =>
+  ch === '\\' && next !== undefined && (quote === null ? `"'$` : quote === '"' ? '"$`' : '').includes(next)
+
 /** Split a command line into words, honouring single and double quotes. */
 export function tokenize(line: string): string[] {
   const out: string[] = []
   let cur = ''
   let quote: string | null = null
   let has = false
-  for (const ch of line) {
-    if (quote) {
+  const chars = [...line]
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]!
+    if (escaped(ch, chars[i + 1], quote)) {
+      cur += chars[++i]!
+    } else if (quote) {
       if (ch === quote) quote = null
       else cur += ch
     } else if (ch === '"' || ch === "'") {
@@ -111,7 +119,9 @@ export function parseLine(line: string): { stages: Word[][]; redirect: { append:
   const chars = [...line]
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i]!
-    if (quote) {
+    if (escaped(ch, chars[i + 1], quote)) {
+      cur += chars[++i]!
+    } else if (quote) {
       if (ch === quote) quote = null
       else cur += ch
     } else if (ch === '"' || ch === "'") {

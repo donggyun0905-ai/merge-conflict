@@ -101,7 +101,7 @@ export const api5xx: MissionDef = {
   steps: [
     {
       id: 'scope',
-      label: '어느 경로가 문제인지: /api/bus 504, /api/dust 200',
+      label: '어느 경로가 문제인지⟦: /api/bus 504, /api/dust 200¦: /api/bus 와 /api/dust 를 보내 견주기⟧',
       hint: `\`curl -s -o /dev/null -w '%{http_code} %{time_total}\\n' ${BUS}\` 와 같은 방법으로 \`${DUST}\`. 하나만 죽었으면 그 뒤쪽 (외부 API) 을 의심해요.`,
       gui: 'API 클라이언트에서 `버스 도착` 과 `미세먼지` 를 차례로 보내 상태 코드와 시간 (ms) 을 비교해요.',
       check: async (ws) =>
