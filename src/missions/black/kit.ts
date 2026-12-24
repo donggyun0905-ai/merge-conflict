@@ -110,6 +110,12 @@ function hintOf(step: BlackStep, startIn: string | null): string {
     const file = c.file ?? 'answer.txt'
     if (!hint.includes(file)) hint += ` 나온 답은 \`echo 답 > ${file}\` 로 적어요.`
   }
+  for (const c of step.check) {
+    if (!('lines' in c)) continue
+    const { file } = c.lines
+    if (!hint.includes(file))
+      hint += ` 나온 답은 한 줄에 하나씩: 첫 줄은 \`echo 답 > ${file}\`, 다음 줄부터는 \`echo 답 >> ${file}\`.`
+  }
   return hint
 }
 

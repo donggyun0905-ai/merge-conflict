@@ -20,6 +20,20 @@ export const values = (rows: (string | number | null)[][]) =>
 export const write = (file: string, lines: (string | number)[]) =>
   lines.map((l, i) => sh(`echo "${l}" ${i ? '>>' : '>'} ${file}`))
 
+/** Whether a word, as it is read aloud, ends in a consonant (받침): 부산 · chan · total, but not 회계 · pay · order. */
+export function endsClosed(word: string): boolean {
+  const last = word.slice(-1)
+  if (/[가-힣]/.test(last)) return (last.charCodeAt(0) - 0xac00) % 28 > 0
+  if (/\d/.test(last)) return '013678'.includes(last)
+  return /([lmn]|mb|ng|[aeiou][ptk])$/i.test(word)
+}
+
+/** A dealt word with the particle that fits it: `josa(CITY, '은', '는')`. Latin words and numbers keep a space. */
+export const josa = (word: string | number, closed: string, open: string) => {
+  const w = String(word)
+  return `${w}${/[가-힣]$/.test(w) ? '' : ' '}${endsClosed(w) ? closed : open}`
+}
+
 /** An answer looked up with a query (or worked out in the shell) and written down. */
 export const lookUp = (
   label: string,
@@ -71,7 +85,7 @@ export const writeDoc = (label: string, file: string, lines: string[], must: str
 
 /** Everything committed on main as it is in the folder. */
 export const saveWork = (files: string[], message: string, note: string): BlackStep => ({
-  label: `${files.join(' · ')} 를 main 에 커밋`,
+  label: `main 에 커밋: ${files.join(' · ')}`,
   hint: `\`git add ${files.join(' ')}\` 다음 \`git commit -m "${message}"\``,
   check: files.map((file) => ({ gitSame: { ref: 'main', file } })),
   solve: [sh(`git add ${files.join(' ')}`), sh(`git commit -m "${message}"`)],

@@ -5,6 +5,7 @@ import {
   edit,
   fixCode,
   job,
+  josa,
   lookUp,
   range,
   repo,
@@ -1058,7 +1059,7 @@ export const whichConfig = job((pick) => {
     chapter: 'docker-images',
     culture: '설정은 값과 함께 어디서 왔는지 보여 준다',
     names: ['config.py', 'conf/prod.conf', '.env'],
-    order: `커넥션 ${WANT}개로 늘리라고 했잖아. 파일엔 ${WANT} 이라고 돼 있는데 왜 느려? 파일에 두 번 적으면 되나?`,
+    order: `커넥션 ${WANT}개로 늘리라고 했잖아. 파일엔 ${josa(WANT, '이라고', '라고')} 돼 있는데 왜 느려? 파일에 두 번 적으면 되나?`,
     advice:
       '설정은 겹겹이 있어요. 뒤의 것이 앞의 것을 덮어요: 기본값, 운영 파일, 환경 변수. 지금 코드는 거꾸로 덮고 있고, 그걸 고쳐도 환경 변수에 잊힌 옛 값이 하나 더 있어요. 까닭이 둘이에요.',
     done: [
@@ -1152,14 +1153,14 @@ if __name__ == '__main__':
         '더 느려졌어요. 까닭 하나를 고치니 다른 까닭이 드러난 거예요. 여기서 되돌리면 영영 못 찾아요.',
       ),
       {
-        label: `.env 에서 옛 APP_POOL 줄을 지우기 (다른 줄은 그대로). pool 은 prod 의 ${WANT} 이 되어야 해요`,
+        label: `.env 에서 옛 APP_POOL 줄을 지우기 (다른 줄은 그대로). pool 은 prod 의 ${josa(WANT, '이', '가')} 되어야 해요`,
         hint: '`sed -i "/^APP_POOL/d" .env` 다음 `python3 config.py`',
         check: [
           { lines: { file: '.env', equals: ['APP_DEBUG=0', 'APP_HOST='] } },
           { file: 'conf/prod.conf', contains: `pool = ${WANT}` },
         ],
         solve: [sh('sed -i "/^APP_POOL/d" .env'), sh('python3 config.py')],
-        note: `값을 정하는 곳은 하나여야 해요. .env 에도 ${WANT} 을 적으면 다음에 또 갈라져요.`,
+        note: `값을 정하는 곳은 하나여야 해요. .env 에도 ${josa(WANT, '을', '를')} 적으면 다음에 또 갈라져요.`,
       },
       lookUp(
         '이제 host 는 무엇이고 어디서 왔나 (그 줄 그대로)',
@@ -1247,7 +1248,7 @@ print('맞음' if ok else '틀림')
         `맞는 값은 ${RIGHT} 이에요. 한 개만 사면 맞아서 아무도 몰랐어요.`,
       ),
       lookUp(
-        `반씩 자르기: 가운데인 v${N / 2} 은 맞나 틀리나 ("맞음" 또는 "틀림")`,
+        `반씩 자르기: 가운데인 v${josa(N / 2, '은', '는')} 맞나 틀리나 ("맞음" 또는 "틀림")`,
         'half.txt',
         [N / 2 - 1 < BAD ? '맞음' : '틀림'],
         {

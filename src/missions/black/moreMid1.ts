@@ -907,7 +907,8 @@ ${PAY_BUG}    return True
         '손님이 문의 글에 직접 쓴 번호도 있어요. 우리가 찍지 않아도 들어와요.',
       ),
       {
-        label: 'mask.py 의 luhn 고치기: 주문번호와 카드 번호 가르기 (주문번호를 넣으면 False)',
+        label:
+          'mask.py 의 luhn 고치기: 주문번호와 카드 번호 가르기. luhn("4242424242424242") 와 luhn("4242424242424241") 의 답 → answers/luhn.txt 에 True False',
         hint: "`enumerate(reversed(digits))` 로 뒤에서부터 보면서 홀수 번째 (i % 2) 는 두 배, 9보다 크면 9를 빼요. 다 더해 `% 10 == 0`. 확인: `python3 -c \"from mask import luhn; print(luhn('4242424242424242'), luhn('4242424242424241'))\"` 가 `True False` 면 그대로 `> answers/luhn.txt`",
         check: [
           { file: 'answers/luhn.txt', contains: 'True False' },

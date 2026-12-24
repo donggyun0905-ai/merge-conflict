@@ -203,4 +203,20 @@ function logIn() {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* 지옥회사's PC, in the colours of its wallpaper (DesktopScreen.vue hellSky). */
+:global(html.hell .computer .login) {
+  background:
+    radial-gradient(900px 480px at 78% 112%, #d3123f 0%, transparent 65%),
+    linear-gradient(165deg, #14060b 0%, #4a0a1b 100%);
+}
+:global(html.hell .computer .login-card) {
+  background: rgba(255, 244, 246, 0.94);
+}
+:global(html.hell .computer .boot p) {
+  color: #ff8fa3;
+}
+:global(html.hell .computer .boot-bar div) {
+  background: #ff4d6d;
+}
 </style>

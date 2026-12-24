@@ -119,6 +119,10 @@ function sameCode(file: string, a: string, b: string) {
   return lines(a) === lines(b)
 }
 
+/** The text has the part in it. Spaces are the player's own: `확인:내용` counts for `확인: `. */
+const mentions = (text: string, part: string) =>
+  text.includes(part) || text.replace(/\s+/g, '').includes(part.replace(/\s+/g, ''))
+
 async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
   if ('answer' in k) return answerIs(c, k.answer, k.file)
   if ('lines' in k) {
@@ -127,7 +131,7 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
     // `grep -rl x .` writes ./dir/file: the same file as dir/file.
     const have = got
       .split('\n')
-      .map((l) => l.trim().replace(/^\.\//, ''))
+      .map((l) => l.trim().replace(/\s+/g, ' ').replace(/^\.\//, ''))
       .filter(Boolean)
       .sort()
     return JSON.stringify(have) === JSON.stringify([...k.lines.equals].sort())
@@ -137,7 +141,7 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
     if (k.missing) return got === null && !(await c.ws.disk.exists(`${c.dir}/${k.file}`))
     if (got === null) return false
     if (k.equals !== undefined && got !== k.equals) return false
-    if (k.contains !== undefined && !got.includes(k.contains)) return false
+    if (k.contains !== undefined && !mentions(got, k.contains)) return false
     return true
   }
   if ('sql' in k) {
@@ -167,7 +171,7 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
   }
   if ('gitFile' in k) {
     const got = await fileAt(c, k.gitFile.ref, k.gitFile.file)
-    return got !== null && k.gitFile.contains.every((t) => got.includes(t))
+    return got !== null && k.gitFile.contains.every((t) => mentions(got, t))
   }
   if ('gitSame' in k) {
     const got = await fileAt(c, k.gitSame.ref, k.gitSame.file)

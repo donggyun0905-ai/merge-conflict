@@ -29,6 +29,16 @@ export interface Db {
   restore(data: Uint8Array): Promise<void>
 }
 
+/** Column names, told apart when a query has the same one twice: sum, sum (2). */
+export function apart(names: string[]): string[] {
+  const seen = new Map<string, number>()
+  return names.map((name) => {
+    const n = (seen.get(name) ?? 0) + 1
+    seen.set(name, n)
+    return n === 1 ? name : `${name} (${n})`
+  })
+}
+
 /**
  * @param name  Database name; with `persist` it is stored in IndexedDB under this name.
  * @param persist  Keep the data between visits (the company database) or only in memory (practice, tests).
@@ -78,14 +88,17 @@ export function createDb(name: string, persist: boolean): Db {
     async exec(sql: string) {
       const pg = await open()
       // DATE (1082) stays as typed: a JS Date would show as `2026-04-11 00:00:00` in the console.
-      const results = await pg.exec(sql, { parsers: { 1082: (v: string) => v } })
+      // Rows come as arrays: `SELECT sum(a), sum(b)` has two columns named sum, and objects would keep only the last.
+      const results = await pg.exec(sql, { rowMode: 'array', parsers: { 1082: (v: string) => v } })
       // PGlite reports affected rows as a running total over the script.
       let before = 0
       return results.map((r) => {
         const total = r.affectedRows ?? 0
         const affected = Math.max(0, total - before)
         before = total
-        return { columns: r.fields.map((f) => f.name), rows: r.rows as Record<string, unknown>[], affected }
+        const columns = apart(r.fields.map((f) => f.name))
+        const rows = (r.rows as unknown[][]).map((row) => Object.fromEntries(columns.map((c, i) => [c, row[i]])))
+        return { columns, rows, affected }
       })
     },
     wipe,

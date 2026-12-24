@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { timeOfDay } from '../data/reactions'
 import { blackLead, bossLooks, staffLooks } from '../data/looks'
 import type { Look, Mark } from '../data/looks'
@@ -256,10 +256,16 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
   w: 50 + ((i * 37) % 40),
   h: 30 + ((i * 53) % 46),
 }))
+/** On a phone the floor is wider than the screen: start at its middle. */
+const floor = ref<HTMLElement>()
+onMounted(() => {
+  const el = floor.value
+  if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+})
 </script>
 
 <template>
-  <div class="floor">
+  <div ref="floor" class="floor">
     <svg
       class="office-art"
       viewBox="0 0 1200 720"
@@ -552,6 +558,16 @@ svg {
   width: 100%;
   height: 100%;
   display: block;
+}
+/* A screen taller than wide (a phone) shows a third of the floor: push it sideways to see the rest. */
+@media (max-aspect-ratio: 1/1) {
+  .floor {
+    overflow-x: auto;
+  }
+  .office-art {
+    width: auto;
+    aspect-ratio: 5 / 3;
+  }
 }
 .plate {
   font-size: 13px;
