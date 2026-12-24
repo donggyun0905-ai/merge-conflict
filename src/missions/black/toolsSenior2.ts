@@ -61,7 +61,7 @@ export const zeroDay = job((pick) => {
     id: 'black-zero-day',
     title: '매출이 0원인 날, 두 배인 날',
     summary:
-      'Hive 월간 리포트에 매출 0원인 날이 이틀, 두 배인 날이 하루 있다. 폴더 이름이 틀렸거나, 등록이 안 됐거나, 같은 파일이 두 번 올라갔다. HDFS 를 바로잡고 조회도 그달만 읽게 고친다.',
+      'Hive 월간 리포트에 매출 0원인 날이 이틀, 두 배인 날이 하루 있다. ⟦폴더 이름이 틀렸거나, 등록이 안 됐거나, 같은 파일이 두 번 올라갔다. HDFS 를 바로잡고 조회도 그달만 읽게 고친다.¦파일은 다 받았다고 한다. 날마다 까닭이 다르다.⟧',
     rank: 'senior',
     skill: 'Hive · HDFS · Trino · SQL',
     chapter: 'hive-partitions',
@@ -139,7 +139,7 @@ ${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'
         '하나는 폴더 이름이 규칙과 다르고, 하나는 폴더는 있는데 메타스토어가 모른다.',
       ),
       {
-        label: `이름이 틀린 폴더를 ${spec(days[oddAt]!)} 로 옮기고, 빠진 날까지 모두 등록하기 (옛 이름의 파티션은 빼기)`,
+        label: `이름이 틀린 폴더를 ${spec(days[oddAt]!)} ⟦로 옮기고, 빠진 날까지 모두 등록하기 (옛 이름의 파티션은 빼기)¦로 바로잡아, 28일이 모두 조회에 나오게 (틀린 이름의 파티션은 안 남게)⟧`,
         hint: `\`hdfs dfs -mv ${LOC}/${spec(oddDir)} ${LOC}/${spec(days[oddAt]!)}\` 다음 \`${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'\`. 옛 이름은 \`ALTER TABLE ${TABLE} DROP IF EXISTS PARTITION (dt='${oddDir}')\``,
         check: [
           {
@@ -354,7 +354,7 @@ def settle(ds):
     id: 'black-stale-file',
     title: '어제 파일로 만든 오늘',
     summary:
-      '제휴사 파일이 늦게 온 날, 정산이 전날 파일을 다시 써서 성공했다고 한다. Airflow 화면은 모두 초록이다. 그날 파일이 아니면 실패하고 기다리게 고치고, 틀린 날만 다시 돌린다.',
+      '제휴사 파일이 늦게 온 날, 정산이 전날 파일을 다시 써서 성공했다고 한다. Airflow 화면은 모두 초록이다. ⟦그날 파일이 아니면 실패하고 기다리게 고치고, 틀린 날만 다시 돌린다.¦언제 그랬는지 찾아 바로잡고, 다시는 조용히 넘어가지 않게 한다.⟧',
     rank: 'senior',
     skill: 'Airflow · Python',
     chapter: 'backfill',
@@ -423,7 +423,7 @@ print('OK — pick')
         '합계가 전날과 1원까지 같다. 늦은 파일은 late/ 에 도착해 있지만 아무도 다시 돌리지 않았다.',
       ),
       fixCode(
-        '그날 (ds) 파일만 쓰고, 없으면 실패하기',
+        '⟦그날 (ds) 파일만 쓰고, 없으면 실패하기¦그날 파일이 없으면 다른 날 파일로 정산하고 성공이라고 한다⟧',
         'dags/black_partner_work.py',
         'test_pick.py',
         PICK_BUG,
@@ -529,7 +529,7 @@ export const ciLie = job((pick) => {
     id: 'black-ci-lie',
     title: '초록불의 거짓말',
     summary:
-      'CI 는 늘 초록인데 배포만 하면 가격이 틀린다. 워크플로가 테스트 실패를 삼키고, 배포는 테스트를 기다리지 않고, 어떤 테스트는 아예 돌지 않는다. 먼저 정직하게 빨강을 만들고, 그다음 초록을 만든다.',
+      'CI 는 늘 초록인데 배포만 하면 가격이 틀린다. ⟦워크플로가 테스트 실패를 삼키고, 배포는 테스트를 기다리지 않고, 어떤 테스트는 아예 돌지 않는다. 먼저 정직하게 빨강을 만들고, 그다음 초록을 만든다.¦테스트가 있는데도 그렇다. 초록이 정말 초록이게 만든다.⟧',
     rank: 'senior',
     skill: 'CI · Git · Python',
     chapter: 'collab-ci',
@@ -612,7 +612,7 @@ print('OK — ship')
       },
       {
         label:
-          'ci.yml 고치기: 실패를 삼키지 않고, test_ship.py 도 돌리고, 배포는 테스트가 성공한 뒤에만 → push 해서 빨강 (배포 건너뜀) 보기',
+          'ci.yml 고치기: ⟦실패를 삼키지 않고, test_ship.py 도 돌리고, 배포는 테스트가 성공한 뒤에만¦테스트가 하나라도 틀리면 (test_ship.py 도) 빨강이고 배포도 안 되게⟧ → push 해서 빨강 (배포 건너뜀) 보기',
         hint: `\`|| true\` 를 지우고 \`run: |\` 아래 두 테스트를 한 줄씩, deploy 에 \`needs: test\`. \`git commit -am "ci: 실패하면 멈추기"\`, \`git push origin ${BRANCH}\`, \`gh run view\``,
         check: [
           {

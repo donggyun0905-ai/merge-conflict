@@ -138,6 +138,8 @@ export function initialProgress() {
       warned: false,
       transfer: false,
       hintDay: 0,
+      /** The step that day's hint was for: its next parts may still be asked. */
+      hintFor: '',
       stayDay: null as number | null,
       career: false,
       deal: 0,
@@ -258,6 +260,8 @@ export function initialProgress() {
     achievementsData: { conflicts: 0, remoteDone: false },
     /** Hints and failed tries at work: the step being tried ("mission#index"), tries there, hints asked, answers given. */
     help: { at: null as string | null, fails: 0, hinted: [] as string[], revealed: [] as string[] },
+    /** How many parts of the hint for a step ("mission#index") were told (missions/hintTiers.ts). */
+    hintPart: { at: '', n: 0 },
     /** Small personal settings: desktop wallpaper, repeat scenes played short (game/cutscene.ts) … */
     prefs: { wallpaper: 0, shortScenes: true },
     /**

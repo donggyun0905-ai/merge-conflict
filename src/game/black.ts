@@ -1,3 +1,5 @@
+import { effort } from '../missions/effort'
+import { missionById } from '../missions'
 import { balance } from '../config/balance'
 import { bossByMission, halfBossFor } from '../data/bosses'
 import { blackTexts, returnScene, returnTexts, HELL } from '../data/black'
@@ -122,15 +124,17 @@ export function blackAssignLine(missionId: string): string | null {
 
 // ── 한결's hints: once a day there ──
 
-/** Why 한결 cannot give another hint today, or null if she can. */
-export function hintRefused(): string | null {
-  if (!onBlack() || store.black.hintDay !== store.career.day) return null
+/** Why 한결 cannot give another hint today, or null if she can (`step`: the next part of today's is fine). */
+export function hintRefused(step: string, more: boolean): string | null {
+  if (!onBlack() || store.black.hintDay !== store.career.day || (more && store.black.hintFor === step)) return null
   return '오늘은 제가 더 도와드리기 어려워요… 실장님이 자회사 일엔 하루 한 번만 거들라고 하셔서요. 위키랑 레퍼런스 책을 같이 봐요.'
 }
 
 /** A hint was given (counts toward today's one on the black path). */
-export function hintGiven() {
-  if (onBlack()) store.black.hintDay = store.career.day
+export function hintGiven(step: string) {
+  if (!onBlack()) return
+  store.black.hintDay = store.career.day
+  store.black.hintFor = step
 }
 
 /** A salary as the subsidiary pays it (rounded to 10,000 won). */
@@ -183,7 +187,7 @@ const DRAWN_KEY = 'merge-conflict-hell-drawn'
 
 /**
  * 판마다 다른 업무 (2026-12-24 사용자 결정): of all the jobs a rank has here, this slot is given as many as
- * before the 하드 100. Those the games in this browser were given least come first, so a few games see them all.
+ * before the 하드 100. Those the games in this browser were given least are picked first, so a few games see them all.
  */
 export function drawWork(random: () => number = Math.random) {
   let times: Record<string, number> = {}
@@ -202,6 +206,8 @@ export function drawWork(random: () => number = Math.random) {
       .slice(0, count)
       .map((x) => x.id)
     for (const id of drawn[rank]) times[id] = (times[id] ?? 0) + 1
+    // The rank begins with the easier ones (난이도 흐름, 2026-12-24 사용자 결정).
+    drawn[rank].sort((a, b) => effort(missionById[a]!) - effort(missionById[b]!))
   }
   store.black.drawn = drawn
   try {

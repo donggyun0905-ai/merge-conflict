@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hintTiers } from '../../missions/hintTiers'
 import GameIcon from '../GameIcon.vue'
 import RichText from '../RichText.vue'
 import BossAvatar from '../BossAvatar.vue'
@@ -111,6 +112,13 @@ function togglePeek() {
 // ── practice ────────────────────────────────────────
 const def = computed(() => practiceMission())
 const currentStep = computed(() => practice.steps.findIndex((s) => !s.done))
+/** The hint of a step comes in parts (missions/hintTiers.ts): those shown so far. */
+const partsOf = (i: number) => (def.value ? hintTiers(def.value, def.value.steps[i]!) : [])
+const shownHint = (i: number) => partsOf(i).slice(0, i === currentStep.value ? practice.hintParts : 1)
+const asked = computed(() => practice.hints.includes(practice.steps[currentStep.value]?.id ?? ''))
+const moreHint = computed(
+  () => currentStep.value >= 0 && (!asked.value || practice.hintParts < partsOf(currentStep.value).length),
+)
 
 async function start(id: string, fight = false) {
   reviewId.value = null
@@ -186,10 +194,10 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
                 <span class="tick">{{ s.done ? '✓' : i + 1 }}</span>
                 <span class="step-text">
                   {{ s.label }}
-                  <span v-if="practice.hints.includes(s.id) && !s.done" class="hint">
-                    <RichText :text="def.steps[i].hint" />
-                  </span>
-                  <span v-if="practice.hints.includes(s.id) && !s.done && def.steps[i].gui" class="hint">
+                  <template v-if="practice.hints.includes(s.id) && !s.done">
+                    <span v-for="(part, k) in shownHint(i)" :key="k" class="hint"><RichText :text="part" /></span>
+                  </template>
+                  <span v-if="practice.hints.includes(s.id) && !s.done && def.steps[i].gui && !moreHint" class="hint">
                     앱:
                     <RichText :text="def.steps[i].gui!" />
                   </span>
@@ -198,11 +206,11 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             </ol>
             <div class="side-actions">
               <button
-                v-if="currentStep >= 0 && !practice.hints.includes(practice.steps[currentStep].id)"
+                v-if="currentStep >= 0 && moreHint"
                 class="soft"
                 @click="showHint(practice.steps[currentStep].id)"
               >
-                <GameIcon name="bulb" /> 힌트 보기
+                <GameIcon name="bulb" /> {{ asked ? '힌트 더 보기' : '힌트 보기' }}
               </button>
               <button class="soft" @click="togglePeek"><GameIcon name="book" /> 풀이 보기</button>
             </div>

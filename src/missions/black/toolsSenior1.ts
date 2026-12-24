@@ -67,7 +67,7 @@ same_rows(orders.count(), joined.count())
     id: 'black-join-grows',
     title: '조인했더니 매출이 늘었다',
     summary:
-      '주문에 매장 등급을 붙이는 Spark 잡을 돌리면 매출이 늘어난다. 등급이 바뀐 매장은 줄이 둘이고, 등급이 없는 매장의 주문은 사라진다. 한 줄은 한 줄로 남게 고치고, 어긋나면 멈추게 한다.',
+      '주문에 매장 등급을 붙이는 Spark 잡을 돌리면 매출이 늘어난다. ⟦등급이 바뀐 매장은 줄이 둘이고, 등급이 없는 매장의 주문은 사라진다. 한 줄은 한 줄로 남게 고치고, 어긋나면 멈추게 한다.¦느는 매장도, 사라지는 매장도 있다. 까닭을 찾아 고치고, 또 어긋나면 멈추게 한다.⟧',
     rank: 'senior',
     skill: 'Spark · Python',
     chapter: 'shuffle',
@@ -149,7 +149,7 @@ spark.stop()
         '등급표를 두 번 넣고 한 번만 나온 것을 고르면 주문에만 있는 매장이다. inner 조인은 짝 없는 주문을 말없이 버린다.',
       ),
       fixCode(
-        '줄 수가 달라지면 실패로 끝내기',
+        '⟦줄 수가 달라지면 실패로 끝내기¦줄 수가 달라도 찍기만 하고 지나간다⟧',
         'guard.py',
         'test_guard.py',
         GUARD_BUG,
@@ -158,14 +158,15 @@ spark.stop()
         '틀린 숫자를 내는 것보다 아무것도 안 내는 편이 낫다. 실패하면 누군가 본다.',
       ),
       {
-        label: `job.py 고치기: 매장마다 마지막 (since) 등급만, 등급 없는 매장은 ${NONE} 으로 남기고, same_rows 로 확인 → out/by_grade`,
+        label: `job.py 고치기: ⟦매장마다 마지막 (since) 등급만, 등급 없는 매장은 ${NONE} 으로 남기고, same_rows 로 확인¦조인해도 주문 한 줄은 한 줄로. 등급은 지금 (since 가 마지막인) 것, 없으면 ${NONE}. 끝에 guard.py 의 same_rows 로 확인⟧ → out/by_grade`,
         hint: `\`shops.groupBy("shop").agg(F.max("since").alias("since"))\` 를 다시 shops 와 ["shop", "since"] 로 붙이면 마지막 줄만 남아요. 주문에는 \`"left"\` 로 붙이고 \`F.coalesce("grade", F.lit("${NONE}"))\`. 고친 뒤 \`spark-submit job.py\``,
         check: [{ state: right }, { file: 'job.py', contains: 'same_rows(' }],
         solve: [edit('job.py', JOIN_BUG, JOIN_FIX), sh('spark-submit job.py'), sh('ls out/by_grade | head -5')],
         note: '등급표를 매장마다 한 줄로 만든 다음 붙인다. 조인하기 전에 짝의 열쇠가 하나뿐인지 보는 것이 순서다.',
       },
       {
-        label: '작은 등급표는 broadcast 로 붙이고, 결과는 파일 하나로 (coalesce(1)) 쓰기',
+        label:
+          '⟦작은 등급표는 broadcast 로 붙이고, 결과는 파일 하나로 (coalesce(1)) 쓰기¦작은 등급표 하나 때문에 주문 전체가 섞이고 (shuffle) 결과는 잔 파일로 쪼개진다: 섞지 않고, 파일은 하나로⟧',
         hint: '`orders.join(F.broadcast(latest), …)`, 쓰기 전에 `by_grade.coalesce(1).write…`. 돌린 뒤 `ls out/by_grade` 와 Spark UI 의 스테이지 이름 (BroadcastHashJoin)',
         check: [
           {
@@ -350,7 +351,7 @@ print("묶음", len(query.recentProgress), "개 처리")
         '죽은 묶음의 앞부분은 이미 썼는데 끝났다는 표시 (커밋) 가 없다. 다시 켜면 그 묶음을 처음부터 다시 쓴다.',
       ),
       fixCode(
-        '묶음마다 한 파일에 덮어쓰고, 못 읽은 기록은 bad 파일로',
+        '⟦묶음마다 한 파일에 덮어쓰고, 못 읽은 기록은 bad 파일로¦이상한 기록 하나에 죽고, 다시 켜면 앞의 것을 또 쓴다⟧',
         'sink.py',
         'test_sink.py',
         SAVE_BUG,
@@ -552,7 +553,7 @@ ${body}`
     id: 'black-pod-chain',
     title: '하나 고치면 다음 이유로 안 뜬다',
     summary:
-      '결제 API 새 버전을 올렸더니 하나도 안 뜬다. 이미지 이름이 틀렸고, 그걸 고치면 키가, 그다음엔 메모리가 막는다. 먼저 옛 버전으로 살리고, 막는 것을 차례로 치운 뒤 다시 올린다.',
+      '결제 API 새 버전을 올렸더니 하나도 안 뜬다. ⟦이미지 이름이 틀렸고, 그걸 고치면 키가, 그다음엔 메모리가 막는다. 먼저 옛 버전으로 살리고, 막는 것을 차례로 치운 뒤 다시 올린다.¦하나를 고치면 다른 까닭이 나온다. 손님부터 살리고, 막는 것을 끝까지 찾는다.⟧',
     rank: 'senior',
     skill: 'Kubernetes · Linux',
     chapter: 'k8s-pods',
@@ -636,7 +637,7 @@ ${body}`
         note: 'YAML 에 적힌 키는 저장소를 보는 모두의 것이 된다. 키는 클러스터에만 두고 이름으로 가리킨다.',
       },
       {
-        label: `deploy.yaml 을 고쳐 3.2.0 을 다시 올리기: 맞는 태그, 키는 Secret 으로, 메모리는 넉넉히 (한도 1Gi 이하) → 파드 셋 모두 Running`,
+        label: `deploy.yaml 을 고쳐 3.2.0 을 다시 올리기: ⟦맞는 태그, 키는 Secret 으로, 메모리는 넉넉히 (한도 1Gi 이하) → 파드 셋 모두 Running¦키는 파일에 적지 않고, 메모리 한도는 1Gi 이하 → 파드 셋 모두 Running⟧`,
         hint: `캐시 (CACHE_MB) 는 ${CACHE}MB 그대로 필요해요. 거기에 앱이 쓰는 140MB 쯤을 더해 limits 를 정하고 requests 도 실제 쓰는 만큼. 키는 \`valueFrom.secretKeyRef\`. \`kubectl apply -f deploy.yaml\` 다음 \`${K} get pods\`, 안 뜨면 \`${K} describe pod …\``,
         check: [
           {

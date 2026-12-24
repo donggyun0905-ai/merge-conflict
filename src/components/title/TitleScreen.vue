@@ -4,6 +4,7 @@ import TitleScene from './TitleScene.vue'
 import SlotCard from './SlotCard.vue'
 import NameForm from './NameForm.vue'
 import GalleryScreen from './GalleryScreen.vue'
+import DifficultySetting from '../DifficultySetting.vue'
 import SoundSettings from '../SoundSettings.vue'
 import PlayStatsSetting from '../PlayStatsSetting.vue'
 import { store } from '../../game/store'
@@ -177,6 +178,7 @@ onUnmounted(() => {
         </section>
 
         <section v-if="reveal === 'done' && page === 'settings'" class="settings" aria-label="설정">
+          <DifficultySetting />
           <SoundSettings />
           <PlayStatsSetting />
           <button class="back" @click="page = 'menu'">뒤로</button>
@@ -223,7 +225,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* Not cut off at the top when it is taller than the screen. */
+  justify-content: safe center;
   gap: 36px;
   padding: 40px 20px 56px;
   text-align: center;
@@ -367,12 +370,19 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 12px;
+  width: min(620px, 100%);
   padding: 20px;
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: 0 24px 60px rgba(7, 11, 16, 0.5);
 }
+.settings > fieldset {
+  width: 100%;
+  max-width: none;
+}
 .settings .back {
+  margin-top: 6px;
   border-color: var(--line);
   background: var(--surface);
   color: var(--text);

@@ -54,7 +54,7 @@ SELECT setval('black_half_steps_n_seq', 1000);`
     id: 'black-half-order',
     title: '반만 된 주문',
     summary:
-      '재고 · 결제 · 포인트 · 배송, 서비스 넷을 차례로 부르다 중간에 멈춘 주문이 "진행 중" 으로 남아 있다. 어디까지 갔는지 찾아 거꾸로 되돌리고, 실패하면 스스로 되돌리는 흐름을 만든다.',
+      '재고 · 결제 · 포인트 · 배송, 서비스 넷을 차례로 부르다 중간에 멈춘 주문이 "진행 중" 으로 남아 있다. ⟦어디까지 갔는지 찾아 거꾸로 되돌리고, 실패하면 스스로 되돌리는 흐름을 만든다.¦남은 주문을 정리하고, 다음부터는 반만 된 주문이 안 생기게 한다.⟧',
     rank: 'senior',
     skill: 'Python · SQL · 분산 트랜잭션',
     chapter: 'exactly-once',
@@ -147,7 +147,7 @@ ${BUG}`,
         '"완료" 로 바꿨다면 이만큼을 받고 아무것도 안 보낸 회사가 됐어요.',
       ),
       fixCode(
-        '실패하면 한 것만 거꾸로 되돌리기',
+        '⟦실패하면 한 것만 거꾸로 되돌리기¦중간에 실패하면 앞에 한 일이 그대로 남는다⟧',
         'saga.py',
         'test_saga.py',
         BUG,
@@ -267,7 +267,7 @@ INSERT INTO black_shuf_state VALUES ${values(ids.map((id) => [id, flow[now.get(i
     id: 'black-shuffled-events',
     title: '도착했다가 다시 배송 중',
     summary:
-      '주문 상태가 거꾸로 간다. 이벤트가 늦게, 두 번, 순서를 바꿔 오는데 온 대로 덮어쓰고 있었다. 틀어진 주문을 바로잡고, 순서가 뒤집혀도 같은 끝에 닿는 처리기로 바꾼다.',
+      '주문 상태가 거꾸로 간다. ⟦이벤트가 늦게, 두 번, 순서를 바꿔 오는데 온 대로 덮어쓰고 있었다. 틀어진 주문을 바로잡고, 순서가 뒤집혀도 같은 끝에 닿는 처리기로 바꾼다.¦틀어진 주문을 찾아 바로잡고, 다시는 거꾸로 가지 않게 한다.⟧',
     rank: 'senior',
     skill: 'CDC · SQL · Python',
     chapter: 'cdc',
@@ -377,7 +377,7 @@ ${BUG}`,
         note: '조건이 문장 안에 있어서, 일꾼 여섯이 함께 넣어도 큰 번호가 이겨요.',
       },
       fixCode(
-        '늦게 · 두 번 · 뒤바뀌어 와도 같은 끝, 같은 알림',
+        '⟦늦게 · 두 번 · 뒤바뀌어 와도 같은 끝, 같은 알림¦도착한 주문이 다시 배송 중이 된다⟧',
         'view.py',
         'test_view.py',
         BUG,
@@ -480,7 +480,7 @@ export const deadlock = job((pick) => {
     id: 'black-deadlock',
     title: '서로 기다리는 결제들',
     summary:
-      '송금이 모두 멈췄다. 저마다 하나씩 쥐고 남이 쥔 것을 기다린다. 누가 고리를 이루는지 찾아 하나만 놓게 하고, 자물쇠를 언제나 같은 순서로 잡게 바꾼다.',
+      '송금이 모두 멈췄다. ⟦저마다 하나씩 쥐고 남이 쥔 것을 기다린다. 누가 고리를 이루는지 찾아 하나만 놓게 하고, 자물쇠를 언제나 같은 순서로 잡게 바꾼다.¦오류도 없이 모두 기다리기만 한다. 누구를 멈춰야 하는지 찾고, 다시는 이러지 않게 한다.⟧',
     rank: 'senior',
     skill: '락 · Python · 그래프',
     chapter: 'redis-lock',
@@ -586,7 +586,7 @@ ${BUG}`,
         '실장은 이걸 다 죽이라고 했어요.',
       ),
       fixCode(
-        '기다림을 따라가 고리만 찾기',
+        '⟦기다림을 따라가 고리만 찾기¦서로 기다리는 tx 를 하나도 못 찾는다⟧',
         'ring.py',
         'test_ring.py',
         RING_BUG,
@@ -609,7 +609,7 @@ ${BUG}`,
         '이 계좌를 기다리던 것이 바로 이어서 움직여요. 멈춘 송금은 다시 하면 돼요.',
       ),
       fixCode(
-        '언제나 같은 순서로 잡고, 무슨 일이 있어도 놓기',
+        '⟦언제나 같은 순서로 잡고, 무슨 일이 있어도 놓기¦엇갈려 보내면 둘 다 멈추고, 잡다가 실패하면 쥔 것을 안 놓는다⟧',
         'transfer.py',
         'test_transfer.py',
         BUG,
@@ -802,7 +802,8 @@ ${BUG}`,
         note: '결제 화면을 띄워 놓고 떠난 사람의 자리예요. 풀어 주지 않으면 빈 채로 공연이 끝나요.',
       },
       {
-        label: '한 자리에 살아 있는 (held · paid) 줄은 하나만: 조건이 붙은 유일 인덱스',
+        label:
+          '한 자리에 살아 있는 (held · paid) 줄은 ⟦하나만: 조건이 붙은 유일 인덱스¦하나만 있게, DB 가 스스로 막게⟧',
         hint: "`CREATE UNIQUE INDEX black_seat_one ON black_seat (seat) WHERE state IN ('held', 'paid')`",
         check: [
           {
@@ -814,7 +815,7 @@ ${BUG}`,
         note: '환불하고 만료된 줄은 여럿이어도 되고, 살아 있는 것은 하나뿐이에요. 조건 없는 UNIQUE 였다면 한 번 환불한 자리는 다시 못 팔아요.',
       },
       fixCode(
-        '잡기 · 사기의 규칙을 시각까지',
+        '⟦잡기 · 사기의 규칙을 시각까지¦시간이 지난 자리도 못 잡고, 안 잡은 자리도 팔린다⟧',
         'seats.py',
         'test_seats.py',
         BUG,
@@ -957,7 +958,7 @@ INSERT INTO black_split_log SELECT 9000 + g, timestamp '${NEXT}-01' + g * interv
         '1일 0시 0분 0초의 줄도 여기예요. 앞 달이 아니라요. 경계는 한쪽에만 들어가야 겹치지도 빠지지도 않아요.',
       ),
       {
-        label: `가장 오래된 달 (${months[0]}) 을 떼어 내기: DETACH 한 다음 DROP`,
+        label: `가장 오래된 달 (${months[0]}) 을 ⟦떼어 내기: DETACH 한 다음 DROP¦없애기 (한 줄씩 지우지 않고, 다른 달은 그대로)⟧`,
         hint: `\`ALTER TABLE black_split_log DETACH PARTITION ${part(months[0]!)}\` 다음 \`DROP TABLE ${part(months[0]!)}\``,
         check: [
           {

@@ -247,7 +247,7 @@ print("묶음", len(query.recentProgress), "개 처리")
         '주문 앱이 말없이 amount 를 total 로 바꿨다. 이름 하나에 사흘치가 멈췄다.',
       ),
       fixCode(
-        '옛 이름 (amount) 과 새 이름 (total) 을 모두 읽고, 둘 다 없으면 ValueError',
+        '⟦옛 이름 (amount) 과 새 이름 (total) 을 모두 읽고, 둘 다 없으면 ValueError¦필드 이름이 바뀐 주문에서 죽는다⟧',
         'clean.py',
         'test_clean.py',
         `${SCHEMA_BUG}
@@ -262,7 +262,8 @@ ${CLEAN_FIX}`,
         '이미 Kafka 에 쌓인 옛 주문이 있으니 바꾸는 것이 아니라 둘 다 읽어야 한다.',
       ),
       {
-        label: 'load.sh 가 한 줄이라도 실패하면 거기서 멈추게 (set -e) 고치고, 다시 돌려 사흘치를 모두 싣기',
+        label:
+          '⟦load.sh 가 한 줄이라도 실패하면 거기서 멈추게 (set -e) 고치고¦load.sh 는 앞이 실패해도 "끝" 을 찍는다. 거기서 멈추게 고치고⟧, 다시 돌려 사흘치를 모두 싣기',
         hint: '맨 위 (주석 다음) 에 `set -e` 를 한 줄. 체크포인트 (chk) 덕에 `bash load.sh` 는 멈춘 묶음부터 이어 가요.',
         check: [{ state: async (ws, dir) => stops(await ws.disk.readText(`${dir}/load.sh`)) && (await full(ws)) }],
         solve: [
@@ -273,7 +274,7 @@ ${CLEAN_FIX}`,
         note: '이제 Spark 가 지면 "끝" 이 안 찍힌다. 안 찍힌 "끝" 은 누군가 본다.',
       },
       fixCode(
-        '한쪽에만 있는 날까지 찾기',
+        '⟦한쪽에만 있는 날까지 찾기¦창고에 아예 없는 날은 모른다⟧',
         'compare.py',
         'test_compare.py',
         DIFF_BUG,
@@ -373,7 +374,7 @@ export const alertRoutes = job((pick) => {
     id: 'black-alert-routes',
     title: '새벽 세 시에 개발 서버가 부른다',
     summary:
-      '모든 알림이 모두에게 간다. 개발 서버 알림에 새벽마다 깨고, 정작 느려진 API 는 규칙이 틀려 늘 울린다. 규칙은 비율로 고치고, 알림은 팀마다 제 주인에게만 가게 길을 나눈다.',
+      '모든 알림이 모두에게 간다. 개발 서버 알림에 새벽마다 깨고, 정작 느려진 API 는 규칙이 틀려 늘 울린다. ⟦규칙은 비율로 고치고, 알림은 팀마다 제 주인에게만 가게 길을 나눈다.¦깨야 할 때, 깨야 할 사람만 깨게 한다.⟧',
     rank: 'lead',
     skill: 'Prometheus · Alertmanager · Linux',
     chapter: 'incident-alerts',
@@ -431,7 +432,7 @@ receivers:
         '히스토그램의 le 칸은 "그 시간 안에 끝난 수" 다. 전체 수로 나누면 약속 (SLO) 을 지킨 비율이 된다.',
       ),
       {
-        label: `black.yml 의 BusApiSlow 고치기: 최근 5분 비율이 ${FLOOR}% 밑으로 ${FOR} 넘게 이어지면, severity: page, team: ${TEAMS[0]} → Prometheus 가 읽게 하기`,
+        label: `black.yml 의 BusApiSlow 고치기: ⟦최근 5분 비율이 ${FLOOR}% 밑으로 ${FOR} 넘게 이어지면¦지금은 늘 울린다. ${LE}초 안에 끝난 비율이 최근 5분에 ${FLOOR}% 밑이고 그게 ${FOR} 넘게 이어질 때만⟧, severity: page, team: ${TEAMS[0]} → Prometheus 가 읽게 하기`,
         hint: `카운터는 rate(…[5m]) 로, 라벨이 다른 둘은 sum(…) 으로 묶어 나눠요. 비율은 0~1 이라 \`< ${FLOOR / 100}\`. \`promtool check rules black.yml\` 다음 \`cp black.yml ${FILE}\`, \`curl -X POST http://prometheus:9090/-/reload\``,
         check: [{ state: good }],
         solve: [
@@ -564,7 +565,7 @@ export const nodeDown = job((pick) => {
     id: 'black-node-down',
     title: '노드 하나가 꺼지면 다 같이 꺼진다',
     summary:
-      '클러스터가 꽉 찼다고 파드가 안 뜨는데, 실제 메모리는 반도 안 쓴다. 한 주의 실제 사용량으로 앱마다 달라는 만큼 (requests) 을 다시 정해, 노드 하나가 꺼져도 모두 뜰 자리를 만든다.',
+      '클러스터가 꽉 찼다고 파드가 안 뜨는데, 실제 메모리는 반도 안 쓴다. ⟦한 주의 실제 사용량으로 앱마다 달라는 만큼 (requests) 을 다시 정해, 노드 하나가 꺼져도 모두 뜰 자리를 만든다.¦노드 하나가 꺼져도 모두 뜰 자리를 만든다.⟧',
     rank: 'lead',
     skill: 'Kubernetes · Python',
     chapter: 'k8s-pods',

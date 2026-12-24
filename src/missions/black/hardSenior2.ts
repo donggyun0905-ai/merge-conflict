@@ -137,7 +137,7 @@ print('OK — task')
     id: 'black-green-lies',
     title: '거짓말하는 초록불',
     summary:
-      '매일 밤 배치는 전부 초록불인데 매출 보고서에 빈 날과 두 배인 날이 있다. 실패를 삼키는 코드를 찾아 실패하면 빨간불이 켜지게 하고, 비고 겹친 날을 다시 채운다.',
+      '매일 밤 배치는 전부 초록불인데 매출 보고서에 빈 날과 두 배인 날이 있다. ⟦실패를 삼키는 코드를 찾아 실패하면 빨간불이 켜지게 하고, 비고 겹친 날을 다시 채운다.¦왜 아무도 몰랐는지 찾아 고치고, 틀린 날을 바로잡는다.⟧',
     rank: 'senior',
     skill: 'Airflow · Python · SQL',
     chapter: 'airflow-dags',
@@ -199,14 +199,16 @@ print('OK — task')
         note: '`except Exception` 한 줄이 모든 고장을 빈 목록으로 바꿔 놨어요.',
       },
       {
-        label: 'task.py 고치기: 늦으면 세 번까지, 그래도 안 되면 던지고, 너무 적어도 던지기 (test_task.py)',
+        label:
+          'task.py 고치기: ⟦늦으면 세 번까지, 그래도 안 되면 던지고, 너무 적어도 던지기¦못 가져온 날도, 거의 빈 날도 성공이라고 한다⟧ (test_task.py)',
         hint: `\`for attempt in range(tries)\` 안에서 \`rows = source(day)\` 가 되면 \`break\`, \`except ${ALARM}\` 이면 마지막 번 (\`attempt == tries - 1\`) 에만 \`raise\`. 다른 예외는 잡지 않아요. 끝에 \`len(rows) * 2 < usual\` 이면 \`raise TooFewRows(...)\`. 고친 뒤 \`python3 test_task.py\``,
         check: [{ pythonPass: 'test_task.py' }],
         solve: [edit('task.py', TASK_BUG, TASK_FIX), sh('python3 test_task.py')],
         note: '다시 해 볼 만한 실패 (늦음) 와 다시 해도 똑같은 실패 (버그) 를 나눠요.',
       },
       {
-        label: 'triggers.txt 고치기: publish 는 앞이 모두 성공해야, cleanup 은 앞이 실패해도',
+        label:
+          'triggers.txt 고치기: ⟦publish 는 앞이 모두 성공해야, cleanup 은 앞이 실패해도¦앞이 실패해도 publish 가 나가고, 그날은 cleanup 이 안 돈다⟧',
         hint: '`cat triggers.txt`. 보고서를 내는 publish 는 `all_success`, 임시 파일을 치우는 cleanup 은 `all_done` 이어야 해요. 지금은 거꾸로예요.',
         check: [
           {
@@ -236,7 +238,8 @@ print('OK — task')
         note: `${DOUBLED} 은 누가 아침에 손으로 한 번 더 돌린 날이에요. 빈 날만 찾았다면 두 배인 날은 그대로 나갔어요.`,
       },
       {
-        label: '그날들을 원본에서 다시 채우고, 하루가 두 번 못 들어가게 day 를 기본 키로',
+        label:
+          '그날들을 원본에서 다시 채우고, ⟦하루가 두 번 못 들어가게 day 를 기본 키로¦같은 날 (day) 이 두 번 못 들어가게⟧',
         hint: `지우고 넣는 것을 한 트랜잭션으로 해요: \`${REFILL.replace(/\n/g, ' ')}\``,
         check: [
           {
@@ -364,7 +367,7 @@ spec:
     id: 'black-memory-truth',
     title: '메모리만 늘려',
     summary:
-      '가격 API 가 메모리 부족으로 죽을 때마다 한도를 두 배로 늘려 왔다. 다음에도 언제 죽는지 셈해 보이고, 무엇이 자라는지 찾아 새는 캐시를 고치고, 한도를 제자리로 돌린다.',
+      '가격 API 가 메모리 부족으로 죽을 때마다 한도를 두 배로 늘려 왔다. 다음에도 언제 죽는지 셈해 보이고⟦, 무엇이 자라는지 찾아 새는 캐시를 고치고, 한도를 제자리로 돌린다.¦, 진짜 까닭을 고친 뒤 한도를 제자리로 돌린다.⟧',
     rank: 'senior',
     skill: 'k8s · Python',
     chapter: 'k8s-pods',
@@ -420,7 +423,8 @@ spec:
         note: `열 시간에 ${LEAK * 10}MB, 한 시간에 ${LEAK}MB. 새는 빠르기와 똑같아요. 범인이 하나라는 뜻이에요.`,
       },
       {
-        label: 'cache.py 고치기: 60초만 기억하고, size 개를 넘으면 가장 오래 안 쓴 것부터 버리기 (test_cache.py)',
+        label:
+          'cache.py 고치기: ⟦60초만 기억하고, size 개를 넘으면 가장 오래 안 쓴 것부터 버리기¦요청이 올 때마다 자라고 줄지 않는다⟧ (test_cache.py)',
         hint: '키에 시각을 붙여서 매초 새 칸이 생겨요. 키는 `key` 만 쓰고 `(값, 언제까지)` 를 넣어요. 꺼낼 때 `self.kept.pop(key, (None, None))` 로 뺐다가 다시 넣으면 맨 뒤로 가요 (dict 는 넣은 순서를 지켜요). 넘치면 `del self.kept[next(iter(self.kept))]`. `python3 test_cache.py`',
         check: [{ pythonPass: 'test_cache.py' }],
         solve: [edit('cache.py', CACHE_BUG, CACHE_FIX), sh('python3 test_cache.py')],
@@ -609,7 +613,8 @@ print('OK — offboard')
         note: '열쇠를 바꿔도 이미 방 안에 있는 사람은 나가지 않아요. 둘 다 해야 닫힌 거예요.',
       },
       {
-        label: 'offboard.py 고치기: 그 사람 것은 모두 닫고, 알던 공용 비밀은 바꾸기 (test_offboard.py)',
+        label:
+          'offboard.py 고치기: ⟦그 사람 것은 모두 닫고, 알던 공용 비밀은 바꾸기¦메일만 닫고 끝난다⟧ (test_offboard.py)',
         hint: "`todo = sorted(person['has'])` 에, `shared` 를 돌며 그 사람이 아는 것 (`person['login'] in who`) 을 `f'rotate:{name}'` 으로 이름순으로 더해요. 고친 뒤 `python3 test_offboard.py`",
         check: [{ pythonPass: 'test_offboard.py' }],
         solve: [edit('offboard.py', OFF_BUG, OFF_FIX), sh('python3 test_offboard.py')],
@@ -722,7 +727,7 @@ print('OK — salt')
     id: 'black-skewed-join',
     title: '한 명만 일하는 조인',
     summary:
-      '서버를 여덟 대로 늘렸는데 배치는 그대로 세 시간. 일이 한 작업에만 몰린 것을 숫자로 보이고, 쏠린 키가 무엇인지 찾아, 비회원은 따로 세고 진짜 큰 손님은 나눠 담는다.',
+      '서버를 여덟 대로 늘렸는데 배치는 그대로 세 시간. ⟦일이 한 작업에만 몰린 것을 숫자로 보이고, 쏠린 키가 무엇인지 찾아, 비회원은 따로 세고 진짜 큰 손님은 나눠 담는다.¦여덟 대가 무엇을 하고 있는지 보고, 정말 빨라지게 고친다.⟧',
     rank: 'senior',
     skill: 'Spark · SQL',
     chapter: 'shuffle',
@@ -776,7 +781,8 @@ print('OK — salt')
         note: `짝이 하나도 없는 줄 ${RIDES[0]![1]}개를 짝 찾으러 보내고 있었어요. 조인할 필요가 없던 거예요.`,
       },
       {
-        label: "black_skew_report (city, rides, km) 채우기: 비회원은 조인하지 않고 '비회원' 한 줄로 따로 세서 합치기",
+        label:
+          "black_skew_report (city, rides, km) 채우기: ⟦비회원은 조인하지 않고 '비회원' 한 줄로 따로 세서 합치기¦비회원은 '비회원' 한 줄로 (조인에서 한 작업에 몰리지 않게)⟧",
         hint: `회원만 조인한 것과 비회원을 센 것을 \`UNION ALL\` 로 붙여요: \`${REPORT_SQL}\``,
         check: [
           {
@@ -790,7 +796,8 @@ print('OK — salt')
         note: '빼지 않고 길을 나눴어요. 비회원이 이동의 대부분인 것도 보고서에 그대로 보여요.',
       },
       {
-        label: 'salt.py 고치기: 짝이 있는 쏠린 키는 여덟 칸으로 나눠 담기 (test_salt.py)',
+        label:
+          'salt.py 고치기: ⟦짝이 있는 쏠린 키는 여덟 칸으로 나눠 담기¦많이 탄 회원 하나 때문에 여전히 한 작업만 바쁘다⟧ (test_salt.py)',
         hint: '큰 쪽은 `enumerate` 로 줄 번호를 세어 쏠린 키에 `i % SALTS` 를, 나머지에는 0 을 붙여요. 작은 쪽은 쏠린 키를 `range(SALTS)` 만큼 복사하고 나머지는 한 번만. `python3 test_salt.py`',
         check: [{ pythonPass: 'test_salt.py' }],
         solve: [edit('salt.py', SALT_BUG, SALT_FIX), sh('python3 test_salt.py')],
@@ -917,7 +924,7 @@ print('OK — board')
     id: 'black-double-count',
     title: '두 번 세는 전광판',
     summary:
-      '실시간 주문 전광판이 정산보다 많다. 다시 읽어 두 번 센 것과 늦게 와서 엉뚱한 분에 들어간 것을 가려내고, 한 번만 세고 기다릴 만큼만 기다리는 집계로 고친다.',
+      '실시간 주문 전광판이 정산보다 많다. ⟦다시 읽어 두 번 센 것과 늦게 와서 엉뚱한 분에 들어간 것을 가려내고, 한 번만 세고 기다릴 만큼만 기다리는 집계로 고친다.¦얼마나, 왜 많은지 가려내고 정산과 맞게 고친다.⟧',
     rank: 'senior',
     skill: 'Kafka · Python',
     chapter: 'spark-streaming',
@@ -961,7 +968,8 @@ print('OK — board')
         note: '합은 맞아도 분마다의 숫자가 틀려요. "10시 2분에 주문이 몰렸다" 가 사실은 터널 출구였을 수 있어요.',
       },
       {
-        label: 'board.py 고치기: 한 번만, 일어난 분에, 닫힌 뒤에 온 것은 late 에 (test_board.py)',
+        label:
+          'board.py 고치기: ⟦한 번만, 일어난 분에, 닫힌 뒤에 온 것은 late 에¦다시 온 것도 또 세고, 늦게 온 것은 엉뚱한 분에 센다⟧ (test_board.py)',
         hint: '`self.seen = set()` 과 `self.newest = 0` 을 더해요. `add` 에서는 이미 본 번호면 `return`, 아니면 seen 에 넣고 `newest` 를 큰 쪽으로. `minute = happened // 60`, `(minute + 1) * 60 + self.wait <= self.newest` 면 late 에 넣고 끝, 아니면 세요. `python3 test_board.py`',
         check: [{ pythonPass: 'test_board.py' }],
         solve: [edit('board.py', COUNT_BUG, COUNT_FIX), sh('python3 test_board.py')],

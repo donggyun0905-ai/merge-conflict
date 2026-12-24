@@ -481,7 +481,8 @@ export const engramOutbox: MissionDef = {
   steps: [
     {
       id: 'tests',
-      label: 'save_conversation 을 Outbox 로 고쳐 test_outbox.py 통과시키기',
+      label:
+        '⟦save_conversation 을 Outbox 로 고쳐¦저장은 됐는데 이벤트가 사라지는 일이 없게 ingest.py · backfill.py 를 고쳐⟧ test_outbox.py 통과시키기',
       hint: "`cd ~/engram` → `python3 check_sync.py` 로 빠진 대화부터 봐요. `code ingest.py`: 한 `with transaction() as tx:` 안에서 `tx.insert('conversations', conv)` 와 `tx.insert('outbox', outbox_row(conv))` 를 같이 하고, `publish` 는 지워요. `code backfill.py`: `missing_ids()` 마다 `outbox_row` 를 넣어요. 그다음 `python3 test_outbox.py`.",
       check: testsPassed,
     },

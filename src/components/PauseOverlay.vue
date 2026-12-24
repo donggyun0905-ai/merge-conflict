@@ -4,6 +4,7 @@ import { togglePause } from '../game/clock'
 import { stamp, store } from '../game/store'
 import { backToTitle } from '../game/save'
 import { pathLabel } from '../game/path'
+import DifficultySetting from './DifficultySetting.vue'
 import SoundSettings from './SoundSettings.vue'
 import SceneSettings from './SceneSettings.vue'
 import PlayStatsSetting from './PlayStatsSetting.vue'
@@ -57,6 +58,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <p class="sub">회사 시계가 멈췄어요. 진행 상황은 자동 저장돼 있어요.</p>
         <button ref="resume" class="resume" @click="togglePause">계속하기</button>
         <p class="hint"><kbd>Esc</kbd> 를 다시 눌러도 이어서 해요</p>
+        <DifficultySetting class="settings" />
         <SoundSettings class="settings" />
         <SceneSettings class="settings" />
         <PlayStatsSetting class="settings" />

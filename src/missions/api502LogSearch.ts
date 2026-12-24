@@ -175,7 +175,7 @@ export const api502LogSearch: MissionDef = dealtMission(() => ({
     },
     {
       id: 'db',
-      label: 'DB (db-01) 로그에서 거절한 이유와 누가 연결했는지',
+      label: '⟦DB (db-01) 로그에서 거절한 이유와 누가 연결했는지¦그 뒤쪽 서버의 로그에서 진짜 까닭 찾기⟧',
       hint: '`logcli query \'{host="db-01"}\' --since=1h --forward`. FATAL 앞에 어떤 사용자 · 프로그램이 들어왔는지 봐요.',
       gui: '로그 탭에서 `{host="db-01"}`.',
       check: async (ws) =>
@@ -187,7 +187,7 @@ export const api502LogSearch: MissionDef = dealtMission(() => ({
     },
     {
       id: 'batch',
-      label: '그 시각 batch-01 에서 시작한 작업 찾기',
+      label: '⟦그 시각 batch-01 에서 시작한 작업 찾기¦누가 그 일을 일으켰는지 찾기⟧',
       hint: `\`logcli query '{host="batch-01"}' --since=1h\`. ${from()}:00 에 cron 이 무엇을 돌렸고, 그 작업이 연결을 몇 개 열었는지.`,
       gui: '로그 탭에서 `{host="batch-01"}`.',
       check: async (ws) => (await queries(ws)).some((q) => q.shown.some((l) => l.includes(`workers=${workers()}`))),

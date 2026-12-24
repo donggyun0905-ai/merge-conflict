@@ -9,6 +9,7 @@ import type { Dealt } from './deal'
 import { HOME } from '../../terminal/fs'
 import type { Disk } from '../../terminal/fs'
 import type { Workspace } from '../../terminal/workspace'
+import { graded } from '../difficulty'
 import type { MissionDef, SolutionStep } from '../types'
 
 /**
@@ -205,12 +206,12 @@ export const holdsIn = (ws: Workspace, id: string, checks: BankCheck[]) =>
  * that looks at the mission (ticket, checks, walkthrough) sees the same numbers.
  */
 export function blackMission(s: BlackSpec | Dealt, place: KitPlace = BLACK_PLACE): MissionDef {
-  const first = build(s, place)
+  const first = graded(build(s, place))
   if (!('at' in s)) return first
   const built = new Map<BlackSpec, MissionDef>([[s.at(0), first]])
   const now = () => {
     const spec = inPlay(s)
-    if (!built.has(spec)) built.set(spec, build(spec, place))
+    if (!built.has(spec)) built.set(spec, graded(build(spec, place)))
     return built.get(spec)!
   }
   const def = {} as MissionDef

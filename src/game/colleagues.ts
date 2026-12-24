@@ -1,6 +1,6 @@
 import type { RoomId } from '../data/messages'
 import { expertFor, isBossRoom, roomName, staffById, staffLabel } from '../data/staff'
-import { stuckOn } from './help'
+import { nextHint, stuckOn } from './help'
 import { chatted, expertHint, hardHelper, hardTip, openRequest } from './bond'
 import { isCoworker } from '../data/bond'
 import { pendingNews, pendingQuiz } from './news'
@@ -62,7 +62,7 @@ export function answer(id: RoomId, topic: Topic): string {
   if (!at) return v.idle
   const expert = expertFor(at.mission.skill)
   if (expert.id !== id) return v.notMine(staffLabel(expert.id))
-  return (isCoworker(id) && expertHint(id)) || v.hint(at.step.hint)
+  return (isCoworker(id) && expertHint(id)) || v.hint(nextHint() ?? at.step.hint)
 }
 
 /** 인연 100's weekly look together: every command of the part the player is on, in order. */
