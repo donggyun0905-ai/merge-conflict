@@ -6,12 +6,14 @@ import { promotionFrom } from '../data/promotions'
 import { rankById } from '../data/ranks'
 import {
   blackPay,
+  dealUsual,
   dueLater,
   dueText,
   fatigueRate,
   incidentGapDays,
   rankFloor,
   startBlack,
+  transferToSubsidiary,
   workEnd,
 } from '../game/black'
 import { askAngelForHint } from '../game/help'
@@ -163,6 +165,20 @@ describe('블랙기업 루트로 가는 길', () => {
     expect(dealt).toEqual([0, 1, 2, 3, 0])
     Object.assign(store, { black: { ...initialProgress().black, deal: undefined } })
     expect(deal.now).toBe(0)
+  })
+
+  it('일반 새 게임도 판마다 숫자가 다르고, 전출을 가도 그 숫자를 그대로 쓴다', () => {
+    localStorage.removeItem('merge-conflict-deal')
+    const seen = Array.from({ length: DEALS + 1 }, () => {
+      Object.assign(store, initialProgress())
+      dealUsual(() => 0.6)
+      return deal.now
+    })
+    expect(seen).toEqual([2, 3, 0, 1, 2])
+    expect(missionById['lead-build-coupon-once']!.summary).toContain('14장')
+    transferToSubsidiary()
+    expect(store.path.id).toBe('black')
+    expect(deal.now).toBe(2)
   })
 
   it('새 게임 모드는 새로고침 한 번을 건너가고 한 번 쓰면 사라진다', () => {

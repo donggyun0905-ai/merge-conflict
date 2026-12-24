@@ -146,19 +146,37 @@ function greet(from: 'angel' | 'devil', text: string) {
 }
 
 const DEAL_KEY = 'merge-conflict-hell-deal'
+const USUAL_DEAL_KEY = 'merge-conflict-deal'
+
+/** The deal after the last one kept under `key` in this browser (`start` when there is none), kept in turn. */
+function nextDeal(key: string, start: number): number {
+  try {
+    const last = Number.parseInt(localStorage.getItem(key) ?? '', 10)
+    const n = (Number.isNaN(last) ? start : last + 1) % DEALS
+    localStorage.setItem(key, String(n))
+    return n
+  } catch {
+    // No storage in this browser.
+    return start
+  }
+}
 
 /**
  * 판마다 다른 문제: which numbers this slot's work is dealt with (missions/black/deal.ts). The next one
  * after the last game at the subsidiary in this browser, so that playing again is not from memory.
  */
 function dealNext() {
-  try {
-    const last = Number.parseInt(localStorage.getItem(DEAL_KEY) ?? '-1', 10) || 0
-    store.black.deal = (last + 1) % DEALS
-    localStorage.setItem(DEAL_KEY, String(store.black.deal))
-  } catch {
-    // No storage in this browser: always the first deal.
-  }
+  store.black.deal = nextDeal(DEAL_KEY, 0)
+}
+
+/**
+ * The same for a new game at 본사 (the lead's building jobs so far). The first one is any deal:
+ * a player from before this has seen the first numbers. The slot keeps it for good, a transfer included, since
+ * the job in hand was laid out with it.
+ */
+export function dealUsual(random: () => number = Math.random) {
+  store.black.deal = nextDeal(USUAL_DEAL_KEY, Math.floor(random() * DEALS))
+  store.black.dealt = true
 }
 
 const DRAWN_KEY = 'merge-conflict-hell-drawn'
@@ -211,7 +229,7 @@ const missedHalfBoss = (id: string) => {
 /** Pay cut and the first words, once the slot is on the path. */
 function arrive(how: 'start' | 'transfer') {
   cast.black = true
-  dealNext()
+  if (!store.black.dealt) dealNext()
   drawWork()
   store.wallet.salary = blackPay(store.wallet.salary)
   note('devil', `${HELL} 소속 · 연봉 ${Math.round(store.wallet.salary / 10_000).toLocaleString('ko-KR')}만 원`)

@@ -27,7 +27,7 @@ import {
   takePendingMode,
   takePendingName,
 } from './slots'
-import { careerHire, startBlack } from './black'
+import { careerHire, dealUsual, onBlack, startBlack } from './black'
 import type { SlotId } from './slots'
 import { collect } from './gallery'
 import { seedMastery } from './mastery'
@@ -199,6 +199,8 @@ export const gameReady: Promise<void> = (async () => {
     // 2세 (game/heir.ts): the child's start, kept over the reload that wiped the slot.
     const heir = takePendingHeir()
     if (heir) applyHeir(heir)
+    // 판마다 다른 문제: at the subsidiary startBlack has dealt already.
+    if (!onBlack()) dealUsual()
     // 0일차 오리엔테이션 (data/campaign.ts): a new game starts the day before Day 1 (a 경력직 on Day 1).
     startDay(careerHire() ? 1 : 0)
     if (heir) store.discipline.queue.push({ type: 'cut', id: 'heir-first-day', arg: heirArg() })
