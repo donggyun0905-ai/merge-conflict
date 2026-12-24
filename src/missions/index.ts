@@ -144,6 +144,7 @@ import { hellIncidentMissions } from './black/hellIncidents'
 import { bossMissions } from './boss'
 import { blackExit } from './blackExit'
 import { followUps } from './followUps'
+import { leadBuilds } from './leadBuilds'
 import type { MissionDef } from './types'
 
 /** Every mission in the game, in the order they are met. */
@@ -303,6 +304,7 @@ export const missions: MissionDef[] = [
   blackExit,
   // 마도진 길로 한 업무가 며칠 뒤 돌아오는 후속 버그 (G-9f, game/fork.ts)
   ...followUps,
+  ...leadBuilds,
   // 돌아온 선택: 지옥회사에서 마지막 단계를 미룬 업무 (H-8)
   ...comebackMissions,
 ]

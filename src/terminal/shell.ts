@@ -133,7 +133,7 @@ const HELP = `사내 PC 명령어
 
 연결하기: 명령 | 명령 (앞 결과를 뒤로), 명령 > 파일 (저장), >> (덧붙이기), < 파일 (입력), 2>/dev/null (오류 버리기)
 이어 하기: A && B (A 가 성공하면 B), A || B (실패하면 B), A ; B (차례로)
-변수: NAME=값 · export NAME=값 · echo $NAME · $? (방금 결과) · $(명령) (결과를 그 자리에)
+변수: NAME=값 · export NAME=값 · echo $NAME · $? (방금 결과) · $(명령) (결과를 그 자리에) · 스크립트 안의 $1 $2 $@ $# (넘긴 값)
 Tip: Tab 키로 파일 이름 자동완성, ↑/↓ 키로 이전 명령 불러오기`
 
 /** A shell bound to one workspace: its disk, current folder and editor. */
@@ -300,7 +300,7 @@ export function createShell(io: TermIO, ws: Workspace) {
       if (args[0] === '-c')
         return void (args[1] ? await runChain(args[1], io) : println(io, 'bash: -c: 명령이 필요합니다'))
       if (!args[0]) return println(io, 'bash: 이 터미널이 이미 bash 예요. 스크립트는 bash <파일> 로 실행해요')
-      await runScript(args[0], io, false)
+      await runScript(args[0], io, false, args.slice(1))
     },
     sh: (args, io, stdin) => commands.bash!(args, io, stdin),
 
@@ -2331,7 +2331,10 @@ else:
       .join('')
   }
 
-  /** $NAME, ${NAME}, $? and $(명령) outside single quotes. Unknown names stay as typed. */
+  /** What the running script was called with: its name ($0), then $1 … (null at the prompt). */
+  let scriptArgs: string[] | null = null
+
+  /** $NAME, ${NAME}, $?, $(명령) and a script's $1 · $@ · $# outside single quotes. Unknown names stay as typed. */
   async function substitute(line: string): Promise<string> {
     let out = ''
     let quote: string | null = null
@@ -2365,6 +2368,14 @@ else:
       if (line[i + 1] === '?') {
         out += String(status)
         i++
+        continue
+      }
+      const arg = scriptArgs && /^(?:\{([\d@*#])\}|([\d@*#]))/.exec(line.slice(i + 1))
+      if (arg) {
+        const [, ...given] = scriptArgs!
+        const which = arg[1] ?? arg[2]!
+        out += which === '#' ? given.length : /\d/.test(which) ? (scriptArgs![Number(which)] ?? '') : given.join(' ')
+        i += arg[0].length
         continue
       }
       const m = /^\{([A-Za-z_]\w*)\}|^([A-Za-z_]\w*)/.exec(line.slice(i + 1))
@@ -2406,7 +2417,7 @@ else:
    * Run a shell script: every line as if typed, in a subshell (a `cd` inside does not move the prompt).
    * `./x.sh` needs the execute bit; `bash x.sh` only reads the file, as in real bash.
    */
-  async function runScript(file: string, out: TermIO, direct: boolean): Promise<boolean> {
+  async function runScript(file: string, out: TermIO, direct: boolean, args: string[] = []): Promise<boolean> {
     const path = resolvePath(file, ws.cwd)
     if (!(await exists(path))) {
       println(out, `bash: ${file}: 그런 파일이나 디렉터리가 없습니다`)
@@ -2425,6 +2436,8 @@ else:
       return false
     }
     const cwd = ws.cwd
+    const outer = scriptArgs
+    scriptArgs = [file, ...args]
     let stopOnError = false
     scriptDepth++
     try {
@@ -2448,6 +2461,7 @@ else:
       }
     } finally {
       scriptDepth--
+      scriptArgs = outer
       ws.cwd = cwd
     }
     return status === 0
@@ -2540,7 +2554,7 @@ else:
       grepHit = null
       if (!cmd && name.includes('/')) {
         // ./count.sh · ~/bin/x.sh · /path/x.sh: a script on the disk.
-        failed = !(await runScript(name, out, true))
+        failed = !(await runScript(name, out, true, args))
       } else if (!cmd) {
         println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
         // A script in this folder: the shell only looks in PATH, so it wants ./ in front.

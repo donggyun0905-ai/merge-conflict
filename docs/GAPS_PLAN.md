@@ -171,6 +171,23 @@ G-10a 는 다른 항목과 겹치지 않아서 언제든 먼저 해도 돼요. �
 | G-11c | **YARN 자원 관리:** `yarn application -list/-status/-kill` · `yarn logs -applicationId` · 큐 (`--queue`, 큐마다 용량), 컨테이너 OOM (`Container killed by YARN for exceeding memory limits` · `spark.executor.memoryOverhead`), 대기 중 (ACCEPTED) 인 이유. 긴급 `yarn-container-oom` (새벽 배치가 메모리 초과로 죽음, 로그에서 찾아 overhead · 파티션 수로 고치기)                                                                                                                                 | 시니어      | 서지윤 · 오태식 |
 | G-11d | **스키마 관리:** Schema Registry (`curl` 로 `/subjects` · `/versions`, G-1 의 HTTP), Avro 스키마 (`.avsc`), 호환성 (BACKWARD · FORWARD · FULL, 필드 추가는 기본값과 함께, 이름 바꾸기 · 타입 바꾸기는 거절). Kafka 프로듀서가 등록 안 된 스키마로 보내면 실패. 업무 `schema-evolution` (앱 이벤트에 필드를 더하다 호환성 오류 → 기본값을 둔 새 버전으로 등록, 옛 컨슈머가 계속 읽는지 확인). G-6c CDC 가 이 위에 올라가요                                                                           | 시니어      | 서지윤 · 윤성호 |
 
+## G-13. 리드의 큰 개발 업무 (2026-12-24)
+
+사용자: "내가 취업해서 잘 하려고 만드는 게임이라서… 리드랑 CTO 가 되어서도 지휘보다는 개발을 똑같이 이어서 하나?" 관리 업무 10개와 CTO 6개는 두고, 리드에 개발 업무 10개를 번갈아 넣어요. 빈 함수와 요구 사항에서 시작해 도구 두셋을 잇고, 포트폴리오처럼 README 로 끝나요.
+
+| 업무                        | 도구                               | 면접에서 말할 것                     |
+| --------------------------- | ---------------------------------- | ------------------------------------ |
+| `lead-build-live-sales`     | Kafka · Spark Streaming · SQL      | 키 고르기, 두 번 온 것, 늦은 취소    |
+| `lead-build-daily-pipeline` | Airflow · Python                   | 격리, 다시 돌려도 같은 결과          |
+| `lead-build-star-dbt`       | dbt · SQL                          | 사실 표 한 줄은 무엇인가             |
+| `lead-build-ship-service`   | Docker · CI · Kubernetes           | 태그, 비밀값, 멈춤 없는 교체         |
+| `lead-build-ranking`        | Spark · Redis                      | 미리 계산, 갈아 끼우기               |
+| `lead-build-member-history` | CDC · SQL · Python                 | SCD2, 지난 어느 날을 묻기            |
+| `lead-build-quality-gate`   | DuckDB · Python · 셸               | 세는 일과 막는 일, 선 긋기           |
+| `lead-build-coupon-once`    | PostgreSQL · Python                | 멱등 키, 유일 제약, 조건 있는 UPDATE |
+| `lead-build-slo-alert`      | Prometheus · Alertmanager · Python | SLO, 실패 예산, 번 레이트            |
+| `lead-build-late-data`      | Hive · HDFS · Trino · Python       | 늦게 온 자료, 하루 단위 덮어쓰기     |
+
 ## 12. 순서 표
 
 같은 줄의 "먼저" 가 끝나야 시작해요. 상태는 PR 마다 고쳐요.

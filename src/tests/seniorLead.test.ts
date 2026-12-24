@@ -8,7 +8,7 @@ import { runSql } from '../sql/console'
 import { freshDisk, passedSteps, testWorkspace } from './helpers'
 
 describe('시니어 · 리드 순번 업무', () => {
-  it('시니어 아홉 개(Redis 락 · 리밸런스 · 등급 이력 · 정산 배치 포함), 리드 다섯 개', () => {
+  it('시니어 아홉 개(Redis 락 · 리밸런스 · 등급 이력 · 정산 배치 포함), 리드는 관리 업무와 개발 업무를 번갈아', () => {
     expect(rankTrack.senior).toEqual([
       'engram-outbox',
       'review-seojun-pr',
@@ -35,15 +35,25 @@ describe('시니어 · 리드 순번 업무', () => {
     ])
     expect(rankTrack.lead).toEqual([
       'lead-sprint-plan',
+      'lead-build-live-sales',
       'lead-dora-metrics',
+      'lead-build-daily-pipeline',
       'lead-one-on-one',
+      'lead-build-star-dbt',
       'lead-hiring',
+      'lead-build-ship-service',
       'lead-postmortem',
+      'lead-build-ranking',
       'lead-okr',
+      'lead-build-member-history',
       'lead-appraisal',
+      'lead-build-quality-gate',
       'lead-onboarding-plan',
+      'lead-build-coupon-once',
       'lead-tech-debt',
+      'lead-build-slo-alert',
       'lead-realtime-dashboard',
+      'lead-build-late-data',
     ])
   })
 })
