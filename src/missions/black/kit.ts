@@ -4,6 +4,8 @@ import { ANSWER, readOr } from '../../data/daily/types'
 import type { DailyCtx } from '../../data/daily/types'
 import { rankById } from '../../data/ranks'
 import type { RankId } from '../../data/ranks'
+import { inPlay } from './deal'
+import type { Dealt } from './deal'
 import { HOME } from '../../terminal/fs'
 import type { Disk } from '../../terminal/fs'
 import type { Workspace } from '../../terminal/workspace'
@@ -154,7 +156,8 @@ export interface PutBack {
   repo?: boolean
 }
 
-export async function putBack(ws: Workspace, s: BlackSpec, what: PutBack) {
+export async function putBack(ws: Workspace, job: BlackSpec, what: PutBack) {
+  const s = inPlay(job)
   const dir = blackDir(s.id)
   for (const f of what.files ?? []) await ws.disk.writeText(`${dir}/${f}`, s.files?.[f] ?? '')
   const c: DailyCtx = { ws, dir, mongoDb: BLACK_MONGO_DB }
@@ -165,7 +168,8 @@ export async function putBack(ws: Workspace, s: BlackSpec, what: PutBack) {
 }
 
 /** Start a job over: its folder and tables as on the first morning. */
-export async function startOver(ws: Workspace, s: BlackSpec) {
+export async function startOver(ws: Workspace, job: BlackSpec) {
+  const s = inPlay(job)
   const dir = blackDir(s.id)
   if (await ws.disk.exists(dir)) await removeTree(ws.disk, dir)
   await layOut(ws.disk, s, BLACK_PLACE)
@@ -176,7 +180,26 @@ export async function startOver(ws: Workspace, s: BlackSpec) {
 export const holdsIn = (ws: Workspace, id: string, checks: BankCheck[]) =>
   passes({ ws, dir: blackDir(id), mongoDb: BLACK_MONGO_DB }, checks)
 
-export function blackMission(s: BlackSpec, place: KitPlace = BLACK_PLACE): MissionDef {
+/**
+ * A mission of the kit. A job that is dealt anew each game (deal.ts) reads as the deal in play, so everything
+ * that looks at the mission (ticket, checks, walkthrough) sees the same numbers.
+ */
+export function blackMission(s: BlackSpec | Dealt, place: KitPlace = BLACK_PLACE): MissionDef {
+  const first = build(s, place)
+  if (!('at' in s)) return first
+  const built = new Map<BlackSpec, MissionDef>([[s.at(0), first]])
+  const now = () => {
+    const spec = inPlay(s)
+    if (!built.has(spec)) built.set(spec, build(spec, place))
+    return built.get(spec)!
+  }
+  const def = {} as MissionDef
+  for (const key of Object.keys(first) as (keyof MissionDef)[])
+    Object.defineProperty(def, key, { enumerable: true, get: () => now()[key] })
+  return def
+}
+
+function build(s: BlackSpec, place: KitPlace): MissionDef {
   const ctx = (ws: Workspace): DailyCtx => ({ ws, dir: dirOf(place, s.id), mongoDb: BLACK_MONGO_DB })
   const sqlSetup = (s.setup ?? []).flatMap((step) => ('sql' in step ? [step.sql] : []))
   let cdDone = false

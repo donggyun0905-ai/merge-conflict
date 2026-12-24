@@ -145,6 +145,8 @@ it.runIf(process.env.HELL_RUN)(
     Object.assign(store, initialProgress(), { visit: null, view: 'office', banner: null, examOpen: false })
     await ws.disk.mkdirp(HOME)
     await seedCommuteApp(ws.disk)
+    // 판마다 다른 문제: HELL_DEAL=0…3 picks the numbers (missions/black/deal.ts).
+    localStorage.setItem('merge-conflict-hell-deal', String(Number(process.env.HELL_DEAL ?? 0) - 1))
     startBlack()
     startDay(store.career.day)
     const stuck: string[] = []
