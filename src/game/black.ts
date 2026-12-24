@@ -18,6 +18,7 @@ import {
   withReview,
   workBefore,
 } from '../data/campaign'
+import { deal, DEALS } from '../missions/black/deal'
 import { recordScene } from './gallery'
 import { playScene } from './scene'
 import type { PlayOptions } from './scene'
@@ -141,9 +142,26 @@ function greet(from: 'angel' | 'devil', text: string) {
   store.messages.push({ from, time: stamp(), text })
 }
 
+const DEAL_KEY = 'merge-conflict-hell-deal'
+
+/**
+ * 판마다 다른 문제: which numbers this slot's work is dealt with (missions/black/deal.ts). The next one
+ * after the last game at the subsidiary in this browser, so that playing again is not from memory.
+ */
+function dealNext() {
+  try {
+    const last = Number.parseInt(localStorage.getItem(DEAL_KEY) ?? '-1', 10) || 0
+    store.black.deal = (last + 1) % DEALS
+    localStorage.setItem(DEAL_KEY, String(store.black.deal))
+  } catch {
+    // No storage in this browser: always the first deal.
+  }
+}
+
 /** Pay cut and the first words, once the slot is on the path. */
 function arrive(how: 'start' | 'transfer') {
   cast.black = true
+  dealNext()
   store.wallet.salary = blackPay(store.wallet.salary)
   note('devil', `${HELL} 소속 · 연봉 ${Math.round(store.wallet.salary / 10_000).toLocaleString('ko-KR')}만 원`)
   if (how === 'transfer') {
@@ -217,6 +235,11 @@ export function installBlackRules() {
   on('clock.tick', checkDeadline)
   // The subsidiary's people are on whenever the slot is on the path (a loaded save included).
   watch(onBlack, (black) => (cast.black = black), { immediate: true, flush: 'sync' })
+  watch(
+    () => store.black?.deal ?? 0,
+    (n) => (deal.now = n),
+    { immediate: true, flush: 'sync' },
+  )
 
   on('affinity.changed', ({ boss }) => {
     if (boss !== 'devil' || !canBeSent()) return

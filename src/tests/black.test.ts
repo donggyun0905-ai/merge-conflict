@@ -18,6 +18,8 @@ import { askAngelForHint } from '../game/help'
 import { assign, currentMission, ticket } from '../game/work'
 import { handoverPath } from '../missions/blackVariant'
 import { missionById } from '../missions'
+import { deal, DEALS } from '../missions/black/deal'
+import { hardMid } from '../missions/black/hardMid'
 import { leaveOffice } from '../game/career'
 import { playNextCall } from '../game/discipline'
 import { emit } from '../game/events'
@@ -145,6 +147,22 @@ describe('블랙기업 루트로 가는 길', () => {
     expect(store.flags.dbAccess).toBe(true)
     expect(texts('devil').at(-1)).toBe(blackTexts.startDevil)
     expect(startBlack()).toBe(false) // once
+  })
+
+  it('판마다 다른 문제: 자회사에 갈 때마다 다음 판의 숫자가 나오고, 예전 저장은 처음 판 그대로다', () => {
+    localStorage.removeItem('merge-conflict-hell-deal')
+    const [job] = hardMid
+    const dealt = Array.from({ length: DEALS + 1 }, () => {
+      Object.assign(store, initialProgress())
+      expect(deal.now).toBe(0) // a slot that has not been there, or a save from before
+      startBlack()
+      expect(deal.now).toBe(store.black.deal)
+      expect(missionById[job!.id]!.steps[0]!.hint).toContain('paygate.csv')
+      return store.black.deal
+    })
+    expect(dealt).toEqual([0, 1, 2, 3, 0])
+    Object.assign(store, { black: { ...initialProgress().black, deal: undefined } })
+    expect(deal.now).toBe(0)
   })
 
   it('새 게임 모드는 새로고침 한 번을 건너가고 한 번 쓰면 사라진다', () => {

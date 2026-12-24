@@ -1,22 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { BankStep } from '../data/bank/types'
+import { DEALS } from '../missions/black/deal'
 import { blackMission } from '../missions/black/kit'
-import { hardLead } from '../missions/black/hardLead'
-import { hardLead2 } from '../missions/black/hardLead2'
-import { hardMid } from '../missions/black/hardMid'
-import { hardMid2 } from '../missions/black/hardMid2'
-import { hardSenior } from '../missions/black/hardSenior'
-import { hardSenior2 } from '../missions/black/hardSenior2'
+import type { BlackSpec } from '../missions/black/kit'
 import { bossSpecs } from '../missions/boss'
-import { comebackSpecs } from '../missions/black/comeback'
-import { hellIncidentSpecs } from '../missions/black/hellIncidents'
 import { migrate } from '../game/saveMigrations'
-import { runSql } from '../sql/console'
-import { plainText } from '../terminal/io'
 import { HOME } from '../terminal/fs'
-import { freshDisk, testWorkspace } from './helpers'
+import { afterSpecs, dealtSpecs, playDeal } from './blackPlay'
+import { freshDisk } from './helpers'
 
-const specs = [...hardMid, ...hardMid2, ...hardSenior, ...hardSenior2, ...hardLead, ...hardLead2, ...bossSpecs]
+const specs = [...dealtSpecs, ...bossSpecs]
 
 /** 블랙기업 하드 업무 (2026-12-23): long, and each step only passes once it is really solved. */
 describe('블랙기업 하드 업무', () => {
@@ -50,38 +42,19 @@ describe('블랙기업 하드 업무', () => {
     expect(await disk.readText(`${dir}/deps.py`)).toBe('mine\n')
   })
 
-  for (const spec of [...specs, ...hellIncidentSpecs, ...comebackSpecs])
-    it(`${spec.id} 단계마다: 풀기 전엔 아니고, 풀면 되며, 앞 단계도 그대로다`, async () => {
-      const def = blackMission(spec)
-      const disk = freshDisk()
-      await def.setup(disk)
-      const t = testWorkspace(disk)
-      await def.setupDb?.(t.ws.db)
-      const dir = `${HOME}/black/${spec.id}`
-      t.ws.cwd = dir
-      const play = async (s: BankStep): Promise<string> => {
-        if ('sh' in s) {
-          const from = t.output.length
-          await t.shell.run(s.sh)
-          return `$ ${s.sh}\n${plainText(t.output.slice(from).join(''))}`
-        }
-        if ('sql' in s) return (await runSql(t.ws, s.sql)).error ?? ''
-        const path = `${dir}/${s.edit.file}`
-        const text = await disk.readText(path)
-        expect(text, path).toContain(s.edit.find)
-        await disk.writeText(
-          path,
-          text.replace(s.edit.find, () => s.edit.replace),
-        )
-        return ''
+  it('판마다 다른 문제: 업무는 같고, 숫자와 답이 달라진다', () => {
+    /** What a player would have to remember: the answers, and the data they are looked up in. */
+    const memory = (s: BlackSpec) => JSON.stringify([s.steps.map((x) => x.check), s.files, s.setup])
+    for (const s of [...dealtSpecs, ...bossSpecs, ...afterSpecs]) {
+      const all = Array.from({ length: DEALS }, (_, n) => s.at(n))
+      expect(new Set(all.map(memory)).size, s.id).toBe(DEALS)
+      for (const d of all) {
+        expect(d.id).toBe(s.id)
+        expect(d.steps.length, s.id).toBe(s.steps.length)
+        expect(Object.keys(d.files ?? {}), s.id).toEqual(Object.keys(s.files ?? {}))
       }
-      for (const [i, step] of spec.steps.entries()) {
-        expect(await def.steps[i]!.check(t.ws), `${i + 1}단계 풀기 전`).toBe(false)
-        const out: string[] = []
-        for (const x of step.solve) out.push(await play(x))
-        if (process.env.SHOW) console.log(out.join('\n'))
-        expect(await def.steps[i]!.check(t.ws), `${i + 1}단계 풀이 뒤: ${step.label}\n${out.join('\n')}`).toBe(true)
-        for (let j = 0; j < i; j++) expect(await def.steps[j]!.check(t.ws), `${j + 1}단계가 깨짐`).toBe(true)
-      }
-    }, 120_000)
+    }
+  })
+
+  playDeal(0, [...dealtSpecs, ...bossSpecs, ...afterSpecs])
 })

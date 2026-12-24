@@ -4,6 +4,7 @@ import { bossByMission } from '../data/bosses'
 import type { BossDef, BossTrap } from '../data/bosses'
 import { missionById } from '../missions'
 import { holdsIn, putBack, startOver } from '../missions/black/kit'
+import { inPlay } from '../missions/black/deal'
 import { bossSpecs } from '../missions/boss'
 import { color, println } from '../terminal/io'
 import type { TermIO } from '../terminal/io'
@@ -24,7 +25,7 @@ import { hasOpenWork, workPrepared } from './work'
  * - At 0 정신력 the fight is lost for the day; the next morning it starts over from the first step.
  */
 const B = () => balance.boss
-const specOf = (id: string) => bossSpecs.find((s) => s.id === id)!
+const specOf = (id: string) => inPlay(bossSpecs.find((s) => s.id === id)!)
 
 /** The full-screen moments: he appears, a trap springs, the player loses, the player wins. */
 export const bossScene = reactive({
