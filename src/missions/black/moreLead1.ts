@@ -4,6 +4,7 @@ import {
   edit,
   fixCode,
   job,
+  josa,
   lookUp,
   range,
   repo,
@@ -164,7 +165,7 @@ ${DOOR_BUG}`,
         '이제부터 모든 셈은 이 숫자로 해요.',
       ),
       fixCode(
-        '필요한 대수: 60% 만 채우고, 한 대가 죽어도',
+        '60% 만 채우고 한 대가 죽어도 되는 대수',
         'size.py',
         'test_size.py',
         BUG,
@@ -410,7 +411,7 @@ ${SAY_BUG}`,
         '더 사게 만든 게 아니라 잘못 누르게 만들었을지도 몰라요.',
       ),
       writeDoc(
-        'RESULT.md: "정한 것: " (며칠, 무엇을 볼지), "결과: ", "할 일: " 세 줄. 할 일에는 켜지 않는다는 것',
+        'RESULT.md: "정한 것: " (며칠을 "n일" 로, 무엇을 볼지), "결과: ", "할 일: " 세 줄. 할 일에는 켜지 않는다는 것',
         'RESULT.md',
         [
           '정한 것: 14일, 산 비율. 지킬 숫자는 환불',
@@ -494,7 +495,7 @@ CREATE TABLE black_budget_gate (service text PRIMARY KEY, state text NOT NULL);`
     chapter: 'cto-error-budget',
     culture: '다투지 말고 예산을 본다',
     names: ['burn.py', 'black_budget_gate'],
-    order: `오류 제일 많은 게 ${most.t}네. ${most.t} 팀 배포 금지! 아니 그냥 다 금지. 100% 안 멈추는 걸 목표로 하자.`,
+    order: `오류 제일 많은 게 ${josa(most.t, '이네', '네')}. ${most.t} 팀 배포 금지! 아니 그냥 다 금지. 100% 안 멈추는 걸 목표로 하자.`,
     advice:
       '많이 쓰이는 서비스는 오류 개수도 많아요. 약속한 것에 견줘야 해요. 99.9% 를 약속했으면 천 번에 한 번은 틀려도 되는 거예요. 그 "틀려도 되는 만큼" 을 다 쓴 팀만 멈추고, 남은 팀은 마음껏 배포하면 돼요.',
     done: [
@@ -776,7 +777,7 @@ ${BUG}`,
         '여덟 개 중 하나가 깨졌을 때, 하나씩 다 해 보지 않고도 찾아요.',
       ),
       writeDoc(
-        `FLOW.md: "지금: " (${big} 이 ${share}% 라고), "바꿀 것: ", "안 할 것: " (한 달에 한 번 몰아 하기) 세 줄`,
+        `FLOW.md: "지금: " (${josa(big, '이', '가')} ${share}% 라고), "바꿀 것: ", "안 할 것: " (한 달에 한 번 몰아 하기) 세 줄`,
         'FLOW.md',
         [
           `지금: 기다림 (${big}) 이 전체의 ${share}% 예요`,
@@ -814,9 +815,9 @@ export const blameless = job((pick) => {
   const all = found + called + fixed
   const OLD = `# 회고: 주문이 멈춘 밤
 
-- 까닭: ${who} 의 부주의로 설정을 잘못 넣음
+- 까닭: ${who}의 부주의로 설정을 잘못 넣음
 - 고친 사람: 당직
-- 할 일: ${who} 는 앞으로 더 조심한다
+- 할 일: ${josa(who, '은', '는')} 앞으로 더 조심한다
 - 할 일: 모두 정신 차린다
 `
   const NEW = [
@@ -850,7 +851,7 @@ export const blameless = job((pick) => {
   return {
     id: 'black-blameless',
     title: '회고에 이름이 적혀 있다',
-    summary: `주문이 멈춘 밤의 회고에 "${who} 의 부주의" 라고만 적혀 있다. 기록으로 어디서 시간이 샜는지 재고, 왜 실수가 그대로 나갈 수 있었는지를 적고, 탓하는 회고는 통과하지 못하게 검사기를 만든다.`,
+    summary: `주문이 멈춘 밤의 회고에 "${who}의 부주의" 라고만 적혀 있다. 기록으로 어디서 시간이 샜는지 재고, 왜 실수가 그대로 나갈 수 있었는지를 적고, 탓하는 회고는 통과하지 못하게 검사기를 만든다.`,
     rank: 'lead',
     skill: '회고 · Linux · Python',
     chapter: 'lead-postmortem',
@@ -945,8 +946,8 @@ if __name__ == '__main__':
         '사람이 "탓하지 맙시다" 하면 또 하나의 잔소리지만, 검사기가 하면 규칙이에요.',
       ),
       {
-        label: `REVIEW.md 다시 쓰기: 이름 없이 까닭 둘 (설정이 확인 없이 나감 · 조용히 규칙), 시간 (${found} · ${called} · ${fixed}분), 담당과 날짜가 있는 할 일 둘 이상`,
-        hint: `\`python3 lint.py REVIEW.md\` 로 고칠 곳을 보고, 편집기에서 고쳐요. 할 일은 \`- 할 일: … @플랫폼 07-10\` 꼴이에요. 시간 줄은 \`- 시간: 알기까지 ${found}분, 모이기까지 ${called}분, 고치기까지 ${fixed}분\``,
+        label: `REVIEW.md 다시 쓰기: 이름 없이 까닭 둘 (설정이 확인 없이 나감 · 조용히 규칙), 시간 (${found} · ${called} · ${fixed}분), 담당과 날짜가 있는 할 일 둘 이상. 다 고쳤으면 lint.py 의 답 → answers/lint.txt`,
+        hint: `\`python3 lint.py REVIEW.md\` 로 고칠 곳을 보고, 편집기에서 고쳐요. 할 일은 \`- 할 일: … @플랫폼 07-10\` 꼴이에요. 시간 줄은 \`- 시간: 알기까지 ${found}분, 모이기까지 ${called}분, 고치기까지 ${fixed}분\`. 다 고치면 \`python3 lint.py REVIEW.md > answers/lint.txt\` 에 "통과" 가 나와요`,
         check: [
           { file: 'REVIEW.md', contains: '설정' },
           { file: 'REVIEW.md', contains: '규칙' },

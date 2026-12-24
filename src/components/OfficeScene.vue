@@ -1477,4 +1477,26 @@ svg.scene {
 .flash.on {
   opacity: 1;
 }
+
+/* A phone: one row on top, without the game's name, so the row below is not covered. */
+@media (max-width: 640px) {
+  .hud {
+    left: 12px;
+    right: 12px;
+  }
+  .hud-brand {
+    padding: 8px;
+  }
+  .hud-brand div {
+    display: none;
+  }
+  .pill {
+    padding: 5px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .status {
+    left: 12px;
+  }
+}
 </style>

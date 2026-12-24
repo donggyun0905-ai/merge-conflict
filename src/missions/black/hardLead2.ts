@@ -377,7 +377,8 @@ print('OK — plan')
         note: '이 줄에 없는 일은 하루 이틀 늦어도 출시가 안 늦어요. 반대로 이 줄의 하루는 그대로 출시의 하루예요.',
       },
       {
-        label: 'api 에 사람을 더 붙여 이틀로 줄이면 전부 하는 데 며칠 → answers/more.txt',
+        label:
+          'api 에 사람을 더 붙여 이틀로 줄이면 전부 하는 데 며칠 → answers/more.txt (셈이 끝나면 plan.csv 는 원래대로)',
         hint: '복사본으로 해 봐요: `cp plan.csv keep.csv`, `sed -i "s/^api,6/api,2/" plan.csv`, `python3 plan.py > answers/more.txt`, `mv keep.csv plan.csv` (원래대로)',
         check: [
           {

@@ -5,6 +5,7 @@ import {
   edit,
   fixCode,
   job,
+  josa,
   lookUp,
   range,
   repo,
@@ -275,10 +276,10 @@ INSERT INTO black_game_ticket VALUES ${values(tickets.map((t) => [t.id, t.who, t
     chapter: 'lead-metrics',
     culture: '숫자 하나로 사람을 줄 세우지 않는다',
     names: ['pair.py', 'black_game_real'],
-    order: `${most} 이 또 1등이네! 상 줘. 그리고 꼴찌는 불러와. 하루에 몇 개 닫았는지 벽에 붙여 놓자.`,
+    order: `${josa(most, '이', '가')} 또 1등이네! 상 줘. 그리고 꼴찌는 불러와. 하루에 몇 개 닫았는지 벽에 붙여 놓자.`,
     advice: `${most} 님 잘못이 아니에요. 닫은 수로 상을 준다고 하니까 닫은 거예요. 다시 열린 것을 빼고, 어려운 것을 더 쳐서 다시 세어 보세요. 그리고 숫자를 목표로 삼을 때는 그걸 속일 때 나빠지는 숫자를 꼭 옆에 둬요.`,
     done: [
-      `벽에 붙였던 거 뗐어. ${rank[0]} 이 제일 어려운 걸 조용히 다 하고 있었더라. 몰랐네.`,
+      `벽에 붙였던 거 뗐어. ${josa(rank[0]!, '이', '가')} 제일 어려운 걸 조용히 다 하고 있었더라. 몰랐네.`,
       '이제 상은 "다시 안 열린 것" 에 줘요. 아니, 상 자체를 없애도 될 것 같아요.',
     ],
     files: {
@@ -534,7 +535,7 @@ if __name__ == '__main__':
         hint: '`python3 first.py items.csv > plan.txt`',
         check: [{ file: 'plan.txt', equals: plan.join('\n') + '\n' }],
         solve: [sh('python3 first.py items.csv > plan.txt'), sh('cat plan.txt')],
-        note: `보안 구멍을 막는 "${names[4]}" 이 맨 앞쪽으로 왔어요.`,
+        note: `보안 구멍을 막는 "${names[4]}" 일이 맨 앞쪽으로 왔어요.`,
       },
       {
         label:
@@ -558,7 +559,7 @@ if __name__ == '__main__':
         note: `같은 사람이 같은 여섯 가지를 했는데, 순서만으로 ${wasted(boss) - wasted(plan)}만 원이 달라요.`,
       },
       writeDoc(
-        `PLAN.md: "지금: " (첫째), "다음: " (둘째), "안 할 것: ${names[3]}" 와 까닭`,
+        `PLAN.md: "지금: " (첫째), "다음: " (둘째), "안 할 것: ${names[3]}", 그리고 까닭`,
         'PLAN.md',
         [
           `지금: ${plan[0]}. 이것 하나만 해요`,
@@ -710,8 +711,8 @@ ${BUG}`,
       ),
       {
         label:
-          'RUNBOOK.md 고치기: 서버 이름 (db-new), 백업 자리 (/backup/daily), 확인하는 법 ("확인: "), 사람을 부르는 법 ("누가 부르나: ")',
-        hint: '`cat drill.log` 에 틀린 곳이 하나씩 있어요. 편집기에서 고치고 db-old 는 지워요.',
+          'RUNBOOK.md 고치기: 서버 이름 (db-new), 백업 자리 (/backup/daily), 확인하는 법 ("확인: "), 사람을 부르는 법 ("누가 부르나: "). 옛 이름 db-old 가 남은 줄 수 (0) → answers/old.txt',
+        hint: '`cat drill.log` 에 틀린 곳이 하나씩 있어요. 편집기에서 고치고 db-old 는 지워요. 다 지웠는지 `grep -c db-old RUNBOOK.md > answers/old.txt` 로 세어요.',
         check: [
           { file: 'RUNBOOK.md', contains: 'db-new' },
           { file: 'RUNBOOK.md', contains: '/backup/daily' },
@@ -731,7 +732,7 @@ ${BUG}`,
         'NEXT.md',
         [
           `언제: 석 달마다 한 번. 낮에, 미리 알리고`,
-          `누가: 이 문서를 처음 보는 사람. ${people[1]} 은 옆에서 말하지 않고 적기만`,
+          `누가: 이 문서를 처음 보는 사람. ${josa(people[1]!, '은', '는')} 옆에서 말하지 않고 적기만`,
           '무엇이: 다음에는 카드사 연결이 끊긴 것으로',
           '멈추기: 진짜 장애가 나면 바로 그만둬요. 연습용 복사본에서만 해요',
         ],
@@ -826,7 +827,7 @@ def gone_tops(gone, top):
     culture: '자주 이야기하는 것끼리 함께 옮긴다',
     names: ['waves.py', 'calls.csv', 'waves.txt'],
     order: `제일 중요한 게 ${s[2]} 잖아. ${s[2]} 부터 옮겨. 하나씩 하나씩. 천천히 하면 안전하잖아.`,
-    advice: `${s[1]} 과 ${s[2]} 는 1초에 ${heavy}번을 불러요. 하나만 옮기면 부를 때마다 두 건물 사이를 오가요. 이 둘은 함께 가야 해요. 그리고 누군가 기대는 것 (불리는 쪽) 이 먼저 가 있어야 해요.`,
+    advice: `${josa(s[1]!, '과', '와')} ${josa(s[2]!, '은', '는')} 1초에 ${heavy}번을 불러요. 하나만 옮기면 부를 때마다 두 건물 사이를 오가요. 이 둘은 함께 가야 해요. 그리고 누군가 기대는 것 (불리는 쪽) 이 먼저 가 있어야 해요.`,
     done: [
       '이사했다며? 언제? 어제? 나 어제 하루 종일 썼는데?',
       '둘을 떼어 놨으면 주문 하나에 몇 초씩 걸렸을 거예요. 함께 가니까 아무도 몰랐어요.',
@@ -918,7 +919,7 @@ if __name__ == '__main__':
         'MOVING.md',
         [
           `며칠: ${waves.length}일. 하루에 한 묶음씩, 사이에 하루씩 지켜봐요`,
-          `함께: ${s[1]} 과 ${s[2]}. 떼어 놓지 않아요`,
+          `함께: ${josa(s[1]!, '과', '와')} ${s[2]}. 떼어 놓지 않아요`,
           '되돌리기: 옛 서버는 2주 동안 켜 두고, 주소만 되돌리면 돌아와요',
           '그날 볼 것: 주문 하나에 걸리는 시간, 오류 비율',
         ],

@@ -1,5 +1,21 @@
 import type { Dealt } from './deal'
-import { ANSWERS, csv, fixCode, job, lookUp, range, repo, saveWork, sh, sql, sum, two, values, writeDoc } from './parts'
+import {
+  ANSWERS,
+  csv,
+  fixCode,
+  job,
+  josa,
+  lookUp,
+  range,
+  repo,
+  saveWork,
+  sh,
+  sql,
+  sum,
+  two,
+  values,
+  writeDoc,
+} from './parts'
 
 /** 하드 100 (docs/HELL100_PLAN.md) 시니어 둘째 묶음: 조금씩 쌓이는 틀림, 함께 쓰는 서버, 지나간 날의 사실. */
 
@@ -254,7 +270,7 @@ CREATE TABLE black_noisy_limit (tenant text PRIMARY KEY, ms_per_min int NOT NULL
     culture: '한 고객의 욕심이 다른 고객의 장애가 되지 않게 한다',
     names: ['limit.py', 'fair.py', 'black_noisy_limit'],
     order: `요청 제일 많이 보내는 데가 범인이지. ${busy} 네, 막아 버려. 돈도 제일 적게 내는 데야.`,
-    advice: `${busy} 는 많이 보내지만 하나가 몇십 ms 예요. 서버의 시간을 누가 썼는지로 봐야 해요. 막는 것도 "몇 번" 이 아니라 "얼마나" 로 세고, 줄은 고객마다 따로 세워서 돌아가며 받아요.`,
+    advice: `${josa(busy, '은', '는')} 많이 보내지만 하나가 몇십 ms 예요. 서버의 시간을 누가 썼는지로 봐야 해요. 막는 것도 "몇 번" 이 아니라 "얼마나" 로 세고, 줄은 고객마다 따로 세워서 돌아가며 받아요.`,
     done: [
       `${busy} 한테 막는다고 전화할 뻔했네. 거기 사장님 무섭거든.`,
       '한 고객이 만 개를 넣어도 다른 고객은 바로 다음 차례예요.',
@@ -320,7 +336,7 @@ ${FAIR_BUG}`,
         'heavy.txt',
         [big],
         { sql: 'SELECT tenant, count(*), sum(ms) FROM black_noisy_req GROUP BY tenant ORDER BY 3 DESC' },
-        `요청 수로 줄을 세우면 ${busy} 가 맨 위예요. 시간으로 세우면 ${big} 예요.`,
+        `요청 수로 줄을 세우면 ${josa(busy, '이', '가')} 맨 위예요. 시간으로 세우면 ${big} 예요.`,
       ),
       lookUp(
         '그 고객이 쓴 시간은 모두의 몇 % 인가 (소수점 버림)',
@@ -461,7 +477,7 @@ export const badNeighbour = job((pick) => {
     chapter: 'k8s-pods',
     culture: '함께 쓰는 기계에는 저마다의 한도를 둔다',
     names: ['cache.py', 'plan.py', 'limits.csv'],
-    order: `${victim} 이 하루에도 몇 번씩 죽어! ${victim} 만든 사람 불러서 밤새 고치라고 해. 그 코드가 문제야.`,
+    order: `${josa(victim, '이', '가')} 하루에도 몇 번씩 죽어! ${victim} 만든 사람 불러서 밤새 고치라고 해. 그 코드가 문제야.`,
     advice: `커널은 메모리가 모자라면 "큰 것" 을 죽이지, 잘못한 것을 죽이지 않아요. ${victim} 의 메모리는 하루 종일 비슷해요. 누가 계속 자라는지 보세요. 고친 뒤에도 한도를 둬야 다음엔 잘못한 쪽이 혼자 죽어요.`,
     done: [
       `${victim} 담당자한테 소리 지를 뻔했네. …이미 질렀어. 사과해야 하나?`,
@@ -598,7 +614,7 @@ if __name__ == '__main__':
         note: '고친 뒤에도 당분간은 새는 서버로 봐요. 정말 고쳐졌는지는 며칠 지나야 알아요.',
       },
       writeDoc(
-        `SORRY.md: ${victim} 담당자에게. "까닭: " (${leak} 이라고), "고친 것: ", "다음에는: " 세 줄`,
+        `SORRY.md: ${victim} 담당자에게. "까닭: " (${josa(leak, '이라고', '라고')}), "고친 것: ", "다음에는: " 세 줄`,
         'SORRY.md',
         [
           `까닭: ${leak} 의 캐시가 끝없이 자라 기계의 메모리를 다 썼어요. ${victim} 잘못이 아니었어요`,

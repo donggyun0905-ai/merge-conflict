@@ -5,6 +5,7 @@ import {
   edit,
   fixCode,
   job,
+  josa,
   lookUp,
   range,
   repo,
@@ -177,7 +178,7 @@ CREATE TABLE black_null_targets (member_id int PRIMARY KEY);`
     chapter: 'sql-select',
     culture: '빈 값은 "아니오" 가 아니라 "모름" 이다',
     names: ['black_null_targets', 'black_null_optout'],
-    order: `메일이 한 통도 안 나갔어! NOT IN 인가 뭔가가 문제라며? 그 줄 빼고 전부한테 보내. ${CITY}만 빼고. ${CITY}는 지점이 따로 있으니까.`,
+    order: `메일이 한 통도 안 나갔어! NOT IN 인가 뭔가가 문제라며? 그 줄 빼고 전부한테 보내. ${CITY}만 빼고. ${josa(CITY, '은', '는')} 지점이 따로 있으니까.`,
     advice:
       '그 줄을 빼면 "보내지 마세요" 라고 한 사람에게도 가요. 그건 법을 어기는 일이에요. NOT IN 의 목록에 모름 (NULL) 이 하나라도 있으면 답이 모두 "모름" 이 돼요. 도시가 빈 사람도 같은 함정에 빠져 있어요.',
     done: [
@@ -230,10 +231,10 @@ CREATE TABLE black_null_targets (member_id int PRIMARY KEY);`
         {
           sql: 'SELECT id FROM black_null_members m WHERE city IS NULL AND NOT EXISTS (SELECT 1 FROM black_null_optout o WHERE o.member_id = m.id) ORDER BY 1',
         },
-        `"${CITY} 이 아니다" 도 모르면 참이 아니에요. NOT IN 만 고치면 이 사람들은 계속 빠져요.`,
+        `"${josa(CITY, '이', '가')} 아니다" 도 모르면 참이 아니에요. NOT IN 만 고치면 이 사람들은 계속 빠져요.`,
       ),
       {
-        label: `black_null_targets 에 받을 사람 넣기: 받지 않겠다고 하지 않았고 ${CITY} 이 아닌 사람 (도시를 모르는 사람은 받아요)`,
+        label: `black_null_targets 에 받을 사람 넣기: 받지 않겠다고 하지 않았고 ${josa(CITY, '이', '가')} 아닌 사람 (도시를 모르는 사람은 받아요)`,
         hint: `\`NOT EXISTS (SELECT 1 FROM black_null_optout o WHERE o.member_id = m.id)\` 와 \`m.city IS DISTINCT FROM '${CITY}'\` 로 골라 \`INSERT INTO black_null_targets SELECT …\``,
         check: [
           {
@@ -292,7 +293,7 @@ export const retryStorm = job((pick) => {
     const first = 3 + ((s * pick(3, 5, 2, 7)) % 3)
     for (const k of range(first)) rows.push([s, V[k % 3]!, 'first', down ? 503 : 200])
     if (down) {
-      const n = s === PEAK ? 34 : 6 + (s - PEAK + 10) * 2
+      const n = s === PEAK ? 46 : 6 + (s - PEAK + 10) * 2
       for (const k of range(n)) rows.push([s, k % 9 === 8 ? V[1]! : V[0]!, 'retry', 503])
     }
   }

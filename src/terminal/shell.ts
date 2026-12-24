@@ -61,7 +61,7 @@ const HELP = `사내 PC 명령어
   cat <파일>            파일 내용 보기
   less <파일>           긴 파일 보기
   head / tail [-n 숫자] <파일>   앞 / 뒤 몇 줄만 보기
-  grep [-i -n -c -v -o -w -l -r -q] <글자> <파일>  글자가 든 줄 찾기 (-r: 폴더 전체, -q: 찾았는지만)
+  grep [-i -n -c -v -o -w -l -r -q -m 숫자] <글자> <파일>  글자가 든 줄 찾기 (-r: 폴더 전체, -q: 찾았는지만, -m 1: 첫 줄만)
   wc [-l -w -c] <파일>  줄 · 단어 · 바이트 수 세기
   sort [-r -n -u -k 열 -t 구분자]  줄 정렬
   uniq [-c -d]          이웃한 같은 줄 하나로 (보통 sort 다음에)
@@ -406,7 +406,16 @@ export function createShell(io: TermIO, ws: Workspace) {
       if (lines) println(io, lines.slice(-n).join('\n'))
     },
 
-    async grep(args, io, stdin) {
+    async grep(typed, io, stdin) {
+      // -m N (or -mN): stop after N lines of each file.
+      let most = Infinity
+      const args = typed.filter((a, i) => {
+        const inline = /^-m(\d+)$/.exec(a)
+        if (inline) most = Number(inline[1])
+        else if (a === '-m') most = Number(typed[i + 1])
+        return !inline && a !== '-m' && !(i > 0 && typed[i - 1] === '-m')
+      })
+      if (Number.isNaN(most)) return println(io, 'grep: -m 뒤에는 숫자를 적어요 (예: grep -m 1 글자 파일)')
       const flags = args.filter((a) => /^-[a-zA-Z]+$/.test(a)).join('')
       const [pattern, ...named] = args.filter((a) => !/^-[a-zA-Z]+$/.test(a))
       if (pattern === undefined) return println(io, 'usage: grep [-i -n -c -v -o -w -l -r] <글자> [파일]')
@@ -452,7 +461,10 @@ export function createShell(io: TermIO, ws: Workspace) {
       for (const f of sources) {
         const lines = await input('grep', f === null ? [] : [f], f === null ? stdin : null, io)
         if (!lines) continue
-        const hits = lines.map((l, i) => ({ l, i })).filter(({ l }) => re.test(l) !== has('v'))
+        const hits = lines
+          .map((l, i) => ({ l, i }))
+          .filter(({ l }) => re.test(l) !== has('v'))
+          .slice(0, most)
         const prefix = label && f ? `${color.cyan(f)}:` : ''
         if (has('l')) {
           if (hits.length && f) println(io, color.cyan(f))

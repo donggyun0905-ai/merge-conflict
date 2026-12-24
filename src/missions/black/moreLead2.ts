@@ -1,5 +1,20 @@
 import type { Dealt } from './deal'
-import { ANSWERS, fixCode, job, lookUp, range, repo, saveWork, sh, sql, sum, two, values, writeDoc } from './parts'
+import {
+  ANSWERS,
+  fixCode,
+  job,
+  josa,
+  lookUp,
+  range,
+  repo,
+  saveWork,
+  sh,
+  sql,
+  sum,
+  two,
+  values,
+  writeDoc,
+} from './parts'
 
 /** 하드 100 (docs/HELL100_PLAN.md) 리드 둘째 묶음: 밖과의 약속. 날짜, 데이터, 돈, 옛 시스템, 떠나는 손님. */
 
@@ -349,7 +364,7 @@ if __name__ == '__main__':
         '바꾸기 전에 이 팀들에게 물었으면 됐어요.',
       ),
       {
-        label: `옛 모양의 뷰 black_pact_v1 (id, ${a} int, ${b} int, ${c}): ${a} 는 쉼표를 뺀 수로, 없어진 ${b} 는 NULL, 빈 ${c} 는 '모름'`,
+        label: `옛 모양의 뷰 black_pact_v1 (id, ${a} int, ${b} int, ${c}): ${josa(a, '은', '는')} 쉼표를 뺀 수로, 없어진 ${josa(b, '은', '는')} NULL, 빈 ${josa(c, '은', '는')} '모름'`,
         hint: `\`${VIEW}\``,
         check: [
           {
@@ -361,7 +376,7 @@ if __name__ == '__main__':
         note: '읽는 팀은 이름만 black_pact_v1 로 바꾸면 돼요. 네 팀이 아니라 한 팀이 한 번 일했어요.',
       },
       lookUp(
-        `새 표 그대로 (글자로) 셌을 때와 진짜 수로 셌을 때, 가장 큰 ${a} 가 다르다. 진짜 가장 큰 값`,
+        `새 표 그대로 (글자로) 셌을 때와 진짜 수로 셌을 때, 가장 큰 ${josa(a, '이', '가')} 다르다. 진짜 가장 큰 값`,
         'max.txt',
         [Math.max(...real)],
         { sql: `SELECT max(${a}) FROM black_pact_v1` },
@@ -628,7 +643,7 @@ INSERT INTO black_review_pr VALUES ${values(prs.map((x) => [x.id, x.by, x.rev, x
     order: `리뷰가 느리다고? ${most} 한테 주말에 몰아서 하라고 해. 아니면 리뷰를 없애. 다 어른인데 알아서 잘 짜겠지.`,
     advice: `${most} 님은 이미 다른 사람의 몇 배를 보고 있어요. 주말까지 쓰게 하면 이번엔 사람이 떠나요. 없애면 배포가 깨지고요. 골고루 나누되 처음 보는 사람이 볼 때도 있게 해요. 그래야 아는 사람이 늘어요. 그리고 600줄짜리는 누가 봐도 느려요.`,
     done: [
-      `${most} 이 저번 주에 처음으로 여섯 시에 갔어. 배웅해 줬더니 놀라더라.`,
+      `${josa(most, '이', '가')} 저번 주에 처음으로 여섯 시에 갔어. 배웅해 줬더니 놀라더라.`,
       '리뷰를 처음 하는 사람이 가장 좋은 질문을 해요. "이건 왜 이래요?" 요.',
     ],
     files: {
@@ -691,7 +706,7 @@ ${BUG}`,
         '아는 사람이 꽉 찼을 때 모르는 사람이 보게 돼요. 그게 두 번째 아는 사람이 생기는 길이에요.',
       ),
       {
-        label: `${most} 이 맡은 것 가운데 아직 안 나눈 큰 변경 (400줄 넘음) 의 번호 → answers/split.txt (한 줄에 하나)`,
+        label: `${josa(most, '이', '가')} 맡은 것 가운데 아직 안 나눈 큰 변경 (400줄 넘음) 의 번호 → answers/split.txt (한 줄에 하나)`,
         hint: `\`SELECT id FROM black_review_pr WHERE reviewer = '${most}' AND lines > 400 ORDER BY id\``,
         check: [
           {
@@ -1023,7 +1038,7 @@ ${BUG}`,
     ],
     steps: [
       lookUp(
-        `손님 (회원 ${me}) 의 이름 "${name}" 이나 번호 ${phone} 가 적힌 상담 글 (black_forget_chat) 의 id`,
+        `손님 (회원 ${me}) 의 이름 "${name}" 또는 번호 ${phone} 가 적힌 상담 글 (black_forget_chat) 의 id`,
         'chat.txt',
         [1, 3],
         {
