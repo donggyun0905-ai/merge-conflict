@@ -476,7 +476,7 @@ export const whereFrom = job((pick) => {
     skill: '데이터 계보 · Python · Linux',
     chapter: 'airflow-dags',
     culture: '숫자마다 어디서 왔는지 따라갈 수 있게 한다',
-    names: ['lineage.py', 'edges.csv', 'runs.csv'],
+    names: ['lineage.py', 'runs.csv', 'rerun.txt'],
     order: '보고서 숫자가 이상하다고? 돌린 게 다 초록색인데 뭐가 이상해. 정 이상하면 전부 처음부터 다시 돌려.',
     advice:
       '초록색은 "에러 없이 끝났다" 는 뜻이지 "새 데이터로 만들었다" 는 뜻이 아니에요. 원본 하나가 이틀 전에 멈췄으면 그 뒤는 옛것으로 성공해요. 보고서에서 거꾸로 올라가 보세요. 고친 뒤에는 그 원본에 물든 것만 순서대로 돌리면 돼요.',
