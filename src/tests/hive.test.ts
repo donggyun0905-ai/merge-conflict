@@ -99,4 +99,16 @@ describe('Hive · Trino (G-6a)', () => {
     expect(await shell.prompt()).toContain('$ ')
     expect(APP_EVENTS).toBe('/warehouse/app_events')
   })
+
+  it('MSCK 는 더하기만 한다: 폴더가 없어진 파티션은 이름만 알려 주고, 빼는 것은 DROP PARTITION', async () => {
+    const { ws, say } = await term()
+    await runHive(ws.disk, CREATE)
+    await runHive(ws.disk, 'MSCK REPAIR TABLE app_events')
+    const [first] = EVENT_DAYS
+    await say(`hdfs dfs -mv /warehouse/app_events/dt=${first} /warehouse/app_events/dt=2020-01-01`)
+    const out = await say("beeline -u jdbc:hive2://hive:10000 -e 'MSCK REPAIR TABLE app_events'")
+    expect(out).toContain(`Partitions missing from filesystem:\tapp_events:dt=${first}`)
+    expect(out).toContain('dt=2020-01-01')
+    expect(await say("beeline -u jdbc:hive2://hive:10000 -e 'SHOW PARTITIONS app_events'")).toContain(`dt=${first}`)
+  })
 })

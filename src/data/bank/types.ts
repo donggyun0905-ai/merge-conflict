@@ -101,7 +101,11 @@ export type BankCheck =
   /** A consumer group: gone (`absent`), or its next offset in each partition of `topic`. */
   | { kafkaGroup: { group: string; topic?: string; offsets?: number[]; absent?: boolean } }
   /** The state a tool keeps, read by code (like `prepare`, only for work written in this repository). */
-  | { state: (ws: Workspace, dir: string) => Promise<boolean> }
+  | {
+      state: (ws: Workspace, dir: string) => Promise<boolean>
+      /** What still differs, when the player has tried and it does not show elsewhere. */
+      say?: (ws: Workspace, dir: string) => Promise<string | null>
+    }
   /** This Python test file (unchanged) was run and passed after the problem was laid out. */
   | { pythonPass: string }
 

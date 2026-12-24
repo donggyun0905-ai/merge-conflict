@@ -377,3 +377,22 @@ describe('스크립트에 넘긴 값', () => {
     expect(await run('echo $1')).toBe('$1')
   })
 })
+
+describe('여러 파일 · 폴더를 한 번에, 진짜 종료 코드', () => {
+  it('ls 는 폴더마다 이름을 붙여 보여 주고, head · tail 은 파일마다 ==> 이름 <==', async () => {
+    expect(await run('ls logs logs/old')).toBe('logs:\na.log  note.txt  old/\n\nlogs/old:\nb.log')
+    expect(await run('ls names.txt logs/old')).toBe('names.txt\n\nlogs/old:\nb.log')
+    expect(await run('head -1 names.txt nums.txt')).toBe('==> names.txt <==\nkim\n\n==> nums.txt <==\n10')
+    expect(await run('tail -n 1 names.txt nums.txt')).toBe('==> names.txt <==\nkim\n\n==> nums.txt <==\n-3')
+    expect(await run('head -1 names.txt')).toBe('kim')
+  })
+
+  it('$? 는 명령이 낸 번호 그대로 (없는 명령은 127)', async () => {
+    await run('nosuchcmd')
+    expect(await run('echo $?')).toBe('127')
+    await run('curl -sf http://localhost:1/none')
+    expect(await run('echo $?')).toBe('7')
+    await run('ls logs')
+    expect(await run('echo $?')).toBe('0')
+  })
+})

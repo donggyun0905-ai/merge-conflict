@@ -178,6 +178,16 @@ export function createShell(io: TermIO, ws: Workspace) {
     return lines
   }
 
+  /** head · tail of several files: each under a `==> name <==` line, like the real ones. */
+  async function eachFile(cmd: 'head' | 'tail', n: number, files: string[], io: TermIO) {
+    for (const [i, f] of files.entries()) {
+      const lines = await input(cmd, [f], null, io)
+      if (!lines) continue
+      println(io, `${i ? '\n' : ''}==> ${f} <==`)
+      println(io, (cmd === 'head' ? lines.slice(0, n) : lines.slice(-n)).join('\n'))
+    }
+  }
+
   /** `-n 5`, `-5` or `-n5` → 5. */
   function count(args: string[], fallback: number): { n: number; rest: string[] } {
     let n = fallback
@@ -321,6 +331,20 @@ export function createShell(io: TermIO, ws: Workspace) {
       const showAll = flags.includes('a')
       const long = flags.includes('l')
       const targets = args.filter((a) => !a.startsWith('-'))
+      if (targets.length > 1) {
+        // The files first, then each folder under its own name, like the real ls.
+        const kinds = await Promise.all(targets.map((t) => isDir(resolvePath(t, ws.cwd))))
+        const folders = targets.filter((_, i) => kinds[i])
+        if (folders.length) {
+          const files = targets.filter((_, i) => !kinds[i])
+          for (const f of files) await commands.ls!([...args.filter((a) => a.startsWith('-')), f], io, null)
+          for (const [i, d] of folders.entries()) {
+            println(io, `${i || files.length ? '\n' : ''}${d}:`)
+            await commands.ls!([...args.filter((a) => a.startsWith('-')), d], io, null)
+          }
+          return
+        }
+      }
       const target = resolvePath(targets[0] ?? '.', ws.cwd)
       if (!(await exists(target)))
         return println(io, `ls: '${target}'에 접근할 수 없습니다: 그런 파일이나 디렉터리가 없습니다`)
@@ -389,6 +413,7 @@ export function createShell(io: TermIO, ws: Workspace) {
 
     async head(args, io, stdin) {
       const { n, rest } = count(args, 10)
+      if (rest.length > 1) return eachFile('head', n, rest, io)
       const lines = await input('head', rest, stdin, io)
       if (lines) println(io, lines.slice(0, n).join('\n'))
     },
@@ -403,6 +428,7 @@ export function createShell(io: TermIO, ws: Workspace) {
         return
       }
       const { n, rest } = count(args, 10)
+      if (rest.length > 1) return eachFile('tail', n, rest, io)
       const lines = await input('tail', rest, stdin, io)
       if (lines) println(io, lines.slice(-n).join('\n'))
     },
@@ -2514,6 +2540,8 @@ else:
     if (!stages[0]?.length) return 0
     await cdc()
     let failed = false
+    /** The status the last command set itself (curl -f: 22), so `$?` shows the real number. */
+    let code = 0
     let lastName = ''
     let lastOut = ''
     let stdin: string | null = null
@@ -2551,6 +2579,7 @@ else:
       const cmd = commands[name]
       lastName = name
       failed = false
+      code = 0
       grepHit = null
       if (!cmd && name.includes('/')) {
         // ./count.sh · ~/bin/x.sh · /path/x.sh: a script on the disk.
@@ -2561,12 +2590,14 @@ else:
         if (/\.(sh|bash)$/.test(name) && (await exists(resolvePath(name, ws.cwd))))
           println(io, color.dim(`(지금 폴더의 스크립트는 앞에 ./ 를 붙여 실행해요: ./${name})`))
         failed = true
+        code = 127
       } else {
         try {
           // A tool that sets its own exit status (curl · jq · aws …) fails the stage like in bash.
           status = 0
           await cmd(args, out, stdin)
           if (status !== 0) failed = true
+          code = status
         } catch (e) {
           if (!(e instanceof ToolError)) throw e
           println(io, `${name}: ${e.message}`)
@@ -2592,7 +2623,7 @@ else:
         await ws.disk.writeText(path, before + sep + (stdin ?? ''))
       }
     }
-    if (failed || lastName === 'false') return 1
+    if (failed || lastName === 'false') return code || 1
     if (lastName === 'grep' && grepHit !== null) return grepHit ? 0 : 1
     if (FAILED.test(lastOut)) return 1
     // grep finds nothing: status 1 (grep -q prints nothing either way, so it is judged by its input).

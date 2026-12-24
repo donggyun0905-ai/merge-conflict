@@ -1398,9 +1398,10 @@ export async function kubectl(disk: Disk, args: string[], cwd: string, now = Dat
       const [kind, name] = t
       const v = await view()
       if (kind === 'pods') {
-        const ps = inNs(v.pods).filter(
-          (p) => (name ? p.name === name : true) && (!f.selector || p.owner === f.selector[1]),
-        )
+        const all = inNs(v.pods).filter((p) => !f.selector || p.owner === f.selector[1])
+        // The exact name, or every pod whose name starts with it (`describe pod pay-api`), as kubectl does.
+        const same = all.filter((p) => !name || p.name === name)
+        const ps = same.length ? same : all.filter((p) => p.name.startsWith(name!))
         if (!ps.length) return notFound('pods', name)
         res = { out: ps.map((p) => describePod(p, now)).join('\n\n'), code: 0 }
         break

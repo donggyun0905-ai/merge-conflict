@@ -479,6 +479,14 @@ export async function seedHell(
 const podsOf = async (ws: Workspace, name: string) =>
   (await snapshot(ws.disk)).pods.filter((p) => p.ns === HELL_NS && p.owner === name)
 
+/** Why the new pods are not up: the state they are in, and where to read more. */
+const whyDown = async (ws: Workspace, isNew: (spec: PodSpec) => boolean) => {
+  const down = (await podsOf(ws, 'pay-api')).find((p) => !p.ready && isNew(p.spec))
+  return down
+    ? `pay-api 파드가 아직 ${down.status} 예요. \`kubectl -n ${HELL_NS} describe pod pay-api\` 맨 아래 Events 에 까닭이 있어요.`
+    : null
+}
+
 const K = `kubectl -n ${HELL_NS}`
 
 export const podChain = job((pick) => {
@@ -636,6 +644,7 @@ ${body}`
               const mine = await podsOf(ws, 'pay-api')
               return mine.filter((p) => p.ready && onNew(p.spec)).length >= 3
             },
+            say: (ws) => whyDown(ws, (spec) => spec.image !== `${IMAGE}:3.1.0`),
           },
         ],
         solve: [
@@ -667,6 +676,7 @@ ${body}`
             state: async (ws) =>
               (await podsOf(ws, 'pay-api')).filter((p) => p.ready && onNew(p.spec)).length === 6 &&
               (await podsOf(ws, hog)).every((p) => p.ready && p.spec.reqMem <= 256),
+            say: (ws) => whyDown(ws, () => true),
           },
         ],
         solve: [
