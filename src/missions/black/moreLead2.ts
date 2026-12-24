@@ -187,7 +187,7 @@ if __name__ == '__main__':
         note: '0개를 끝낸 주도 기록에서 빼지 않았어요. 아픈 주도, 장애가 난 주도 앞으로 또 와요.',
       },
       writeDoc(
-        `WHEN.md: "반반: ${half}주", "거의 확실: ${safe}주", "당기려면: " (무엇을 빼면) 세 줄`,
+        `WHEN.md: "반반: ⟦${half}¦N⟧주", "거의 확실: ⟦${safe}¦N⟧주", "당기려면: " (무엇을 빼면) 세 줄`,
         'WHEN.md',
         [
           `반반: ${half}주. 이 날짜로 약속하면 두 번에 한 번은 늦어요`,
@@ -911,7 +911,7 @@ ${BUG}`,
         '많이 불리는 읽기부터 옮기면, 가장 안전하게 가장 많이 배워요.',
       ),
       {
-        label: `그 가운데 첫째 (${first[0]!.p}) 만 percent 5 로 켜기`,
+        label: `그 가운데 첫째⟦ (${first[0]!.p})⟧ 만 percent 5 로 켜기`,
         hint: `\`UPDATE black_strangle_part SET percent = 5 WHERE part = '${first[0]!.p}'\``,
         check: [
           { sql: 'SELECT part, percent::text FROM black_strangle_part WHERE percent > 0', rows: [[first[0]!.p, '5']] },

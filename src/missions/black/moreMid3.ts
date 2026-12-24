@@ -849,7 +849,7 @@ if __name__ == '__main__':
       ),
       writeDoc(
         'TIMELINE.md: "12초: " (가게가 포기), "' +
-          `${slow + 3}초: ` +
+          `⟦${slow + 3}¦N⟧초: ` +
           '" (은행 성공), "까닭: ", "할 일: " (환불이 들어가게) 네 줄',
         'TIMELINE.md',
         [
@@ -1142,7 +1142,7 @@ if __name__ == '__main__':
         'test_config.py',
         BUG,
         FIX,
-        '약한 것부터 차례로 덮어요: `(("defaults", defaults), ("prod", prod), ("env", env))`. 값을 `(value, name)` 으로 넣고, `""` 이면 `continue`, defaults 에 없는 이름이면 `raise UnknownKey(key)`.',
+        '⟦약한 것부터 차례로 덮어요: `(("defaults", defaults), ("prod", prod), ("env", env))`. 값을 `(value, name)` 으로 넣고, `""` 이면 `continue`, defaults 에 없는 이름이면 `raise UnknownKey(key)`.¦약한 것부터 차례로 덮어요: defaults, prod, env. 값은 어디서 왔는지와 함께 넣고, 빈 글자면 건너뛰고, defaults 에 없는 이름이면 `UnknownKey` 예요.⟧',
         '`if not value` 로 쓰면 언젠가 0 도 빈 값이 돼요. 빈 글자만 봐요.',
       ),
       lookUp(

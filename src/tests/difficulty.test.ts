@@ -3,9 +3,13 @@ import { ranks } from '../data/ranks'
 import { drawWork } from '../game/black'
 import { store } from '../game/store'
 import { missionById, missions } from '../missions'
+import { blackSpecs } from '../missions/black'
+import { deal, DEALS, inPlay } from '../missions/black/deal'
+import { blackMission } from '../missions/black/kit'
 import { difficulty, worded } from '../missions/difficulty'
 import { effort } from '../missions/effort'
 import { hintTiers } from '../missions/hintTiers'
+import { freshDisk, testWorkspace } from './helpers'
 
 afterEach(() => (difficulty.now = 'normal'))
 
@@ -88,4 +92,61 @@ it('하드에서 뽑은 업무는 직급마다 쉬운 것부터 온다', () => {
     expect(works, id).toEqual([...works].sort((a, b) => a - b))
   }
   expect(Object.keys(store.black.drawn ?? {}).length).toBeGreaterThan(2)
+})
+
+describe('하드 업무를 설명과 힌트만 보고 풀 때', () => {
+  afterEach(() => {
+    deal.now = 0
+  })
+  const jobs = () =>
+    Array.from({ length: DEALS }, (_, n) => n).flatMap((n) => {
+      deal.now = n
+      return blackSpecs.map((job) => {
+        const m = blackMission(job)
+        const { steps } = inPlay(job)
+        return { m, steps, labels: m.steps.map((s) => s.label), parts: m.steps.map((s) => hintTiers(m, s).join(' ')) }
+      })
+    })
+
+  it('통과해야 하는 테스트는 이름이 설명이나 힌트에 있다', () => {
+    for (const { m, steps, labels, parts } of jobs())
+      steps.forEach((s, i) => {
+        for (const c of s.check)
+          if ('pythonPass' in c && m.id !== 'black-ci-lie') expect(labels[i]! + parts[i]!, m.id).toContain(c.pythonPass)
+      })
+  })
+
+  it('글로 적는 단계의 설명이 앞에서 구할 숫자를 미리 말하지 않는다', () => {
+    for (const { m, steps, labels } of jobs()) {
+      const found = new Set<string>()
+      steps.forEach((s, i) => {
+        if (/^\S+\.md: /.test(labels[i]!))
+          for (const n of labels[i]!.match(/\d+/g) ?? []) expect(found.has(n), `${m.id} ${i + 1}: ${n}`).toBe(false)
+        for (const c of s.check)
+          if ('answer' in c) for (const n of String(c.answer).match(/\d{2,}/g) ?? []) found.add(n)
+      })
+    }
+  })
+
+  it('조회 결과가 조금 다르면 얼마나 다른지 말해 준다. 소수점 아래 0 은 봐준다', async () => {
+    const disk = freshDisk()
+    const m = missionById['black-hiring-case']!
+    await m.setup!(disk)
+    const { ws } = testWorkspace(disk)
+    await m.setupDb!(ws.db)
+    const step = m.steps[1]!
+    const [check] = inPlay(blackSpecs.find((s) => s.id === m.id)!).steps[1]!.check
+    if (!check || !('sql' in check)) throw new Error('black_over52 를 조회로 봐야 해요')
+    const view = async (rows: (string | null)[][], more = 0) => {
+      const values = rows.map(([team, n]) => `('${team}', ${Number(n) + more}::numeric(10, 2))`).join(', ')
+      await ws.db.exec(`DROP VIEW IF EXISTS black_over52; CREATE VIEW black_over52 (team, cases) AS VALUES ${values}`)
+    }
+    expect(await step.stuck!(ws)).toBeNull()
+    await view(check.rows.slice(1))
+    expect(await step.stuck!(ws)).toContain('줄 수가 달라요')
+    await view(check.rows, 1)
+    expect(await step.stuck!(ws)).toContain('값이 다른 줄이 있어요')
+    await view(check.rows)
+    expect(await step.check(ws)).toBe(true)
+  })
 })

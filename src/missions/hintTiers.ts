@@ -116,8 +116,15 @@ function verb(stage: string): string {
   return [cmd, ...rest].join(' ')
 }
 
+/** The query's words, not the ones inside its values ('/rank' is no RANK). */
+const sqlWords = (sql: string) =>
+  [...sql.replace(/'[^']*'/g, "''").matchAll(SQL_WORDS)]
+    .map((m) => m[1]!.toUpperCase())
+    // A table split in parts is not a window over rows.
+    .filter((w) => w !== 'PARTITION BY' || !/^CREATE TABLE/i.test(sql.trim()))
+
 const sqlOutline = (sql: string) => {
-  const got = [...sql.matchAll(SQL_WORDS)].map((m) => m[1]!.toUpperCase())
+  const got = sqlWords(sql)
   if (!got.length) got.push(sql.trim().split(/\s+/)[0]!.toUpperCase())
   return got.filter((w, i) => w !== got[i - 1]).join(' … ') + ' …'
 }
@@ -151,8 +158,7 @@ function toolsIn(code: string): string[] {
     : MONGO.test(code)
       ? [/\.(\w+)\(/.exec(code)?.[1] ?? 'db']
       : stages(code).map((s) => verb(s.text))
-  if (query && SQL.test(query.trim()))
-    out.push(...[...query.matchAll(SQL_WORDS)].map((m) => m[1]!.toUpperCase()).filter((w) => !SQL_KEY.test(w)))
+  if (query && SQL.test(query.trim())) out.push(...sqlWords(query).filter((w) => !SQL_KEY.test(w)))
   // A plain SELECT has no special idea in it.
   return out.length ? [...new Set(out)] : ['SELECT']
 }
@@ -198,6 +204,7 @@ const DOES: Record<string, string> = {
   'PARTITION BY': '줄은 둔 채 묶음마다 계산',
   ROW_NUMBER: '묶음 안에서 번호 매기기',
   LAG: '바로 앞 줄의 값',
+  LEAD: '바로 뒤 줄의 값',
   'ON CONFLICT': '이미 있으면 어떻게 할지',
   'WITH RECURSIVE': '이어진 줄을 끝까지 따라가기',
   COALESCE: 'NULL 대신 쓸 값',
@@ -249,8 +256,9 @@ function whereToLook(m: MissionDef, step: MissionStep, hint: string): string {
       ))
       if (!/^test_|answers\/|^kafka-/.test(f[0]) && ![...files].some((x) => x.endsWith(`/${f[0]}`))) files.add(f[0])
     if (/\b(SELECT|UPDATE|DELETE)\b/i.test(c))
-      for (const t of c.matchAll(/\b(?:FROM|JOIN)\s+([a-z_][\w.]*)/g))
-        if (!label.includes(t[1]!) && /_|\./.test(t[1]!)) tables.add(t[1]!)
+      // Not a column: IS DISTINCT FROM s.sum, EXTRACT(… FROM n.next).
+      for (const t of c.matchAll(/(?<!DISTINCT )\b(?:FROM|JOIN)\s+([a-z_][\w.]*)/g))
+        if (!label.includes(t[1]!) && /_|\w\w\./.test(t[1]!)) tables.add(t[1]!)
     for (const s of stages(c)) {
       const [cmd = ''] = words(s.text.trim())
       if (SHELL.test(cmd) && !/^(cd|echo|cat|code|mkdir|exit|python3|git)$/.test(cmd))
@@ -265,13 +273,16 @@ function whereToLook(m: MissionDef, step: MissionStep, hint: string): string {
       .join(' · ')
   const cd = /`cd (~?[^`&]+)`/.exec(hint)?.[1]
   const test = /\btest_\w+\.py/.exec(`${label} ${hint}`)?.[0]
+  // A step that only saves the work: the code is fixed by then.
+  const saving = /커밋/.test(label) && !/고치|고쳐/.test(label)
   const chapter = chapterById[m.chapter]
   const say = [
     cd && `자리: \`${cd.trim()}\`.`,
     files.size && `볼 파일: ${list(files)}.`,
     tables.size && `볼 표: ${list(tables)}.`,
     tools.size && `쓸 도구: ${list(tools)}.`,
-    test && `\`python3 ${test}\` 를 먼저 돌려 어디가 틀리는지 봐요.`,
+    test &&
+      (saving ? '테스트가 모두 통과하는지 보고 커밋해요.' : `\`python3 ${test}\` 를 먼저 돌려 어디가 틀리는지 봐요.`),
   ].filter(Boolean)
   if (chapter && say.length < 2) say.push(`위키 「${chapter.title}」 장이 가장 가까운 이야기예요.`)
   return say.join(' ')
@@ -285,16 +296,26 @@ export function hintTiers(m: MissionDef, step: MissionStep): string[] {
   const form = all.filter((s) => FORM.test(s)).join(' ')
   const hint = all.filter((s) => !FORM.test(s)).join(' ')
 
+  const own =
+    step.how &&
+    sentences(step.how)
+      .filter((s) => !FORM.test(s))
+      .join(' ')
   const used = new Set<string>()
   const keep = (c: string) => harmless(c) || /^echo\b/.test(c)
+  // What a program is asked is the player's to work out: `python3 lineage.py down …`.
+  const asked = (c: string) =>
+    last === 'outline' || last === 'none'
+      ? c.replace(/^(python3 [\w./-]+\.py(?: [a-z]\w*(?= \S))?) (?!<).+?(?=$| >)/, '$1 …')
+      : c
   // Where the words alone would say nothing (`…` 면 `…`), the expressions stay.
   const prose = hint
     .replace(/고친 뒤 `[^`]*`/, '')
     .replace(CODE, '')
     .replace(/[\s.,:→]/g, '').length
-  const how = reword(hint, (c) => {
-    if (keep(c)) return /^echo\b/.test(c) ? outline(c, false) : c
-    if (!isCode(c)) return givesAway(c) && prose > 20 ? '…' : c
+  const how = reword(own ?? hint, (c) => {
+    if (keep(c)) return /^echo\b/.test(c) ? outline(c, false) : asked(c)
+    if (!isCode(c)) return givesAway(c) && !own && prose > 20 ? '…' : c
     const tools = toolsIn(c)
     tools.forEach((t) => used.add(t))
     return tools.join('` · `')
@@ -308,7 +329,7 @@ export function hintTiers(m: MissionDef, step: MissionStep): string[] {
   else if (last !== 'none')
     parts.push(
       reword(hint, (c) => {
-        if (harmless(c)) return c
+        if (harmless(c)) return asked(c)
         return isCode(c) ? outline(c, last === 'blanks') : c
       }),
     )

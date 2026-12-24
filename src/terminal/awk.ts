@@ -79,7 +79,12 @@ function lex(src: string): Token[] {
         if (i >= src.length) fail('"')
         if (src[i] === '\\') {
           i++
-          v += ESCAPES[src[i] ?? ''] ?? `\\${src[i] ?? ''}`
+          // \047 · \x27: a character by its number (how a quote gets into '…').
+          const byNumber = /^(?:x([\da-fA-F]{1,2})|([0-7]{1,3}))/.exec(src.slice(i))
+          if (byNumber) {
+            v += String.fromCharCode(byNumber[1] ? parseInt(byNumber[1], 16) : parseInt(byNumber[2]!, 8))
+            i += byNumber[0].length - 1
+          } else v += ESCAPES[src[i] ?? ''] ?? `\\${src[i] ?? ''}`
         } else v += src[i]
       }
       i++

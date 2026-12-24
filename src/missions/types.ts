@@ -9,6 +9,8 @@ export interface MissionStep {
   label: string
   /** Shown when the player asks for a hint in practice. */
   hint: string
+  /** How to go about it, said without the expressions the hint spells out (난이도 기본, hintTiers.ts). */
+  how?: string
   /**
    * The same step done in the desktop apps (GUI), shown under `hint`: which app, which tab, which
    * button. Trainings have one on every step (`training.test.ts`), so a player can find the way either way.

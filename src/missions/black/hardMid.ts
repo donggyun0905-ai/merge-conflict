@@ -463,7 +463,7 @@ print('OK — limit')
       },
       {
         label: 'limit.py 고치기: 많이 부른 키만 세우고, 언제 다시 올지 알려 주기 (test_limit.py)',
-        hint: '키마다 통을 하나씩 둬요: `left, at = self.buckets.get(key, (self.burst, now))`, 지난 시간만큼 `min(self.burst, left + (now - at) * self.rate)` 로 채우고, 1 이상이면 하나 쓰고 통과. 아니면 `(1 - left) / self.rate` 초 뒤예요. `python3 test_limit.py`',
+        hint: '⟦키마다 통을 하나씩 둬요: `left, at = self.buckets.get(key, (self.burst, now))`, 지난 시간만큼 `min(self.burst, left + (now - at) * self.rate)` 로 채우고, 1 이상이면 하나 쓰고 통과. 아니면 `(1 - left) / self.rate` 초 뒤예요.¦키마다 통을 하나씩 두고, 남은 수와 마지막 시각을 기억해요 (처음이면 가득). 지난 시간만큼 채우되 `burst` 를 넘지 않게 하고, 1 이상이면 하나 쓰고 통과. 아니면 모자란 만큼 차는 데 걸리는 초를 돌려줘요.⟧ `python3 test_limit.py`',
         check: [{ pythonPass: 'test_limit.py' }],
         solve: [edit('limit.py', LIMIT_BUG, LIMIT_FIX), sh('python3 test_limit.py')],
         note: '지금 코드는 모두가 한 통을 나눠 써서, 한 회사가 다 쓰면 손님도 막혔어요. 초가 바뀌는 순간에는 두 배가 새고요.',
@@ -479,7 +479,7 @@ print('OK — limit')
         note: `${LB} 는 우리 로드밸런서예요. 그걸 막으면 세상을 막는 거예요. 진짜 나쁜 두 IP 는 그대로 둬요.`,
       },
       {
-        label: `${PARTNER} 의 한도를 하루만: black:limit:${PARTNER} = ${CAP}, 24시간 안에 저절로 사라지게`,
+        label: `⟦${PARTNER} 의¦그 거래처의⟧ 한도를 하루만: black:limit:⟦${PARTNER}¦<열쇠 이름>⟧ = ${CAP}, 24시간 안에 저절로 사라지게`,
         hint: `\`redis-cli SET black:limit:${PARTNER} ${CAP} EX 86400\``,
         check: [
           { redis: { key: `black:limit:${PARTNER}`, value: String(CAP), ttlMax: 86_400 } },

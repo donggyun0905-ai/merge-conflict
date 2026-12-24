@@ -387,7 +387,7 @@ export const oneKeyAll = job((pick) => {
         '공개 차단이 켜진 버킷은 정책이 공개여도 막힌다. 차단이 없는 하나는 주소만 알면 누구나 받는다.',
       ),
       {
-        label: `${josa(OPEN, '을', '를')} ⟦닫기: 공개 차단 네 가지를 켜고 공개 정책 지우기¦닫기: 지금 열린 것도, 나중에 실수로 여는 것도 막히게⟧`,
+        label: `⟦${josa(OPEN, '을', '를')}¦그 버킷을⟧ ⟦닫기: 공개 차단 네 가지를 켜고 공개 정책 지우기¦닫기: 지금 열린 것도, 나중에 실수로 여는 것도 막히게⟧`,
         hint: `\`aws s3api put-public-access-block --bucket ${OPEN} --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true\` 다음 \`aws s3api delete-bucket-policy --bucket ${OPEN}\``,
         check: [
           {

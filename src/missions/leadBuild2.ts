@@ -900,7 +900,7 @@ receivers:
       ),
       {
         label: 'slo.py 의 burn_rate 와 budget_used 만들기 (test_slo.py)',
-        hint: '`allowed = (100 - target) / 100`. burn_rate 는 `round(bad / total / allowed, 1)`, budget_used 는 bad 와 total 을 모두 더해 `sum(bad) * 100 / (sum(total) * allowed)` 를 버림. 부동소수점 때문에 `int(x + 1e-9)`.',
+        hint: '⟦`allowed = (100 - target) / 100`. burn_rate 는 `round(bad / total / allowed, 1)`, budget_used 는 bad 와 total 을 모두 더해 `sum(bad) * 100 / (sum(total) * allowed)` 를 버림. 부동소수점 때문에 `int(x + 1e-9)`.¦먼저 틀려도 되는 비율 (100% 에서 목표를 뺀 것) 을 구해요. burn_rate 는 지금 틀리는 비율이 그 몇 배인지 (소수 한 자리), budget_used 는 bad 와 total 을 모두 더해 예산의 몇 % 를 썼는지 (버림) 예요. 딱 떨어질 값이 부동소수점 때문에 1 작아지지 않게 해요.⟧',
         check: [{ pythonPass: 'test_slo.py' }],
         solve: [
           edit(

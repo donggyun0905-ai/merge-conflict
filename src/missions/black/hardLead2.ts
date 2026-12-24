@@ -369,10 +369,10 @@ print('OK — plan')
       },
       {
         label: '전부 할 때 가장 긴 줄에 있는 일들 → answers/chain.txt (한 줄에 하나)',
-        hint: `\`cat plan.csv\` 의 맨 끝 qa 부터 거꾸로, 앞일 중 가장 늦게 끝나는 것을 따라가요. ${[...ENDS]
+        hint: `\`cat plan.csv\` 의 맨 끝 qa 부터 거꾸로, 앞일 중 가장 늦게 끝나는 것을 따라가요.⟦ ${[...ENDS]
           .filter(([n]) => n !== 'qa')
           .map(([n, d]) => `${n} ${d}일`)
-          .join(', ')}에 끝나요.`,
+          .join(', ')}에 끝나요.⟧`,
         check: [{ lines: { file: 'answers/chain.txt', equals: CHAIN } }],
         solve: [sh('cat plan.csv'), ...write('answers/chain.txt', CHAIN)],
         note: '이 줄에 없는 일은 하루 이틀 늦어도 출시가 안 늦어요. 반대로 이 줄의 하루는 그대로 출시의 하루예요.',
@@ -398,7 +398,7 @@ print('OK — plan')
       },
       {
         label:
-          'OFFER.md: "1안: " (약속한 날에, 뺄 일의 이름 둘을 모두) 과 "2안: " (전부, 걸리는 날수) 와 "추천: " 세 줄',
+          'OFFER.md: "1안: " (약속한 날수, 뺄 일의 이름 둘을 모두) 과 "2안: " (전부, 걸리는 날수) 와 "추천: " 세 줄',
         hint: `\`grep nice plan.csv\` 의 두 일을 나중으로 미루는 것이 1안이에요. \`echo "1안: ${PROMISED}일, …" > OFFER.md\`, 다음 줄부터는 \`>>\``,
         check: [
           ...['1안: ', '2안: ', '추천: ', ...NICE, `${PROMISED}일`, `${ALL_DAYS}일`].map((contains) => ({
@@ -683,8 +683,8 @@ print('OK — escalate')
       },
       {
         label:
-          '알림을 받을 사람이 몇 분 안에 "봤음" 을 누르지 않으면 다음 사람에게 넘길까 → answers/escalate.txt (분, 5 ~ 15 사이 숫자)',
-        hint: '너무 짧으면 화장실도 못 가고, 너무 길면 지난주처럼 돼요. 많이 쓰는 값은 5, 10, 15 예요. `echo 10 > answers/escalate.txt`',
+          '알림을 받을 사람이 몇 분 안에 "봤음" 을 누르지 않으면 다음 사람에게 넘길까 → answers/escalate.txt (분, 5 ~ 15 사이 숫자. 적고 나서 python3 test_escalate.py)',
+        hint: '너무 짧으면 화장실도 못 가고, 너무 길면 지난주처럼 돼요. 많이 쓰는 값은 5, 10, 15 예요. `echo 10 > answers/escalate.txt` 다음 `python3 test_escalate.py`',
         check: [{ pythonPass: 'test_escalate.py' }],
         solve: [sh('echo 10 > answers/escalate.txt'), sh('python3 test_escalate.py')],
         note: '한 사람이 못 볼 수도 있어요. 사람을 탓하지 않고 다음 사람에게 넘어가게 만들어요.',
@@ -1024,7 +1024,7 @@ print('OK — mapclient')
       {
         label:
           'mapclient.py 고치기: ⟦끊기면 기억해 둔 답, 잇달아 실패하면 잠시 부르지 않기¦지도 API 가 끊기면 화면도 같이 죽는다⟧ (test_mapclient.py)',
-        hint: "`now >= self.closed_until` 일 때만 `try` 로 불러요. 되면 `kept` 에 넣고 `fails = 0`, `(답, 'live')`. 안 되면 `fails += 1`, limit 에 닿으면 `closed_until = now + self.rest` 와 `fails = 0`. 그다음은 기억에서 찾아 `'kept'`, 없으면 `(None, 'none')`. `python3 test_mapclient.py`",
+        hint: "`now >= self.closed_until` 일 때만 `try` 로 불러요. ⟦되면 `kept` 에 넣고 `fails = 0`, `(답, 'live')`. 안 되면 `fails += 1`, limit 에 닿으면 `closed_until = now + self.rest` 와 `fails = 0`. 그다음은 기억에서 찾아 `'kept'`, 없으면 `(None, 'none')`.¦되면 답을 기억하고 실패 수를 0 으로 돌려요. 안 되면 실패를 세고, limit 에 닿으면 언제까지 쉴지 (`closed_until`) 적어요. 그다음은 기억에서 찾고, 없으면 답이 없다고 해요.⟧ `python3 test_mapclient.py`",
         check: [{ pythonPass: 'test_mapclient.py' }],
         solve: [edit('mapclient.py', FALL_BUG, FALL_FIX), sh('python3 test_mapclient.py')],
         note: '차단기 (circuit breaker) 가 없으면 죽은 곳을 부르며 기다리느라 멀쩡한 우리 서버까지 멈춰요.',

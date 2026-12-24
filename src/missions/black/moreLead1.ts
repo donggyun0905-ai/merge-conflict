@@ -170,11 +170,11 @@ ${DOOR_BUG}`,
         'test_size.py',
         BUG,
         FIX,
-        '함께 처리 중인 수는 `per_sec * ms / 1000`. 한 대 몫은 `at_once * ROOM / 100`. 나눗셈을 한 번만 하게 `per_sec * ms * 100` 을 `at_once * 1000 * ROOM` 으로 나눠 올려요 (`-(-a // b)`).',
+        '⟦함께 처리 중인 수는 `per_sec * ms / 1000`. 한 대 몫은 `at_once * ROOM / 100`. 나눗셈을 한 번만 하게 `per_sec * ms * 100` 을 `at_once * 1000 * ROOM` 으로 나눠 올려요 (`-(-a // b)`).¦함께 처리 중인 수는 1초에 오는 수 × 걸리는 초, 한 대 몫은 `at_once` 의 `ROOM` 퍼센트예요. 소수로 두 번 나누면 틀어지니 정수끼리 곱해 두고 한 번만 나눠 올려요. 두 대보다 적으면 안 돼요.⟧',
         '100% 까지 채운 서버는 조금만 흔들려도 줄이 끝없이 길어져요.',
       ),
       {
-        label: `black_cap_plan 에 층마다 필요한 대수 (1초에 ${perSec}개, 60%, spare 없이) 와 최대 (max_n) 안에 드는지`,
+        label: `black_cap_plan 에 층마다 필요한 대수 (⟦1초에 ${perSec}개¦앞에서 셈한 1초의 수⟧, 60%, spare 없이) 와 최대 (max_n) 안에 드는지`,
         hint: `\`${PLAN}\``,
         check: [
           {
@@ -204,7 +204,7 @@ ${DOOR_BUG}`,
         '아무도 못 들어오는 것보다, 몇 번째인지 보여 주며 기다리게 하는 게 나아요.',
       ),
       writeDoc(
-        `SALE.md: "가장 약한 곳: pay", "들여보내기: 1초에 ${admit}", "그만두기: " (언제 할인을 멈추나) 세 줄`,
+        `SALE.md: "가장 약한 곳: pay", "들여보내기: 1초에 ⟦${admit}¦N⟧", "그만두기: " (언제 할인을 멈추나) 세 줄`,
         'SALE.md',
         [
           `가장 약한 곳: pay. 카드사 한도라 ${pay[4]}대가 끝이에요`,
@@ -560,7 +560,7 @@ ${RING_BUG.replace("short['bad']", "seen['5m']['bad']")}`,
         `오류가 가장 많은 건 ${most.t}이지만, 약속에 견주면 이야기가 달라요.`,
       ),
       lookUp(
-        `${o.t}의 오류에서 가장 큰 까닭 (black_budget_cause)`,
+        `⟦${o.t}의¦그 서비스의⟧ 오류에서 가장 큰 까닭 (black_budget_cause)`,
         'cause.txt',
         [[...byCause].sort((x, y) => y[1] - x[1])[0]![0]],
         { sql: 'SELECT cause, bad FROM black_budget_cause ORDER BY bad DESC' },
@@ -777,7 +777,7 @@ ${BUG}`,
         '여덟 개 중 하나가 깨졌을 때, 하나씩 다 해 보지 않고도 찾아요.',
       ),
       writeDoc(
-        `FLOW.md: "지금: " (${josa(big, '이', '가')} ${share}% 라고), "바꿀 것: ", "안 할 것: " (한 달에 한 번 몰아 하기) 세 줄`,
+        `FLOW.md: "지금: " (⟦${josa(big, '이', '가')} ${share}% 라고¦가장 오래 걸린 칸이 몇 % 인지⟧), "바꿀 것: ", "안 할 것: " (한 달에 한 번 몰아 하기) 세 줄`,
         'FLOW.md',
         [
           `지금: 기다림 (${big}) 이 전체의 ${share}% 예요`,
@@ -946,7 +946,7 @@ if __name__ == '__main__':
         '사람이 "탓하지 맙시다" 하면 또 하나의 잔소리지만, 검사기가 하면 규칙이에요.',
       ),
       {
-        label: `REVIEW.md 다시 쓰기: 이름 없이 까닭 둘 (설정이 확인 없이 나감 · 조용히 규칙), 시간 (${found} · ${called} · ${fixed}분), 담당과 날짜가 있는 할 일 둘 이상. 다 고쳤으면 lint.py 의 답 → answers/lint.txt`,
+        label: `REVIEW.md 다시 쓰기: 이름 없이 까닭 둘 (설정이 확인 없이 나감 · 조용히 규칙), 시간 (⟦${found} · ${called} · ${fixed}분¦앞에서 잰 셋⟧), 담당과 날짜가 있는 할 일 둘 이상. 다 고쳤으면 lint.py 의 답 → answers/lint.txt`,
         hint: `\`python3 lint.py REVIEW.md\` 로 고칠 곳을 보고, 편집기에서 고쳐요. 할 일은 \`- 할 일: … @플랫폼 07-10\` 꼴이에요. 시간 줄은 \`- 시간: 알기까지 ${found}분, 모이기까지 ${called}분, 고치기까지 ${fixed}분\`. 다 고치면 \`python3 lint.py REVIEW.md > answers/lint.txt\` 에 "통과" 가 나와요`,
         check: [
           { file: 'REVIEW.md', contains: '설정' },
@@ -1113,7 +1113,7 @@ ${BUG}`,
         `한 주 회의 ${total}분 가운데 ${Math.floor((saved * 100) / total)}% 예요.`,
       ),
       writeDoc(
-        `MEETING.md: "없애는 것: " (회의 이름 모두), "돌려받는 시간: ${saved}분", "지킬 것: " (회의 없는 시간) 세 줄`,
+        `MEETING.md: "없애는 것: " (회의 이름 모두), "돌려받는 시간: ⟦${saved}¦N⟧분", "지킬 것: " (회의 없는 시간) 세 줄`,
         'MEETING.md',
         [
           `없애는 것: ${none.map((m) => m.n).join(', ')}. 글로 올리고 물음은 댓글로`,
