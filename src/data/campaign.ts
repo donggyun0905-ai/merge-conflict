@@ -233,6 +233,26 @@ export const blackExtra: Partial<Record<RankId, string[]>> = {
     'black-which-config',
     'black-since-when',
   ],
+  senior: [
+    'black-half-order',
+    'black-shuffled-events',
+    'black-deadlock',
+    'black-last-seat',
+    'black-split-table',
+    'black-delta-sum',
+    'black-noisy-tenant',
+    'black-bad-neighbour',
+    'black-then-grade',
+    'black-late-sales',
+    'black-key-day',
+    'black-canary',
+    'black-same-person',
+    'black-hot-shard',
+    'black-thousand-queries',
+    'black-where-from',
+    'black-backlog',
+    'black-piled-rights',
+  ],
 }
 
 /** Everything a rank can be given at the subsidiary. */
