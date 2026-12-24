@@ -216,7 +216,7 @@ export const yarnContainerOom: MissionDef = {
   id: 'yarn-container-oom',
   title: '긴급: 새벽 배치가 YARN 에서 죽었다',
   summary:
-    '03:10 Spark 배치 station-hourly 가 YARN 에서 실패했다. 로그를 보면 컨테이너가 메모리 초과로 죽었다 (강남구 측정소가 1초마다 보내면서 한 태스크가 데이터 절반을 든다). memoryOverhead 를 늘려 다시 돌리면 이번엔 ACCEPTED 에서 멈춘다: 지난주 연 내 노트북 세션이 큐 코어 32개 중 20개를 쥐고 있다. 그걸 끄고 다시 돌린다.',
+    '03:10 Spark 배치 station-hourly 가 YARN 에서 실패했다. ⟦로그를 보면 컨테이너가 메모리 초과로 죽었다 (강남구 측정소가 1초마다 보내면서 한 태스크가 데이터 절반을 든다). memoryOverhead 를 늘려 다시 돌리면 이번엔 ACCEPTED 에서 멈춘다: 지난주 연 내 노트북 세션이 큐 코어 32개 중 20개를 쥐고 있다. 그걸 끄고 다시 돌린다.¦로그에서 왜 죽었는지 찾아 고치고 다시 돌린다. 한 번 더 막힐 수도 있다.⟧',
   rank: '시니어',
   skill: 'Spark · 장애 대응',
   service: 'Dativus',

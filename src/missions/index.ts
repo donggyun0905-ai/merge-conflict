@@ -1,3 +1,4 @@
+import { graded } from './difficulty'
 import { commuteDust } from './commuteDust'
 import { sqlRead, sqlWrite } from './training/sql'
 import { linuxTraining } from './training/linux'
@@ -308,6 +309,9 @@ export const missions: MissionDef[] = [
   // 돌아온 선택: 지옥회사에서 마지막 단계를 미룬 업무 (H-8)
   ...comebackMissions,
 ]
+
+// 난이도 (difficulty.ts): labels and summaries written for both read as the one in play.
+missions.forEach(graded)
 
 export const missionById = Object.fromEntries(missions.map((m) => [m.id, m])) as Record<string, MissionDef>
 

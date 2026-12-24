@@ -252,7 +252,7 @@ export const airflowSettlement: MissionDef = {
   id: 'airflow-night-settlement',
   title: '사흘째 새벽 정산 배치 실패',
   summary:
-    '매일 새벽 정산 DAG 가 사흘 연속 실패했다. 결제사 API 가 새벽 첫 연결을 끊는데 재시도가 0 이고, 일 합계 작업은 오늘 날짜로 파일을 이어 써서 다시 돌려도 그날 파일이 생기지 않는다. 재시도를 걸고, 작업을 멱등하게 고치고, 한 날짜를 clear 한 뒤 나머지를 백필한다.',
+    '매일 새벽 정산 DAG 가 사흘 연속 실패했다. ⟦결제사 API 가 새벽 첫 연결을 끊는데 재시도가 0 이고, 일 합계 작업은 오늘 날짜로 파일을 이어 써서 다시 돌려도 그날 파일이 생기지 않는다. 재시도를 걸고, 작업을 멱등하게 고치고, 한 날짜를 clear 한 뒤 나머지를 백필한다.¦다시 돌려도 그날 파일이 생기지 않는다. 까닭을 찾아 고치고, 밀린 날을 모두 채운다.⟧',
   rank: '시니어',
   skill: 'Python · Airflow · 장애 대응',
   service: 'Dativus',
@@ -268,7 +268,8 @@ export const airflowSettlement: MissionDef = {
   steps: [
     {
       id: 'retries',
-      label: '결제사 타임아웃은 재시도로 넘기기 (retries) 그리고 실패한 밤 하나를 clear',
+      label:
+        '⟦결제사 타임아웃은 재시도로 넘기기 (retries) 그리고 실패한 밤 하나를 clear¦결제사가 잠깐 늦어도 배치가 안 죽게 고치고, 실패한 밤 하나를 다시 돌리기⟧',
       hint: `\`cat ~/settle/RUNBOOK.md\`, Airflow 앱 (또는 \`${A} tasks states-for-dag-run ${DAG_ID} ${FAILED_DAYS[0]}\`) 에서 fetch_payments 로그를 봐요. \`code ~/airflow/dags/settlement.py\` 에서 \`"retries": 0\` 을 2 로 → \`${A} tasks clear ${DAG_ID} -s ${FAILED_DAYS[0]} -e ${FAILED_DAYS[0]} -y\``,
       check: retried,
       async stuck(ws) {

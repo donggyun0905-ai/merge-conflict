@@ -151,7 +151,7 @@ export const cdcReplaceBatch: MissionDef = {
     },
     {
       id: 'identity',
-      label: 'members 에 REPLICA IDENTITY FULL (이전 값을 받으려면)',
+      label: '⟦members 에 REPLICA IDENTITY FULL (이전 값을 받으려면)¦members 가 바뀌기 전의 값도 이벤트에 담기게⟧',
       hint: '`psql -c "ALTER TABLE members REPLICA IDENTITY FULL"` → `psql -c "\\d+ members"` 맨 아래 `Replica Identity: FULL`.',
       gui: 'DB 클라이언트에서 같은 ALTER TABLE.',
       check: fullIdentity,

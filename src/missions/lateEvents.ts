@@ -141,7 +141,7 @@ export const lateEventsWatermark: MissionDef = dealtMission(() => ({
   id: 'late-events-watermark',
   title: '대시보드에서 mapo 만 숫자가 모자란다',
   summary:
-    '실시간 미세먼지 집계 잡 (Spark Structured Streaming) 에서 mapo 측정소 값이 거의 다 빠진다. 모뎀이 바뀐 뒤 데이터가 늦게 도착해서 워터마크 (5분) 에 걸려 버려지고 있다. 늦는 정도를 재고, 워터마크를 알맞게 늘리고, 새 체크포인트로 처음부터 다시 처리한다.',
+    '실시간 미세먼지 집계 잡 (Spark Structured Streaming) 에서 mapo 측정소 값이 거의 다 빠진다. ⟦모뎀이 바뀐 뒤 데이터가 늦게 도착해서 워터마크 (5분) 에 걸려 버려지고 있다. 늦는 정도를 재고, 워터마크를 알맞게 늘리고, 새 체크포인트로 처음부터 다시 처리한다.¦왜 빠지는지 재고, 하나도 안 버려지게 고쳐 처음부터 다시 처리한다.⟧',
   rank: '시니어',
   skill: 'Spark 스트리밍 · Kafka',
   service: 'Dativus',
@@ -179,7 +179,8 @@ export const lateEventsWatermark: MissionDef = dealtMission(() => ({
     },
     {
       id: 'fix',
-      label: '워터마크를 늘리고 새 체크포인트 · 새 출력으로 처음부터 다시 처리 (버려지는 줄 0)',
+      label:
+        '⟦워터마크를 늘리고 새 체크포인트 · 새 출력으로 처음부터 다시 처리 (버려지는 줄 0)¦버려지는 줄이 0 이 되게 고치고, 처음부터 다시 처리⟧',
       hint: `\`code ~/stream-jobs/dust_live.py\`: \`withWatermark("ts", "5 minutes")\` 를 늦는 시간 이상 (예: "${enough()} minutes", 몇 시간은 안 돼요) 으로, 그리고 \`out/dust_live\` → \`out/dust_live_v2\`, \`chk/dust_live\` → \`chk/dust_live_v2\`. 다시 \`spark-submit dust_live.py\` 해서 \`dropped by watermark 0\`.`,
       check: async (ws) => !!(await fixedRun(ws)),
       stuck: async (ws) => {

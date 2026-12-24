@@ -3,6 +3,7 @@ import { balance } from '../config/balance'
 import { expertFor } from '../data/staff'
 import { redisReadOnly } from '../redis/engine'
 import type { MissionDef } from '../missions'
+import { hintTiers } from '../missions/hintTiers'
 import type { MissionStep } from '../missions/types'
 import { emit } from './events'
 import { activeIncident } from './incidents'
@@ -140,6 +141,22 @@ export async function reveal(mission: MissionDef) {
   adjustAffinity('devil', -balance.help.revealPenalty)
 }
 
+/** The parts of the hint for the step you are stuck on, and how many of them were told. */
+export const hintParts = computed(() => {
+  const at = stuckOn.value
+  const parts = at ? hintTiers(at.mission, at.step) : []
+  return { parts, told: at && store.hintPart.at === key() ? Math.min(store.hintPart.n, parts.length) : 0 }
+})
+
+/** What an asked person says about the step: the next part of its hint (the last one again when all were told). */
+export function nextHint(): string | null {
+  const { parts, told } = hintParts.value
+  if (!parts.length) return null
+  const n = Math.min(told + 1, parts.length)
+  store.hintPart = { at: key()!, n }
+  return parts[n - 1]!
+}
+
 /** Ask 한결 팀장 for a hint on the step you are stuck on. */
 export async function askAngelForHint(): Promise<boolean> {
   const at = stuckOn.value
@@ -149,19 +166,24 @@ export async function askAngelForHint(): Promise<boolean> {
   await sleep(900)
   store.typing = null
   // At the subsidiary (블랙기업 루트) she can help only once a day.
-  const refused = hintRefused()
+  const asked = `${at.mission.id}#${at.index}`
+  const refused = hintRefused(asked, hintParts.value.told < hintParts.value.parts.length)
   if (refused) {
     say('angel', refused)
     return true
   }
-  hintGiven()
-  const asked = `${at.mission.id}#${at.index}`
+  hintGiven(asked)
   const again = store.help.hinted.includes(asked)
   if (!again) {
     store.help.hinted.push(asked)
     emit('mission.hinted', { missionId: at.mission.id })
   }
-  say('angel', `${again ? '다시 볼게요. ' : ''}${at.step.hint}`)
+  const { parts, told } = hintParts.value
+  const text = nextHint() ?? at.step.hint
+  // The same words again only once every part was told.
+  const lead = !again || !told ? '' : told < parts.length ? '그럼 조금 더 알려 드릴게요. ' : '다시 볼게요. '
+  const left = parts.length - hintParts.value.told
+  say('angel', `${lead}${text}${left ? '\n해 보고 그래도 막히면 한 번 더 물어봐요.' : ''}`)
   if (!again && at.index === 0) {
     const e = expertFor(at.mission.skill)
     say('angel', `이 분야는 ${e.name} ${e.title}님이 제일 잘 알아요. 사내 주소록에 있으니 기억해 둬요.`)

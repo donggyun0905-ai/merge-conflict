@@ -157,7 +157,7 @@ if __name__ == '__main__':
         '--dry-run 은 보여 주기만 한다. 되돌리기 전에 어디로 가는지부터 본다.',
       ),
       fixCode(
-        '금액을 그대로 저장하고, 같은 id 가 또 오면 나중 금액으로 덮어쓰기',
+        '⟦금액을 그대로 저장하고, 같은 id 가 또 오면 나중 금액으로 덮어쓰기¦금액이 100분의 1 이 되고, 같은 id 를 다시 넣으면 멈춘다⟧',
         'sink.py',
         'test_sink.py',
         SINK_BUG,
@@ -309,7 +309,7 @@ export const oneKeyAll = job((pick) => {
     id: 'black-one-key',
     title: '협력사 키 하나로 다 열린다',
     summary:
-      '협력사에 준 열쇠가 회사의 모든 버킷을 읽고 지울 수 있다. 버킷 하나는 아예 온 세상에 열려 있고, 임시 파일은 아무도 안 지운다. 열린 것을 닫고, 열쇠는 필요한 폴더만, 파일은 기한을 정한다.',
+      '협력사에 준 열쇠가 회사의 모든 버킷을 읽고 지울 수 있다. 버킷 하나는 아예 온 세상에 열려 있고, 임시 파일은 아무도 안 지운다. ⟦열린 것을 닫고, 열쇠는 필요한 폴더만, 파일은 기한을 정한다.¦셋 다 바로잡는다.⟧',
     rank: 'lead',
     skill: 'S3 · IAM · 보안',
     chapter: 'cloud-governance',
@@ -387,7 +387,7 @@ export const oneKeyAll = job((pick) => {
         '공개 차단이 켜진 버킷은 정책이 공개여도 막힌다. 차단이 없는 하나는 주소만 알면 누구나 받는다.',
       ),
       {
-        label: `${josa(OPEN, '을', '를')} 닫기: 공개 차단 네 가지를 켜고 공개 정책 지우기`,
+        label: `${josa(OPEN, '을', '를')} ⟦닫기: 공개 차단 네 가지를 켜고 공개 정책 지우기¦닫기: 지금 열린 것도, 나중에 실수로 여는 것도 막히게⟧`,
         hint: `\`aws s3api put-public-access-block --bucket ${OPEN} --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true\` 다음 \`aws s3api delete-bucket-policy --bucket ${OPEN}\``,
         check: [
           {
@@ -522,7 +522,7 @@ export const wideDelete = job((pick) => {
   return {
     id: 'black-wide-delete',
     title: '지우지 말 것까지 지웠다',
-    summary: `테스트 계정의 포인트 사용 기록만 지우려다 모든 회원의 사용 기록을 지웠다. 그 뒤에도 새 기록이 들어와 통째로 되돌릴 수는 없다. 지우기 전의 모습에서 잘못 지운 줄만 꺼내 다시 넣는다.`,
+    summary: `테스트 계정의 포인트 사용 기록만 지우려다 모든 회원의 사용 기록을 지웠다. 그 뒤에도 새 기록이 들어와 통째로 되돌릴 수는 없다. ⟦지우기 전의 모습에서 잘못 지운 줄만 꺼내 다시 넣는다.¦잘못 지운 줄만 살려야 한다.⟧`,
     rank: 'lead',
     skill: 'Iceberg · Trino · Python',
     chapter: 'iceberg',
@@ -643,7 +643,8 @@ DELETE FROM ${TABLE} WHERE point < 0;
         '사람은 WHERE 를 또 빠뜨린다. 몇 줄이 지워지는지는 기계가 대신 세어 준다.',
       ),
       {
-        label: '작은 파일을 합치고 (optimize), 7일 지난 옛 스냅샷 정리하기 (expire_snapshots)',
+        label:
+          '⟦작은 파일을 합치고 (optimize), 7일 지난 옛 스냅샷 정리하기 (expire_snapshots)¦작은 파일이 너무 많다: 합치고, 7일 지난 옛 모습은 정리하기⟧',
         hint: `\`${TRINO} "ALTER TABLE ${TABLE} EXECUTE optimize"\` 다음 \`${TRINO} "ALTER TABLE ${TABLE} EXECUTE expire_snapshots(retention_threshold => '7d')"\``,
         check: [
           {

@@ -329,7 +329,7 @@ print('OK — plan')
   return {
     id: 'black-promised-date',
     title: '이미 약속한 날짜',
-    summary: `실장이 묻지도 않고 ${PROMISED}일 뒤 출시를 약속했다. 가장 긴 줄을 찾아 정말 며칠이 걸리는지 셈하고, 사람을 더 붙여도 줄지 않는 까닭을 보이고, 지킬 수 있는 안 둘을 만들어 다시 이야기한다.`,
+    summary: `실장이 묻지도 않고 ${PROMISED}일 뒤 출시를 약속했다. ⟦가장 긴 줄을 찾아 정말 며칠이 걸리는지 셈하고, 사람을 더 붙여도 줄지 않는 까닭을 보이고,¦정말 며칠이 걸리는지, 사람을 더 붙이면 줄어드는지 셈하고,⟧ 지킬 수 있는 안 둘을 만들어 다시 이야기한다.`,
     rank: 'lead',
     skill: '일정 · 협상 · Python',
     chapter: 'lead-planning',
@@ -350,7 +350,8 @@ print('OK — plan')
     setup: [{ git: { commits: [{ message: 'docs: 일정', files: { 'plan.py': PLAN_PY } }] } }],
     steps: [
       {
-        label: 'plan.py 고치기: 함께 할 수 있는 일은 함께, 가장 긴 줄의 날수 (test_plan.py)',
+        label:
+          'plan.py 고치기: ⟦함께 할 수 있는 일은 함께, 가장 긴 줄의 날수¦모든 일을 한 줄로 세워 더한다⟧ (test_plan.py)',
         hint: '어떤 일이 끝나는 날 = 그 일의 날수 + 앞일들이 끝나는 날 중 가장 늦은 것. 자기를 부르는 함수 `end(name)` 로 쓰고 `max(..., default=0)`. 목록에 없는 앞일은 `if a in tasks` 로 걸러요. `python3 test_plan.py`',
         check: [{ pythonPass: 'test_plan.py' }],
         solve: [edit('plan.py', PLAN_BUG, PLAN_FIX), sh('python3 test_plan.py')],
@@ -661,7 +662,7 @@ print('OK — escalate')
         note: '지우지 않고 옮겼어요. 디스크와 인증서는 중요하지만 새벽에 중요한 건 아니에요. 아침에 한 번 모아서 봐요.',
       },
       {
-        label: 'group.py 고치기: 함께 터진 같은 알림은 하나로 (test_group.py)',
+        label: 'group.py 고치기: ⟦함께 터진 같은 알림은 하나로¦한 가지 일에 수십 번 울린다⟧ (test_group.py)',
         hint: "규칙마다 마지막으로 연 묶음을 dict 에 기억해요. 없거나 `at - kept['at'] >= WINDOW` 이면 새 묶음을 만들어 결과에 넣고, 서버 이름은 없을 때만 더해요. `python3 test_group.py`",
         check: [{ pythonPass: 'test_group.py' }],
         solve: [edit('group.py', GROUP_BUG, GROUP_FIX), sh('python3 test_group.py')],
@@ -839,7 +840,8 @@ print('OK — setup')
         note: '열심히 하라는 말로 줄일 수 있는 시간은 나머지 조금뿐이에요.',
       },
       {
-        label: 'setup_dev.py 고치기: 명령 하나로 준비, 몇 번 돌려도 안전하게 (test_setup.py)',
+        label:
+          'setup_dev.py 고치기: ⟦명령 하나로 준비, 몇 번 돌려도 안전하게¦두 번 돌리면 죽거나, 적어 둔 설정을 지운다⟧ (test_setup.py)',
         hint: '`os.makedirs(..., exist_ok=True)` 로 폴더를 만들고, `.env` 가 없을 때만 `.env.example` 의 글을 옮겨 써요. 끝에 `NEED` 중 아직 없는 것의 목록을 돌려줘요. `python3 test_setup.py`',
         check: [{ pythonPass: 'test_setup.py' }],
         solve: [edit('setup_dev.py', SETUP_BUG, SETUP_FIX), sh('python3 test_setup.py')],
@@ -1020,7 +1022,8 @@ print('OK — mapclient')
     },
     steps: [
       {
-        label: 'mapclient.py 고치기: 끊기면 기억해 둔 답, 잇달아 실패하면 잠시 부르지 않기 (test_mapclient.py)',
+        label:
+          'mapclient.py 고치기: ⟦끊기면 기억해 둔 답, 잇달아 실패하면 잠시 부르지 않기¦지도 API 가 끊기면 화면도 같이 죽는다⟧ (test_mapclient.py)',
         hint: "`now >= self.closed_until` 일 때만 `try` 로 불러요. 되면 `kept` 에 넣고 `fails = 0`, `(답, 'live')`. 안 되면 `fails += 1`, limit 에 닿으면 `closed_until = now + self.rest` 와 `fails = 0`. 그다음은 기억에서 찾아 `'kept'`, 없으면 `(None, 'none')`. `python3 test_mapclient.py`",
         check: [{ pythonPass: 'test_mapclient.py' }],
         solve: [edit('mapclient.py', FALL_BUG, FALL_FIX), sh('python3 test_mapclient.py')],
@@ -1220,7 +1223,8 @@ print('OK — rights')
         note: '안나 님을 못 믿어서가 아니에요. 혼자 다 할 수 있으면, 사고가 났을 때 안나 님도 스스로를 지킬 수 없어요.',
       },
       {
-        label: 'rights.py 고치기: 남이 봐 주고, 겹치면 안 되는 짝은 안 되게 (test_rights.py)',
+        label:
+          'rights.py 고치기: ⟦남이 봐 주고, 겹치면 안 되는 짝은 안 되게¦누가 무엇을 달라고 해도 다 준다⟧ (test_rights.py)',
         hint: '`reviewer` 가 없거나 본인이면 False. `after = set(have) | {want}` 를 만들고, `APART` 의 어느 짝이라도 `pair <= after` (모두 들어 있음) 면 False. `python3 test_rights.py`',
         check: [{ pythonPass: 'test_rights.py' }],
         solve: [edit('rights.py', RIGHT_BUG, RIGHT_FIX), sh('python3 test_rights.py')],

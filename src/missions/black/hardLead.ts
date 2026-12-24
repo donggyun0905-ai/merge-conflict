@@ -235,7 +235,8 @@ print('OK — plan')
         note: `모두 ${OWED_TOTAL.toLocaleString('en-US')}원, 4주 치예요. 공짜 야근은 없어요. 아직 청구되지 않았을 뿐이에요.`,
       },
       {
-        label: 'plan.py 고치기: 배우는 기간과 가르치는 일손까지 넣어 뽑을 사람 수 (test_plan.py)',
+        label:
+          'plan.py 고치기: ⟦배우는 기간과 가르치는 일손까지 넣어 뽑을 사람 수¦새 사람이 첫날부터 똑같이 일한다고 셈한다⟧ (test_plan.py)',
         hint: '0명부터 most 명까지 하나씩 해 봐요. 주마다 `ramp` 기간이면 원래 사람은 `max(0, team - teach * n)`, 새 사람은 `n * ramp[week]` 몫이고, 그 뒤로는 team 과 n 이에요. 다 더해 points 이상이면 그 수, 끝까지 안 되면 None. `python3 test_plan.py`',
         check: [{ pythonPass: 'test_plan.py' }],
         solve: [edit('plan.py', PLAN_BUG, PLAN_FIX), sh('python3 test_plan.py')],
@@ -444,7 +445,8 @@ print('OK — gate')
         note: `시간 외 ${OFF_RATE}%, 평일 낮 ${DAY_RATE}%. "주말 배포 금지" 는 취향이 아니라 숫자예요.`,
       },
       {
-        label: 'gate.py 고치기: 리뷰 · 자기 리뷰 · 시간, 그리고 장애 예외 (test_gate.py)',
+        label:
+          'gate.py 고치기: ⟦리뷰 · 자기 리뷰 · 시간, 그리고 장애 예외¦주말만 막고 나머지는 다 지나간다⟧ (test_gate.py)',
         hint: "순서대로 봐요: `not d['reviewer']` → '리뷰 없음', author 와 같으면 '자기 리뷰', 주말이거나 `not '09:00' <= d['time'] < '18:00'` 인데 incident 가 비었으면 '시간 외'. `python3 test_gate.py`",
         check: [{ pythonPass: 'test_gate.py' }],
         solve: [edit('gate.py', GATE_BUG, GATE_FIX), sh('python3 test_gate.py')],
@@ -758,7 +760,8 @@ print('OK — deps')
         note: '조용해서 아무도 몰랐어요. 한 명뿐인 곳보다 여기가 더 급해요.',
       },
       {
-        label: 'deps.py 고치기: 건너 건너 멈추는 모듈과, 배우는 순서 (test_deps.py)',
+        label:
+          'deps.py 고치기: ⟦건너 건너 멈추는 모듈과, 배우는 순서¦바로 옆만 멈춘다고 하고, 아무 순서로나 배운다⟧ (test_deps.py)',
         hint: '먼저 한 모듈이 건너 건너 쓰는 모든 것을 모으는 함수를 만들어요 (본 것은 `seen` 에 넣어야 서로 불러도 끝나요). stopped 는 "그 모음에 module 이 든 모듈", weeks 는 "아직 안 배운 것 가운데 남은 것을 쓰지 않는 묶음부터" 예요. 서로가 서로의 모음에 들면 한 묶음. `python3 test_deps.py`',
         check: [{ pythonPass: 'test_deps.py' }],
         solve: [edit('deps.py', DEPS_BUG, DEPS_FIX), sh('python3 test_deps.py')],

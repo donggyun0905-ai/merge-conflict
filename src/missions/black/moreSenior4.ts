@@ -60,7 +60,7 @@ CREATE TABLE black_shard_big (shop int PRIMARY KEY);`
     id: 'black-hot-shard',
     title: '넷 중 하나만 불타는 DB',
     summary:
-      'DB 를 넷으로 나눴는데 하나만 100% 고 셋은 논다. 큰 매장 하나의 주문이 한 대로 몰린다. 큰 매장만 흩어 놓고, 읽을 때는 흩어진 것을 다시 모으게 한다.',
+      'DB 를 넷으로 나눴는데 하나만 100% 고 셋은 논다. ⟦큰 매장 하나의 주문이 한 대로 몰린다. 큰 매장만 흩어 놓고, 읽을 때는 흩어진 것을 다시 모으게 한다.¦왜 하나만 바쁜지 찾아 고치되, 화면에 보이는 것은 그대로여야 한다.⟧',
     rank: 'senior',
     skill: '샤딩 · SQL · Python',
     chapter: 'partitioning',
@@ -174,14 +174,14 @@ ${READ_BUG}`,
         note: '옮기기 전에 셈으로 먼저 봤어요. 실제로 옮기고 나서 "어, 그대로네" 하면 늦어요.',
       },
       {
-        label: 'route.py 의 shard 고치기: 큰 매장만 흩어 놓기 (test_shard.py)',
+        label: 'route.py 의 shard 고치기: ⟦큰 매장만 흩어 놓기¦큰 매장의 주문이 모두 한 DB 로 간다⟧ (test_shard.py)',
         hint: 'big 에 있으면 `(shop + order) % SHARDS`, 아니면 그대로예요. 읽는 쪽은 다음 단계에서 고쳐요. 고친 뒤 `python3 test_shard.py`',
         check: [{ pythonPass: 'test_shard.py' }],
         solve: [edit('route.py', BUG, FIX), sh('python3 test_shard.py')],
         note: '여기서 멈추고 배포하면 큰 매장의 주문 목록이 넷 중 하나만 보여요.',
       },
       fixCode(
-        '흩어진 것을 모아 읽기',
+        '⟦흩어진 것을 모아 읽기¦큰 매장의 최근 주문이 일부만 보인다⟧',
         'route.py',
         'test_route.py',
         READ_BUG,
@@ -263,7 +263,7 @@ INSERT INTO black_nq_pays VALUES ${values(pays.map((p) => [...p]))};`
     id: 'black-thousand-queries',
     title: '화면 하나에 쿼리 천 번',
     summary:
-      '주문이 많은 단골일수록 화면이 느리다. 느린 쿼리 목록에는 아무것도 없다. 1ms 짜리가 주문 수만큼 나가고 있어서다. 한 번에 모아 묻고, 합칠 때 부풀지 않게 하고, 다시 늘면 테스트가 막게 한다.',
+      '주문이 많은 단골일수록 화면이 느리다. 느린 쿼리 목록에는 아무것도 없다. ⟦1ms 짜리가 주문 수만큼 나가고 있어서다. 한 번에 모아 묻고, 합칠 때 부풀지 않게 하고, 다시 늘면 테스트가 막게 한다.¦까닭을 찾아 고치고, 다시 느려지면 테스트가 막게 한다.⟧',
     rank: 'senior',
     skill: 'N+1 · SQL · Python',
     chapter: 'sql-join',
@@ -352,7 +352,7 @@ ${BUG}`,
         note: '한 번에 900ms 걸리는 쿼리도 고쳐야 하지만, 그건 다른 화면의 다른 일이에요.',
       },
       fixCode(
-        '모아서 묻기',
+        '⟦모아서 묻기¦주문이 많을수록 쿼리도 는다⟧',
         'page.py',
         'test_page.py',
         BUG,
@@ -377,7 +377,8 @@ ${BUG}`,
         note: '물건이 없는 주문도 0 으로 나와야 해요. 그래서 LEFT JOIN 과 coalesce 예요.',
       },
       {
-        label: '모아 묻는 쿼리도 빠르게: black_nq_items 의 order_id 에 인덱스',
+        label:
+          '⟦모아 묻는 쿼리도 빠르게: black_nq_items 의 order_id 에 인덱스¦주문 번호 (order_id) 로 물건 (black_nq_items) 을 찾을 때 표 전체를 읽지 않게⟧',
         hint: '`CREATE INDEX black_nq_items_order ON black_nq_items (order_id)`',
         check: [
           {
@@ -471,7 +472,7 @@ export const whereFrom = job((pick) => {
     id: 'black-where-from',
     title: '이 숫자 어디서 왔어',
     summary:
-      '보고서 숫자가 이상한데 아무도 그 숫자가 어디서 왔는지 모른다. 보고서도, 그 앞 표도 모두 "성공" 이다. 표들의 이어짐을 거슬러 올라가 멈춘 원본을 찾고, 물든 것만 알맞은 순서로 다시 만든다.',
+      '보고서 숫자가 이상한데 아무도 그 숫자가 어디서 왔는지 모른다. 보고서도, 그 앞 표도 모두 "성공" 이다. ⟦표들의 이어짐을 거슬러 올라가 멈춘 원본을 찾고, 물든 것만 알맞은 순서로 다시 만든다.¦어디서부터 틀렸는지 찾고, 틀린 것만 다시 만든다.⟧',
     rank: 'senior',
     skill: '데이터 계보 · Python · Linux',
     chapter: 'airflow-dags',
@@ -542,7 +543,7 @@ if __name__ == '__main__':
     ],
     steps: [
       {
-        label: `lineage.py 의 upstream 고치기: 건너 건너 모두 (test_up.py, 그다음 ${report} 로 써 봐요)`,
+        label: `lineage.py 의 upstream 고치기: ⟦건너 건너 모두¦바로 앞의 표만 나온다⟧ (test_up.py, 그다음 ${report} 로 써 봐요)`,
         hint:
           '아직 안 본 것의 목록 (todo) 에서 하나씩 꺼내며, 그 앞의 것을 set 에 넣고 todo 에도 넣어요. 이미 set 에 있으면 넘어가요. 고친 뒤 `python3 test_up.py`, 그다음 `python3 lineage.py up ' +
           report +
@@ -573,7 +574,7 @@ if __name__ == '__main__':
         note: '같은 함수를 화살표만 뒤집어 썼어요. 여기 있는 숫자를 본 사람 모두에게 알려야 해요.',
       },
       fixCode(
-        '다시 만들 순서',
+        '⟦다시 만들 순서¦가나다순이라, 아직 안 고친 표로 다음 표를 만든다⟧',
         'lineage.py',
         'test_order.py',
         ORDER_BUG,
@@ -641,7 +642,7 @@ INSERT INTO black_back_jobs (id, kind, who, made_min) VALUES ${values(jobs.map((
     id: 'black-backlog',
     title: '세 시간 밀린 줄',
     summary:
-      '알림 서버가 멎었다 켜졌다. 온 순서대로 보내면 세 시간 전의 로그인 번호부터 나간다. 이미 쓸모없는 것을 빼고, 겹친 것을 합치고, 급한 것부터 하되 덜 급한 것도 언젠가는 가게 한다.',
+      '알림 서버가 멎었다 켜졌다. 온 순서대로 보내면 세 시간 전의 로그인 번호부터 나간다. ⟦이미 쓸모없는 것을 빼고, 겹친 것을 합치고, 급한 것부터 하되 덜 급한 것도 언젠가는 가게 한다.¦무엇을 보내고 무엇을 안 보낼지 정하고, 다음에는 스스로 그렇게 하게 한다.⟧',
     rank: 'senior',
     skill: '큐 · SQL · Python',
     chapter: 'event-consumer-lag',
@@ -756,7 +757,7 @@ ${BUG}`,
         '일꾼을 한 명도 안 늘리고 줄었어요.',
       ),
       fixCode(
-        '급한 것부터, 하지만 굶지 않게',
+        '⟦급한 것부터, 하지만 굶지 않게¦온 순서대로만 보낸다⟧',
         'next.py',
         'test_next.py',
         BUG,
@@ -863,7 +864,7 @@ INSERT INTO black_perm_use VALUES ${values(uses)};`
     id: 'black-piled-rights',
     title: '아무도 안 뺀 권한',
     summary:
-      '환불할 수 있는 사람이 셋인 줄 알았는데 더 있다. 모임 속의 모임으로 권한이 새고 있었다. 정말 쓴 사람만 남기고, 혼자서 환불하고 승인까지 할 수 있는 사람이 없게 한다.',
+      '환불할 수 있는 사람이 셋인 줄 알았는데 더 있다. ⟦모임 속의 모임으로 권한이 새고 있었다. 정말 쓴 사람만 남기고,¦어디로 새는지 찾아 정말 쓴 사람만 남기고,⟧ 혼자서 환불하고 승인까지 할 수 있는 사람이 없게 한다.',
     rank: 'senior',
     skill: '권한 · SQL · Python',
     chapter: 'security-login',
@@ -939,14 +940,15 @@ ${RISK_BUG}`,
         '예전에 쓴 적은 있어도 석 달 동안 안 썼으면 지금 일은 아니에요.',
       ),
       {
-        label: 'rights.py 의 can 고치기: 모임 속 모임까지 (test_can.py)',
+        label:
+          'rights.py 의 can 고치기: ⟦모임 속 모임까지 (test_can.py)¦할 수 있는 사람인데 못 한다고 나온다 (test_can.py)⟧',
         hint: '사람에서 시작해, 그 사람이 든 모임, 그 모임이 든 모임을 `todo` 로 따라가며 set 에 모아요. 이미 본 모임은 넘어가요. 고친 뒤 `python3 test_can.py`',
         check: [{ pythonPass: 'test_can.py' }],
         solve: [edit('rights.py', BUG, FIX), sh('python3 test_can.py')],
         note: 'DB 의 재귀와 같은 일을 코드로 한 거예요.',
       },
       fixCode(
-        '혼자 둘 다 되는 사람 찾기',
+        '⟦혼자 둘 다 되는 사람 찾기¦위험한 사람이 아무도 없다고 한다⟧',
         'rights.py',
         'test_risky.py',
         RISK_BUG,

@@ -52,6 +52,8 @@ export const practice = reactive({
   commands: 0,
   /** Steps whose hint was shown. */
   hints: [] as string[],
+  /** How many parts of the current step's hint are shown (missions/hintTiers.ts). */
+  hintParts: 1,
   /** Opened the walkthrough during this run. */
   peeked: false,
   tab: 'terminal' as 'terminal' | 'editor' | 'sql',
@@ -216,7 +218,12 @@ export async function startPractice(missionId: string, { gallery = false, fight 
 }
 
 export function showHint(stepId: string) {
-  if (!practice.hints.includes(stepId)) practice.hints.push(stepId)
+  // Asked again: the next part.
+  if (practice.hints.at(-1) === stepId) practice.hintParts += 1
+  else {
+    practice.hints = [...practice.hints.filter((id) => id !== stepId), stepId]
+    practice.hintParts = 1
+  }
 }
 
 export function leavePractice() {

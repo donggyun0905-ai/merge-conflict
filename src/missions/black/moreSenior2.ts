@@ -74,7 +74,7 @@ INSERT INTO black_delta_total VALUES ${values(shops.map((s, i) => [s, total(s, C
     id: 'black-delta-sum',
     title: '조금씩 더하는 집계',
     summary:
-      '새로 생긴 것만 더해 빠르던 매장 합계가 진짜와 멀어졌다. 두 번 더한 매장과 취소까지 더한 매장이 섞여 있다. 바로잡고, 어디까지 더했는지를 합계 옆에 두어 몇 번을 돌려도 같게 만든다.',
+      '새로 생긴 것만 더해 빠르던 매장 합계가 진짜와 멀어졌다. ⟦두 번 더한 매장과 취소까지 더한 매장이 섞여 있다. 바로잡고, 어디까지 더했는지를 합계 옆에 두어 몇 번을 돌려도 같게 만든다.¦어느 매장이 왜 틀렸는지 찾고, 몇 번을 돌려도 같게 만든다.⟧',
     rank: 'senior',
     skill: 'SQL · 증분 집계 · Python',
     chapter: 'backfill',
@@ -177,7 +177,7 @@ ${BUG}`,
         note: '둘째로 돌렸을 때는 바뀐 줄이 0 이에요. 다시 돌려도 되는 배치는 밤에 사람을 안 깨워요.',
       },
       fixCode(
-        '두 번 · 취소 · 아직 저장 중인 번호',
+        '⟦두 번 · 취소 · 아직 저장 중인 번호¦다시 돌리면 또 더하고, 취소도 더하고, 어떤 이벤트는 영영 빠진다⟧',
         'delta.py',
         'test_delta.py',
         BUG,
@@ -263,7 +263,7 @@ CREATE TABLE black_noisy_limit (tenant text PRIMARY KEY, ms_per_min int NOT NULL
     id: 'black-noisy-tenant',
     title: '옆집이 시끄러운 API',
     summary:
-      '고객사 다섯이 함께 쓰는 API 가 느려져 멀쩡한 고객들이 503 을 받는다. 요청 수가 아니라 쓴 시간으로 범인을 찾고, 비용으로 세는 한도와 차례를 나누는 대기줄을 만든다.',
+      '고객사 다섯이 함께 쓰는 API 가 느려져 멀쩡한 고객들이 503 을 받는다. ⟦요청 수가 아니라 쓴 시간으로 범인을 찾고, 비용으로 세는 한도와 차례를 나누는 대기줄을 만든다.¦누가 서버를 쓰는지 찾고, 한 고객 때문에 남이 다치지 않게 한다.⟧',
     rank: 'senior',
     skill: 'SQL · 한도 · Python',
     chapter: 'python-rate-limit',
@@ -355,7 +355,7 @@ ${FAIR_BUG}`,
         '아무 잘못 없는 고객들이에요. 이 사람들이 먼저 떠나요.',
       ),
       fixCode(
-        '몇 번이 아니라 얼마나 (ms) 로 세는 한도',
+        '⟦몇 번이 아니라 얼마나 (ms) 로 세는 한도¦무거운 요청도 가벼운 요청도 똑같이 한 번이다⟧',
         'limit.py',
         'test_limit.py',
         BUG,
@@ -364,7 +364,7 @@ ${FAIR_BUG}`,
         '한 번에 큰 요청 하나와 작은 요청 백 개를 같은 자로 잴 수 있어요.',
       ),
       fixCode(
-        '고객마다 돌아가며 하나씩',
+        '⟦고객마다 돌아가며 하나씩¦한 고객이 줄을 다 차지한다⟧',
         'fair.py',
         'test_fair.py',
         FAIR_BUG,
@@ -471,7 +471,7 @@ export const badNeighbour = job((pick) => {
   return {
     id: 'black-bad-neighbour',
     title: '죽은 건 내가 아닌데',
-    summary: `${victim} 서버가 자꾸 죽는데 ${victim} 의 코드에는 아무 문제가 없다. 같은 기계에서 메모리를 끝없이 먹는 이웃을 찾아 고치고, 저마다 쓸 수 있는 만큼을 나눈다.`,
+    summary: `${victim} 서버가 자꾸 죽는데 ${victim} 의 코드에는 아무 문제가 없다. ⟦같은 기계에서 메모리를 끝없이 먹는 이웃을 찾아 고치고, 저마다 쓸 수 있는 만큼을 나눈다.¦정말 죽게 만든 것을 찾아 고치고, 다시는 이렇게 죽지 않게 한다.⟧`,
     rank: 'senior',
     skill: 'Linux · 메모리 · Python',
     chapter: 'k8s-pods',
@@ -589,7 +589,7 @@ if __name__ == '__main__':
         note: `${two(10)}시에 뚝 떨어진 건 고쳐져서가 아니라 한 번 다시 켜졌기 때문이에요.`,
       },
       fixCode(
-        '끝없이 쌓이지 않는 캐시',
+        '⟦끝없이 쌓이지 않는 캐시¦며칠 돌면 메모리를 다 먹는다⟧',
         'cache.py',
         'test_cache.py',
         BUG,
@@ -598,7 +598,7 @@ if __name__ == '__main__':
         '"기억해 두기" 에는 언제나 "언제 잊나" 가 함께 있어야 해요.',
       ),
       fixCode(
-        '서버마다의 메모리 한도 나누기',
+        '⟦서버마다의 메모리 한도 나누기¦모두에게 기계 전체를 쓰라고 한다⟧',
         'plan.py',
         'test_plan.py',
         PLAN_BUG,
@@ -704,7 +704,7 @@ INSERT INTO black_grade_orders VALUES ${values(orders.map((o) => [o.n, o.id, o.d
     id: 'black-then-grade',
     title: '그때는 VIP 가 아니었어요',
     summary:
-      '등급별 매출이 볼 때마다 바뀐다. 지난달 주문까지 "지금 등급" 으로 묶고 있었다. 등급이 바뀐 역사로 그때의 등급을 찾고, 두 등급이 겹친 기간을 정리해 다시는 겹치지 않게 한다.',
+      '등급별 매출이 볼 때마다 바뀐다. ⟦지난달 주문까지 "지금 등급" 으로 묶고 있었다. 등급이 바뀐 역사로 그때의 등급을 찾고, 두 등급이 겹친 기간을 정리해 다시는 겹치지 않게 한다.¦이미 끝난 지난달 매출도 그렇다. 까닭을 찾아, 언제 봐도 같은 숫자가 나오게 한다.⟧',
     rank: 'senior',
     skill: 'SQL · 이력 (SCD) · Python',
     chapter: 'dw-modeling',
@@ -787,7 +787,8 @@ ${BUG}`,
         note: '`lead(from_day) OVER (PARTITION BY member ORDER BY from_day)` 가 "내 다음 줄의 시작" 이에요.',
       },
       {
-        label: '또 겹치지 않게: 회원마다 열린 줄 (to_day 가 NULL) 은 하나뿐이라는 유일 인덱스',
+        label:
+          '또 겹치지 않게: 회원마다 ⟦열린 줄 (to_day 가 NULL) 은 하나뿐이라는 유일 인덱스¦열린 줄 (to_day 가 NULL) 이 둘일 수 없게, DB 가 스스로 막게⟧',
         hint: '`CREATE UNIQUE INDEX black_grade_open ON black_grade_hist (member) WHERE to_day IS NULL`',
         check: [
           {
@@ -814,7 +815,7 @@ ${BUG}`,
         note: '세 등급을 더하면 전체 매출과 딱 같아요. 겹침이 남아 있었다면 더 컸을 거예요.',
       },
       fixCode(
-        '닫고 열기 · 같은 날 · 늦게 알게 된 지난 일',
+        '⟦닫고 열기 · 같은 날 · 늦게 알게 된 지난 일¦새 등급이 와도 옛 등급이 안 끝난다⟧',
         'grade.py',
         'test_grade.py',
         BUG,

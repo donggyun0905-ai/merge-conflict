@@ -182,7 +182,7 @@ export const sparkSlowJoin: MissionDef = {
   id: 'spark-slow-join',
   title: '정산 잡이 4분, 다음 배치와 겹친다',
   summary:
-    '매일 밤 가맹점 수수료 정산 Spark 잡이 4분 걸려 다음 배치와 겹친다. broadcast 는 금지라 큰 조인이 셔플하고, 가맹점 하나가 주문의 60% 라 태스크가 쏠리고, 같은 조인을 액션마다 다시 계산하고, 실행기도 2개 × 1코어뿐이다. cache · AQE · 실행기 수로 30초 안에 끝내되 결과는 같아야 한다.',
+    '매일 밤 가맹점 수수료 정산 Spark 잡이 4분 걸려 다음 배치와 겹친다. ⟦broadcast 는 금지라 큰 조인이 셔플하고, 가맹점 하나가 주문의 60% 라 태스크가 쏠리고, 같은 조인을 액션마다 다시 계산하고, 실행기도 2개 × 1코어뿐이다. cache · AQE · 실행기 수로 30초¦broadcast 는 금지다. 어디서 시간이 가는지 찾아 30초⟧ 안에 끝내되 결과는 같아야 한다.',
   rank: '시니어',
   skill: 'Spark · Python',
   service: 'Dativus',
@@ -204,13 +204,13 @@ export const sparkSlowJoin: MissionDef = {
     },
     {
       id: 'cache',
-      label: '조인 결과를 한 번만 계산하기 (cache)',
+      label: '⟦조인 결과를 한 번만 계산하기 (cache)¦같은 조인을 여러 번 계산하지 않게⟧',
       hint: `\`code job.py\` 에서 settled 줄 끝에 \`.cache()\` 를 붙이고 → \`${Q}\`. 둘째 · 셋째 잡의 첫 스테이지가 \`InMemoryTableScan\` 이 돼요.`,
       check: usedCache,
     },
     {
       id: 'aqe',
-      label: 'AQE 로 쏠린 파티션 나누기 · 작은 파티션 합치기',
+      label: '⟦AQE 로 쏠린 파티션 나누기 · 작은 파티션 합치기¦한 태스크만 오래 걸리고 나머지는 노는 것 풀기⟧',
       hint: `job.py 의 autoBroadcastJoinThreshold 줄 아래에 \`${AQE_LINE}\` (또는 run.sh 의 spark-submit 에 \`--conf spark.sql.adaptive.enabled=true\`) → \`${Q}\`. 조인 스테이지 이름에 \`AQE 쏠림 나누기\` 가 보여요.`,
       check: usedAqe,
       async stuck(ws) {

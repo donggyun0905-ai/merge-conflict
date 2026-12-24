@@ -253,7 +253,7 @@ export const cdStagingFirst: MissionDef = {
     },
     {
       id: 'fixed',
-      label: '설정 오타를 고쳐 다시 push, 스테이징 스모크 테스트 통과',
+      label: '⟦설정 오타를 고쳐 다시 push¦왜 안 뜨는지 찾아 고쳐 다시 push⟧, 스테이징 스모크 테스트 통과',
       hint: `health 의 error 가 포트를 말해요. \`git log -p -1\` 로 마지막 커밋이 무엇을 바꿨는지 보고 \`${PROPS}\` 의 포트를 5432 로. 다시 commit · push.`,
       gui: `**에디터**에서 \`${PROPS}\` 를 고치고 커밋 · push.`,
       check: async (ws) => (await released(ws, 'staging', true)) && !(await brokeProduction(ws)),

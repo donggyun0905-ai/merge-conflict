@@ -213,7 +213,7 @@ INSERT INTO ${TABLE} VALUES ${values(members.map((m) => [m.id, `m${m.id}@example
         note: '표에는 마지막 모습만 남았지만, 토픽에는 바뀐 순간이 모두 있다.',
       },
       fixCode(
-        '이벤트를 기간으로 바꾸기',
+        '⟦이벤트를 기간으로 바꾸기¦등급이 언제부터 언제까지였는지 모른다⟧',
         'history.py',
         'test_history.py',
         TODO,
@@ -450,7 +450,7 @@ if __name__ == '__main__':
         note: '0건인 규칙도 한 줄을 남긴다. 줄이 없으면 괜찮은 것인지 안 본 것인지 알 수 없다.',
       },
       fixCode(
-        '선을 넘은 규칙과 까닭 모으기',
+        '⟦선을 넘은 규칙과 까닭 모으기¦틀린 파일도 지나간다⟧',
         'gate.py',
         'test_gate.py',
         TODO,
@@ -692,7 +692,7 @@ ${TODO}`,
         note: '남은 수를 읽고 나서 빼면, 둘이 동시에 1을 보고 둘 다 뺀다. 조건을 단 UPDATE 하나는 그럴 틈이 없다.',
       },
       fixCode(
-        '같은 요청 번호로, 점점 길게 쉬며 네 번까지',
+        '⟦같은 요청 번호로, 점점 길게 쉬며 네 번까지¦답이 늦으면 포기하거나 두 장을 받는다⟧',
         'client.py',
         'test_client.py',
         TODO,
@@ -939,8 +939,7 @@ ${TODO}`,
         `두 주 예산의 ${used}% 를 썼다. 그 가운데 큰 몫이 이 하루다.`,
       ),
       {
-        label:
-          'lead.yml 에 규칙 BusErrorBudgetBurn 을 쓰고 Prometheus 가 읽게: 번 레이트가 ${FAST} 을 5분 넘게 넘으면 severity: page, team: traffic',
+        label: `lead.yml 에 규칙 BusErrorBudgetBurn 을 쓰고 Prometheus 가 읽게: 번 레이트가 ${FAST}배를 5분 넘게 넘으면 severity: page, team: traffic`,
         hint: `\`expr: (${ERR}) / ${FAIL / 100} > ${FAST}\`, \`for: 5m\`. \`promtool check rules lead.yml\`, \`cp lead.yml ${FILE}\`, \`curl -X POST http://prometheus:9090/-/reload\``,
         check: [{ state: good }],
         solve: [

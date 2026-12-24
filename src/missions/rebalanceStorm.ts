@@ -83,7 +83,7 @@ export const rebalanceStorm: MissionDef = {
   id: 'rebalance-storm',
   title: '리밸런스가 멈추지 않는다',
   summary:
-    '포인트 적립 컨슈머 세 대가 배치를 끝내기도 전에 그룹에서 빠지고 다시 들어오기를 반복한다(리밸런스 폭주). 2시간째 적립 0건. 배치 하나가 poll 간격 안에 넉넉히 끝나게 설정을 고치고, 한 대가 들고 날 때 전부 멈추지 않게 배정 방식을 바꾼다.',
+    '포인트 적립 컨슈머 세 대가 배치를 끝내기도 전에 그룹에서 빠지고 다시 들어오기를 반복한다(리밸런스 폭주). 2시간째 적립 0건. ⟦배치 하나가 poll 간격 안에 넉넉히 끝나게 설정을 고치고, 한 대가 들고 날 때 전부 멈추지 않게 배정 방식을 바꾼다.¦왜 쫓겨나는지 찾아 설정을 고치고, 한 대가 들고 날 때 전부 멈추지 않게 한다.⟧',
   rank: '시니어',
   skill: 'Kafka · 컨슈머 그룹 · 리밸런스',
   service: 'Dativus',
@@ -99,14 +99,16 @@ export const rebalanceStorm: MissionDef = {
   steps: [
     {
       id: 'poll',
-      label: '배치가 max.poll.interval.ms 의 절반 안에 끝나게 고치고 다시 띄우기',
+      label:
+        '⟦배치가 max.poll.interval.ms 의 절반 안에 끝나게 고치고 다시 띄우기¦컨슈머가 왜 자꾸 쫓겨나는지 찾아 고치고 다시 띄우기⟧',
       hint: `\`cat ~/point-settler.md\` → \`systemctl status point-settler\` → \`tail -3 ${POINT_LOG}\`. 500건 × 1초 = 500초인데 허용은 300초예요. 한 번에 가져오는 양을 줄여요: \`sed -i 's/max.poll.records=500/max.poll.records=100/' ${POINT_CONF}\` → \`systemctl restart point-settler\`.`,
       check: stormOver,
       stuck: stormStuck,
     },
     {
       id: 'assignor',
-      label: '배정 방식을 CooperativeStickyAssignor 로 바꾸고 다시 띄우기',
+      label:
+        '⟦배정 방식을 CooperativeStickyAssignor 로 바꾸고 다시 띄우기¦하나가 들고 날 때 모두가 멈추지 않게 배정 방식을 바꾸고 다시 띄우기⟧',
       hint: `지금은 RangeAssignor: 한 대가 들고 날 때마다 모든 파티션을 내려놓고 다시 나눠요. \`sed -i 's/RangeAssignor/CooperativeStickyAssignor/' ${POINT_CONF}\` → \`systemctl restart point-settler\`. 그룹 상태는 \`kafka-consumer-groups.sh ${B} --describe --group point-settler --state\`.`,
       check: cooperative,
     },

@@ -460,7 +460,7 @@ INSERT INTO black_payments (order_id, amount, status) VALUES ${q(PAYMENTS.map(([
     id: 'black-double-charge',
     title: '두 번 나간 결제',
     summary:
-      '재시도 때문에 두 번 결제된 주문을 가려 환불 목록을 만들고, 부분 유니크 인덱스로 같은 주문이 다시 결제되지 않게 막는다.',
+      '재시도 때문에 두 번 결제된 주문을 가려 환불 목록을 만들고⟦, 부분 유니크 인덱스로 같은 주문이 다시 결제되지 않게 막는다.¦, 다시는 일어나지 않게 막는다.⟧',
     rank: 'senior',
     skill: 'SQL',
     chapter: 'sql-window',
@@ -515,7 +515,8 @@ INSERT INTO black_payments (order_id, amount, status) VALUES ${q(PAYMENTS.map(([
         note: '상태를 바꿔 두면 환불을 두 번 하는 사고도 막아요.',
       },
       {
-        label: "한 주문에 'paid' 는 하나만: black_payments(order_id) 에 부분 유니크 인덱스",
+        label:
+          "한 주문에 'paid' 는 하나만: ⟦black_payments(order_id) 에 부분 유니크 인덱스¦black_payments 가 스스로 막게⟧",
         hint: "`CREATE UNIQUE INDEX black_one_paid ON black_payments (order_id) WHERE status = 'paid';`",
         check: [
           {
@@ -572,7 +573,7 @@ const redisNoOwner = dealt((pick): BlackSpec => {
     id: 'black-redis-no-owner',
     title: '주인 없는 Redis',
     summary:
-      '메모리가 차서 로그인이 막힌 Redis 를 정리한다. 가장 큰 키를 찾아 치우고, 영원히 남는 세션에 수명을 붙이고, 죽은 서버가 쥔 잠금을 풀어 수명 있는 잠금으로 바꾼다.',
+      '메모리가 차서 로그인이 막힌 Redis 를 정리한다. ⟦가장 큰 키를 찾아 치우고, 영원히 남는 세션에 수명을 붙이고, 죽은 서버가 쥔 잠금을 풀어 수명 있는 잠금으로 바꾼다.¦무엇이 자리를 먹는지, 정산은 왜 같이 멈췄는지 찾는다.⟧',
     rank: 'senior',
     skill: 'Redis',
     chapter: 'redis-memory',
@@ -641,7 +642,7 @@ const redisNoOwner = dealt((pick): BlackSpec => {
         note: '지난달에 없앤 서버예요. 수명 없는 잠금은 주인이 죽으면 아무도 못 풀어요.',
       },
       {
-        label: `그 잠금을 풀고, 값 ${NEW_OWNER} 로 다시 잡기: 없을 때만, 10분 (600초) 수명과 함께`,
+        label: `그 잠금을 풀고, 값 ${NEW_OWNER} 로 다시 잡기: ⟦없을 때만, 10분 (600초) 수명과 함께¦다른 배치와 겹쳐 잡지 않고, 주인이 죽어도 10분 (600초) 뒤엔 풀리게⟧`,
         hint: `\`redis-cli DEL ${LOCK}\` 다음 \`redis-cli SET ${LOCK} ${NEW_OWNER} NX EX 600\`. NX 는 없을 때만이에요.`,
         check: [{ redis: { key: LOCK, value: NEW_OWNER, ttlMax: 600 } }],
         solve: [sh(`redis-cli DEL ${LOCK}`), sh(`redis-cli SET ${LOCK} ${NEW_OWNER} NX EX 600`)],
@@ -692,7 +693,7 @@ const mongoMixed = dealt((pick): BlackSpec => {
     id: 'black-mongo-mixed',
     title: '모양이 제각각인 주문',
     summary:
-      '글자로 저장된 금액 때문에 매출이 적게 나온다. 얼마나 섞였는지 세고, 숫자로 고치고, 두 번 저장된 주문을 지운 뒤 유니크 인덱스로 막고 매출을 다시 만든다.',
+      '⟦글자로 저장된 금액 때문에 매출이 적게 나온다. 얼마나 섞였는지 세고, 숫자로 고치고, 두 번 저장된 주문을 지운 뒤 유니크 인덱스로 막고 매출을 다시 만든다.¦매출이 진짜보다 적게 나온다. 주문을 바로잡고, 다시는 섞이지 않게 하고, 매출을 다시 만든다.⟧',
     rank: 'senior',
     skill: 'MongoDB',
     chapter: 'mongo-migration',
@@ -741,14 +742,15 @@ const mongoMixed = dealt((pick): BlackSpec => {
         note: '글자를 고치기만 했다면 이번엔 매출이 더 많게 나왔을 거예요.',
       },
       {
-        label: 'no 에 유니크 인덱스',
+        label: '⟦no 에 유니크 인덱스¦같은 주문 번호 (no) 가 다시는 두 번 못 들어가게⟧',
         hint: `\`mongosh black --eval '${M_UNIQUE}'\``,
         check: [{ mongoIndex: { coll: 'orders', fields: ['no'], unique: true } }],
         solve: [mongo(M_UNIQUE)],
         note: '중복이 남아 있으면 안 만들어져요. 만들어졌다는 게 곧 확인이에요.',
       },
       {
-        label: '한 회원의 최근 주문 조회용 인덱스 (userId, day 는 최신순)',
+        label:
+          '⟦한 회원의 최근 주문 조회용 인덱스 (userId, day 는 최신순)¦한 회원 (userId) 의 주문을 최근 날 (day) 부터 보는 조회가 모든 주문을 읽는다. 읽을 만큼만 읽게⟧',
         hint: `같다 조건이 먼저, 정렬이 다음이에요: \`mongosh black --eval '${M_INDEX}'\``,
         check: [{ mongoIndex: { coll: 'orders', fields: ['userId', 'day'] } }],
         solve: [mongo(M_INDEX)],
@@ -788,7 +790,7 @@ INSERT INTO black_members (name, phone) VALUES ${q(MEMBERS.map((n, i) => [`'${n}
     id: 'black-no-downtime',
     title: '멈추지 않는 이사',
     summary:
-      '점검 시간 없이 phone 열을 contact 로 옮긴다. 새 열을 더하고, 옛 앱이 쓰는 값도 따라오게 하고, 다 맞는지 본 뒤에야 옛 열을 지운다.',
+      '점검 시간 없이 phone 열을 contact 로 옮긴다. ⟦새 열을 더하고, 옛 앱이 쓰는 값도 따라오게 하고, 다 맞는지 본 뒤에야 옛 열을 지운다.¦옮기는 동안에도 옛 앱과 새 앱이 함께 돈다.⟧',
     rank: 'lead',
     skill: 'SQL',
     chapter: 'sql-change',

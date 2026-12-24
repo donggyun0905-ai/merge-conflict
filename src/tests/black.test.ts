@@ -20,6 +20,8 @@ import { askAngelForHint } from '../game/help'
 import { assign, currentMission, ticket } from '../game/work'
 import { handoverPath } from '../missions/blackVariant'
 import { missionById } from '../missions'
+import { difficulty } from '../missions/difficulty'
+import { hintTiers } from '../missions/hintTiers'
 import { deal, DEALS } from '../missions/black/deal'
 import { hardMid } from '../missions/black/hardMid'
 import { leaveOffice } from '../game/career'
@@ -303,16 +305,31 @@ describe('블랙 변형 업무', () => {
 
   // Each hint waits 0.9 s of "typing", three times.
   it('팀장 힌트는 자회사에서 하루 한 번 (한백야 말투, 명령은 그대로)', { timeout: 15_000 }, async () => {
+    difficulty.now = 'easy'
     startBlack()
     assign(DUST)
     expect(await askAngelForHint()).toBe(true)
     const code = currentMission.value!.steps[0]!.hint.match(/`[^`]+`/)![0]
     expect(texts('angel').some((t) => t.includes(code))).toBe(true)
+    // 매우 쉬움 tells all at once: nothing is left for a second time.
     expect(await askAngelForHint()).toBe(true)
     expect(texts('angel').at(-1)).toContain('하루 한 번')
     store.career.day += 1
     expect(await askAngelForHint()).toBe(true)
     expect(texts('angel').at(-1)).not.toContain('하루 한 번')
+    difficulty.now = 'normal'
+  })
+
+  it('기본 난이도에서는 같은 단계의 남은 힌트를 그날 이어서 물을 수 있다', { timeout: 15_000 }, async () => {
+    startBlack()
+    assign(DUST)
+    const parts = hintTiers(currentMission.value!, currentMission.value!.steps[0]!).length
+    for (let i = 0; i < parts; i++) {
+      expect(await askAngelForHint()).toBe(true)
+      expect(texts('angel').at(-1)).not.toContain('하루 한 번')
+    }
+    expect(await askAngelForHint()).toBe(true)
+    expect(texts('angel').at(-1)).toContain('하루 한 번')
   })
 })
 

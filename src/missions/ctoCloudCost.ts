@@ -110,7 +110,7 @@ export const ctoCloudCost: MissionDef = {
     },
     {
       id: 'stop',
-      label: `놀고 있는 서버(CPU ${IDLE_CPU}% 미만)만 멈추기, 재해 복구(dr) 대기 서버는 빼고`,
+      label: `놀고 있는 서버(CPU ${IDLE_CPU}% 미만)⟦만 멈추기, 재해 복구(dr) 대기 서버는 빼고¦만 멈추기 (멈추면 안 되는 것이 섞여 있어요)⟧`,
       hint: `먼저 \`SELECT * FROM ${TABLE} WHERE cpu_avg < ${IDLE_CPU};\` 로 보고, \`UPDATE ${TABLE} SET status = 'stopped' WHERE cpu_avg < ${IDLE_CPU} AND role <> 'dr';\`. 지우지(DELETE) 말고 멈춰요.`,
       check: async (ws) => stoppedRight(ws.db),
     },

@@ -197,7 +197,7 @@ print('OK — roster')
   return {
     id: 'black-oncall-roster',
     title: '전화를 못 받은 사람',
-    summary: `새벽 결제 장애에 당직자가 ${ACK}분 만에 전화를 받았다. 실장은 사람을 탓하지만 기록은 다른 말을 한다. 쓸모없는 알림을 찾아 규칙을 고치고, 휴가와 지금까지 선 횟수를 따지는 당직표 프로그램을 고쳐 다음 여섯 주를 짠다.`,
+    summary: `새벽 결제 장애에 당직자가 ${ACK}분 만에 전화를 받았다. 실장은 사람을 탓하지만 기록은 다른 말을 한다. ⟦쓸모없는 알림을 찾아 규칙을 고치고, 휴가와 지금까지 선 횟수를 따지는 당직표 프로그램을 고쳐 다음 여섯 주를 짠다.¦왜 못 받았는지 기록에서 찾고, 다음 여섯 주는 그러지 않게 한다.⟧`,
     rank: 'senior',
     skill: 'Python',
     chapter: 'incident-alerts',
@@ -246,14 +246,16 @@ print('OK — roster')
         note: `그날 밤 ${NOISE} 이 먼저 여러 번 울렸어요. 다섯 번째쯤엔 또 그거겠지 하게 돼요.`,
       },
       {
-        label: 'rules.py 고치기: 버틴 시간과 조용한 시간을 지켜서 깨우기 (test_rules.py)',
+        label:
+          'rules.py 고치기: ⟦버틴 시간과 조용한 시간을 지켜서 깨우기¦잠깐 튄 값에도, 이미 알린 일에도 또 깨운다⟧ (test_rules.py)',
         hint: '`since` (넘기 시작한 분) 와 `last` (마지막으로 건 분) 를 기억해요. limit 아래로 내려가면 since 만 비우고, `minute - since >= hold` 이면서 last 가 없거나 `minute - last >= quiet` 일 때만 걸어요. `python3 test_rules.py`',
         check: [{ pythonPass: 'test_rules.py' }],
         solve: [edit('rules.py', RULES_BUG, RULES_FIX), sh('python3 test_rules.py')],
         note: 'last 까지 같이 비우면 오르락내리락할 때마다 다시 울려요. 알림이 제일 시끄러운 게 바로 그때예요.',
       },
       {
-        label: 'roster.py 고치기: 휴가 · 연속 · 지금까지 선 횟수를 따지고, 막히면 돌아가기 (test_roster.py)',
+        label:
+          'roster.py 고치기: ⟦휴가 · 연속 · 지금까지 선 횟수를 따지고, 막히면 돌아가기¦휴가인 사람이 서고, 많이 선 사람이 또 선다⟧ (test_roster.py)',
         hint: '앞 주부터 한 사람씩 고르고 나머지를 자기 자신에게 맡기는 함수 (재귀) 로 써요. `free = [p for p in people if p != before and weeks[i] not in off.get(p, [])]` 를 선 횟수 순으로 하나씩 해 보고, 뒤가 None 이면 다음 사람. `sorted` 는 같은 값의 순서를 지켜 줘요. `python3 test_roster.py`',
         check: [{ pythonPass: 'test_roster.py' }],
         solve: [edit('roster.py', ROSTER_BUG, ROSTER_FIX), sh('python3 test_roster.py')],
@@ -353,7 +355,7 @@ CREATE TABLE black_credits (client_id INT, amount INT);`
     id: 'black-hidden-outage',
     title: '1분짜리 장애',
     summary:
-      '앱 로그에는 오류가 1분뿐이라 "잠깐 튄 것" 이라고 한다. 그 뒤로는 앱이 죽어서 로그조차 못 남긴 것이었다. 로드밸런서 기록으로 진짜 시간과 피해를 재고, 사라진 주문과 보내지 못한 이벤트를 찾아 살리고, 보상까지 계산해 사실대로 공지한다.',
+      '앱 로그에는 오류가 1분뿐이라 "잠깐 튄 것" 이라고 한다. ⟦그 뒤로는 앱이 죽어서 로그조차 못 남긴 것이었다. 로드밸런서 기록으로 진짜 시간과 피해를 재고,¦정말 1분이었는지 재고,⟧ 사라진 주문과 보내지 못한 이벤트를 찾아 살리고, 보상까지 계산해 사실대로 공지한다.',
     rank: 'senior',
     skill: 'Linux',
     chapter: 'cto-outage-notice',
@@ -419,7 +421,7 @@ ${utc(DOWN.to + 1, 10)} INFO  request ok
       },
       {
         label:
-          '뷰 black_lost_orders(order_key, user_id): 실패했고 끝내 저장되지 않은 주문만 (다시 눌러 성공한 것, 502 였지만 저장된 것은 빼고)',
+          '뷰 black_lost_orders(order_key, user_id): 실패했고 끝내 저장되지 않은 주문만 ⟦(다시 눌러 성공한 것, 502 였지만 저장된 것은 빼고)⟧',
         hint: `시도는 black_attempts, 정말 저장된 주문은 black_orders_saved 에 있어요: \`${LOST_VIEW}\``,
         check: [
           {
@@ -654,7 +656,7 @@ print('OK — verify')
     id: 'black-untested-backup',
     title: '백업 정상이라고 써요',
     summary:
-      '감사 자료에 "백업 정상" 이라고 쓰라는 날, 정리 배치가 주문을 지웠다. 백업 한 조각은 깨져 있다. 온전한 조각과 변경 기록을 이어 붙여 사고만 뺀 상태를 되살리고, "파일이 있으면 정상" 이던 확인 프로그램을 고친다.',
+      '감사 자료에 "백업 정상" 이라고 쓰라는 날, 정리 배치가 주문을 지웠다. ⟦백업 한 조각은 깨져 있다. 온전한 조각과 변경 기록을 이어 붙여 사고만 뺀 상태를 되살리고, "파일이 있으면 정상" 이던 확인 프로그램을 고친다.¦남은 것으로 주문을 되살리고, "정상" 이 정말 정상이게 한다.⟧',
     rank: 'senior',
     skill: 'SQL',
     chapter: 'sql-restore',
@@ -736,7 +738,8 @@ print('OK — verify')
         note: '표를 통째로 바꿔치기하지 않았으니, 되돌리는 동안에도 새 주문은 계속 들어와요.',
       },
       {
-        label: 'verify.py 고치기: 줄 수 · 합계 · 오래된 정도까지 봐야 정상 (test_verify.py)',
+        label:
+          'verify.py 고치기: ⟦줄 수 · 합계 · 오래된 정도까지 봐야 정상¦깨진 백업도 정상이라고 한다⟧ (test_verify.py)',
         hint: "`parts.get(이름)` 이 None 이면 없음, `len(rows)` 가 다르면 줄 수, `sum(r['amount'] for r in rows)` 가 다르면 합계. 끝에서 가장 새 `at` 이 limit 보다 오래됐거나 적힌 게 없으면 '오래됨'. `python3 test_verify.py`",
         check: [{ pythonPass: 'test_verify.py' }],
         solve: [edit('verify.py', VERIFY_BUG, VERIFY_FIX), sh('python3 test_verify.py')],

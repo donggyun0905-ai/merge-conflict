@@ -142,28 +142,28 @@ export const reviewSeojunPr: MissionDef = {
     },
     {
       id: 'boundary',
-      label: `버그 1: 경계값 (L${BOUNDARY_LINE}), 줄 번호와 함께`,
+      label: `⟦버그 1: 경계값 (L${BOUNDARY_LINE}), 줄 번호와 함께¦버그 하나: 어느 줄이 왜 (L숫자 로 줄 번호와 함께)⟧`,
       hint: `PR 설명은 "81 이상" 인데 \`avg >= BAD_FROM - 1\` 은 80 도 알림이 가요. 리뷰에 \`L${BOUNDARY_LINE}: …\` 처럼 줄 번호를 써요.`,
       gui: '리뷰 본문에 줄 번호와 무엇이 왜 틀렸는지.',
       check: async (ws) => boundaryFound((await review(ws))?.summary ?? ''),
     },
     {
       id: 'divide',
-      label: `버그 2: 측정값이 없을 때 (L${DIVIDE_LINE}), 줄 번호와 함께`,
+      label: `⟦버그 2: 측정값이 없을 때 (L${DIVIDE_LINE}), 줄 번호와 함께¦버그 또 하나: 어느 줄이 왜 (줄 번호와 함께)⟧`,
       hint: `빈 목록이면 \`readings.size()\` 가 0 이라 나누기에서 ArithmeticException. 설명의 "측정값이 없으면 알림 없음" 과 달라요. \`L${DIVIDE_LINE}: …\`.`,
       gui: '리뷰 본문에 두 번째 줄 번호와 이유.',
       check: async (ws) => divideFound((await review(ws))?.summary ?? ''),
     },
     {
       id: 'praise',
-      label: '잘한 점 한 줄 (상수 이름 · 테스트)',
+      label: '⟦잘한 점 한 줄 (상수 이름 · 테스트)¦잘한 점도 한 줄⟧',
       hint: '`BAD_FROM` 상수와 테스트 두 개는 좋아요. "상수로 기준을 둔 거 좋아요" 처럼 한 줄.',
       gui: '리뷰 본문에 잘한 점 한 줄.',
       check: async (ws) => praised((await review(ws))?.summary ?? ''),
     },
     {
       id: 'verdict',
-      label: '결론: 변경 요청 (--request-changes)',
+      label: '⟦결론: 변경 요청 (--request-changes)¦결론: 이대로 합쳐도 되는지⟧',
       hint: '버그가 있으니 승인이 아니라 변경 요청이에요. 다시 남기면 마지막 리뷰가 결론이 돼요.',
       gui: '`gh pr review 번호 --request-changes -F ~/review.md`.',
       check: async (ws) => {

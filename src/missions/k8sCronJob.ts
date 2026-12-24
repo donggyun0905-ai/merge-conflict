@@ -139,7 +139,8 @@ export const k8sCronJob: MissionDef = {
     },
     {
       id: 'cronjob',
-      label: 'CronJob YAML 을 고쳐 apply (이미지 1.4.0 · Secret 으로 비밀번호 · 메모리)',
+      label:
+        'CronJob YAML 을 고쳐 apply (⟦이미지 1.4.0 · Secret 으로 비밀번호 · 메모리¦이미지 1.4.0 · 비밀번호는 파일에 적지 않기 · 죽지 않을 메모리⟧)',
       hint: `\`code ~/visits-batch/k8s/cronjob.yaml\`: image 를 \`${IMAGE}\`, DB_PASSWORD 는 \`valueFrom: { secretKeyRef: { name: ${SECRET}, key: password } }\`, TODO 자리에 \`resources: { requests: { memory: 384Mi }, limits: { memory: 512Mi } }\` → \`kubectl apply -f ~/visits-batch/k8s/cronjob.yaml\`.`,
       gui: '**코드** 앱으로 ~/visits-batch/k8s/cronjob.yaml 을 고쳐 저장 → Kubernetes 앱 `YAML 파일` 칸에 그 경로 → `적용 (apply)` → `크론잡` 탭에서 확인.',
       check: cronOk,

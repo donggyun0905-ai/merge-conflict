@@ -9,7 +9,7 @@ import { missionById } from '../missions'
 import { isTraining } from '../missions/onboarding'
 import { emit, on } from './events'
 import { activeHard } from './hard'
-import { stuckOn } from './help'
+import { nextHint, stuckOn } from './help'
 import { missionStacks } from './mastery'
 import { awayAllDay } from './officeLife'
 import { voiceOf } from '../data/voices'
@@ -125,7 +125,7 @@ export function expertHint(id: CoworkerId): string | null {
   const at = stuckOn.value
   if (!at) return null
   const v = voiceOf(id)
-  const base = v.hint(at.step.hint)
+  const base = v.hint(nextHint() ?? at.step.hint)
   if (bondOf(id) < B.deepHintAt) return base
   const sol = at.mission.solution
   const part = sol[Math.min(sol.length - 1, Math.floor((at.index * sol.length) / at.mission.steps.length))]

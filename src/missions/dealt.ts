@@ -1,4 +1,5 @@
 import { DEALS, deal } from './black/deal'
+import { graded } from './difficulty'
 import type { MissionDef } from './types'
 
 /**
@@ -13,7 +14,7 @@ export function dealtMission(make: () => MissionDef): MissionDef {
   const made = new Map<number, MissionDef>()
   const now = () => {
     const n = deal.now % DEALS
-    if (!made.has(n)) made.set(n, make())
+    if (!made.has(n)) made.set(n, graded(make()))
     return made.get(n)!
   }
   const def = {} as MissionDef
