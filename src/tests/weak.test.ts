@@ -75,7 +75,10 @@ describe('비슷한 문제', { timeout: 60_000 }, () => {
       else if ('sql' in s) expect((await runSql(t.ws, s.sql)).error).toBeFalsy()
       else {
         const path = `${d.dir}/${s.edit.file}`
-        await t.ws.disk.writeText(path, (await t.ws.disk.readText(path)).replace(s.edit.find, s.edit.replace))
+        await t.ws.disk.writeText(
+          path,
+          (await t.ws.disk.readText(path)).replace(s.edit.find, () => s.edit.replace),
+        )
       }
     }
     await checkDrill(t.ws)

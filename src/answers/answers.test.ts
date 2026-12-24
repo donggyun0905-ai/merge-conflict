@@ -29,7 +29,7 @@ describe('답지', () => {
     const html = answersHtml()
     expect(html).not.toMatch(/<script/i)
     // /admin/upload takes the page in one request (src/cloud/admin.ts).
-    expect(new TextEncoder().encode(html).length).toBeLessThan(ADMIN_LIMITS.docChars)
+    expect(new TextEncoder().encode(html).length).toBeLessThan(ADMIN_LIMITS.docBytes)
     expect(inline('a < b `x > 1` **굵게**')).toBe('a &lt; b <code>x &gt; 1</code> <strong>굵게</strong>')
   })
 

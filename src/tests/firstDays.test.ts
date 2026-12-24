@@ -19,7 +19,10 @@ async function setup() {
 
 async function fixBusCache(disk: Awaited<ReturnType<typeof setup>>['disk']) {
   const edit = busCache.solution.find((s) => s.edit)!.edit!
-  await disk.writeText(edit.file, (await disk.readText(edit.file)).replace(edit.find, edit.replace))
+  await disk.writeText(
+    edit.file,
+    (await disk.readText(edit.file)).replace(edit.find, () => edit.replace),
+  )
 }
 
 describe('처음 며칠의 Git 실수 되돌리기', { timeout: 60_000 }, () => {

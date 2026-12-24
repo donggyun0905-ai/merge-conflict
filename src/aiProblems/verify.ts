@@ -49,7 +49,10 @@ async function step(t: ReturnType<typeof workspace>, s: BankStep, dir: string): 
   const path = `${dir}/${s.edit.file}`
   const text = await t.ws.disk.readText(path)
   if (!text.includes(s.edit.find)) throw new Error(`${s.edit.file} 에 바꿀 글이 없어요`)
-  await t.ws.disk.writeText(path, text.replace(s.edit.find, s.edit.replace))
+  await t.ws.disk.writeText(
+    path,
+    text.replace(s.edit.find, () => s.edit.replace),
+  )
   return ''
 }
 
