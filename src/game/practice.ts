@@ -5,7 +5,7 @@ import { HOME, practiceDisk } from '../terminal/fs'
 import { practiceDb } from '../sql/db'
 import { logCommand } from '../terminal/workspace'
 import type { CommandRecord, PushRecord, PythonRun, Workspace } from '../terminal/workspace'
-import { optionalTraining } from './black'
+import { optionalWork } from './black'
 import { stamp, store } from './store'
 import { recordGalleryRun } from './gallery'
 
@@ -18,6 +18,8 @@ export interface PracticeResult {
 
 /** The 기록실's skill filter, shared so the portal can open it on the 기초 교육. */
 export const TRAINING_FILTER = '기초 교육'
+/** … and on the hard work this game did not draw. */
+export const UNDRAWN_FILTER = '안 나온 하드 업무'
 export const archiveView = reactive({ skill: '전체' })
 
 /** One replay of a finished mission on the throwaway practice disk. */
@@ -84,8 +86,8 @@ function finish(def: MissionDef) {
     practice.status = 'done'
     return
   }
-  // A 경력직 slot's 기초 교육 is taken here: the first run is what puts it in the records.
-  if (!store.records[def.id] && optionalTraining(def.id))
+  // A 경력직 slot's 기초 교육, and 하드 업무 a game did not draw, are taken here: the first run is what puts it in the records.
+  if (!store.records[def.id] && optionalWork(def.id))
     store.records[def.id] = {
       doneAt: `Day ${store.career.day} ${stamp()}`,
       runs: 0,

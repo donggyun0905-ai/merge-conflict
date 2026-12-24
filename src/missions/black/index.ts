@@ -4,6 +4,7 @@ import { hardLead2 } from './hardLead2'
 import { hardMid } from './hardMid'
 import { hardMid2 } from './hardMid2'
 import { hardSenior } from './hardSenior'
+import { moreSpecs } from './more'
 import { hardSenior2 } from './hardSenior2'
 import { blackMission } from './kit'
 import type { BlackSpec } from './kit'
@@ -420,6 +421,7 @@ export const blackSpecs: BlackSpec[] = [
   ...hardLead,
   ...deepSpecs.lead,
   ...hardLead2,
+  ...moreSpecs,
 ]
 
 export const blackMissions = blackSpecs.map((s) => blackMission(s))

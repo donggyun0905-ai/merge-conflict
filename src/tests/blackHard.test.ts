@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { DEALS } from '../missions/black/deal'
 import { blackMission } from '../missions/black/kit'
 import type { BlackSpec } from '../missions/black/kit'
+import { moreSpecs } from '../missions/black/more'
 import { bossSpecs } from '../missions/boss'
 import { migrate } from '../game/saveMigrations'
 import { HOME } from '../terminal/fs'
 import { afterSpecs, dealtSpecs, playDeal } from './blackPlay'
 import { freshDisk } from './helpers'
 
-const specs = [...dealtSpecs, ...bossSpecs]
+const specs = [...dealtSpecs, ...bossSpecs, ...moreSpecs]
 
 /** 블랙기업 하드 업무 (2026-12-23): long, and each step only passes once it is really solved. */
 describe('블랙기업 하드 업무', () => {
@@ -45,7 +46,7 @@ describe('블랙기업 하드 업무', () => {
   it('판마다 다른 문제: 업무는 같고, 숫자와 답이 달라진다', () => {
     /** What a player would have to remember: the answers, and the data they are looked up in. */
     const memory = (s: BlackSpec) => JSON.stringify([s.steps.map((x) => x.check), s.files, s.setup])
-    for (const s of [...dealtSpecs, ...bossSpecs, ...afterSpecs]) {
+    for (const s of [...specs, ...afterSpecs]) {
       const all = Array.from({ length: DEALS }, (_, n) => s.at(n))
       expect(new Set(all.map(memory)).size, s.id).toBe(DEALS)
       for (const d of all) {
