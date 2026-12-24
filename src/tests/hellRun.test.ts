@@ -24,6 +24,7 @@ import { checkWork, currentMission, finishIfDone, hasOpenWork, markStep, workPre
 import { mainWorkspace as ws } from '../game/workspaces'
 import type { MissionDef } from '../missions/types'
 import { comebackSpecs } from '../missions/black/comeback'
+import { inPlay } from '../missions/black/deal'
 import { hardLead } from '../missions/black/hardLead'
 import { hardLead2 } from '../missions/black/hardLead2'
 import { hardMid } from '../missions/black/hardMid'
@@ -52,6 +53,8 @@ const specs = Object.fromEntries(
     ...hellIncidentSpecs,
   ].map((s) => [s.id, s]),
 )
+/** The job with the numbers of the deal in play. */
+const specOf = (id: string) => (specs[id] ? inPlay(specs[id]) : undefined)
 
 const sh = (line: string) => createShell({ write: () => {}, clear: () => {} }, ws).run(line)
 
@@ -93,7 +96,7 @@ async function handleIncident(stuck: string[]) {
   const now = activeIncident.value
   if (!now) return
   console.log(`Day ${store.career.day} 긴급 ${now.def.id}`)
-  const spec = specs[now.mission.id]
+  const spec = specOf(now.mission.id)
   if (spec) {
     for (const step of spec.steps) {
       for (const x of step.solve) await play(spec.id, x)
@@ -114,7 +117,7 @@ async function handleIncident(stuck: string[]) {
 
 async function handleWork(stuck: string[]) {
   const id = store.work.current!
-  for (const [i, step] of (specs[id]?.steps ?? []).entries()) {
+  for (const [i, step] of (specOf(id)?.steps ?? []).entries()) {
     for (const x of step.solve) await play(id, x)
     await checkWork()
     if (!store.work.done[i] && !store.records[id]) {

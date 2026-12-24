@@ -17,3 +17,6 @@ export const hellFace = (id: string): string | undefined => (cast.black ? urls[`
 /** Three moods are drawn; a sigh or a surprise shows the usual face. */
 export const hellSprite = (id: string, mood: Mood = 'neutral'): string | undefined =>
   cast.black ? (urls[`${id}-${mood}`] ?? urls[`${id}-neutral`]) : undefined
+
+/** The small standing picture for the office floor. */
+export const hellMiniUrl = (id: string): string | undefined => (cast.black ? urls[`mini-${id}`] : undefined)

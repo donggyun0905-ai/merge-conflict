@@ -20,6 +20,8 @@ import {
 import type { FloorState, Whereabouts } from '../game/officeLife'
 import { prefersReducedMotion } from '../game/scene'
 import { store } from '../game/store'
+import { hellMiniUrl } from '../game/hellArt'
+import HellFigure from './scene/HellFigure.vue'
 import PersonFigure from './scene/PersonFigure.vue'
 
 /**
@@ -243,7 +245,9 @@ const skies = {
   night: ['#0e1a2b', '#24365a'],
 } as const
 const tod = computed(() => timeOfDay(store.clock))
-const sky = computed(() => skies[tod.value])
+/** Outside the subsidiary's blinds the sky is always some red. */
+const hellSky = ['#3a0710', '#c22339'] as const
+const sky = computed(() => (black ? hellSky : skies[tod.value]))
 const dark = computed(() => tod.value === 'night' || tod.value === 'dawn')
 /** At the subsidiary the lights stay on: the windows go dark, the floor does not. */
 const dim = computed(() => dark.value && !black)
@@ -307,7 +311,8 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
           viewBox="0 0 100 230"
           overflow="visible"
         >
-          <PersonFigure v-bind="lookOf(s.person)" facing="right" />
+          <HellFigure v-if="hellMiniUrl(s.person)" :id="s.person" />
+          <PersonFigure v-else v-bind="lookOf(s.person)" facing="right" />
         </svg>
         <rect x="80" y="292" width="320" height="16" rx="8" fill="#5a6672" />
         <rect x="80" y="308" width="320" height="22" fill="#dff1fd" />
@@ -336,7 +341,8 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
           viewBox="0 0 100 230"
           overflow="visible"
         >
-          <PersonFigure v-bind="lookOf(s.person)" :facing="i % 2 ? 'left' : 'right'" />
+          <HellFigure v-if="hellMiniUrl(s.person)" :id="s.person" :facing="i % 2 ? 'left' : 'right'" />
+          <PersonFigure v-else v-bind="lookOf(s.person)" :facing="i % 2 ? 'left' : 'right'" />
         </svg>
         <rect x="520" y="170" width="180" height="160" fill="none" stroke="#121417" stroke-width="5" />
         <rect x="560" y="146" width="100" height="22" rx="4" fill="#121417" />
@@ -394,12 +400,13 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
             viewBox="0 0 100 230"
             overflow="visible"
           >
-            <PersonFigure v-bind="lookOf(s.person)" :gesture="s.where.state === 'incident' ? 'point' : 'none'" />
+            <HellFigure v-if="hellMiniUrl(s.person)" :id="s.person" :alarmed="s.where.state === 'incident'" />
+            <PersonFigure v-else v-bind="lookOf(s.person)" :gesture="s.where.state === 'incident' ? 'point' : 'none'" />
           </svg>
         </g>
         <!-- The island: monitors (backs to me), the desk top and its front -->
         <g v-for="s in seats.filter((x) => x.island === isl.id)" :key="'mon-' + s.person" pointer-events="none">
-          <rect :x="s.x - 32" y="420" width="64" height="44" rx="4" fill="#121417" />
+          <rect class="monitor" :x="s.x - 32" y="420" width="64" height="44" rx="4" fill="#121417" />
           <rect :x="s.x - 6" y="462" width="12" height="10" fill="#121417" />
           <circle
             :cx="s.x + 24"
@@ -411,7 +418,7 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
         <!-- Desks nobody sits at (the subsidiary): monitor off, the last person's box -->
         <g v-for="x in isl.empty ?? []" :key="'empty-' + x" pointer-events="none">
           <rect :x="x - 24" y="414" width="48" height="62" rx="10" fill="#2a3038" />
-          <rect :x="x - 32" y="420" width="64" height="44" rx="4" fill="#121417" />
+          <rect class="monitor" :x="x - 32" y="420" width="64" height="44" rx="4" fill="#121417" />
           <rect :x="x - 6" y="462" width="12" height="10" fill="#121417" />
           <rect :x="x - 26" y="440" width="52" height="30" fill="#b7a58a" stroke="#5a6672" stroke-width="2" />
           <text :x="x" y="460" text-anchor="middle" class="box">전임자 짐</text>
@@ -466,7 +473,8 @@ const city = [60, 150, 230, 330, 420, 520, 610, 700, 790, 880, 980, 1070].map((x
         @click="talkPassing(w)"
       >
         <title>{{ nameOf(w.id) }}{{ w.then ? '' : ' · 말 걸기' }}</title>
-        <PersonFigure v-bind="lookOf(w.id)" walking :facing="w.to > w.from ? 'right' : 'left'" />
+        <HellFigure v-if="hellMiniUrl(w.id)" :id="w.id" walking :facing="w.to > w.from ? 'right' : 'left'" />
+        <PersonFigure v-else v-bind="lookOf(w.id)" walking :facing="w.to > w.from ? 'right' : 'left'" />
       </svg>
 
       <!-- Where my desk was before the promotion -->
@@ -619,5 +627,92 @@ svg {
 .talk:hover,
 .talk:focus-visible {
   filter: drop-shadow(0 0 8px rgba(143, 205, 240, 0.95));
+}
+</style>
+
+<!-- 지옥회사: the floor in black and blood red. Colour by colour, not with one filter, so that its people keep their own. -->
+<style>
+html.hell .floor {
+  background: #6e1d2d;
+}
+html.hell .floor .office-art {
+  filter: none;
+}
+html.hell .floor .office-art [fill='#121417'] {
+  fill: #1c060c;
+}
+html.hell .floor .office-art [fill='#2a3038'] {
+  fill: #3a0f1a;
+}
+html.hell .floor .office-art [fill='#5a6672'] {
+  fill: #8e2a3e;
+}
+html.hell .floor .office-art [fill='#8fcdf0'] {
+  fill: #ff5468;
+}
+html.hell .floor .office-art [fill='#9aa5ae'] {
+  fill: #4a1420;
+}
+html.hell .floor .office-art [fill='#d5dbe0'] {
+  fill: #6e1d2d;
+}
+html.hell .floor .office-art [fill='#e2eef8'] {
+  fill: #81283a;
+}
+html.hell .floor .office-art [fill='#c9dcea'] {
+  fill: #5a1624;
+}
+html.hell .floor .office-art [fill='#d3e4f0'] {
+  fill: #702030;
+}
+html.hell .floor .office-art [fill='#dff1fd'] {
+  fill: #98384b;
+}
+html.hell .floor .office-art [fill='#cfe3f1'] {
+  fill: #98384b;
+}
+html.hell .floor .office-art [fill='#f7f9fb'] {
+  fill: #c4667a;
+}
+html.hell .floor .office-art [fill='#e4f2fb'] {
+  fill: #f3ccd3;
+}
+html.hell .floor .office-art [fill='#c2d9ea'] {
+  fill: #7c2435;
+}
+html.hell .floor .office-art [fill='#b7a58a'] {
+  fill: #c4667a;
+}
+html.hell .floor .office-art [fill='#b6d6ec'] {
+  fill: #7a1c2c;
+}
+html.hell .floor .office-art [fill='#2a3a4e'] {
+  fill: #3a0a14;
+}
+html.hell .floor .office-art [stroke='#121417'] {
+  stroke: #1c060c;
+}
+html.hell .floor .office-art [stroke='#5a6672'] {
+  stroke: #8e2a3e;
+}
+html.hell .floor .office-art [stroke='#ffffff'] {
+  stroke: #b0485c;
+}
+html.hell .floor .monitor {
+  stroke: #8e2a3e;
+  stroke-width: 2;
+}
+html.hell .floor :is(.team, .was) {
+  fill: #f3ccd3;
+}
+html.hell .floor .poster-sub {
+  fill: #3a0f1a;
+}
+html.hell .floor .gain {
+  fill: #d3123f;
+}
+html.hell .floor :is(.mine, .room, .talk):hover,
+html.hell .floor .talk:focus-visible {
+  filter: drop-shadow(0 0 8px rgba(255, 84, 104, 0.9));
 }
 </style>
