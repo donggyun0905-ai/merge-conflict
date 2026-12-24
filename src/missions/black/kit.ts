@@ -121,10 +121,29 @@ function hintOf(step: BlackStep, startIn: string | null): string {
 }
 
 /**
+ * A view made or a table filled, but with other rows: how many differ, not which. Null for a table that had rows
+ * from the start (nothing says the player has touched it) and for what is not there yet.
+ */
+async function farOff(c: DailyCtx, k: Extract<BankCheck, { sql: string }>, setup: BankSetup[]) {
+  const [, name] = /^SELECT [^()]*? FROM (black_\w+)\b/i.exec(k.sql) ?? []
+  if (!name || setup.some((s) => 'sql' in s && new RegExp(`INSERT INTO ${name}\\b`).test(s.sql))) return null
+  const rows = await c.ws.db.query<Record<string, unknown>>(k.sql).catch(() => null)
+  if (!rows?.length) return null
+  if (rows.length !== k.rows.length)
+    return `\`${name}\` 를 봤는데 아직이에요. 지금 ${rows.length}줄인데 줄 수가 달라요.`
+  return `\`${name}\` 를 봤는데 아직이에요. 줄 수는 맞고, 값이 다른 줄이 있어요.`
+}
+
+/**
  * Why a step is not passing though its answer is written: the player sees that the file was read,
  * and how far off it is, but not the answer. Null while there is nothing to say.
  */
-export async function notYet(c: DailyCtx, checks: BankCheck[], files?: Record<string, string>): Promise<string | null> {
+export async function notYet(
+  c: DailyCtx,
+  checks: BankCheck[],
+  files?: Record<string, string>,
+  setup: BankSetup[] = [],
+): Promise<string | null> {
   for (const k of checks) {
     // A document committed with parts missing: its label names the parts, so they are no spoiler.
     if ('gitFile' in k && k.gitFile.file.endsWith('.md') && !(await passes(c, [k]))) {
@@ -147,6 +166,10 @@ export async function notYet(c: DailyCtx, checks: BankCheck[], files?: Record<st
         return `\`${k.file}\` 의 "${k.contains.slice(0, at + 1)}" 줄을 다시 봐요.`
       if (at < 0 && /\d/.test(k.contains)) return `\`${k.file}\` 에 앞에서 구한 숫자가 하나 빠졌어요.`
       return `\`${k.file}\` 에 "${(at > 0 ? k.contains.slice(0, at + 1) : k.contains).trim()}" 부분이 아직 없어요.`
+    }
+    if ('sql' in k && !(await passes(c, [k]))) {
+      const said = await farOff(c, k, setup)
+      if (said) return said
     }
     const file = 'answer' in k ? (k.file ?? ANSWER) : 'lines' in k ? k.lines.file : null
     if (!file || (await passes(c, [k]))) continue
@@ -255,7 +278,7 @@ function build(s: BlackSpec, place: KitPlace): MissionDef {
     label: step.label,
     hint: hintOf(step, startIn),
     check: (ws: Workspace) => passes(ctx(ws), step.check, s.files),
-    stuck: (ws: Workspace) => notYet(ctx(ws), step.check, s.files),
+    stuck: (ws: Workspace) => notYet(ctx(ws), step.check, s.files, s.setup),
   })
   const folder = `~/${relDir(place, s.id)}`
   // The first step typed in the terminal says where: a player reading only the hints starts there.

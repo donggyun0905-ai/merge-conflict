@@ -135,7 +135,7 @@ export const monthlyCsvs = job((pick) => {
       {
         label:
           'build.sql 을 고쳐 lake/sales.csv 만들기: id · month · shop · amount (쉼표 없는 숫자), 겹친 것은 한 번만',
-        hint: "`COALESCE(amount, amt)` 로 이름을 맞추고, `replace(…, ',', '')` 로 쉼표를 떼고 `CAST(… AS BIGINT)`. 겹친 id 는 `QUALIFY row_number() OVER (PARTITION BY id ORDER BY id) = 1`. 타입이 섞이면 `all_varchar = true` 로 읽어요. 고친 뒤 `cat build.sql | duckdb`",
+        hint: "⟦`COALESCE(amount, amt)` 로 이름을 맞추고, `replace(…, ',', '')` 로 쉼표를 떼고 `CAST(… AS BIGINT)`. 겹친 id 는 `QUALIFY row_number() OVER (PARTITION BY id ORDER BY id) = 1`. 타입이 섞이면 `all_varchar = true` 로 읽어요.¦두 이름 가운데 있는 쪽을 쓰고, 쉼표를 뗀 다음 숫자로 바꿔요. 겹친 id 는 번호를 매겨 첫 줄만 남겨요. 파일마다 타입이 다르면 모두 글자로 읽어요 (`all_varchar`).⟧ 고친 뒤 `cat build.sql | duckdb`",
         check: [
           {
             state: async (ws, dir) => {

@@ -157,10 +157,10 @@ interface SedScript {
   print?: boolean
 }
 
-function sedRegex(source: string, flags: string): RegExp {
+function sedRegex(source: string, flags: string, extended: boolean): RegExp {
   // Basic regular expressions: \( \) \{ \} \+ \? \| are the special ones; ( ) { } + ? | are literal.
-  let js = ''
-  for (let i = 0; i < source.length; i++) {
+  let js = extended ? source : ''
+  for (let i = 0; i < source.length && !extended; i++) {
     const ch = source[i]!
     if (ch === '\\' && i + 1 < source.length) {
       const next = source[++i]!
@@ -188,24 +188,25 @@ function splitOn(text: string, delim: string): string[] {
   return parts
 }
 
-function parseAddress(text: string): { addr: Address | null; rest: string } {
+function parseAddress(text: string, extended: boolean): { addr: Address | null; rest: string } {
   if (text.startsWith('$')) return { addr: { last: true }, rest: text.slice(1) }
   const n = /^\d+/.exec(text)
   if (n) return { addr: { line: Number(n[0]) }, rest: text.slice(n[0].length) }
   if (text.startsWith('/')) {
     const end = text.indexOf('/', 1)
     if (end < 0) throw new ToolError('-e expression #1: unterminated address regex')
-    return { addr: { re: sedRegex(text.slice(1, end), '') }, rest: text.slice(end + 1) }
+    return { addr: { re: sedRegex(text.slice(1, end), '', extended) }, rest: text.slice(end + 1) }
   }
   return { addr: null, rest: text }
 }
 
-export function parseSed(script: string): SedScript {
-  const first = parseAddress(script.trim())
+/** `extended` is -E: ( ) { } + ? | mean something without a backslash. */
+export function parseSed(script: string, extended = false): SedScript {
+  const first = parseAddress(script.trim(), extended)
   let rest = first.rest
   let to: Address | null = null
   if (first.addr && rest.startsWith(',')) {
-    const second = parseAddress(rest.slice(1))
+    const second = parseAddress(rest.slice(1), extended)
     if (!second.addr) throw new ToolError('-e expression #1: unexpected `,`')
     to = second.addr
     rest = second.rest
@@ -227,7 +228,7 @@ export function parseSed(script: string): SedScript {
     from: first.addr,
     to,
     cmd: 's',
-    re: sedRegex(pattern, flags.includes('i') ? 'i' : ''),
+    re: sedRegex(pattern, flags.includes('i') ? 'i' : '', extended),
     replacement,
     global: flags.includes('g'),
     print: flags.includes('p'),
@@ -245,8 +246,8 @@ function replaceWith(replacement: string) {
 }
 
 /** Run one sed script over lines. `quiet` is `-n` (print only what `p` prints). */
-export function runSed(lines: string[], script: string, quiet = false): string[] {
-  const s = parseSed(script)
+export function runSed(lines: string[], script: string, quiet = false, extended = false): string[] {
+  const s = parseSed(script, extended)
   const out: string[] = []
   const hits = (a: Address, line: string, n: number) =>
     'line' in a ? n === a.line : 'last' in a ? n === lines.length : a.re.test(line)

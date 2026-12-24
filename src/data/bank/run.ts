@@ -124,6 +124,13 @@ function sameCode(file: string, a: string, b: string) {
 const mentions = (text: string, part: string) =>
   text.includes(part) || text.replace(/\s+/g, '').includes(part.replace(/\s+/g, ''))
 
+/** The same cells; a number is its value, so 2079000.00 (numeric) is 2079000 (int). */
+function sameCells(a: (string | null)[][], b: (string | null)[][]) {
+  const plain = (v: string | null) => (v !== null && /^-?\d+\.\d*0$/.test(v) ? v.replace(/\.?0*$/, '') : v)
+  const flat = (rows: (string | null)[][]) => JSON.stringify(rows.map((r) => r.map(plain)))
+  return flat(a) === flat(b)
+}
+
 async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
   if ('answer' in k) return answerIs(c, k.answer, k.file)
   if ('lines' in k) {
@@ -152,14 +159,16 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
     } catch {
       return false
     }
-    const got = rows.map((r) => Object.values(r).map(text))
-    return JSON.stringify(got) === JSON.stringify(k.rows)
+    return sameCells(
+      rows.map((r) => Object.values(r).map(text)),
+      k.rows,
+    )
   }
   if ('sqlSame' in k) {
     try {
       const a = (await c.ws.db.query(k.sqlSame.sql)).map((r) => Object.values(r).map(text))
       const b = (await c.ws.db.query(k.sqlSame.expected)).map((r) => Object.values(r).map(text))
-      return JSON.stringify(a) === JSON.stringify(b)
+      return sameCells(a, b)
     } catch {
       return false
     }

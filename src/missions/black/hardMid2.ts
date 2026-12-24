@@ -807,7 +807,7 @@ CRON_TZ=UTC
       },
       {
         label: 'clock.py 고치기: 그 시각에 맞는 시차 고르기 (test_clock.py)',
-        hint: '`RULES[store]` 를 처음부터 보면서 `start is None or local >= start` 인 것 중 마지막 시차를 써요: `offset = hours`. 끝에 `return local + timedelta(hours=9 - offset)`. 고친 뒤 `python3 test_clock.py`',
+        hint: '⟦`RULES[store]` 를 처음부터 보면서 `start is None or local >= start` 인 것 중 마지막 시차를 써요: `offset = hours`. 끝에 `return local + timedelta(hours=9 - offset)`.¦`RULES[store]` 를 처음부터 보면서 시작이 없거나 이미 시작한 규칙 가운데 마지막 것의 시차를 써요. 한국은 9 시간이니, 그 차이만큼 옮겨서 돌려줘요.⟧ 고친 뒤 `python3 test_clock.py`',
         check: [{ pythonPass: 'test_clock.py' }],
         solve: [edit('clock.py', CLOCK_BUG, CLOCK_FIX), sh('python3 test_clock.py')],
         note: `연습이라 규칙을 표로 적었지만, 진짜 코드에서는 \`zoneinfo.ZoneInfo("${TZ}")\` 이 이 표를 대신 갖고 있어요. 규칙은 나라가 바꾸니까 직접 적지 않아요.`,

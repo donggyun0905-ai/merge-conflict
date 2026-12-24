@@ -38,6 +38,8 @@ export interface PsqlFormat {
   tuplesOnly: boolean
   /** -A: `a|b` lines instead of the aligned table. */
   unaligned: boolean
+  /** -F: what stands between the values of an unaligned line ('|' when not given). */
+  separator?: string
 }
 
 const width = (s: string) => [...s].reduce((n, ch) => n + charWidth(ch), 0)
@@ -66,8 +68,8 @@ export function formatTable(r: SqlResult, f: PsqlFormat, title?: string): string
   )
 
   if (f.unaligned) {
-    const out = f.tuplesOnly ? [] : [cols.join('|')]
-    for (const row of rows) out.push(row.join('|'))
+    const out = f.tuplesOnly ? [] : [cols.join(f.separator ?? '|')]
+    for (const row of rows) out.push(row.join(f.separator ?? '|'))
     if (!f.tuplesOnly) out.push(footer(rows.length))
     return out
   }

@@ -53,7 +53,14 @@ export function graded(def: MissionDef): MissionDef {
   }
   for (const part of def.solution) if (part.title.includes('⟦')) part.title = worded(part.title, 'easy')
   live(def, 'summary')
-  for (const step of def.steps) live(step, 'label')
+  for (const step of def.steps) {
+    live(step, 'label')
+    // The hint is told in full or in parts (hintTiers.ts); its second half is for the part that says how.
+    if (step.hint.includes('⟦')) {
+      step.how = worded(step.hint, 'normal')
+      step.hint = worded(step.hint, 'easy')
+    }
+  }
   if (def.fork) live(def.fork.test, 'label')
   return def
 }

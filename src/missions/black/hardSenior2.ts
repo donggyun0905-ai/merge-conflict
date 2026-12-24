@@ -201,7 +201,7 @@ print('OK — task')
       {
         label:
           'task.py 고치기: ⟦늦으면 세 번까지, 그래도 안 되면 던지고, 너무 적어도 던지기¦못 가져온 날도, 거의 빈 날도 성공이라고 한다⟧ (test_task.py)',
-        hint: `\`for attempt in range(tries)\` 안에서 \`rows = source(day)\` 가 되면 \`break\`, \`except ${ALARM}\` 이면 마지막 번 (\`attempt == tries - 1\`) 에만 \`raise\`. 다른 예외는 잡지 않아요. 끝에 \`len(rows) * 2 < usual\` 이면 \`raise TooFewRows(...)\`. 고친 뒤 \`python3 test_task.py\``,
+        hint: `⟦\`for attempt in range(tries)\` 안에서 \`rows = source(day)\` 가 되면 \`break\`, \`except ${ALARM}\` 이면 마지막 번 (\`attempt == tries - 1\`) 에만 \`raise\`. 다른 예외는 잡지 않아요. 끝에 \`len(rows) * 2 < usual\` 이면 \`raise TooFewRows(...)\`.¦\`tries\` 번까지 물어보고, 되면 그만둬요. 늦어서 난 예외 (앞에서 찾은 이름) 만 잡아 다시 묻되 마지막 번에는 그대로 올려요. 다른 예외는 잡지 않아요. 줄 수가 평소 (\`usual\`) 의 절반도 안 되면 \`TooFewRows\` 를 던져요.⟧ 고친 뒤 \`python3 test_task.py\``,
         check: [{ pythonPass: 'test_task.py' }],
         solve: [edit('task.py', TASK_BUG, TASK_FIX), sh('python3 test_task.py')],
         note: '다시 해 볼 만한 실패 (늦음) 와 다시 해도 똑같은 실패 (버그) 를 나눠요.',
@@ -407,7 +407,7 @@ spec:
       },
       {
         label: '한도를 4096MB 로 올리면 몇 시간 만에 죽나 (소수점 아래 버림) → answers/next.txt',
-        hint: `(4096 − ${BASE}) ÷ ${LEAK}: \`python3 -c "print((4096 - ${BASE}) // ${LEAK})"\``,
+        hint: `⟦(4096 − ${BASE}) ÷ ${LEAK}¦한도에서 시작할 때 쓰던 양을 빼고, 한 시간에 새는 양으로 나눠요⟧: \`python3 -c "print((4096 - ${BASE}) // ${LEAK})"\``,
         check: [{ answer: String(NEXT_HOURS), file: 'answers/next.txt' }],
         solve: [sh(`python3 -c "print((4096 - ${BASE}) // ${LEAK})" > answers/next.txt`)],
         note: `${NEXT_HOURS}시간이에요. "올려도 이날 죽어요" 라고 날짜로 말할 수 있게 됐어요.`,
@@ -425,7 +425,7 @@ spec:
       {
         label:
           'cache.py 고치기: ⟦60초만 기억하고, size 개를 넘으면 가장 오래 안 쓴 것부터 버리기¦요청이 올 때마다 자라고 줄지 않는다⟧ (test_cache.py)',
-        hint: '키에 시각을 붙여서 매초 새 칸이 생겨요. 키는 `key` 만 쓰고 `(값, 언제까지)` 를 넣어요. 꺼낼 때 `self.kept.pop(key, (None, None))` 로 뺐다가 다시 넣으면 맨 뒤로 가요 (dict 는 넣은 순서를 지켜요). 넘치면 `del self.kept[next(iter(self.kept))]`. `python3 test_cache.py`',
+        hint: '키에 시각을 붙여서 매초 새 칸이 생겨요. ⟦키는 `key` 만 쓰고 `(값, 언제까지)` 를 넣어요. 꺼낼 때 `self.kept.pop(key, (None, None))` 로 뺐다가 다시 넣으면 맨 뒤로 가요 (dict 는 넣은 순서를 지켜요). 넘치면 `del self.kept[next(iter(self.kept))]`.¦키는 `key` 만 쓰고, 값과 언제까지인지를 함께 넣어요. 꺼낼 때 뺐다가 다시 넣으면 맨 뒤로 가요 (dict 는 넣은 순서를 지켜요). 넘치면 맨 앞의 것을 지워요.⟧ `python3 test_cache.py`',
         check: [{ pythonPass: 'test_cache.py' }],
         solve: [edit('cache.py', CACHE_BUG, CACHE_FIX), sh('python3 test_cache.py')],
         note: '끝이 없는 캐시는 캐시가 아니라 새는 구멍이에요. 크기와 시간, 두 가지 끝을 다 줘요.',
@@ -571,14 +571,14 @@ print('OK — offboard')
     steps: [
       {
         label: '나간 뒤에 고객 정보를 연 계정 → answers/account.txt',
-        hint: `나간 때 (left_at) 보다 늦게 본 기록을 찾아요: \`SELECT DISTINCT l.login, l.ip ${AFTER_LEFT}\``,
+        hint: `나간 때 (left_at) 보다 늦게 본 기록을 찾아요. 다시 들어와 지금 다니는 사람 (status) 은 빼요: \`SELECT DISTINCT l.login, l.ip ${AFTER_LEFT}\``,
         check: [{ answer: LOGIN, file: 'answers/account.txt' }],
         solve: [sql(`SELECT DISTINCT l.login, l.ip ${AFTER_LEFT}`), sh(`echo ${LOGIN} > answers/account.txt`)],
         note: `noeul 은 left_at 이 있어도 다시 입사한 (status = working) 사람이에요. 회사 밖의 주소에서 새벽 2시에 들어온 건 ${LOGIN} 하나예요.`,
       },
       {
         label: '그 뒤에 정보가 보인 고객 번호 → answers/customers.txt (한 줄에 하나, 겹치지 않게)',
-        hint: `\`SELECT DISTINCT l.customer_id ${AFTER_LEFT} ORDER BY 1\` 의 결과를 \`echo 번호 >> answers/customers.txt\` 로 한 줄씩 적어요. 다니던 때 본 것은 빼요.`,
+        hint: `\`SELECT DISTINCT l.customer_id ${AFTER_LEFT} ORDER BY 1\` 의 결과를 \`echo 번호 >> answers/customers.txt\` 로 한 줄씩 적어요. 다니던 때 본 것과 지금 다니는 사람이 본 것은 빼요.`,
         check: [{ lines: { file: 'answers/customers.txt', equals: SEEN.map(String) } }],
         solve: [
           sql(`SELECT DISTINCT l.customer_id ${AFTER_LEFT} ORDER BY 1`),
@@ -970,7 +970,7 @@ print('OK — board')
       {
         label:
           'board.py 고치기: ⟦한 번만, 일어난 분에, 닫힌 뒤에 온 것은 late 에¦다시 온 것도 또 세고, 늦게 온 것은 엉뚱한 분에 센다⟧ (test_board.py)',
-        hint: '`self.seen = set()` 과 `self.newest = 0` 을 더해요. `add` 에서는 이미 본 번호면 `return`, 아니면 seen 에 넣고 `newest` 를 큰 쪽으로. `minute = happened // 60`, `(minute + 1) * 60 + self.wait <= self.newest` 면 late 에 넣고 끝, 아니면 세요. `python3 test_board.py`',
+        hint: '⟦`self.seen = set()` 과 `self.newest = 0` 을 더해요. `add` 에서는 이미 본 번호면 `return`, 아니면 seen 에 넣고 `newest` 를 큰 쪽으로. `minute = happened // 60`, `(minute + 1) * 60 + self.wait <= self.newest` 면 late 에 넣고 끝, 아니면 세요.¦본 번호 (`seen`) 와 가장 늦은 시각 (`newest`) 을 기억해요. `add` 에서는 이미 본 번호면 그만두고, 아니면 둘을 고쳐요. 그 일이 난 분이 끝나고 `wait` 초까지 지났으면 late 에 넣고 끝, 아니면 세요.⟧ `python3 test_board.py`',
         check: [{ pythonPass: 'test_board.py' }],
         solve: [edit('board.py', COUNT_BUG, COUNT_FIX), sh('python3 test_board.py')],
         note: '얼마나 기다릴지 정한 선이 워터마크예요. 끝없이 기다리면 숫자가 안 나오고, 안 기다리면 틀려요. (진짜에서는 seen 도 끝없이 두지 않고 기한을 줘요.)',
@@ -988,7 +988,7 @@ print('OK — board')
         note: '지난 숫자는 이벤트가 다 모였으니 기다림 없이 정확히 셀 수 있어요. 실시간은 빠른 어림, 배치는 늦은 정답이에요.',
       },
       {
-        label: `전광판의 합 → answers/total.txt (정산의 ${CLICKS.length}건과 같아야 해요)`,
+        label: `전광판의 합 → answers/total.txt (⟦정산의 ${CLICKS.length}건과¦정산이 센 건수와⟧ 같아야 해요)`,
         hint: '`SELECT sum(orders) FROM black_live_board`',
         check: [
           { answer: String(CLICKS.length), file: 'answers/total.txt' },

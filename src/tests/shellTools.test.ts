@@ -396,3 +396,42 @@ describe('여러 파일 · 폴더를 한 번에, 진짜 종료 코드', () => {
     expect(await run('echo $?')).toBe('0')
   })
 })
+
+describe('업무를 풀다가 막혔던 것들', () => {
+  it('$(( )): 정수 셈', async () => {
+    expect(await run('echo $((15 * 50)) $(((7 - 1) / 4)) $((2 ** 5 % 7))')).toBe('750 1 4')
+    await run('n=3')
+    expect(await run('echo $((n + 1)) $(($n * 2))')).toBe('4 6')
+    expect(await run('echo $((100 - $(wc -l < nums.txt)))')).toBe('96')
+    expect(await run('echo $((1 / 0))')).toContain('0 으로 나누기')
+  })
+
+  it('for: 한 줄로, 파일과 다음 명령으로, 스크립트에서는 여러 줄로', async () => {
+    expect(await run('for x in a b; do echo "[$x]"; done')).toBe('[a]\n[b]')
+    await run('for x in $(sort -u names.txt); do grep -c $x names.txt; done > counts.txt')
+    expect(await read('counts.txt')).toBe('3\n2\n1\n')
+    expect(await run('for x in b a; do echo $x; done | sort')).toBe('a\nb')
+    await t.ws.disk.writeText(
+      `${HOME}/each.sh`,
+      'for f in *.csv\ndo\n  # 하나씩\n  echo $f\n  wc -l < $f\ndone\necho 끝\n',
+    )
+    expect(await run('bash each.sh')).toBe('users.csv\n4\n끝')
+    expect(await run('while true; do echo x; done')).toContain('한 줄로 쓴 for 만')
+  })
+
+  it('grep -f: 파일에 적힌 것들을 찾는다', async () => {
+    await t.ws.disk.writeText(`${HOME}/want.txt`, 'lee\npark\n')
+    expect(await run('grep -f want.txt users.csv')).toBe('2,lee,infra\n3,park,data')
+    expect(await run('grep -c -f want.txt names.txt')).toBe('3')
+    expect(await run('grep -vf want.txt names.txt | sort -u')).toBe('kim')
+    await t.ws.disk.writeText(`${HOME}/none.txt`, '')
+    expect(await run('grep -f none.txt users.csv')).toBe('')
+  })
+
+  it('sed -E · awk \\047 · psql -F', async () => {
+    expect(await run("sed -E '/^(kim|lee)$/d' names.txt")).toBe('park')
+    expect(await run("echo a12b | sed -E 's/([0-9]+)/<\\1>/'")).toBe('a<12>b')
+    expect(runAwk(['kim'], '{print "\\047" $1 "\\x27"}')).toEqual(["'kim'"])
+    expect(await run(`psql -At -F ' ' -c "SELECT 1, 'a'"`)).toBe('1 a')
+  })
+})

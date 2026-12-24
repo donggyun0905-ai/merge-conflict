@@ -1,6 +1,7 @@
 import git from 'isomorphic-git'
 import { runAwk } from './awk'
 import { createGit } from './git'
+import { arith } from './arith'
 import { color, displayPath, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
 import type { TermIO, Word } from './io'
 import { PYSPARK_VERSION } from '../python/pysparkShim'
@@ -442,6 +443,18 @@ export function createShell(io: TermIO, ws: Workspace) {
         else if (a === '-m') most = Number(typed[i + 1])
         return !inline && a !== '-m' && !(i > 0 && typed[i - 1] === '-m')
       })
+      // -f FILE: every line of the file is something to look for.
+      const listed = args.findIndex((a) => /^-[a-zA-Z]*f$/.test(a))
+      if (listed >= 0) {
+        const wanted = await input('grep', [args[listed + 1] ?? ''], null, io)
+        if (!wanted) return
+        const some = wanted
+          .filter(Boolean)
+          .map((w) => (args[listed]!.includes('F') ? w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : w))
+        const others = args[listed]!.replace('f', '')
+        // An empty list finds nothing.
+        args.splice(listed, 2, ...(others === '-' ? [] : [others]), some.length ? some.join('|') : '(?!)')
+      }
       if (Number.isNaN(most)) return println(io, 'grep: -m 뒤에는 숫자를 적어요 (예: grep -m 1 글자 파일)')
       const flags = args.filter((a) => /^-[a-zA-Z]+$/.test(a)).join('')
       const [pattern, ...named] = args.filter((a) => !/^-[a-zA-Z]+$/.test(a))
@@ -644,6 +657,7 @@ export function createShell(io: TermIO, ws: Workspace) {
       const o = options(args, 'e')
       const script = o.values.get('e') ?? o.rest.shift()
       if (script === undefined) return println(io, "usage: sed [-n] [-i] 's/찾을것/바꿀것/g' [파일]")
+      const extended = o.flags.has('E') || o.flags.has('r')
       if (o.flags.has('i')) {
         if (!o.rest.length) throw new ToolError('no input files')
         for (const f of o.rest) {
@@ -651,14 +665,14 @@ export function createShell(io: TermIO, ws: Workspace) {
           if (!(await exists(path)) || (await isDir(path)))
             throw new ToolError(`can't read ${f}: No such file or directory`)
           const text = await readText(path)
-          const out = runSed(text.replace(/\n$/, '').split('\n'), script, o.flags.has('n'))
+          const out = runSed(text.replace(/\n$/, '').split('\n'), script, o.flags.has('n'), extended)
           await ws.disk.writeText(path, out.join('\n') + (text.endsWith('\n') ? '\n' : ''))
         }
         return
       }
       const lines = await input('sed', o.rest, stdin, io)
       if (!lines) return
-      const out = runSed(lines, script, o.flags.has('n'))
+      const out = runSed(lines, script, o.flags.has('n'), extended)
       if (out.length) println(io, out.join('\n'))
     },
 
@@ -1876,7 +1890,7 @@ else:
     const jobs: { c?: string; f?: string }[] = []
     let host = 'localhost'
     let db: string | null = null
-    const format = { expanded: false, tuplesOnly: false, unaligned: false, quiet: false }
+    const format = { expanded: false, tuplesOnly: false, unaligned: false, quiet: false, separator: '|' }
     const value = (i: number, a: string) => {
       const v = args[i]
       if (v === undefined) fail(`psql: error: option requires an argument -- '${a.replace(/^-+/, '')}'`, 1)
@@ -1906,7 +1920,12 @@ else:
         db = v
       } else if (['-U', '--username', '-p', '--port'].includes(flag)) {
         if (take() === undefined) return
-      } else if (/^-[AtxqX]+$/.test(flag)) {
+      } else if (flag === '-F' || flag === '--field-separator') {
+        const v = take()
+        if (v === undefined) return
+        format.separator = v
+      } else if (/^-F./.test(flag)) format.separator = flag.slice(2)
+      else if (/^-[AtxqX]+$/.test(flag)) {
         if (flag.includes('A')) format.unaligned = true
         if (flag.includes('t')) format.tuplesOnly = true
         if (flag.includes('x')) format.expanded = true
@@ -2377,6 +2396,15 @@ else:
         out += ch
         continue
       }
+      if (line.startsWith('((', i + 1)) {
+        // $((3 * 4)): up to the matching )).
+        let depth = 2
+        let j = i + 3
+        for (; j < line.length && depth; j++) depth += line[j] === '(' ? 1 : line[j] === ')' ? -1 : 0
+        out += arith(await substitute(line.slice(i + 3, j - 2)), (name) => env.get(name))
+        i = j - 1
+        continue
+      }
       if (line[i + 1] === '(') {
         let depth = 1
         let j = i + 2
@@ -2419,12 +2447,38 @@ else:
   const FAILED =
     /그런 파일|명령을 찾을 수 없습니다|디렉터리입니다|^(fatal|error|usage):|사용법|허용하지 않음|올바른 식별자|could not be found|Unknown command|^Job for .* failed|^ERROR|^Traceback|^\S+: 알 수 없는 옵션|허가 거부/m
 
+  /** `for x in a b; do …; done`, with what follows it (`> file`, `| sort`). */
+  const LOOP = /^for\s+([A-Za-z_]\w*)\s+in\s+([^;]*?)\s*;\s*do\s+([\s\S]*?)\s*;?\s*done\s*((?:[|>][\s\S]*)?)$/
+
+  /** The loop once for every word; its output goes on to what follows `done`. */
+  async function loop(name: string, list: string, body: string, rest: string, out: TermIO) {
+    let printed = ''
+    const each: TermIO = rest ? { write: (t) => (printed += t), clear: () => {} } : out
+    const [stage = []] = parseLine(await substitute(list)).stages
+    for (const word of await expand(stage)) {
+      env.set(name, word)
+      await runChain(body, each)
+      if (exited) return
+    }
+    if (rest) status = await pipeline(await substitute(rest.replace(/^\|/, '')), out, plainText(printed))
+  }
+
   /** A line with && · || · ; , each part a pipeline (the prompt and every line of a script). */
   async function runChain(line: string, out: TermIO) {
+    const again = LOOP.exec(line.trim())
+    if (again) return loop(again[1]!, again[2]!, again[3]!, again[4]!, out)
     for (const part of chain(line.trim())) {
       if (part.op === '&&' && status !== 0) continue
       if (part.op === '||' && status === 0) continue
-      const text = (await substitute(part.text)).trim()
+      let text: string
+      try {
+        text = (await substitute(part.text)).trim()
+      } catch (e) {
+        if (!(e instanceof ToolError)) throw e
+        println(out, `bash: ${e.message}`)
+        status = 1
+        continue
+      }
       // NAME=value on its own sets a shell variable.
       const assign = /^([A-Za-z_]\w*)=(\S*)$/.exec(text) ?? /^([A-Za-z_]\w*)=(["'])(.*)\2$/.exec(text)
       if (assign) {
@@ -2467,9 +2521,16 @@ else:
     let stopOnError = false
     scriptDepth++
     try {
-      for (const raw of (await readText(path)).split('\n')) {
-        const line = raw.trim()
+      const lines = (await readText(path)).split('\n').map((l) => l.trim())
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i]!
         if (!line || line.startsWith('#')) continue
+        // A loop over several lines reads as the one line it means.
+        if (/^for\s/.test(line))
+          while (!/(^|[;\s])done\b/.test(line) && i + 1 < lines.length) {
+            const next = lines[++i]!
+            if (next && !next.startsWith('#')) line += (/(^|[;\s])do$/.test(line) ? ' ' : '; ') + next
+          }
         // set -e · set -eu · set -euo pipefail: a line that fails ends the script (set +e: not any more).
         const set = /^set\s+([-+])([a-z]+)(\s+pipefail)?$/.exec(line)
         if (set) {
@@ -2535,8 +2596,10 @@ else:
   }
 
   /** One pipeline (a | b > file); returns its exit status. */
-  async function pipeline(line: string, io: TermIO): Promise<number> {
+  async function pipeline(line: string, io: TermIO, given: string | null = null): Promise<number> {
     const { stages, redirect } = parseLine(line.trim())
+    // `> file` with nothing before it: what was given is written as it is (a loop's output).
+    if (!stages[0]?.length && given !== null && redirect) stages[0] = parseLine('cat').stages[0] ?? []
     if (!stages[0]?.length) return 0
     await cdc()
     let failed = false
@@ -2544,7 +2607,7 @@ else:
     let code = 0
     let lastName = ''
     let lastOut = ''
-    let stdin: string | null = null
+    let stdin: string | null = given
     for (const [i, stage] of stages.entries()) {
       let [name, ...args] = await expand(stage)
       if (!name) break
@@ -2586,6 +2649,8 @@ else:
         failed = !(await runScript(name, out, true, args))
       } else if (!cmd) {
         println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
+        if (/^(for|while|until|if|case)$/.test(name))
+          println(io, color.dim('(이 터미널은 한 줄로 쓴 for 만 알아요: for x in a b c; do echo $x; done)'))
         // A script in this folder: the shell only looks in PATH, so it wants ./ in front.
         if (/\.(sh|bash)$/.test(name) && (await exists(resolvePath(name, ws.cwd))))
           println(io, color.dim(`(지금 폴더의 스크립트는 앞에 ./ 를 붙여 실행해요: ./${name})`))
