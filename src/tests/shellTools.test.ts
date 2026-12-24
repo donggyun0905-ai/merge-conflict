@@ -363,3 +363,17 @@ describe('ls 를 파이프로', () => {
     expect(await run('ls logs')).toBe('a.log  note.txt  old/')
   })
 })
+
+describe('스크립트에 넘긴 값', () => {
+  it('$1 · ${2} · $@ · $# 는 넘긴 값, 없으면 빈 글자. 작은따옴표 안과 프롬프트에서는 그대로', async () => {
+    await t.ws.disk.writeText(
+      `${HOME}/day.sh`,
+      `echo "하루 $1 / \${2} / $# 개 / $@"\necho '$1' 그대로\nawk -F, '{print $2}' users.csv\nbash inner.sh 안쪽\necho 다시 $1\n`,
+    )
+    await t.ws.disk.writeText(`${HOME}/inner.sh`, 'echo $1 [$2]\n')
+    expect(await run('bash day.sh 2026-08-17 b')).toBe(
+      '하루 2026-08-17 / b / 2 개 / 2026-08-17 b\n$1 그대로\nname\nkim\nlee\npark\n안쪽 []\n다시 2026-08-17',
+    )
+    expect(await run('echo $1')).toBe('$1')
+  })
+})

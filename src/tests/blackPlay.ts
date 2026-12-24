@@ -15,6 +15,7 @@ import { hellIncidentSpecs } from '../missions/black/hellIncidents'
 import { runSql } from '../sql/console'
 import { plainText } from '../terminal/io'
 import { HOME } from '../terminal/fs'
+import type { MissionDef } from '../missions/types'
 import { freshDisk, testWorkspace } from './helpers'
 
 /** The jobs written once for every deal (missions/black/deal.ts). */
@@ -32,14 +33,21 @@ export const afterSpecs: Dealt[] = [...hellIncidentSpecs, ...comebackSpecs]
 const word = (a: string) => new RegExp(`(^|[^\\w.])${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^\\w.]|$)`, 'm')
 /** Plays every job as `deal` hands it out: no step passes before it is solved, and none breaks later. */
 export function playDeal(deal: number, specs: (BlackSpec | Dealt)[]) {
-  for (const spec of specs.map((s) => ('at' in s ? s.at(deal) : s)))
+  playJobs(
+    specs.map((s) => ('at' in s ? s.at(deal) : s)),
+    (spec) => ({ def: blackMission(spec), dir: `${HOME}/black/${spec.id}` }),
+  )
+}
+
+/** The same walk for jobs handed out elsewhere (본사): `place` says how one becomes a mission, and its folder. */
+export function playJobs(specs: BlackSpec[], place: (spec: BlackSpec) => { def: MissionDef; dir: string }) {
+  for (const spec of specs)
     it(`${spec.id} 단계마다: 풀기 전엔 아니고, 풀면 되며, 앞 단계도 그대로다`, async () => {
-      const def = blackMission(spec)
+      const { def, dir } = place(spec)
       const disk = freshDisk()
       await def.setup(disk)
       const t = testWorkspace(disk)
       await def.setupDb?.(t.ws.db)
-      const dir = `${HOME}/black/${spec.id}`
       t.ws.cwd = dir
       const play = async (s: BankStep): Promise<string> => {
         if ('sh' in s) {
