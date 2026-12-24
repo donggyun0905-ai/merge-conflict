@@ -42,6 +42,17 @@ spec:
               memory: ${mem}
 `
 
+it('create secret: 파일에서도 읽는다', async () => {
+  const { disk, k } = await cluster()
+  await disk.writeText(`${HOME}/key.txt`, 'k-1')
+  await k('create secret generic a --from-file=key=key.txt --from-literal=user=u')
+  await k('create secret generic b --from-file=./key.txt')
+  const { secrets } = await readState(disk)
+  expect(secrets.find((s) => s.name === 'a')!.data).toEqual({ user: 'u', key: 'k-1' })
+  expect(secrets.find((s) => s.name === 'b')!.data).toEqual({ 'key.txt': 'k-1' })
+  expect(await k('create secret generic c --from-file=none.txt')).toContain('no such file')
+})
+
 describe('연습용 Kubernetes 엔진', () => {
   it('메모리 단위와 파드 이름', () => {
     expect(parseMem('512Mi')).toBe(512)

@@ -878,6 +878,7 @@ const USAGE = `Usage:\tjq [OPTIONS] FILTER [FILES...]
   -e, --exit-status   마지막 결과가 false · null 이면 종료 코드 1
   -n, --null-input    입력 없이 null 하나로 시작
   -s, --slurp         입력 값들을 배열 하나로
+  -R, --raw-input     입력을 JSON 이 아니라 글자로 (줄마다 하나, -s 와 같이 쓰면 통째로)
   --arg 이름 값       $이름 으로 쓸 문자열
 
 자주 쓰는 필터: .  .필드  .[0]  .[]  .a.b  length  keys  map(.x)  select(.x > 1)  sort_by(.x)  [ .[] | .x ]  {이름: .x}
@@ -890,6 +891,7 @@ export function jq(args: string[], stdin: string | null, files: (name: string) =
   let exitStatus = false
   let nullInput = false
   let slurp = false
+  let rawInput = false
   let filter: string | null = null
   const names: string[] = []
   const vars: Record<string, string> = {}
@@ -909,6 +911,7 @@ export function jq(args: string[], stdin: string | null, files: (name: string) =
         else if (f === 'e') exitStatus = true
         else if (f === 'n') nullInput = true
         else if (f === 's') slurp = true
+        else if (f === 'R') rawInput = true
         else if (f === 'j') raw = true
         else return { out: '', err: `jq: Unknown option: ${a}\n${USAGE.split('\n')[0]}`, code: 2 }
       }
@@ -919,6 +922,7 @@ export function jq(args: string[], stdin: string | null, files: (name: string) =
     else if (a === '--exit-status') exitStatus = true
     else if (a === '--null-input') nullInput = true
     else if (a === '--slurp') slurp = true
+    else if (a === '--raw-input') rawInput = true
     else if (filter === null) filter = a
     else names.push(a)
   }
@@ -938,16 +942,18 @@ export function jq(args: string[], stdin: string | null, files: (name: string) =
     for (const n of names) {
       const t = files(n)
       if (t === null) return { out: '', err: `jq: error: Could not open ${n}: No such file or directory`, code: 2 }
-      text += `${t}\n`
+      text += rawInput || t.endsWith('\n') ? t : `${t}\n`
     }
   }
   let inputs: Json[]
   try {
-    inputs = nullInput ? [null] : readValues(text)
+    if (nullInput) inputs = [null]
+    else if (rawInput) inputs = slurp ? [text] : text.replace(/\n$/, '').split('\n')
+    else inputs = readValues(text)
   } catch (e) {
     return { out: '', err: `jq: ${(e as Error).message}`, code: 2 }
   }
-  if (slurp) inputs = [inputs]
+  if (slurp && !rawInput) inputs = [inputs]
   const lines: string[] = []
   let last: Json | undefined
   for (const input of inputs) {

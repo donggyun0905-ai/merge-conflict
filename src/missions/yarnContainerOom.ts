@@ -197,7 +197,8 @@ const foundFailed = async (ws: Workspace) =>
     ['shell'],
     /\byarn\s+(application|app)\s+(.*-list.*-appStates\s+\S*(FAILED|ALL)|-status\s+application_)/i,
   )
-const readLogs = async (ws: Workspace) => ranCommand(ws, ['shell'], /\byarn\s+logs\s+-applicationId\s+application_/)
+const readLogs = async (ws: Workspace) =>
+  ranCommand(ws, ['shell'], /\byarn\s+logs\b.*-applicationId\s+(application_|["']?\$)/)
 const fixedMemory = async (ws: Workspace) => reruns(await readYarn(ws.disk)).some((a) => (a.overheadMb ?? 0) >= NEED_MB)
 const freedQueue = async (ws: Workspace) =>
   (await readYarn(ws.disk)).apps.some((a) => a.name === NOTEBOOK && a.state === 'KILLED')

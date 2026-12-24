@@ -729,6 +729,7 @@ function parseFlags(args: string[], defaultNs: string): Flags {
         '--requests',
         '--from',
         '--from-literal',
+        '--from-file',
         '--tail',
         '--to-revision',
         '-c',
@@ -736,7 +737,7 @@ function parseFlags(args: string[], defaultNs: string): Flags {
         '--since',
       ].includes(key)
     )
-      f.opts[key] = f.opts[key] !== undefined && key === '--from-literal' ? `${f.opts[key]}\n${take()}` : take()
+      f.opts[key] = f.opts[key] !== undefined && key.startsWith('--from-') ? `${f.opts[key]}\n${take()}` : take()
     else if (a.startsWith('-')) f.bools.add(a)
     else f.rest.push(a)
   }
@@ -754,7 +755,7 @@ const USAGE = `kubectl controls the Kubernetes cluster manager.
   scale deploy/이름 --replicas=3
   rollout status|history|undo|restart deploy/이름
   set resources deploy/이름|cronjob/이름 --limits=memory=1Gi --requests=memory=512Mi
-  create secret generic 이름 --from-literal=키=값 · create job 이름 --from=cronjob/이름
+  create secret generic 이름 --from-literal=키=값 (--from-file=키=파일) · create job 이름 --from=cronjob/이름
   top pods · top nodes
   version`
 
@@ -1717,6 +1718,15 @@ export async function kubectl(disk: Disk, args: string[], cwd: string, now = Dat
         for (const lit of (f.opts['--from-literal'] ?? '').split('\n').filter(Boolean)) {
           const eq = lit.indexOf('=')
           if (eq > 0) data[lit.slice(0, eq)] = lit.slice(eq + 1)
+        }
+        // --from-file=파일 (the key is its name) · --from-file=키=파일
+        for (const item of (f.opts['--from-file'] ?? '').split('\n').filter(Boolean)) {
+          const eq = item.indexOf('=')
+          const file = item.slice(eq + 1)
+          const path = file.startsWith('/') ? file : file.startsWith('~/') ? HOME + file.slice(1) : `${cwd}/${file}`
+          if (!(await disk.exists(path)))
+            return { out: `error: error reading ${file}: no such file or directory`, code: 1 }
+          data[eq > 0 ? item.slice(0, eq) : file.split('/').at(-1)!] = await disk.readText(path)
         }
         s.secrets.push({ ns, name, created: now, labels: {}, data })
         res = { out: `secret/${name} created`, code: 0 }

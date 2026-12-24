@@ -162,8 +162,7 @@ async function idempotent(ws: Workspace): Promise<boolean> {
 export const paymentOnce: MissionDef = dealtMission(() => ({
   id: 'payment-exactly-once',
   title: '새벽 2시 13분, 같은 결제가 두 번',
-  summary:
-    '결제 컨슈머가 청구하고 오프셋을 커밋하기 전에 재시작돼, 같은 메시지를 다시 받아 회원 6명에게 두 번 청구했다. 장부에서 이중 청구를 찾아 환불 목록을 만들고, 같은 결제가 다시 와도 무해하도록(멱등) 컨슈머를 고친다.',
+  summary: `결제 컨슈머가 청구하고 오프셋을 커밋하기 전에 재시작돼, 같은 메시지를 다시 받아 회원 ${batch().n}명에게 두 번 청구했다. 장부에서 이중 청구를 찾아 환불 목록을 만들고, 같은 결제가 다시 와도 무해하도록(멱등) 컨슈머를 고친다.`,
   rank: '시니어',
   skill: 'Kafka · 정확히 한 번 · DuckDB',
   service: 'Dativus',

@@ -52,6 +52,7 @@ const README = `# 회원 표 밤 덤프를 CDC 로 바꾸기
 2. 등급을 하나 바꿔 보고 이벤트에 before · after 가 다 있는지 확인
 3. 확인되면 밤 덤프를 crontab 에서 뺌 (crontab -e 또는 crontab -l | grep -v dump.sh | crontab -)
 
+DB 접속: db-01 5432, 데이터베이스 postgres, 사용자 debezium (비밀번호 dbz)
 Kafka Connect: ${C}   (Kafka UI 왼쪽 Kafka Connect 에서도 돼요)
 `
 

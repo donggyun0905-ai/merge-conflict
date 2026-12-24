@@ -79,7 +79,7 @@ with DAG("demo", start_date=datetime(2026, 3, 1), schedule="@daily", default_arg
     expect(await t.run('airflow dags trigger demo -e 2026-03-01')).toContain('tasks clear demo')
     // No retries: the first try fails and the rest never run.
     await edit(t.ws.disk, `${HOME}/airflow/dags/demo.py`, '{"retries": 1}', '{"retries": 0}')
-    await t.run('airflow dags trigger demo -e 2026-03-03')
+    expect(await t.run('airflow dags trigger demo -e 2026-03-03')).toMatch(/failed .*\n +\w+Error/)
     const r3 = (await runsOf(t.ws.disk, 'demo'))['2026-03-03']!
     expect([r3.state, r3.tasks.a!.state, r3.tasks.b!.state]).toEqual(['failed', 'failed', 'upstream_failed'])
     expect(r3.tasks.a!.log).toContain(`File "${HOME}/airflow/dags/demo.py"`)

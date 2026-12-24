@@ -79,6 +79,15 @@ describe('나눠 주는 힌트', () => {
           expect(code, m.id).not.toMatch(/\bSELECT\b.*\bFROM [a-z_]+|\bawk .*'\{|\bgrep .*\w+ \S+\.log/)
   })
 
+  it('가린 식은 이름이라도 남긴다: 파이썬 · Dockerfile 을 SQL 로 읽지 않는다', () => {
+    const part = (id: string, i: number) => hintTiers(missionById[id]!, missionById[id]!.steps[i]!)[1]!
+    expect(part('coupon-redis-lock', 0)).toContain('`r.set(…)`')
+    expect(part('lead-tech-debt', 0)).toContain('score 는 `___`')
+    expect(part('lead-build-daily-pipeline', 1)).toContain('`with DAG(…)`')
+    expect(part('lead-build-ship-service', 0)).toContain('`COPY`')
+    for (const m of missions) for (const s of m.steps) expect(hintTiers(m, s)[1] ?? '', m.id).not.toContain('`…`')
+  })
+
   it('리드 · CTO 는 둘까지만', () => {
     for (const rank of ['리드', 'CTO'])
       for (const { m, parts } of steps(rank)) expect(parts.length, m.id).toBeLessThan(3)

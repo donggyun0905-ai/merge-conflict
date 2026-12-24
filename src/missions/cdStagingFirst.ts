@@ -238,6 +238,10 @@ export const cdStagingFirst: MissionDef = {
       hint: `\`cd ~/commute-release\` → \`cat ${WORKFLOW_PATH}\`. 잡 셋: \`environment: staging\` 에서 \`deploy staging\`, 그 잡을 \`needs:\` 로 기다리는 스모크 테스트 (\`curl -fsS https://${STAGING}/actuator/health\`, -f 라야 503 에서 실패해요), 그리고 운영 잡은 \`needs: smoke\`.`,
       gui: `**에디터**에서 \`~/commute-release/${WORKFLOW_PATH}\` 를 열어 잡을 더해요.`,
       check: pipelineDone,
+      stuck: async (ws) => {
+        const now = await ws.disk.readText(`${REPO}/${WORKFLOW_PATH}`).catch(() => '')
+        return now.includes('staging') ? pipelineProblem(now) : null
+      },
     },
     {
       id: 'caught',
@@ -339,7 +343,7 @@ export const cdStagingFirst: MissionDef = {
       },
       {
         from: 'angel',
-        text: '최유나 님 말로는 스테이징 서버는 운영과 같은 설정으로 떠 있대요. curl 로 /actuator/health 를 찔러 보는 게 스모크 테스트예요!',
+        text: `최유나 님 말로는 스테이징 서버 (https://${STAGING}) 는 운영과 같은 설정으로 떠 있대요. curl 로 /actuator/health 를 찔러 보는 게 스모크 테스트예요!`,
       },
     ],
     steps: {

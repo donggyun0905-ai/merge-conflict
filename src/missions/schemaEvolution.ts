@@ -54,6 +54,7 @@ const README = `# app-events 에 device 필드 추가 (앱팀 요청)
 1. 지금 스키마 보기:  curl -s ${SR}/subjects/${SUBJECT}/versions/latest
 2. 주제 호환성을 규칙대로:  curl -s -X PUT ${SR}/config/${SUBJECT} -H 'Content-Type: application/vnd.schemaregistry.v1+json' -d '{"compatibility": "FULL"}'
 3. app_event.avsc 에 device 를 더하고 등록 전에 검사 (compatibility … ?verbose=true), 그다음 등록
+   본문은 {"schema": "…"} 인데 스키마를 글자로 넣어야 해요: -d "$(jq -c '{schema: tojson}' app_event.avsc)"
 4. 새 스키마로 이벤트 하나 보내기 (send_sample.sh)
 5. app-stats 그룹으로 끝까지 읽어서 옛 컨슈머가 안 깨지는지 보기 (read_as_app_stats.sh)
 

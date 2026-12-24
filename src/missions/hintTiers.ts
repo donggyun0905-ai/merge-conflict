@@ -34,10 +34,12 @@ const SQL_WORDS =
 /** What shapes a query, without the words every query has. */
 const SQL_KEY = /^(SELECT|FROM|WHERE|COUNT|SUM|MIN|MAX|AVG|OVER|LIMIT)$/i
 
-const isCode = (c: string) => SHELL.test(c) || SQL.test(c) || MONGO.test(c)
+/** `df = pd.read_csv(…)` and `with DAG(…)` are Python, whatever `df` is in a shell and WITH in SQL. */
+const isCode = (c: string) => !/^(\w+ = |with \w+[(:])/.test(c) && (SHELL.test(c) || SQL.test(c) || MONGO.test(c))
 /** Reading a file, moving about, running a test, saving work: nothing worked out is given away. */
 const harmless = (c: string) =>
   /^python3 [\w./-]+\.py\b[^|;&]*$/.test(c) ||
+  /^bash [~\w./-]+\.sh$/.test(c) ||
   (!/[|>]/.test(c) &&
     (/^(cd|ls|cat|less|head|tail|code|pwd|tree|mkdir|crontab -[le]|date|exit|board|boss)\b/.test(c) ||
       /^pytest( -\w+)* \S*$/.test(c) ||
@@ -144,7 +146,10 @@ function outline(code: string, keepFlags: boolean): string {
       const flags = keepFlags ? w.slice(1).filter(isFlag).map(flagName) : []
       const shown = [...new Set(flags)].filter((f) => !head.includes(f))
       const args = w.length > head.split(' ').length + shown.length
-      const body = query && SQL.test(query.trim()) ? ` "${sqlOutline(query)}"` : args ? ' …' : ''
+      // A query without the flag that hands it over (psql -c) would be another command.
+      const handed = /\s(-c|-e|--execute)\s/.exec(text)?.[1]
+      const asks = handed && !shown.includes(handed) ? ` ${handed}` : ''
+      const body = query && SQL.test(query.trim()) ? `${asks} "${sqlOutline(query)}"` : args ? ' …' : ''
       return `${head}${shown.map((f) => ` ${f}`).join('')}${body}${to ? ` ${to[1]} ${to[2]}` : ''}${sep}`
     })
     .join('')
@@ -159,8 +164,8 @@ function toolsIn(code: string): string[] {
       ? [/\.(\w+)\(/.exec(code)?.[1] ?? 'db']
       : stages(code).map((s) => verb(s.text))
   if (query && SQL.test(query.trim())) out.push(...sqlWords(query).filter((w) => !SQL_KEY.test(w)))
-  // A plain SELECT has no special idea in it.
-  return out.length ? [...new Set(out)] : ['SELECT']
+  // A plain SELECT has no special idea in it. `BEGIN;` and a Dockerfile's `COPY` are their own.
+  return out.length ? [...new Set(out)] : [/^\w+/.exec(code)![0].toUpperCase()]
 }
 
 /** What each tool is for, said with the second part. */
@@ -229,7 +234,15 @@ const sentences = (hint: string) => {
 }
 
 /** Long expressions are the answer in other words; names and short bits are not. */
-const givesAway = (c: string) => /[=<>+*/%()[\]{}|]/.test(c) && /\S \S/.test(c)
+const givesAway = (c: string) =>
+  /[=<>+*/%()[\]{}|]/.test(c) && /\S \S/.test(c) && !/ = \?$|^Using |^[가-힣]+ [\d/]+$/.test(c)
+/** Such an expression by its name only: `r.set(…)`, `valueFrom: …`, `--conf …`; a plain formula is a blank. */
+function named(c: string): string {
+  const call = /^(?:\w+ = )?((?:raise |with )?(?:[A-Za-z_]\w*\.)*[A-Za-z_]\w*)\(/.exec(c) ?? /\|\| (\w+)\(/.exec(c)
+  if (call) return `${call[1]}(…)`
+  const word = /^(--[\w-]+|\$?[\w-]+:|RUN|CMD|ENV|FROM|ENTRYPOINT)\s/.exec(c)
+  return word ? `${word[1]} …` : /^\{ \$\w+:/.test(c) ? `${c.split(':')[0]}: … }` : '___'
+}
 
 function reword(hint: string, code: (c: string) => string) {
   return hint.replace(CODE, (_, c: string) => {
@@ -252,12 +265,12 @@ function whereToLook(m: MissionDef, step: MissionStep, hint: string): string {
     for (const f of c
       .replace(/>{1,2}\s*\S+/g, ' ')
       .matchAll(
-        /(?<![\w.:/$-])~?[\w./-]*[\w-]\.(?:csv|log|md|py|txt|json|jsonl|ya?ml|sh|sql|parquet|conf|properties|java|toml|ini)\b/g,
+        /(?<![\w.:/$=-])~?[\w./-]*[\w-]\.(?:csv|log|md|py|txt|json|jsonl|ya?ml|sh|sql|parquet|conf|properties|java|toml|ini)\b/g,
       ))
       if (!/^test_|answers\/|^kafka-/.test(f[0]) && ![...files].some((x) => x.endsWith(`/${f[0]}`))) files.add(f[0])
     if (/\b(SELECT|UPDATE|DELETE)\b/i.test(c))
       // Not a column: IS DISTINCT FROM s.sum, EXTRACT(… FROM n.next).
-      for (const t of c.matchAll(/(?<!DISTINCT )\b(?:FROM|JOIN)\s+([a-z_][\w.]*)/g))
+      for (const t of c.matchAll(/(?<!DISTINCT )\b(?:FROM|JOIN)\s+([a-z_][\w.]*)\b(?!\()/g))
         if (!label.includes(t[1]!) && /_|\w\w\./.test(t[1]!)) tables.add(t[1]!)
     for (const s of stages(c)) {
       const [cmd = ''] = words(s.text.trim())
@@ -315,9 +328,10 @@ export function hintTiers(m: MissionDef, step: MissionStep): string[] {
     .replace(/[\s.,:→]/g, '').length
   const how = reword(own ?? hint, (c) => {
     if (keep(c)) return /^echo\b/.test(c) ? outline(c, false) : asked(c)
-    if (!isCode(c)) return givesAway(c) && !own && prose > 20 ? '…' : c
+    if (!isCode(c)) return givesAway(c) && !own && prose > 20 ? named(c) : c
     const tools = toolsIn(c)
-    tools.forEach((t) => used.add(t))
+    // Mongo's find is not the shell's.
+    if (!MONGO.test(c)) tools.forEach((t) => used.add(t))
     return tools.join('` · `')
   })
   const does = [...used].filter((t) => DOES[t]).slice(0, 4)

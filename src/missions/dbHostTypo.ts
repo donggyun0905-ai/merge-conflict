@@ -138,7 +138,7 @@ export const dbHostTypo: MissionDef = {
     },
     {
       id: 'dns',
-      label: `설정의 이름을 DNS 에 물어보기: dig ${BAD_HOST} (NXDOMAIN)`,
+      label: `설정의 이름을 DNS 에 물어보기⟦: dig ${BAD_HOST} (NXDOMAIN)⟧`,
       hint: `\`dig ${BAD_HOST}\` 는 status: NXDOMAIN (그런 이름 없음). \`dig +short ${GOOD_HOST}\` 와 비교해 봐요. 오타예요.`,
       gui: `터미널 앱에서 \`dig ${BAD_HOST}\` 다음 \`dig +short ${GOOD_HOST}\`.`,
       check: async (ws) => netLog(ws).some((e) => /interal/i.test(e.target) && /NXDOMAIN|unknown/.test(e.result)),
@@ -167,7 +167,7 @@ export const dbHostTypo: MissionDef = {
     },
     {
       id: 'restart',
-      label: '포트를 5432 로 고치고 다시 띄워 curl 로 200 확인',
+      label: '포트를 ⟦5432 로¦실제로 듣는 것으로⟧ 고치고 다시 띄워 curl 로 200 확인',
       hint: `\`sed -i 's/:6432/:5432/' /srv/commute-api/application.properties\` → \`systemctl restart commute-api\` → \`curl -s -o /dev/null -w '%{http_code}\\n' ${DUST}\`.`,
       gui: '코드 앱에서 포트를 고쳐 저장 → 서버 관리 앱 `개요` 의 commute-api `재시작` → API 클라이언트에서 `미세먼지` 보내기.',
       check: async (ws) => {

@@ -86,6 +86,7 @@ export class DuckSession {
   readonly disk: Disk
   cwd: string
   mode: Mode = 'duckbox'
+  header = true
   timer = false
   private backend: DuckBackend
   private conn: DuckConn
@@ -266,7 +267,7 @@ export class DuckSession {
     try {
       for (const s of splitStatements(line)) {
         const r = await this.statement(s)
-        if (!changesData(s)) out.push(...formatResult(r, this.mode))
+        if (!changesData(s)) out.push(...formatResult(r, this.mode, this.header))
       }
     } catch (e) {
       out.push(...(e instanceof Error ? e.message : String(e)).split('\n'))
