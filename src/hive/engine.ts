@@ -305,10 +305,17 @@ function partitionSpec(t: HiveTable, text: string): string {
 
 /** MSCK REPAIR TABLE: folders in HDFS that the metastore does not know yet are added. */
 export function repair(t: HiveTable, s: HdfsState): string[] {
-  const missing = foldersOf(s, t).filter((p) => !t.partitions.includes(p))
-  if (!missing.length) return []
+  const folders = foldersOf(s, t)
+  const missing = folders.filter((p) => !t.partitions.includes(p))
+  // MSCK only adds: a partition whose folder is gone is named, and stays until ALTER TABLE … DROP PARTITION.
+  const gone = t.partitions.filter((p) => !folders.includes(p))
+  const lost = gone.length
+    ? [`Partitions missing from filesystem:\t${gone.map((p) => `${t.name}:${p}`).join('\t')}`]
+    : []
+  if (!missing.length) return lost
   t.partitions = [...t.partitions, ...missing].sort()
   return [
+    ...lost,
     `Partitions not in metastore:\t${missing.map((p) => `${t.name}:${p}`).join('\t')}`,
     ...missing.map((p) => `Repair: Added partition to metastore ${t.name}:${p}`),
   ]

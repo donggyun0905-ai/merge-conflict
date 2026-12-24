@@ -79,6 +79,9 @@ describe('연습용 Kubernetes 엔진', () => {
     expect(pods).toMatch(/a-\S+\s+0\/1\s+(ImagePullBackOff|ErrImagePull)/)
     expect(pods).toMatch(/b-\S+\s+0\/1\s+Pending/)
     expect(await k('describe pod -l app=b', T0 + 60_000)).toContain('FailedScheduling')
+    // 이름 앞부분만 적어도 그 이름으로 시작하는 파드를 모두 보여 준다 (진짜 kubectl 처럼)
+    expect(await k('describe pod b', T0 + 60_000)).toContain('FailedScheduling')
+    expect(await k('describe pod zzz', T0 + 60_000)).toContain('NotFound')
   })
 
   it('3월 10일 치 배치는 512Mi 한도에서 OOMKilled (137)', async () => {

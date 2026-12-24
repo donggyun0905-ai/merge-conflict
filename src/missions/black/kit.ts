@@ -133,6 +133,20 @@ export async function notYet(c: DailyCtx, checks: BankCheck[], files?: Record<st
         if (!(await passes(c, [{ gitFile: { ref, file, contains: [part] } }])))
           return `${ref} 에 커밋된 \`${file}\` 에 "${part.trim()}" 부분이 아직 없어요.`
     }
+    if ('state' in k && k.say && !(await passes(c, [k]))) {
+      const said = await k.say(c.ws, c.dir)
+      if (said) return said
+    }
+    // A document written with a part missing: which line, but not a number the player has to work out.
+    if ('contains' in k && k.contains && k.file.endsWith('.md') && !(await passes(c, [k]))) {
+      const text = await readOr(c, k.file)
+      if (!text?.trim() || text === files?.[k.file]) return null
+      const at = k.contains.indexOf(':')
+      if (at > 0 && at < k.contains.trim().length - 1 && text.includes(k.contains.slice(0, at + 1)))
+        return `\`${k.file}\` 의 "${k.contains.slice(0, at + 1)}" 줄을 다시 봐요.`
+      if (at < 0 && /\d/.test(k.contains)) return `\`${k.file}\` 에 앞에서 구한 숫자가 하나 빠졌어요.`
+      return `\`${k.file}\` 에 "${(at > 0 ? k.contains.slice(0, at + 1) : k.contains).trim()}" 부분이 아직 없어요.`
+    }
     const file = 'answer' in k ? (k.file ?? ANSWER) : 'lines' in k ? k.lines.file : null
     if (!file || (await passes(c, [k]))) continue
     const text = await readOr(c, file)

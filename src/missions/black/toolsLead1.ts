@@ -424,7 +424,7 @@ receivers:
     ],
     steps: [
       lookUp(
-        `평소에 버스 API (/api/bus) 요청 가운데 ${LE}초 안에 끝나는 것은 몇 % (정수, 최근 5분)`,
+        `평소에 버스 API (/api/bus) 요청 가운데 ${LE}초 안에 끝나는 것은 몇 % (반올림한 정수, 최근 5분)`,
         'share.txt',
         [SHARE],
         { sh: [`promtool query instant http://prometheus:9090 '100 * ${RATIO('5m')}'`] },

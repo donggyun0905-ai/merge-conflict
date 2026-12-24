@@ -139,7 +139,7 @@ ${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'
         '하나는 폴더 이름이 규칙과 다르고, 하나는 폴더는 있는데 메타스토어가 모른다.',
       ),
       {
-        label: `이름이 틀린 폴더를 ${spec(days[oddAt]!)} 로 옮기고, 빠진 날까지 모두 등록하기`,
+        label: `이름이 틀린 폴더를 ${spec(days[oddAt]!)} 로 옮기고, 빠진 날까지 모두 등록하기 (옛 이름의 파티션은 빼기)`,
         hint: `\`hdfs dfs -mv ${LOC}/${spec(oddDir)} ${LOC}/${spec(days[oddAt]!)}\` 다음 \`${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'\`. 옛 이름은 \`ALTER TABLE ${TABLE} DROP IF EXISTS PARTITION (dt='${oddDir}')\``,
         check: [
           {
@@ -153,6 +153,11 @@ ${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'
                 ) &&
                 !t.partitions.includes(spec(oddDir))
               )
+            },
+            say: async (ws) => {
+              const t = await tableOf(ws.disk)
+              if (!t || !days.every((d) => t.partitions.includes(spec(d)))) return null
+              return `날짜는 다 보이는데 옛 이름 (${spec(oddDir)}) 의 파티션이 표에 남아 있어요. MSCK 는 더하기만 해요. 빼는 것은 ALTER TABLE … DROP PARTITION 이에요.`
             },
           },
         ],
