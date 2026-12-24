@@ -1,12 +1,14 @@
 import type { BossId } from './messages'
 import type { RankId } from './ranks'
 import type { StackId } from './stacks'
-import { blackReview, blackTrack, dataPlatformMissions, rankTrack } from './campaign'
+import { blackReview, dataPlatformMissions, rankTrack } from './campaign'
 
 /** What eligibility rules can look at. */
 export interface PromotionContext {
   day: number
   done: (missionId: string) => boolean
+  /** The subsidiary's own work this slot is given at a rank (a new game draws it). */
+  own: (rank: RankId) => string[]
   /** Sum of best practice stars in the archive. */
   stars: number
   affinity: Record<BossId, number>
@@ -55,7 +57,7 @@ const atLeast = (grade: string | null, min: string) =>
  * emergencies, and far fewer days — the pay is low, but the ranks come fast.
  */
 const blackWorkDone = (rank: RankId) => (c: PromotionContext) =>
-  [...(blackTrack[rank] ?? []), ...(blackReview[rank] ?? [])].every((id) => c.done(id))
+  [...c.own(rank), ...(blackReview[rank] ?? [])].every((id) => c.done(id))
 export const blackRequirements: Partial<Record<RankId, Requirement[]>> = {
   mid: [
     { label: '자회사 미들 업무 모두 완료', met: blackWorkDone('mid') },

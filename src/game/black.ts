@@ -10,6 +10,8 @@ import { watch } from 'vue'
 import { blackLeadTexts, cast } from '../data/blackCast'
 import {
   allTraining,
+  blackExtra,
+  blackPool,
   blackReview,
   blackTrack,
   blackTrackUpTo,
@@ -158,10 +160,52 @@ function dealNext() {
   }
 }
 
+const DRAWN_KEY = 'merge-conflict-hell-drawn'
+
+/**
+ * 판마다 다른 업무 (2026-12-24 사용자 결정): of all the jobs a rank has here, this slot is given as many as
+ * before the 하드 100. Those the games in this browser were given least come first, so a few games see them all.
+ */
+export function drawWork(random: () => number = Math.random) {
+  let times: Record<string, number> = {}
+  try {
+    times = (JSON.parse(localStorage.getItem(DRAWN_KEY) ?? '{}') as Record<string, number> | null) ?? {}
+  } catch {
+    // Nothing kept, or not readable: every job counts as new.
+  }
+  const drawn: Partial<Record<RankId, string[]>> = {}
+  for (const { id: rank } of ranks) {
+    const count = blackTrack[rank]?.length
+    if (!count || !blackExtra[rank]) continue
+    drawn[rank] = blackPool(rank)
+      .map((id) => ({ id, key: (times[id] ?? 0) + random() }))
+      .sort((a, b) => a.key - b.key)
+      .slice(0, count)
+      .map((x) => x.id)
+    for (const id of drawn[rank]) times[id] = (times[id] ?? 0) + 1
+  }
+  store.black.drawn = drawn
+  try {
+    localStorage.setItem(DRAWN_KEY, JSON.stringify(times))
+  } catch {
+    // Not kept: the next game draws without knowing.
+  }
+}
+
+/** The subsidiary's own work this slot is given at a rank (a save from before the draw: the first list). */
+export const ownWork = (rank: RankId): string[] => store.black?.drawn?.[rank] ?? blackTrack[rank] ?? []
+
+/** Work of the subsidiary this slot was not given, up to its rank: it can be taken in the 기록실. */
+export const undrawnWork = (id: string) =>
+  onBlack() &&
+  blackTrackUpTo(store.career.rank, B().startRank, blackPool).includes(id) &&
+  !blackWork('cto').includes(id)
+
 /** Pay cut and the first words, once the slot is on the path. */
 function arrive(how: 'start' | 'transfer') {
   cast.black = true
   dealNext()
+  drawWork()
   store.wallet.salary = blackPay(store.wallet.salary)
   note('devil', `${HELL} 소속 · 연봉 ${Math.round(store.wallet.salary / 10_000).toLocaleString('ko-KR')}만 원`)
   if (how === 'transfer') {
@@ -179,6 +223,9 @@ export const careerHire = () => !!store.black?.career
 
 /** A 기초 교육 this slot can take in the 기록실 whenever it likes, never handed out. */
 export const optionalTraining = (id: string) => careerHire() && allTraining.includes(id)
+
+/** What this slot may take in the 기록실 without having been given it. */
+export const optionalWork = (id: string) => optionalTraining(id) || undrawnWork(id)
 
 /** Work from before a 경력직 slot's rank, which it never gets: what waits for that work need not wait here. */
 export const skippedByCareer = (id: string) =>
@@ -201,12 +248,12 @@ export function trackOf(rank: RankId): string[] {
   if (!onBlack()) return usual
   const review = blackReview[rank]
   if (!review) return [...blackWork(rank), ...usual]
-  const own = blackTrack[rank] ?? []
+  const own = ownWork(rank)
   return [...blackWork(rank).filter((id) => !own.includes(id)), ...withReview(own, review)]
 }
 
 /** The black-only work this slot is given up to `rank`. */
-export const blackWork = (rank: RankId) => blackTrackUpTo(rank, careerHire() ? B().startRank : 'intern')
+export const blackWork = (rank: RankId) => blackTrackUpTo(rank, careerHire() ? B().startRank : 'intern', ownWork)
 
 /** A new game in 블랙기업 mode: the slot is on the path from Day 1, as a 경력직 미들. */
 export function startBlack(): boolean {

@@ -134,7 +134,15 @@ export function initialProgress() {
      * queued; the day the player turned down 본사's offer (asked again after `balance.black.offerAgainDays`). `career`: a
      * 경력직 slot (the new-game mode), which started past the basics and stays so back at 본사.
      */
-    black: { warned: false, transfer: false, hintDay: 0, stayDay: null as number | null, career: false, deal: 0 },
+    black: {
+      warned: false,
+      transfer: false,
+      hintDay: 0,
+      stayDay: null as number | null,
+      career: false,
+      deal: 0,
+      drawn: {} as Partial<Record<RankId, string[]>>,
+    },
     /**
      * 보스전 (game/boss.ts): the fight going on (its mission), 정신력 left, the traps fallen for, the day
      * it was lost (it goes on the next morning), how many times it was tried, and who was beaten.

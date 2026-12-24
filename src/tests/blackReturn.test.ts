@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { blackTrackUpTo } from '../data/campaign'
 import { rankById } from '../data/ranks'
-import { askToReturn, EXIT_MISSION, returnBlocker, startBlack } from '../game/black'
+import { askToReturn, EXIT_MISSION, returnBlocker, startBlack as begin } from '../game/black'
 import { gallery } from '../game/gallery'
 import { cannotEnter, onPath } from '../game/path'
 import { installRules, nextTrackMission } from '../game/rules'
@@ -34,6 +34,12 @@ async function drive<T>(run: Promise<T>, picks: number[]): Promise<T> {
 }
 
 /** A senior at the subsidiary with all the black work so far done. */
+/** Without the draw of a new game: the first list, in its order. */
+function startBlack() {
+  begin()
+  store.black.drawn = {}
+}
+
 function blackSenior() {
   startBlack()
   store.career.rank = 'senior'

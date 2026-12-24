@@ -209,6 +209,36 @@ export const blackTrack: Partial<Record<RankId, string[]>> = {
 }
 
 /**
+ * 하드 100 (docs/HELL100_PLAN.md): more of the subsidiary's own work. A new game draws as many jobs a rank as
+ * `blackTrack` has from both lists (game/black.ts), and the rest can be taken in the 기록실.
+ */
+export const blackExtra: Partial<Record<RankId, string[]>> = {
+  mid: [
+    'black-paging-holes',
+    'black-one-won',
+    'black-odd-csv',
+    'black-lost-stock',
+    'black-mask-logs',
+    'black-fan-out',
+    'black-null-trap',
+    'black-retry-storm',
+    'black-lapped-batch',
+    'black-big-delete',
+    'black-drifted-api',
+    'black-slow-search',
+    'black-looped-org',
+    'black-mixed-cache',
+    'black-one-trace',
+    'black-three-way',
+    'black-which-config',
+    'black-since-when',
+  ],
+}
+
+/** Everything a rank can be given at the subsidiary. */
+export const blackPool = (rank: RankId): string[] => [...(blackTrack[rank] ?? []), ...(blackExtra[rank] ?? [])]
+
+/**
  * 복습: the few jobs of the usual career a 미들 or above still gets at the subsidiary. Everything else
  * there is its own, harder work (2026-12-23 사용자 요청: 일반과 다른 문제로, 몇 개만 복습으로).
  */
@@ -237,10 +267,14 @@ export const movedDown: Partial<Record<RankId, string[]>> = {
   senior: ['docker-batch-image', 'hdfs-small-files'],
 }
 
-/** The black path's work from the first rank (or `from`) up to `rank`, in order. */
-export function blackTrackUpTo(rank: RankId, from: RankId = 'intern'): string[] {
+/** The black path's work from the first rank (or `from`) up to `rank`, in order; `own`: what a rank is given. */
+export function blackTrackUpTo(
+  rank: RankId,
+  from: RankId = 'intern',
+  own: (rank: RankId) => string[] = (r) => blackTrack[r] ?? [],
+): string[] {
   const order: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
-  return order.slice(order.indexOf(from), order.indexOf(rank) + 1).flatMap((r) => blackTrack[r] ?? [])
+  return order.slice(order.indexOf(from), order.indexOf(rank) + 1).flatMap(own)
 }
 
 /** The data platform team's work (Redis · MongoDB · DuckDB · Kafka): the senior promotion asks for some of it. */

@@ -30,6 +30,7 @@ import { hardLead2 } from '../missions/black/hardLead2'
 import { hardMid } from '../missions/black/hardMid'
 import { hardMid2 } from '../missions/black/hardMid2'
 import { hardSenior } from '../missions/black/hardSenior'
+import { moreSpecs } from '../missions/black/more'
 import { hardSenior2 } from '../missions/black/hardSenior2'
 import { hellIncidentSpecs } from '../missions/black/hellIncidents'
 import { bossSpecs } from '../missions/boss'
@@ -48,6 +49,7 @@ import { createShell } from '../terminal/shell'
 const specs = Object.fromEntries(
   [
     ...[hardMid, hardMid2, hardSenior, hardSenior2, hardLead, hardLead2].flat(),
+    ...moreSpecs,
     ...bossSpecs,
     ...comebackSpecs,
     ...hellIncidentSpecs,

@@ -2,10 +2,16 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { achievements } from '../data/achievements'
 import { balance } from '../config/balance'
 import { blackEndingLine, HELL } from '../data/black'
-import { allTraining, blackReview, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
+import { allTraining, blackPool, blackReview, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
 import type { RankId } from '../data/ranks'
 import { staffById } from '../data/staff'
-import { optionalTraining, startBlack, trackOf, transferToSubsidiary } from '../game/black'
+import {
+  optionalTraining,
+  ownWork,
+  startBlack as begin,
+  trackOf,
+  transferToSubsidiary as transfer,
+} from '../game/black'
 import { startDay } from '../game/career'
 import { requirementStatus } from '../game/promotion'
 import { assign } from '../game/work'
@@ -31,10 +37,20 @@ const record = (id: string) =>
 
 const RANKS: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
 
+/** Without the draw of a new game (blackDraw.test.ts): the first list, in its order. */
+function startBlack() {
+  begin()
+  store.black.drawn = {}
+}
+function transferToSubsidiary() {
+  transfer()
+  store.black.drawn = {}
+}
+
 describe('블랙기업 전용 업무', () => {
   it('직급마다 셋 이상, 모두 그 루트 전용이며 바꾼 문화 한 줄이 있다', () => {
     expect(blackMissions.length).toBeGreaterThanOrEqual(27)
-    expect(blackTrackUpTo('cto')).toEqual(blackMissions.map((m) => m.id))
+    expect(RANKS.flatMap(blackPool).sort()).toEqual(blackMissions.map((m) => m.id).sort())
     for (const ids of Object.values(blackTrack)) expect(ids.length).toBeGreaterThanOrEqual(3)
     for (const m of blackMissions) {
       expect(missionById[m.id]).toBe(m)
@@ -72,7 +88,7 @@ describe('블랙기업 전용 업무', () => {
   it('미들부터는 자회사 업무가 순번이고, 일반 업무는 복습 몇 개만 사이에 온다', () => {
     startBlack()
     for (const rank of ['mid', 'senior', 'lead'] as RankId[]) {
-      const own = blackTrack[rank]!
+      const own = ownWork(rank)
       const review = blackReview[rank]!
       // Black work of the ranks before comes first, if any is left.
       const track = trackOf(rank).slice(-(own.length + review.length))

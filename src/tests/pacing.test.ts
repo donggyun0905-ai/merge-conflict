@@ -24,6 +24,7 @@ function career(): Record<string, number> {
     const def = promotionFrom[rank]!
     const c: PromotionContext = {
       day,
+      own: () => [],
       done: (id) => !!store.records[id],
       stars: 99,
       affinity: { angel: 100, devil: 100 },

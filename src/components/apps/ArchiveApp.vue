@@ -10,7 +10,7 @@ import { missions, missionById } from '../../missions'
 import type { MissionDef } from '../../missions'
 import { store } from '../../game/store'
 import NamingNote from './NamingNote.vue'
-import { careerHire, optionalTraining } from '../../game/black'
+import { careerHire, onBlack, optionalTraining, undrawnWork } from '../../game/black'
 import {
   archiveView,
   leavePractice,
@@ -20,6 +20,7 @@ import {
   showHint,
   startPractice,
   TRAINING_FILTER,
+  UNDRAWN_FILTER,
   usesSql,
 } from '../../game/practice'
 import TerminalPane from '../TerminalPane.vue'
@@ -52,7 +53,10 @@ const backLabel = computed(() => (props.gallery ? '← 업무 도감' : '← 기
 const skill = toRef(archiveView, 'skill')
 /** A 경력직 slot was never given the 기초 교육: it can take any of it here (optional). */
 const hasTraining = computed(() => !props.gallery && careerHire())
-const openHere = (id: string) => !props.gallery && optionalTraining(id)
+const training = (id: string) => !props.gallery && optionalTraining(id)
+/** A new game draws only some of the hard work: the rest, up to the slot's rank, can be taken here. */
+const undrawn = (id: string) => !props.gallery && undrawnWork(id)
+const openHere = (id: string) => training(id) || undrawn(id)
 const tagsOf = (m: MissionDef) => m.skill.split(' · ')
 /** Every tool on its own (a mission's `SQL · ERD` is under both), the most used first. */
 const allSkills = (() => {
@@ -65,6 +69,7 @@ const moreSkills = ref(false)
 const skills = computed(() => [
   '전체',
   ...(hasTraining.value ? [TRAINING_FILTER] : []),
+  ...(!props.gallery && onBlack() ? [UNDRAWN_FILTER] : []),
   ...(moreSkills.value ? allSkills : allSkills.slice(0, FEW)),
 ])
 const onlySeen = ref(false)
@@ -72,7 +77,11 @@ const shown = computed(() =>
   missions.filter(
     (m) =>
       (skill.value === '전체' ||
-        (skill.value === TRAINING_FILTER ? openHere(m.id) : tagsOf(m).includes(skill.value))) &&
+        (skill.value === TRAINING_FILTER
+          ? training(m.id)
+          : skill.value === UNDRAWN_FILTER
+            ? undrawn(m.id)
+            : tagsOf(m).includes(skill.value))) &&
       (!onlySeen.value || recordOf(m.id)),
   ),
 )
@@ -362,10 +371,17 @@ const starRow = (n: number) => [1, 2, 3].map((i) => i <= n)
             </div>
           </template>
           <template v-else-if="openHere(m.id)">
-            <p class="lock-note">안 해도 되는 교육이에요. 연습용 PC 에서 하고, 하던 업무는 그대로예요.</p>
+            <p class="lock-note">
+              {{
+                undrawn(m.id)
+                  ? '이번 판에는 나오지 않은 업무예요. 풀어 보고 싶으면 골라서 해요.'
+                  : '안 해도 되는 교육이에요.'
+              }}
+              연습용 PC 에서 하고, 하던 업무는 그대로예요.
+            </p>
             <div class="card-actions">
               <button class="soft" @click="reviewId = m.id">풀이 보기</button>
-              <button class="primary" @click="start(m.id)">교육 받기</button>
+              <button class="primary" @click="start(m.id)">{{ undrawn(m.id) ? '풀어 보기' : '교육 받기' }}</button>
             </div>
           </template>
           <p v-else-if="!gallery" class="lock-note">
