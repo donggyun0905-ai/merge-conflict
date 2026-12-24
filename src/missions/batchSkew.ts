@@ -1,8 +1,9 @@
-import { HOT_USER, LAKE_DAYS, eventsCsv } from '../duck/lake'
+import { LAKE_DAYS, eventsCsv, hotUser } from '../duck/lake'
 import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { readCsv } from './dataQuality'
+import { dealtMission } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -71,7 +72,7 @@ async function hotFound(ws: Workspace): Promise<boolean> {
   const text = await ws.disk.readText(HOT).catch(() => null)
   if (!text) return false
   const rows = readCsv(text)
-  return rows.length > 0 && Number(rows[0]!.user_id) === HOT_USER
+  return rows.length > 0 && Number(rows[0]!.user_id) === hotUser()
 }
 
 async function balanced(ws: Workspace): Promise<boolean> {
@@ -97,7 +98,7 @@ async function resultOk(ws: Workspace): Promise<boolean> {
 const Q = (sql: string) => `duckdb -c "${sql}"`
 const EVENTS = "read_csv('/srv/lake/events/*/*.csv', hive_partitioning = true)"
 
-export const batchSkew: MissionDef = {
+export const batchSkew: MissionDef = dealtMission(() => ({
   id: 'batch-skew-salting',
   title: '태스크 여덟 개 중 하나만 41분',
   summary:
@@ -124,7 +125,7 @@ export const batchSkew: MissionDef = {
     {
       id: 'sizes',
       label: '몰린 사용자에게 소금을 쳐 태스크 8개 크기를 고르게 (~/skew/salted-sizes.csv)',
-      hint: `먼저 지금 크기를 봐요: \`SELECT hash(user_id) % 8 AS part, count(*) AS n FROM ${EVENTS} GROUP BY part ORDER BY part\`. 몰린 사용자(7)만 \`event_id % 8\` 로 나눠요: \`CASE WHEN user_id = 7 THEN event_id % 8 ELSE hash(user_id) % 8 END AS part\`. 결과를 part, n 으로 COPY 해요.`,
+      hint: `먼저 지금 크기를 봐요: \`SELECT hash(user_id) % 8 AS part, count(*) AS n FROM ${EVENTS} GROUP BY part ORDER BY part\`. 몰린 사용자(${hotUser()})만 \`event_id % 8\` 로 나눠요: \`CASE WHEN user_id = ${hotUser()} THEN event_id % 8 ELSE hash(user_id) % 8 END AS part\`. 결과를 part, n 으로 COPY 해요.`,
       check: balanced,
     },
     {
@@ -145,13 +146,13 @@ export const batchSkew: MissionDef = {
         Q(`COPY (SELECT user_id, count(*) AS n FROM ${EVENTS} GROUP BY user_id ORDER BY n DESC LIMIT 5) TO 'hot.csv'`),
         'cat hot.csv',
       ],
-      text: '태스크 하나에 이벤트의 40% 넘게 몰렸다. 사용자 7 하나가 전체의 3분의 1이다. 같은 키는 같은 태스크로 가니, 태스크를 늘려도 이 한 태스크는 줄지 않는다.',
+      text: `태스크 하나에 이벤트의 40% 넘게 몰렸다. 사용자 ${hotUser()} 하나가 전체의 3분의 1이다. 같은 키는 같은 태스크로 가니, 태스크를 늘려도 이 한 태스크는 줄지 않는다.`,
     },
     {
       title: '소금 치기',
       commands: [
         Q(
-          `COPY (SELECT CASE WHEN user_id = 7 THEN event_id % 8 ELSE hash(user_id) % 8 END AS part, count(*) AS n FROM ${EVENTS} GROUP BY part ORDER BY part) TO 'salted-sizes.csv'`,
+          `COPY (SELECT CASE WHEN user_id = ${hotUser()} THEN event_id % 8 ELSE hash(user_id) % 8 END AS part, count(*) AS n FROM ${EVENTS} GROUP BY part ORDER BY part) TO 'salted-sizes.csv'`,
         ),
         'cat salted-sizes.csv',
       ],
@@ -163,7 +164,7 @@ export const batchSkew: MissionDef = {
         Q(
           `COPY (SELECT dt, user_id, sum(n) AS events FROM (SELECT dt, user_id, event_id % 8 AS salt, count(*) AS n FROM ${EVENTS} GROUP BY ALL) GROUP BY dt, user_id ORDER BY dt, user_id) TO 'user_daily.csv'`,
         ),
-        Q("SELECT * FROM 'user_daily.csv' WHERE user_id = 7"),
+        Q(`SELECT * FROM 'user_daily.csv' WHERE user_id = ${hotUser()}`),
       ],
       text: '조각별로 먼저 세고, 조각을 지운 채 다시 더한다. 소금은 일을 나누는 데만 쓰이고 답은 바꾸지 않는다.',
     },
@@ -206,4 +207,4 @@ export const batchSkew: MissionDef = {
       ],
     },
   },
-}
+}))

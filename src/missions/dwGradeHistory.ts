@@ -2,6 +2,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { readCsv } from './dataQuality'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -64,9 +65,19 @@ export function dimRows(): DimRow[] {
   return rows
 }
 
-/** Today's snapshot: 2 basic → gold, 3 gold → vip, 5 silver → vip, and member 13 joined. */
+/** Whose grade changed today. Member 3, who changed once before, is always one of them. */
+const moved = () =>
+  perDeal<Record<number, string>>(
+    { 2: 'gold', 3: 'vip', 5: 'vip' },
+    { 3: 'vip', 4: 'gold', 9: 'silver', 11: 'gold' },
+    { 1: 'silver', 3: 'vip' },
+    { 3: 'silver', 6: 'silver', 7: 'vip', 8: 'gold', 12: 'gold' },
+  )
+const COUNT = ['', '한', '두', '세', '네', '다섯']
+
+/** Today's snapshot: the grades that changed (3 → vip, 5 → vip …), and member 13 joined. */
 export function snapshot(): Record<number, string> {
-  return { ...BASE, 2: 'gold', 3: 'vip', 5: 'vip', 13: 'basic' }
+  return { ...BASE, ...moved(), 13: 'basic' }
 }
 
 /** member → [old, new] for members whose grade changed today. */
@@ -103,7 +114,7 @@ export function orderRows() {
       order_id: 9001 + i,
       member_id: member,
       ordered_at: `${date} ${pad(10 + (i % 9))}:${pad((i * 11) % 60)}:00`,
-      amount: 1000 * (5 + ((i * 7) % 30)),
+      amount: 1000 * (5 + ((i * perDeal(7, 11, 13, 17)) % 30)),
     }
   })
 }
@@ -205,7 +216,7 @@ const SCD2_SQL = `COPY (SELECT d.member_id, d.grade, d.valid_from, CASE WHEN d.i
 const REPORT_SQL =
   "COPY (SELECT d.grade, sum(o.amount) AS revenue FROM 'orders.csv' o JOIN 'dim_member_v2.csv' d ON o.member_id = d.member_id AND CAST(o.ordered_at AS DATE) BETWEEN d.valid_from AND d.valid_to GROUP BY d.grade ORDER BY revenue DESC) TO 'grade_revenue.csv'"
 
-export const dwGradeHistory: MissionDef = {
+export const dwGradeHistory: MissionDef = dealtMission(() => ({
   id: 'dw-grade-history',
   title: '등급이 바뀌어도 지난달 매출은 그대로',
   summary:
@@ -272,7 +283,7 @@ export const dwGradeHistory: MissionDef = {
         Q(CHANGED_SQL),
         'cat changed.csv',
       ],
-      text: '회원 2 · 3 · 5 가 올랐다. 3 은 2월에 이미 한 번 바뀐 회원이라 줄이 세 개가 된다.',
+      text: `회원 ${Object.keys(moved()).join(' · ')} 의 등급이 바뀌었다. 3 은 2월에 이미 한 번 바뀐 회원이라 줄이 세 개가 된다.`,
     },
     {
       title: 'SCD 2형으로 반영',
@@ -300,7 +311,10 @@ export const dwGradeHistory: MissionDef = {
     ],
     steps: {
       changed: [
-        { from: 'jiyoon', text: '세 명이네요. 이제 지우지 말고 닫기! 지금 줄의 valid_to 를 어제로, 새 줄을 오늘부터.' },
+        {
+          from: 'jiyoon',
+          text: `${COUNT[changes().size]} 명이네요. 이제 지우지 말고 닫기! 지금 줄의 valid_to 를 어제로, 새 줄을 오늘부터.`,
+        },
       ],
       scd2: [{ from: 'devil', text: '줄이 늘었군. 그럼 보고서는 어느 줄로 세는 거지? 주문한 날의 등급으로 내.' }],
     },
@@ -323,4 +337,4 @@ export const dwGradeHistory: MissionDef = {
       ],
     },
   },
-}
+}))

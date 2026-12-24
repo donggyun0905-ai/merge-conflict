@@ -2,6 +2,7 @@ import { withRedis } from '../redis/cli'
 import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -15,17 +16,26 @@ export const WEEK_KEY = 'walk:week:2026-W10'
 export const TOP3 = `${HOME}/walk-top3.txt`
 const BRIEF = `${HOME}/walk-ranking.md`
 
+/** The same walkers under other ids in each game: 1–40 shuffled (multiplied, modulo the prime 41). */
+const walker = (u: number) => (u * perDeal(1, 3, 7, 12)) % 41
+/** The user who only catches up in the last days of the week. */
+const late = () => Array.from({ length: 40 }, (_, i) => i + 1).find((u) => walker(u) === 8)!
+
 /** Steps per user per day: deterministic, no ties in the weekly sum at the top. */
 export function daySteps(): Map<string, Map<string, number>> {
   const out = new Map<string, Map<string, number>>()
   DAYS.forEach((d, di) => {
     const m = new Map<string, number>()
     for (let u = 1; u <= 40; u++) {
+      const w = walker(u)
       // Not everyone walks every day.
-      if ((u * 7 + di * 3) % 11 === 0) continue
+      if ((w * 7 + di * 3) % 11 === 0) continue
       m.set(
         `user:${u}`,
-        2000 + ((u * 37 + di * 101) % 90) * 97 + (u === 23 ? 1500 : 0) + (u === 8 && di > 2 ? 4000 : 0),
+        perDeal(2000, 1700, 2400, 2100) +
+          ((w * 37 + di * 101) % 90) * 97 +
+          (w === 23 ? 1500 : 0) +
+          (w === 8 && di > 2 ? 4000 : 0),
       )
     }
     out.set(d, m)
@@ -93,7 +103,7 @@ async function top3Sent(ws: Workspace): Promise<boolean> {
     .every(([u], i) => members[i] === u)
 }
 
-export const walkRanking: MissionDef = {
+export const walkRanking: MissionDef = dealtMission(() => ({
   id: 'walk-weekly-ranking',
   title: '월요일마다 Redis 가 멈춘다',
   summary:
@@ -153,7 +163,7 @@ export const walkRanking: MissionDef = {
     {
       title: '상위 3명',
       commands: ['redis-cli ZREVRANGE walk:week:2026-W10 0 2 WITHSCORES > ~/walk-top3.txt', 'cat ~/walk-top3.txt'],
-      text: 'user:8 은 날짜별로는 1등이 아닌 날이 많지만, 주 후반에 많이 걸어 주간으로는 상위다.',
+      text: `user:${late()} 은 날짜별로는 1등이 아닌 날이 많지만, 주 후반에 많이 걸어 주간으로는 상위다.`,
     },
   ],
 
@@ -191,4 +201,4 @@ export const walkRanking: MissionDef = {
       ],
     },
   },
-}
+}))

@@ -2,6 +2,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import { LOG_DIR, ensureServer } from '../terminal/server'
 import type { Workspace } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 export const TOOL_DIR = `${HOME}/tools/slow_report`
@@ -10,7 +11,9 @@ export const TEST = `${TOOL_DIR}/test_slow_report.py`
 export const LOG = `${LOG_DIR}/access-1205.log`
 export const REPORT = `${HOME}/slow-endpoints.csv`
 
-const ENDPOINTS: [method: string, path: string, query: string, base: number, spread: number][] = [
+type Endpoint = [method: string, path: string, query: string, base: number, spread: number]
+
+const USUAL: Endpoint[] = [
   ['GET', '/api/commute', '?station=강남', 40, 60],
   ['GET', '/api/me/reports', '', 90, 80],
   ['POST', '/api/reports', '', 600, 400],
@@ -18,16 +21,58 @@ const ENDPOINTS: [method: string, path: string, query: string, base: number, spr
   ['GET', '/api/dust', '?region=서울', 70, 50],
 ]
 
+/** The API that is slowest in this game, how slow, and what 악마 과장 makes of it. */
+const slowest = () =>
+  perDeal(
+    {
+      path: '/api/bus/arrivals',
+      base: 1200,
+      spread: 900,
+      why: '외부 버스 API 호출',
+      said: '버스 도착 API가 1등이네. 외부 API는 캐시 걸자.',
+    },
+    {
+      path: '/api/me/reports',
+      base: 1500,
+      spread: 700,
+      why: '제보 전체 조회',
+      said: '내 제보 목록이 1등이네. 전부 한 번에 읽지 말고 나눠 주자.',
+    },
+    {
+      path: '/api/dust',
+      base: 1700,
+      spread: 800,
+      why: '외부 미세먼지 API 호출',
+      said: '미세먼지 API가 1등이네. 한 시간에 한 번 바뀌는 값이야. 캐시 걸자.',
+    },
+    {
+      path: '/api/commute',
+      base: 1350,
+      spread: 950,
+      why: '출근길 계산',
+      said: '출근길 API가 1등이네. 사람들이 제일 많이 여는 화면이야. 거기부터 고치자.',
+    },
+  )
+
+const endpoints = (): Endpoint[] =>
+  USUAL.map(([method, path, query, base, spread]) => {
+    const slow = slowest()
+    if (path === slow.path) return [method, path, query, slow.base, slow.spread]
+    // The bus API is quick in the games where another one is the slowest.
+    return [method, path, query, path === '/api/bus/arrivals' ? 260 : base + perDeal(0, 13, 21, 8), spread]
+  })
+
 /** Today's access log: requests with their response times, and some lines that are not requests. */
 export function accessLog(): string {
   const lines: string[] = []
-  for (let i = 0; i < 120; i++) {
+  const calls = endpoints()
+  for (let i = 0; i < perDeal(120, 140, 110, 155); i++) {
     const t = `2026-12-05 ${String(8 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}:${String((i * 17) % 60).padStart(2, '0')}`
     if (i % 9 === 4) {
       lines.push(`${t} WARN  BusApiClient - slow response ${2000 + ((i * 31) % 900)}ms (station=판교)`)
       continue
     }
-    const [method, path, query, base, spread] = ENDPOINTS[(i * 7) % ENDPOINTS.length]!
+    const [method, path, query, base, spread] = calls[(i * 7) % calls.length]!
     const ms = base + ((i * 37) % spread)
     const status = method === 'POST' ? 201 : 200
     lines.push(`${t} INFO  ApiController - ${method} ${path}${query} ${status} (${ms}ms)`)
@@ -167,7 +212,7 @@ async function reportOk(ws: Workspace): Promise<boolean> {
   })
 }
 
-export const slowReport: MissionDef = {
+export const slowReport: MissionDef = dealtMission(() => ({
   id: 'slow-endpoint-report',
   title: '느린 API 순위 리포트 만들기 (Python)',
   summary: '반쯤 만든 파이썬 도구의 빈 함수를 채워 테스트를 통과시키고, 오늘 로그로 느린 API 순위를 뽑는다.',
@@ -216,7 +261,7 @@ export const slowReport: MissionDef = {
         'python3 slow_report.py /var/log/commute-api/access-1205.log > ~/slow-endpoints.csv',
         'cat ~/slow-endpoints.csv',
       ],
-      text: '맨 위가 가장 느린 API — /api/bus/arrivals (외부 버스 API 호출). 파이썬이 print 한 것도 셸의 `>` 로 파일에 저장할 수 있다.',
+      text: `맨 위가 가장 느린 API — ${slowest().path} (${slowest().why}). 파이썬이 print 한 것도 셸의 \`>\` 로 파일에 저장할 수 있다.`,
     },
   ],
 
@@ -235,8 +280,8 @@ export const slowReport: MissionDef = {
       tests: [{ from: 'angel', text: '테스트 통과! 이제 진짜 로그로 돌려서 파일로 저장해요.' }],
     },
     complete: [
-      { from: 'devil', text: '버스 도착 API가 1등이네. 외부 API는 캐시 걸자. 다음 회의 안건이다.' },
+      { from: 'devil', text: `${slowest().said} 다음 회의 안건이다.` },
       { from: 'angel', text: '반복되는 일을 코드로 바꾸는 것, 그게 미들의 힘이에요' },
     ],
   },
-}
+}))

@@ -2,6 +2,7 @@ import { withMongo } from '../mongo/shell'
 import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -12,7 +13,11 @@ import type { MissionDef } from './types'
 export const DB = 'dativus'
 export const COLL = 'members'
 export const BRIEF = `${HOME}/members-v2.md`
-const TOTAL = 300
+const total = () => perDeal(300, 340, 280, 360)
+/** Members already in the new shape. */
+const done = () => perDeal(100, 120, 90, 130)
+const old = () => total() - done()
+const tels = () => members().filter((m) => m.shape === 'tel').length
 
 interface Member {
   _id: number
@@ -27,14 +32,14 @@ const GIVEN = ['하늘', '서준', '유나', '민재', '지우', '도윤', '서�
 const GRADES = ['basic', 'basic', 'silver', 'gold']
 
 export function members(): Member[] {
-  return Array.from({ length: TOTAL }, (_, i) => {
+  return Array.from({ length: total() }, (_, i) => {
     const id = 1001 + i
     return {
       _id: id,
       name: `${FAMILY[i % 10]}${GIVEN[(i * 3) % 10]}`,
-      phone: `010-${String(2000 + ((i * 37) % 7000)).padStart(4, '0')}-${String(1000 + ((i * 53) % 9000)).padStart(4, '0')}`,
+      phone: `010-${String(2000 + ((i * perDeal(37, 41, 43, 47)) % 7000)).padStart(4, '0')}-${String(1000 + ((i * 53) % 9000)).padStart(4, '0')}`,
       grade: GRADES[i % 4]!,
-      shape: i < 100 ? 'v2' : i % 10 === 3 ? 'tel' : 'v1',
+      shape: i < done() ? 'v2' : i % 10 === perDeal(3, 7, 1, 6) ? 'tel' : 'v1',
     }
   })
 }
@@ -76,7 +81,7 @@ async function backedUp(ws: Workspace): Promise<boolean> {
       .filter((c) => c.startsWith('members_backup'))
       .some((c) => {
         const docs = m.docs(DB, c)
-        if (docs.length !== TOTAL) return false
+        if (docs.length !== total()) return false
         const byId = new Map(docs.map((d) => [d._id, d]))
         return want.every((w) => {
           const d = byId.get(w._id)
@@ -92,7 +97,7 @@ async function migrated(ws: Workspace): Promise<boolean> {
   const want = members()
   return withMongo(ws.disk, (m) => {
     const docs = m.docs(DB, COLL)
-    if (docs.length !== TOTAL) return false
+    if (docs.length !== total()) return false
     const byId = new Map(docs.map((d) => [d._id, d]))
     return want.every((w) => {
       const d = byId.get(w._id)
@@ -112,9 +117,9 @@ async function migrated(ws: Workspace): Promise<boolean> {
   })
 }
 
-export const memberMigration: MissionDef = {
+export const memberMigration: MissionDef = dealtMission(() => ({
   id: 'member-schema-migration',
-  title: '새 회원 앱에서 회원 200명이 안 보인다',
+  title: `새 회원 앱에서 회원 ${old()}명이 안 보인다`,
   summary:
     'Dativus 회원 문서(MongoDB)가 세 가지 모양으로 섞여 있어, v2 만 읽는 새 앱에서 옛 회원이 사라졌다. 백업부터 하고, 옛 모양을 모두 v2 로 옮긴다. 전화번호가 tel 로 저장된 문서도 빠뜨리지 않는다.',
   rank: '미들',
@@ -164,7 +169,7 @@ export const memberMigration: MissionDef = {
         `mongosh dativus --eval 'db.members.countDocuments({ tel: { $exists: true } })'`,
         `mongosh dativus --eval 'db.members.findOne({ tel: { $exists: true } })'`,
       ],
-      text: 'v2 100개, 옛 모양 200개. 그중 20개는 전화번호가 phone 이 아니라 tel 에 있다. 이대로 한 번에 옮기면 그 20명의 전화번호가 빠진다.',
+      text: `v2 ${done()}개, 옛 모양 ${old()}개. 그중 ${tels()}개는 전화번호가 phone 이 아니라 tel 에 있다. 이대로 한 번에 옮기면 그 ${tels()}명의 전화번호가 빠진다.`,
     },
     {
       title: '백업',
@@ -190,7 +195,7 @@ export const memberMigration: MissionDef = {
     assign: [
       {
         from: 'angel',
-        text: '새 회원 앱을 열었더니 회원 300명 중 100명만 보여요. 나머지는 옛날 모양 문서라 새 앱이 못 읽는대요. 문재현 책임님이 정리한 걸 ~/members-v2.md 에 뒀어요.',
+        text: `새 회원 앱을 열었더니 회원 ${total()}명 중 ${done()}명만 보여요. 나머지는 옛날 모양 문서라 새 앱이 못 읽는대요. 문재현 책임님이 정리한 걸 ~/members-v2.md 에 뒀어요.`,
         prompt: 'a-member-mig',
       },
     ],
@@ -200,7 +205,7 @@ export const memberMigration: MissionDef = {
       ],
     },
     complete: [
-      { from: 'angel', text: '300명 다 보여요! 전화번호도 빠짐없고요. tel 로 된 문서까지 찾아낸 거 대단해요.' },
+      { from: 'angel', text: `${total()}명 다 보여요! 전화번호도 빠짐없고요. tel 로 된 문서까지 찾아낸 거 대단해요.` },
       { from: 'devil', text: '백업 이름에 날짜 붙인 거 좋다. 일주일 지나면 지워.' },
     ],
     prompts: {
@@ -223,4 +228,4 @@ export const memberMigration: MissionDef = {
       ],
     },
   },
-}
+}))

@@ -2,6 +2,7 @@ import { withRedis } from '../redis/cli'
 import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -15,12 +16,21 @@ export const LOCK_TEST = `${COUPON_DIR}/test_lock.py`
 export const ISSUED = 'coupon:spring:issued'
 export const USERS = 'coupon:spring:users'
 export const DUPES_FILE = `${HOME}/coupon-duplicates.txt`
-export const DUPES = ['u1017', 'u1058', 'u1093']
+/** The members who got two. */
+export const dupes = () =>
+  perDeal(
+    ['u1017', 'u1058', 'u1093'],
+    ['u1009', 'u1041', 'u1066', 'u1088'],
+    ['u1033', 'u1071'],
+    ['u1012', 'u1026', 'u1054', 'u1079', 'u1097'],
+  )
+const sent = () => 100 + dupes().length
+const COUNT = ['', '한', '두', '세', '네', '다섯']
 
 export function issued(): string[] {
   const list = Array.from({ length: 100 }, (_, i) => `u${1001 + i}`)
-  // The three that went out twice, each a moment after the first.
-  for (const [k, u] of DUPES.entries()) list.splice(list.indexOf(u) + 1 + k, 0, u)
+  // The ones that went out twice, each a moment after the first.
+  for (const [k, u] of dupes().entries()) list.splice(list.indexOf(u) + 1 + k, 0, u)
   return list
 }
 
@@ -153,7 +163,7 @@ async function dupesFound(ws: Workspace): Promise<boolean> {
       .map((l) => l.trim())
       .filter(Boolean),
   )
-  return got.size === DUPES.length && DUPES.every((u) => got.has(u))
+  return got.size === dupes().length && dupes().every((u) => got.has(u))
 }
 
 async function setBuilt(ws: Workspace): Promise<boolean> {
@@ -165,11 +175,10 @@ async function setBuilt(ws: Workspace): Promise<boolean> {
   })
 }
 
-export const couponLock: MissionDef = {
+export const couponLock: MissionDef = dealtMission(() => ({
   id: 'coupon-redis-lock',
-  title: '선착순 쿠폰 100장이 103장 나갔다',
-  summary:
-    '서버 세 대가 동시에 "남았나?" 를 보고 발급해 봄 쿠폰이 103장 나갔다. Redis 락을 제대로 고치고(SET NX PX, 내 토큰일 때만 해제), 두 번 받은 회원을 찾고, 받은 사람을 Set 으로 기록해 중복을 원천 차단한다.',
+  title: `선착순 쿠폰 100장이 ${sent()}장 나갔다`,
+  summary: `서버 세 대가 동시에 "남았나?" 를 보고 발급해 봄 쿠폰이 ${sent()}장 나갔다. Redis 락을 제대로 고치고(SET NX PX, 내 토큰일 때만 해제), 두 번 받은 회원을 찾고, 받은 사람을 Set 으로 기록해 중복을 원천 차단한다.`,
   rank: '시니어',
   skill: 'Redis · 동시성 · Python',
   service: 'Dativus 회원',
@@ -212,7 +221,7 @@ export const couponLock: MissionDef = {
         'redis-cli LLEN coupon:spring:issued',
         'redis-cli GET coupon:spring:remaining',
       ],
-      text: 'acquire 가 nx 없이 덮어써서 세 서버가 모두 락을 "잡았다". release 는 남의 락까지 지운다. 100장 쿠폰이 103번 기록됐다.',
+      text: `acquire 가 nx 없이 덮어써서 세 서버가 모두 락을 "잡았다". release 는 남의 락까지 지운다. 100장 쿠폰이 ${sent()}번 기록됐다.`,
     },
     {
       title: '락 고치기',
@@ -230,14 +239,14 @@ export const couponLock: MissionDef = {
         'redis-cli LRANGE coupon:spring:issued 0 -1 | sort | uniq -d > ~/coupon-duplicates.txt',
         'cat ~/coupon-duplicates.txt',
       ],
-      text: 'u1017 · u1058 · u1093. CS 팀이 이 세 명에게 연락해 한 장을 회수한다.',
+      text: `${dupes().join(' · ')}. CS 팀이 이 ${COUNT[dupes().length]} 명에게 연락해 한 장을 회수한다.`,
     },
     {
       title: '받은 사람은 Set 으로',
       commands: [
         'redis-cli LRANGE coupon:spring:issued 0 -1 | xargs redis-cli SADD coupon:spring:users',
         'redis-cli SCARD coupon:spring:users',
-        'redis-cli SADD coupon:spring:users u1017',
+        `redis-cli SADD coupon:spring:users ${dupes()[0]}`,
       ],
       text: '중복은 Set 에 한 번만 들어가 100명. 다시 넣으면 0 이 나온다: 발급 전에 SADD 가 1 일 때만 발급하면 한 사람이 두 장 받을 수 없다.',
     },
@@ -247,7 +256,7 @@ export const couponLock: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '봄 선착순 쿠폰 100장인데 103장이 나갔다. 비용은 둘째 치고 "두 장 받은 사람이 있다" 고 커뮤니티에 올라왔어. 락을 걸어 놨다더니 이게 뭐야. ~/coupon-service',
+        text: `봄 선착순 쿠폰 100장인데 ${sent()}장이 나갔다. 비용은 둘째 치고 "두 장 받은 사람이 있다" 고 커뮤니티에 올라왔어. 락을 걸어 놨다더니 이게 뭐야. ~/coupon-service`,
         prompt: 'd-coupon',
       },
       {
@@ -278,4 +287,4 @@ export const couponLock: MissionDef = {
       ],
     },
   },
-}
+}))

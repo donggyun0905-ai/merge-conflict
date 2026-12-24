@@ -1,3 +1,4 @@
+import { perDeal } from '../missions/dealt'
 import { analyze } from './engine'
 
 /**
@@ -55,10 +56,19 @@ export function eduRows(seed = EDU_SEED) {
 
 export const ETCH_SEED = 7
 export const TOOLS = ['ETCH-01', 'ETCH-02', 'ETCH-03', 'ETCH-04']
-const RF: Record<string, number> = { 'ETCH-01': 1200, 'ETCH-02': 1250, 'ETCH-03': 1180, 'ETCH-04': 1300 }
-export const BAD_TOOL = 'ETCH-03'
-export const BAD_CHAMBER = 'B'
-export const PM_DAY = 7
+/** What went wrong is another tool, day and strength in each game (missions/black/deal.ts). */
+export const badTool = () => perDeal('ETCH-03', 'ETCH-02', 'ETCH-04', 'ETCH-01')
+export const badChamber = () => perDeal('B', 'A', 'A', 'B')
+export const pmDay = () => perDeal(7, 6, 8, 7)
+/** Defects for each degree over. */
+export const perDegree = () => perDeal(1.7, 2.1, 2.7, 2.4)
+/** RF power of each tool; the bad one runs at the lowest. */
+function rfPower(): Record<string, number> {
+  const rf: Record<string, number> = { 'ETCH-01': 1200, 'ETCH-02': 1250, 'ETCH-03': 1180, 'ETCH-04': 1300 }
+  const bad = badTool()
+  ;[rf[bad], rf['ETCH-03']] = [rf['ETCH-03']!, rf[bad]!]
+  return rf
+}
 
 export interface EtchRow {
   date: string
@@ -73,19 +83,20 @@ export interface EtchRow {
 }
 
 export function etchRows(seed = ETCH_SEED): EtchRow[] {
-  const g = rng(seed)
+  const g = rng(seed + perDeal(0, 100, 200, 300))
+  const RF = rfPower()
   const rows: EtchRow[] = []
   let k = 0
   for (let day = 1; day <= 12; day++) {
     for (let n = 1; n <= 4; n++) {
       for (const tool of TOOLS) {
         for (const chamber of ['A', 'B']) {
-          const bad = tool === BAD_TOOL && chamber === BAD_CHAMBER
+          const bad = tool === badTool() && chamber === badChamber()
           let temp = 60 + 0.3 * g.gauss()
-          if (bad && day >= PM_DAY) temp += 0.28 * ++k
+          if (bad && day >= pmDay()) temp += 0.28 * ++k
           // Higher RF tools run a little dirtier, so across all tools defects follow rf_power too (a trap).
           const base = 2.5 + (RF[tool]! - 1180) / 60
-          const defects = Math.max(0, Math.round(base + 1.7 * (temp - 60) + 0.9 * g.gauss()))
+          const defects = Math.max(0, Math.round(base + perDegree() * (temp - 60) + 0.9 * g.gauss()))
           rows.push({
             date: `2026-03-${String(day).padStart(2, '0')}`,
             lot: `L03${String(day).padStart(2, '0')}-${tool.slice(-2)}${chamber}${n}`,
@@ -101,11 +112,11 @@ export function etchRows(seed = ETCH_SEED): EtchRow[] {
       }
     }
   }
-  // A sensor dropped out a few times, and two lots never got inspected.
+  // A sensor dropped out a few times, and two lots (never of the bad chamber) never got inspected.
   rows[37]!.temp = ''
   rows[300]!.temp = ''
-  rows[121]!.defects = ''
-  rows[358]!.defects = ''
+  rows[perDeal(121, 121, 121, 122)]!.defects = ''
+  rows[perDeal(358, 358, 357, 358)]!.defects = ''
   return rows
 }
 
@@ -141,7 +152,7 @@ export function fit(xs: (number | '')[], ys: (number | '')[]) {
 }
 
 export function badRows() {
-  return etchRows().filter((r) => r.tool === BAD_TOOL && r.chamber === BAD_CHAMBER)
+  return etchRows().filter((r) => r.tool === badTool() && r.chamber === badChamber())
 }
 
 // ── 긴급: CVD 두께가 서서히 올라감 ───────────────────────────────────────────────────

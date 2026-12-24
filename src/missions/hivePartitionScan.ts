@@ -4,6 +4,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { ranCommand } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -31,16 +32,29 @@ export const LOG_DAYS: string[] = (() => {
   for (let i = 364; i >= 0; i--) out.push(new Date(end - i * 86_400_000).toISOString().slice(0, 10))
   return out
 })()
-const FEB = LOG_DAYS.filter((d) => d.startsWith('2026-02'))
+/** The month 김하늘 is counting: its name, and the first days of it and of the next. */
+const month = () =>
+  perDeal(
+    { ym: '2026-02', name: '2월', next: '2026-03-01' },
+    { ym: '2026-01', name: '1월', next: '2026-02-01' },
+    { ym: '2025-12', name: '12월', next: '2026-01-01' },
+    { ym: '2025-11', name: '11월', next: '2025-12-01' },
+  )
+const monthDays = () => LOG_DAYS.filter((d) => d.startsWith(month().ym))
+const lastOf = () => monthDays().at(-1)!
 
 /** One day of access logs: user_id,path,status,ts. The last day has a burst of 503s. */
 export function logCsv(day: string): string {
   const d = LOG_DAYS.indexOf(day)
   const paths = ['/api/bus', '/api/dust', '/api/stations', '/api/favorites']
   const lines = ['user_id,path,status,ts']
-  for (let i = 0; i < 4; i++) {
-    const status = day === LAST_DAY ? (i === 0 ? 200 : 503) : (i + d) % 4 === 0 ? 500 : 200
-    lines.push(`${1 + ((i * 11 + d * 7) % 60)},${paths[(i + d) % 4]},${status},${day} 0${7 + i}:1${i}:00`)
+  // Yesterday was busier: that many calls, and all but the first few failed.
+  const [calls, fine] = day === LAST_DAY ? perDeal([4, 1], [7, 2], [9, 2], [8, 4]) : [4, 0]
+  for (let i = 0; i < calls!; i++) {
+    const status = day === LAST_DAY ? (i < fine! ? 200 : 503) : (i + d) % 4 === 0 ? 500 : 200
+    lines.push(
+      `${1 + ((i * 11 + d * 7) % 60)},${paths[(i + d) % 4]},${status},${day} ${String(7 + i).padStart(2, '0')}:1${i}:00`,
+    )
   }
   return lines.join('\n') + '\n'
 }
@@ -51,11 +65,11 @@ export const errorsOn = (day: string) =>
     .slice(1)
     .filter((l) => /,5\d\d,/.test(l)).length
 
-export const MONTHLY_SQL = `-- 월간 활성 사용자 (MAU) · 김하늘
+export const monthlySql = () => `-- 월간 활성 사용자 (MAU) · 김하늘
 -- 매일 아침 beeline -f 로 돌려요. 요즘 40분씩 걸려서 클러스터 큐를 혼자 다 써요.
 SELECT count(DISTINCT user_id) AS mau
 FROM access_logs
-WHERE substr(dt, 1, 7) = '2026-02';
+WHERE substr(dt, 1, 7) = '${month().ym}';
 `
 
 export const DAILY_SQL = `-- 어제 5xx 오류 수 · 매일 아침 #ops 에 올려요
@@ -64,10 +78,10 @@ FROM access_logs
 WHERE dt = '${LAST_DAY}' AND status >= 500;
 `
 
-const README = `# 아침 리포트 두 개가 이상해요 (김하늘)
+const readme = () => `# 아침 리포트 두 개가 이상해요 (김하늘)
 
-1. monthly_active.sql: 2월 MAU 하나 구하는데 40분. 다른 팀 배치가 줄을 서요.
-   EXPLAIN 으로 몇 개 파티션을 읽는지 봐 주세요. 2월치 (28일) 만 읽어야 해요.
+1. monthly_active.sql: ${month().name} MAU 하나 구하는데 40분. 다른 팀 배치가 줄을 서요.
+   EXPLAIN 으로 몇 개 파티션을 읽는지 봐 주세요. ${month().name}치 (${monthDays().length}일) 만 읽어야 해요.
 2. daily_errors.sql: 어제 (3/6) 5xx 가 0 으로 나와요. 근데 #ops 에서는 503 이 터졌대요.
    야간 적재는 끝났어요: hdfs dfs -ls /warehouse/access_logs | tail -3
 3. 고친 다음 어제 오류 수를 csv 로 남겨 주세요:
@@ -104,8 +118,8 @@ async function prepare(disk: Disk) {
   await saveMetastore(disk, m)
 
   await disk.mkdirp(REPORT_DIR)
-  await disk.writeText(`${REPORT_DIR}/README.md`, README)
-  await disk.writeText(MONTHLY, MONTHLY_SQL)
+  await disk.writeText(`${REPORT_DIR}/README.md`, readme())
+  await disk.writeText(MONTHLY, monthlySql())
   await disk.writeText(DAILY, DAILY_SQL)
   if (await disk.exists(RESULT)) await disk.writeText(RESULT, '')
 }
@@ -122,10 +136,12 @@ async function monthlyReads(ws: Workspace): Promise<string[] | null> {
 
 async function monthlyFixed(ws: Workspace): Promise<boolean> {
   const reads = await monthlyReads(ws)
-  if (!reads || reads.length !== FEB.length || !FEB.every((d) => reads.includes(`dt=${d}`))) return false
+  if (!reads || reads.length !== monthDays().length || !monthDays().every((d) => reads.includes(`dt=${d}`)))
+    return false
   const text = await ws.disk.readText(MONTHLY)
   return (
-    /count\s*\(\s*distinct\s+user_id\s*\)/i.test(text) && (await scans(ws)).some((sc) => sc.partitions === FEB.length)
+    /count\s*\(\s*distinct\s+user_id\s*\)/i.test(text) &&
+    (await scans(ws)).some((sc) => sc.partitions === monthDays().length)
   )
 }
 
@@ -139,9 +155,9 @@ async function resultSaved(ws: Workspace) {
   return lines.at(-1)?.trim() === String(errorsOn(LAST_DAY))
 }
 
-export const hivePartitionScan: MissionDef = {
+export const hivePartitionScan: MissionDef = dealtMission(() => ({
   id: 'hive-partition-scan',
-  title: '2월 MAU 하나에 1년치를 읽는다',
+  title: `${month().name} MAU 하나에 1년치를 읽는다`,
   summary:
     'Hive 표 access_logs (1년치, 날짜 파티션) 위의 아침 리포트 둘이 이상하다. 월간 쿼리는 dt 에 함수를 씌워 364일을 다 읽고, 어제 오류 수는 새 파티션이 등록되지 않아 0 이다. 2월만 읽게 고치고, 어제 파티션을 등록하고, 오류 수를 csv 로 남긴다.',
   rank: '미들',
@@ -160,20 +176,20 @@ export const hivePartitionScan: MissionDef = {
     {
       id: 'explain',
       label: '월간 쿼리가 몇 개 파티션을 읽는지 EXPLAIN 으로 보기',
-      hint: "`cat ~/reports/README.md` → `beeline -u jdbc:hive2://hive:10000` → `EXPLAIN SELECT count(DISTINCT user_id) FROM access_logs WHERE substr(dt, 1, 7) = '2026-02';` → `partitions: 364 of 364`.",
+      hint: `\`cat ~/reports/README.md\` → \`beeline -u jdbc:hive2://hive:10000\` → \`EXPLAIN SELECT count(DISTINCT user_id) FROM access_logs WHERE substr(dt, 1, 7) = '${month().ym}';\` → \`partitions: 364 of 364\`.`,
       check: async (ws) => ranCommand(ws, ['shell'], /\bexplain\b[\s\S]*access_logs/i),
     },
     {
       id: 'monthly',
-      label: 'monthly_active.sql 이 2월 (28개 파티션) 만 읽게 고치고 돌리기',
-      hint: "`code ~/reports/monthly_active.sql` (또는 vim) 에서 `WHERE dt BETWEEN '2026-02-01' AND '2026-02-28'` (또는 `dt >= '2026-02-01' AND dt < '2026-03-01'`). 저장 → `beeline -u jdbc:hive2://hive:10000 -f ~/reports/monthly_active.sql` 의 INFO 줄이 `파티션 28/364`.",
+      label: `monthly_active.sql 이 ${month().name} (${monthDays().length}개 파티션) 만 읽게 고치고 돌리기`,
+      hint: `\`code ~/reports/monthly_active.sql\` (또는 vim) 에서 \`WHERE dt BETWEEN '${month().ym}-01' AND '${lastOf()}'\` (또는 \`dt >= '${month().ym}-01' AND dt < '${month().next}'\`). 저장 → \`beeline -u jdbc:hive2://hive:10000 -f ~/reports/monthly_active.sql\` 의 INFO 줄이 \`파티션 ${monthDays().length}/364\`.`,
       check: monthlyFixed,
       stuck: async (ws) => {
         const reads = await monthlyReads(ws)
         if (!reads) return null
-        if (reads.length === FEB.length) return '파일은 맞게 고쳤어요. 이제 beeline -f 로 한 번 돌려요.'
-        if ((await ws.disk.readText(MONTHLY)) !== MONTHLY_SQL && reads.length > FEB.length)
-          return `아직 ${reads.length}개 파티션을 읽어요. dt 에 함수 (substr · to_date) 를 씌우지 말고, dt 를 '2026-02-01' 같은 글자와 그대로 비교해요.`
+        if (reads.length === monthDays().length) return '파일은 맞게 고쳤어요. 이제 beeline -f 로 한 번 돌려요.'
+        if ((await ws.disk.readText(MONTHLY)) !== monthlySql() && reads.length > monthDays().length)
+          return `아직 ${reads.length}개 파티션을 읽어요. dt 에 함수 (substr · to_date) 를 씌우지 말고, dt 를 '${month().ym}-01' 같은 글자와 그대로 비교해요.`
         return null
       },
     },
@@ -202,24 +218,24 @@ export const hivePartitionScan: MissionDef = {
       commands: [
         'cat ~/reports/README.md',
         'beeline -u jdbc:hive2://hive:10000',
-        "EXPLAIN SELECT count(DISTINCT user_id) FROM access_logs WHERE substr(dt, 1, 7) = '2026-02';",
+        `EXPLAIN SELECT count(DISTINCT user_id) FROM access_logs WHERE substr(dt, 1, 7) = '${month().ym}';`,
       ],
       text: 'dt 에 substr 을 씌우면 Hive 는 어느 폴더가 맞는지 미리 알 수 없어서 364개를 모두 읽는다.',
     },
     {
-      title: '2월만',
+      title: `${month().name}만`,
       commands: ['!quit'],
       edit: {
         file: MONTHLY,
-        find: "WHERE substr(dt, 1, 7) = '2026-02';",
-        replace: "WHERE dt BETWEEN '2026-02-01' AND '2026-02-28';",
+        find: `WHERE substr(dt, 1, 7) = '${month().ym}';`,
+        replace: `WHERE dt BETWEEN '${month().ym}-01' AND '${lastOf()}';`,
       },
       text: '파티션 열은 그대로 비교한다. 날짜 글자 (YYYY-MM-DD) 는 글자 순서가 날짜 순서라 BETWEEN 이 된다.',
     },
     {
       title: '돌려 보기',
       commands: ['beeline -u jdbc:hive2://hive:10000 -f ~/reports/monthly_active.sql'],
-      text: 'INFO 줄의 파티션 수가 28/364 인지 본다.',
+      text: `INFO 줄의 파티션 수가 ${monthDays().length}/364 인지 본다.`,
     },
     {
       title: '어제 파티션',
@@ -253,7 +269,7 @@ export const hivePartitionScan: MissionDef = {
     ],
     steps: {
       explain: [{ from: 'haneul', text: '364 of 364… 제가 1년치를 매일 읽고 있었네요.' }],
-      monthly: [{ from: 'haneul', text: '28/364. 이제 1분도 안 걸려요. 고마워요!' }],
+      monthly: [{ from: 'haneul', text: `${monthDays().length}/364. 이제 1분도 안 걸려요. 고마워요!` }],
       partition: [{ from: 'haneul', text: '적재 배치 끝에 MSCK 가 빠져 있었어요. 배치에 한 줄 넣을게요.' }],
     },
     complete: [
@@ -261,4 +277,4 @@ export const hivePartitionScan: MissionDef = {
       { from: 'angel', text: '파티션 열에는 함수 금지, 새 폴더는 등록. 오늘 두 개 다 배웠네요!' },
     ],
   },
-}
+}))

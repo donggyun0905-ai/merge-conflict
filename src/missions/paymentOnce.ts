@@ -2,6 +2,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { readCsv } from './dataQuality'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -24,8 +25,16 @@ interface Charge {
   charged_at: string
 }
 
+/** The batch that was charged but not committed: its last payment, and how many were in it. */
+const batch = () => perDeal({ last: 236, n: 6 }, { last: 239, n: 4 }, { last: 234, n: 8 }, { last: 237, n: 5 })
+const COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟']
+const count = () => COUNT[batch().n]!
+
 /** Payments redelivered after the 02:13 restart (charged a second time). */
-export const REPEATED = ['p000231', 'p000232', 'p000233', 'p000234', 'p000235', 'p000236']
+export const repeated = () => {
+  const { last, n } = batch()
+  return Array.from({ length: n }, (_, i) => `p${String(last - n + 1 + i).padStart(6, '0')}`)
+}
 
 export function ledger(): Charge[] {
   const rows: Charge[] = []
@@ -34,12 +43,12 @@ export function ledger(): Charge[] {
     rows.push({
       payment_id: `p${String(i).padStart(6, '0')}`,
       user_id: 1 + ((i * 53) % 300),
-      amount: (1 + ((i * 29) % 80)) * 1000,
+      amount: (1 + ((i * perDeal(29, 31, 23, 37)) % 80)) * 1000,
       charged_at: `2026-03-06 ${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`,
     })
-    if (i === 236) {
+    if (i === batch().last) {
       // The consumer came back at 02:13 and read the uncommitted batch again.
-      for (const id of REPEATED)
+      for (const id of repeated())
         rows.push({ ...rows.find((r) => r.payment_id === id)!, charged_at: '2026-03-06 02:13:00' })
     }
   }
@@ -106,11 +115,11 @@ assert len(ledger) == 3, '처음 온 결제는 청구해야 해요'
 print('OK — 테스트 3개 통과')
 `
 
-const INCIDENT_MD = `# 결제 중복 청구 (3/6 02:13)
+const incidentMd = () => `# 결제 중복 청구 (3/6 02:13)
 
 - 02:12 payment-service 배포로 컨슈머 재시작
-- 재시작 직전 배치(결제 6건)를 처리했지만 오프셋을 커밋하기 전이었다
-- 02:13 같은 6건이 다시 와서 한 번 더 청구됨 → 회원 6명 이중 결제
+- 재시작 직전 배치(결제 ${batch().n}건)를 처리했지만 오프셋을 커밋하기 전이었다
+- 02:13 같은 ${batch().n}건이 다시 와서 한 번 더 청구됨 → 회원 ${batch().n}명 이중 결제
 
 장부: ledger.csv (payment_id, user_id, amount, charged_at)
 
@@ -132,7 +141,7 @@ async function prepare(disk: Disk) {
   )
   await disk.writeText(CONSUMER, CONSUMER_PY)
   await disk.writeText(TEST, TEST_PY)
-  await disk.writeText(INCIDENT, INCIDENT_MD)
+  await disk.writeText(INCIDENT, incidentMd())
 }
 
 async function refundsOk(ws: Workspace): Promise<boolean> {
@@ -140,8 +149,8 @@ async function refundsOk(ws: Workspace): Promise<boolean> {
   if (!text) return false
   const rows = readCsv(text)
   return (
-    rows.length === REPEATED.length &&
-    REPEATED.every((id) => rows.some((r) => r.payment_id === id && Number(r.amount) === amountOf(id)))
+    rows.length === repeated().length &&
+    repeated().every((id) => rows.some((r) => r.payment_id === id && Number(r.amount) === amountOf(id)))
   )
 }
 
@@ -150,7 +159,7 @@ async function idempotent(ws: Workspace): Promise<boolean> {
   return unchanged && ws.pythonRuns.some((r) => r.script === TEST && r.exitCode === 0)
 }
 
-export const paymentOnce: MissionDef = {
+export const paymentOnce: MissionDef = dealtMission(() => ({
   id: 'payment-exactly-once',
   title: '새벽 2시 13분, 같은 결제가 두 번',
   summary:
@@ -190,7 +199,7 @@ export const paymentOnce: MissionDef = {
         'cat incident.md',
         `duckdb -c "SELECT payment_id, count(*) AS times, min(charged_at) AS first, max(charged_at) AS again FROM 'ledger.csv' GROUP BY payment_id HAVING count(*) > 1"`,
       ],
-      text: '여섯 건이 02:1x 에 한 번, 02:13 에 또 한 번 청구됐다. 커밋 전에 죽은 배치가 그대로 다시 왔다.',
+      text: `${count()} 건이 02:1x 에 한 번, 02:13 에 또 한 번 청구됐다. 커밋 전에 죽은 배치가 그대로 다시 왔다.`,
     },
     {
       title: '환불 목록',
@@ -217,7 +226,7 @@ export const paymentOnce: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '결제 이중 청구 민원이 여섯 건이다. 새벽 배포 때 컨슈머가 재시작됐다더군. 환불부터 하고, 다시는 안 생기게 해. ~/payments/incident.md',
+        text: `결제 이중 청구 민원이 ${count()} 건이다. 새벽 배포 때 컨슈머가 재시작됐다더군. 환불부터 하고, 다시는 안 생기게 해. ~/payments/incident.md`,
         prompt: 'd-payment-once',
       },
       {
@@ -252,4 +261,4 @@ export const paymentOnce: MissionDef = {
       ],
     },
   },
-}
+}))

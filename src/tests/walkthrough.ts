@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 import type { MissionDef } from '../missions/types'
 import { runSql } from '../sql/console'
 import { freshDisk, letCronRun, passedSteps, testWorkspace } from './helpers'
@@ -7,7 +7,9 @@ import { freshDisk, letCronRun, passedSteps, testWorkspace } from './helpers'
  * Every mission must be solvable by following its own walkthrough,
  * and must not count as done before the player does anything.
  */
-export function playWalkthrough(def: MissionDef) {
+export function playWalkthrough(def: MissionDef, before: () => void = () => {}) {
+  beforeEach(before)
+
   it('시작 상태에서는 아무 단계도 통과하지 않는다', async () => {
     const disk = freshDisk()
     await def.setup(disk)

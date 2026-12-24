@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dataPlatformMissions, rankTrack } from '../data/campaign'
 import { incidentById } from '../data/incidents'
 import { promotions } from '../data/promotions'
-import { HOT_USER } from '../duck/lake'
+import { hotUser } from '../duck/lake'
 import { withKafka } from '../kafka/engine'
 import { missionById } from '../missions'
 import { TASKS, events } from '../missions/batchSkew'
@@ -26,7 +26,7 @@ describe('데이터 플랫폼 업무 2차', () => {
 
   it('쏠림은 진짜: 소금 없이 나누면 가장 큰 태스크가 평균의 2배를 넘는다', () => {
     const ev = events()
-    const hot = ev.filter((e) => e.user === HOT_USER).length
+    const hot = ev.filter((e) => e.user === hotUser()).length
     expect(hot / ev.length).toBeGreaterThan(0.3)
     // Whatever task the hot user lands in holds at least all of the hot user's events.
     expect(hot).toBeGreaterThan((ev.length / TASKS) * 2)
