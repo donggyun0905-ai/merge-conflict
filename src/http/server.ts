@@ -2,6 +2,7 @@ import { APP_HOSTS, appAnswer } from '../ci/deploy'
 import { PROM_HOSTS, PROM_PORT, prometheusApi } from '../metrics/api'
 import { REGISTRY_HOSTS, REGISTRY_PORT, registryApi } from '../registry/engine'
 import { CONNECT_HOSTS, CONNECT_PORT, connectApi } from '../cdc/engine'
+import { PARTNER_HOSTS, PARTNER_PORT, partnerApi } from './partner'
 import type { Db } from '../sql/db'
 import type { Disk } from '../terminal/fs'
 import { HOME } from '../terminal/fs'
@@ -411,6 +412,10 @@ export async function send(disk: Disk, req: HttpRequest, now = Date.now(), db?: 
     // Kafka Connect with Debezium (cdc/engine.ts): plain http on 8083, needs the company DB.
     if (req.port !== CONNECT_PORT || req.scheme === 'https') return { fail: refused(req.host, req.port) }
     a = await connectApi(disk, db, req, now)
+    base.push(['Date', httpDate(now)])
+  } else if (PARTNER_HOSTS.includes(req.host)) {
+    if (req.port !== PARTNER_PORT || req.scheme === 'https') return { fail: refused(req.host, req.port) }
+    a = await partnerApi(disk, req)
     base.push(['Date', httpDate(now)])
   } else {
     return { fail: { curlCode: 6, message: `Could not resolve host: ${req.host}` } }

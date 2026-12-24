@@ -77,6 +77,7 @@ export async function runSetup(c: DailyCtx, s: BankSetup) {
     return withRedis(c.ws.disk, (r) => {
       for (const cmd of s.redis) r.run(cmd)
     })
+  if ('prepare' in s) return s.prepare(c.ws.disk, c.dir)
   if ('mongo' in s) return withMongo(c.ws.disk, (m) => m.seed(c.mongoDb ?? MONGO_DB, s.mongo.coll, s.mongo.docs))
   return withKafka(c.ws.disk, (k) => {
     const { topic, partitions, records, configs, groups } = s.kafka
@@ -236,6 +237,7 @@ async function holds(c: DailyCtx, k: BankCheck): Promise<boolean> {
       return true
     })
   }
+  if ('state' in k) return k.state(c.ws, c.dir)
   if ('kafkaGroup' in k) {
     const q = k.kafkaGroup
     return withKafka(c.ws.disk, (kf) => {

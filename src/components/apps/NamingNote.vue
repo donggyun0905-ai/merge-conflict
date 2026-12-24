@@ -54,6 +54,8 @@ code {
   background: var(--sky-soft);
   color: var(--text);
   font-size: 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .free {
   color: var(--muted);

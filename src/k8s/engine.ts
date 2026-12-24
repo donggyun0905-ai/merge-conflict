@@ -63,6 +63,16 @@ const web = (mem: number, ver: string): Profile => ({
   logs: () => [`hello-web ${ver} listening on :8080`, 'GET /healthz 200 1ms', 'GET /healthz 200 1ms'],
 })
 
+const cached = (ver: string, base: number): Profile => ({
+  kind: 'server',
+  mem: (env) => base + (Number(env.CACHE_MB) || 0),
+  logs: (env, killed) => [
+    `pay-api ${ver} starting`,
+    `cache: ${Number(env.CACHE_MB) || 0}MB 를 미리 채우는 중 (CACHE_MB)`,
+    ...(killed ? [] : ['ready on :8080', 'POST /pay 200 31ms']),
+  ],
+})
+
 export const IMAGES: Record<string, Profile> = {
   [`${REGISTRY}/edu/hello-web:1.0`]: web(38, '1.0'),
   [`${REGISTRY}/edu/hello-web:2.0`]: web(41, '2.0'),
@@ -72,6 +82,10 @@ export const IMAGES: Record<string, Profile> = {
     mem: () => 210,
     logs: () => ['report-api 2.3.1 started (port 8080)', 'GET /reports/daily 200 42ms'],
   },
+  // 지옥회사 (missions/black/tools*.ts): a server whose cache is as big as its settings say.
+  [`${REGISTRY}/black/pay-api:3.1.0`]: cached('3.1.0', 90),
+  [`${REGISTRY}/black/pay-api:3.2.0`]: cached('3.2.0', 140),
+  [`${REGISTRY}/black/sleepy:1.0`]: web(48, '1.0'),
 }
 
 const PUSHED: Profile = { kind: 'server', mem: () => 64, logs: () => ['started'] }
@@ -1392,13 +1406,13 @@ export async function kubectl(disk: Disk, args: string[], cwd: string, now = Dat
         break
       }
       if (kind === 'nodes') {
-        const n = name || NODES[0]!
-        if (!NODES.includes(n)) return { out: `Error from server (NotFound): nodes "${n}" not found`, code: 1 }
-        const mine = v.pods.filter((p) => p.node === n && p.phase !== 'Succeeded' && p.phase !== 'Failed')
-        const req = mine.reduce((a, p) => a + p.spec.reqMem, 0)
-        const lim = mine.reduce((a, p) => a + p.spec.limMem, 0)
-        res = {
-          out: [
+        if (name && !NODES.includes(name))
+          return { out: `Error from server (NotFound): nodes "${name}" not found`, code: 1 }
+        const one = (n: string) => {
+          const mine = v.pods.filter((p) => p.node === n && p.phase !== 'Succeeded' && p.phase !== 'Failed')
+          const req = mine.reduce((a, p) => a + p.spec.reqMem, 0)
+          const lim = mine.reduce((a, p) => a + p.spec.limMem, 0)
+          return [
             `Name:               ${n}`,
             'Roles:              <none>',
             `Capacity:`,
@@ -1414,9 +1428,10 @@ export async function kubectl(disk: Disk, args: string[], cwd: string, now = Dat
             ),
             'Allocated resources:',
             `  memory  ${memText(req)} (${Math.round((req / ALLOCATABLE) * 100)}%)  ${memText(lim)} (${Math.round((lim / ALLOCATABLE) * 100)}%)`,
-          ].join('\n'),
-          code: 0,
+          ].join('\n')
         }
+        // Without a name: every node, one after another.
+        res = { out: (name ? [name] : NODES).map(one).join('\n\n'), code: 0 }
         break
       }
       if (kind === 'deployments') {

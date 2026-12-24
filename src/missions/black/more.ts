@@ -9,6 +9,12 @@ import { moreSenior4 } from './moreSenior4'
 import { moreLead1 } from './moreLead1'
 import { moreLead2 } from './moreLead2'
 import { moreLead3 } from './moreLead3'
+import { toolsLead1 } from './toolsLead1'
+import { toolsLead2 } from './toolsLead2'
+import { toolsMid1 } from './toolsMid1'
+import { toolsMid2 } from './toolsMid2'
+import { toolsSenior1 } from './toolsSenior1'
+import { toolsSenior2 } from './toolsSenior2'
 
 /** 하드 100 (docs/HELL100_PLAN.md): every job added to the subsidiary's own work (`blackExtra` in data/campaign.ts). */
 export const moreSpecs: Dealt[] = [
@@ -22,4 +28,11 @@ export const moreSpecs: Dealt[] = [
   ...moreLead1,
   ...moreLead2,
   ...moreLead3,
+  // 도구를 진짜로 만지는 일 (docs/HELL_PLAN.md H-14)
+  ...toolsMid1,
+  ...toolsMid2,
+  ...toolsSenior1,
+  ...toolsSenior2,
+  ...toolsLead1,
+  ...toolsLead2,
 ]

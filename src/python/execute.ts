@@ -90,6 +90,10 @@ def __mc_run(argv, stdin_text):
     sys.argv = list(argv)
     sys.stdin = io.StringIO(stdin_text)
     before = set(sys.modules)
+    # Folders come and go between runs (they are mirrored again each time): nothing remembered about them holds.
+    path = list(sys.path)
+    for p in [p for p in sys.path_importer_cache if not p.startswith('/') or p.startswith(('/home', '/srv', '/var'))]:
+        del sys.path_importer_cache[p]
     inline = sys.argv[0] == '-c'
     module = sys.argv[0] == '-m'
     sys.path.insert(0, os.getcwd() if inline or module else os.path.dirname(os.path.abspath(sys.argv[0])))
@@ -120,7 +124,8 @@ def __mc_run(argv, stdin_text):
     finally:
         sys.stdout.flush()
         sys.stderr.flush()
-        sys.path.pop(0)
+        # The program may have added its own folders in front (sys.path.insert(0, 'dags')).
+        sys.path[:] = path
         for name in set(sys.modules) - before:
             del sys.modules[name]
     return code

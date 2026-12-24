@@ -232,6 +232,12 @@ export const blackExtra: Partial<Record<RankId, string[]>> = {
     'black-three-way',
     'black-which-config',
     'black-since-when',
+    'black-wallet-order',
+    'black-image-diet',
+    'black-mixed-docs',
+    'black-monthly-csvs',
+    'black-first-page',
+    'black-three-crons',
   ],
   senior: [
     'black-half-order',
@@ -252,6 +258,12 @@ export const blackExtra: Partial<Record<RankId, string[]>> = {
     'black-where-from',
     'black-backlog',
     'black-piled-rights',
+    'black-join-grows',
+    'black-crashed-stream',
+    'black-pod-chain',
+    'black-zero-day',
+    'black-stale-file',
+    'black-ci-lie',
   ],
   lead: [
     'black-sale-capacity',
@@ -272,6 +284,12 @@ export const blackExtra: Partial<Record<RankId, string[]>> = {
     'black-fire-drill',
     'black-move-order',
     'black-pay-gap',
+    'black-empty-warehouse',
+    'black-alert-routes',
+    'black-node-down',
+    'black-replay-hours',
+    'black-one-key',
+    'black-wide-delete',
   ],
 }
 

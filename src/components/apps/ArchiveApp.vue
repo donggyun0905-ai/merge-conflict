@@ -867,7 +867,9 @@ pre code {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
   padding-top: 2px;
+  overflow-wrap: anywhere;
 }
 .hint {
   padding: 8px 10px;

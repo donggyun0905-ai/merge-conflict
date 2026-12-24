@@ -771,6 +771,7 @@ export function createGit(ws: Workspace) {
     let message = ''
     let stageAll = false
     let amend = false
+    const empty = args.includes('--allow-empty')
     for (let i = 0; i < args.length; i++) {
       const a = args[i]
       if (a === '--amend') amend = true
@@ -833,7 +834,7 @@ export function createGit(ws: Workspace) {
       return println(io, `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${message}`)
     }
     const staged = rows.filter(isStaged)
-    if (!staged.length) {
+    if (!staged.length && !empty) {
       println(io, `On branch ${await branchOf(dir)}`)
       return println(io, 'nothing added to commit (use "git add" to track)')
     }
@@ -847,7 +848,7 @@ export function createGit(ws: Workspace) {
       author: { ...(await who(dir)), timestamp: now, timezoneOffset: -540 },
     })
     println(io, `[${await branchOf(dir)} ${oid.slice(0, 7)}] ${message}`)
-    println(io, ` ${staged.length} file${staged.length > 1 ? 's' : ''} changed`)
+    if (staged.length) println(io, ` ${staged.length} file${staged.length > 1 ? 's' : ''} changed`)
   }
 
   /** Who commits: the repository's `git config user.name / user.email`, else the player. */
