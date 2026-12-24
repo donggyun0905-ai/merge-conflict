@@ -1,10 +1,13 @@
 import { ranSqlMatching } from '../sql/console'
 import { tryQuery } from '../sql/db'
 import type { Db } from '../sql/db'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /** Reports left behind by members who have left (their member rows are gone). */
-const ORPHANS = 18
+const orphans = () => perDeal(18, 23, 14, 27)
+/** Their member ids start after this one. */
+const left = () => perDeal(9000, 9100, 9040, 9200)
 /** The reports every company database starts with (seed.ts); none belong to a member who left. */
 const SEEDED = 300
 const ORPHAN_SQL = `SELECT count(*)::int AS n FROM commute_reports r LEFT JOIN members m ON m.id = r.member_id WHERE m.id IS NULL`
@@ -15,7 +18,7 @@ async function count(db: Db, sql: string): Promise<number | null> {
   return typeof n === 'number' ? n : null
 }
 
-export const orphanReports: MissionDef = {
+export const orphanReports: MissionDef = dealtMission(() => ({
   id: 'orphan-reports-join',
   title: '탈퇴 회원의 제보 정리',
   summary: 'LEFT JOIN 으로 members 에 없는 회원의 제보를 찾아 지우고, JOIN 으로 회원 등급별 · 역별 제보 수를 뽑는다.',
@@ -33,11 +36,11 @@ export const orphanReports: MissionDef = {
     await db.exec(`
       DELETE FROM commute_reports WHERE member_id > 9000;
       INSERT INTO commute_reports (member_id, station, pm10, reported_at)
-      SELECT 9000 + 1 + i % 4,
+      SELECT ${left()} + 1 + i % 4,
              (ARRAY['강남','판교','여의도','홍대입구','잠실'])[1 + i % 5],
              30 + (i * 17) % 90,
              timestamp '2026-10-01 08:00' + i * interval '1 day'
-      FROM generate_series(1, ${ORPHANS}) AS i;
+      FROM generate_series(1, ${orphans()}) AS i;
     `)
   },
 
@@ -71,7 +74,7 @@ export const orphanReports: MissionDef = {
       sql: [
         `SELECT r.id, r.member_id, r.station FROM commute_reports r LEFT JOIN members m ON m.id = r.member_id WHERE m.id IS NULL;`,
       ],
-      text: `LEFT JOIN 은 짝이 없으면 members 쪽 칸을 NULL 로 채워요. 9001~9004번 회원의 제보 ${ORPHANS}건이 나와요.`,
+      text: `LEFT JOIN 은 짝이 없으면 members 쪽 칸을 NULL 로 채워요. ${left() + 1}~${left() + 4}번 회원의 제보 ${orphans()}건이 나와요.`,
     },
     {
       title: '지우기',
@@ -80,7 +83,7 @@ export const orphanReports: MissionDef = {
         `DELETE FROM commute_reports r WHERE NOT EXISTS (SELECT 1 FROM members m WHERE m.id = r.member_id);`,
         `COMMIT;`,
       ],
-      text: `지운 행 수가 ${ORPHANS} 인지 보고 COMMIT. 다르면 ROLLBACK.`,
+      text: `지운 행 수가 ${orphans()} 인지 보고 COMMIT. 다르면 ROLLBACK.`,
     },
     {
       title: '등급별 · 역별 제보 수',
@@ -128,4 +131,4 @@ export const orphanReports: MissionDef = {
       ],
     },
   },
-}
+}))

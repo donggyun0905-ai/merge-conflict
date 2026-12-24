@@ -1,3 +1,4 @@
+import { perDeal } from '../missions/dealt'
 import type { Disk } from '../terminal/fs'
 
 /**
@@ -9,7 +10,8 @@ import type { Disk } from '../terminal/fs'
 
 export const LAKE = '/srv/lake'
 export const LAKE_DAYS = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06']
-export const HOT_USER = 7
+/** The user with a third of the clicks (another one in each game, missions/black/deal.ts). */
+export const hotUser = () => perDeal(7, 42, 118, 203)
 
 function random(seed: number) {
   let s = seed
@@ -56,7 +58,7 @@ export function eventsCsv(day: number): string {
   const rnd = random(101 + day)
   const rows = ['event_id,user_id,event,ms']
   for (let i = 1; i <= 2000; i++) {
-    const user = rnd() < 0.32 ? HOT_USER : 1 + Math.floor(rnd() * 300)
+    const user = rnd() < 0.32 ? hotUser() : 1 + Math.floor(rnd() * 300)
     rows.push(`${day * 10000 + i},${user},${pick(rnd, EVENTS)},${20 + Math.floor(rnd() * rnd() * 900)}`)
   }
   return rows.join('\n') + '\n'

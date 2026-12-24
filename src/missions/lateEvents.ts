@@ -6,6 +6,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { ranCommand } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -23,7 +24,10 @@ export const APP = `${JOBS}/dust_live.py`
 export const OUT_V1 = `${JOBS}/out/dust_live`
 export const CHK_V1 = `${JOBS}/chk/dust_live`
 export const LATENESS = `${JOBS}/lateness.txt`
-export const LATE_MIN = 20
+/** Minutes the new modem holds a reading back. */
+export const lateMin = () => perDeal(20, 15, 30, 25)
+/** A watermark that waits a little longer than that. */
+const enough = () => lateMin() + 5
 const STATIONS = ['jongno', 'gangnam', 'mapo']
 const BASE = Date.UTC(2026, 2, 6, 9, 0)
 
@@ -34,9 +38,9 @@ export const livePm10 = (station: number, m: number) => 25 + station * 15 + (m %
 /** In arrival order (one partition): jongno and gangnam on time, mapo 20 minutes late. */
 export function liveRecords() {
   const out: { k: string; v: string; t: number }[] = []
-  for (let a = 0; a < 60 + LATE_MIN; a++) {
+  for (let a = 0; a < 60 + lateMin(); a++) {
     for (const [i, station] of STATIONS.entries()) {
-      const m = station === 'mapo' ? a - LATE_MIN : a
+      const m = station === 'mapo' ? a - lateMin() : a
       if (m < 0 || m >= 60) continue
       out.push({
         k: station,
@@ -110,7 +114,7 @@ async function prepare(disk: Disk) {
 }
 
 const runs = async (ws: Workspace) => (await readStreamRuns(ws.disk)).filter((r) => r.topic === TOPIC)
-const delayOk = (r: StreamRun) => !!r.watermark && r.watermark[1] >= LATE_MIN * 60 && r.watermark[1] <= 2 * 3600
+const delayOk = (r: StreamRun) => !!r.watermark && r.watermark[1] >= lateMin() * 60 && r.watermark[1] <= 2 * 3600
 
 /** A full reprocess: new checkpoint and output, nothing dropped, every record read. */
 const reprocessed = (r: StreamRun) =>
@@ -133,7 +137,7 @@ async function outputText(disk: Disk, dir: string) {
   return (await Promise.all(files.map((f) => disk.readText(`${dir}/${f}`)))).join('')
 }
 
-export const lateEventsWatermark: MissionDef = {
+export const lateEventsWatermark: MissionDef = dealtMission(() => ({
   id: 'late-events-watermark',
   title: '대시보드에서 mapo 만 숫자가 모자란다',
   summary:
@@ -163,12 +167,12 @@ export const lateEventsWatermark: MissionDef = {
       hint: '스트림의 `timestamp` 열이 Kafka 에 도착한 시각, `ts` 가 측정한 시각이에요. 잠깐 다른 파일 (예: `peek.py`) 에 `raw.select("timestamp", F.from_json(F.col("value").cast("string"), schema).alias("e")).select("timestamp", "e.*")` 를 console 로 써서 mapo 줄을 보거나, `kafka-console-consumer.sh … --topic dust-live --from-beginning --property print.timestamp=true --max-messages 70`. 몇 분인지 `echo 숫자 > ~/stream-jobs/lateness.txt`.',
       check: async (ws) =>
         (await ws.disk.exists(LATENESS)) &&
-        new RegExp(`(^|\\D)${LATE_MIN}(\\D|$)`).test(await ws.disk.readText(LATENESS)),
+        new RegExp(`(^|\\D)${lateMin()}(\\D|$)`).test(await ws.disk.readText(LATENESS)),
       stuck: async (ws) => {
         if (!(await ws.disk.exists(LATENESS))) return null
         const n = Number((await ws.disk.readText(LATENESS)).match(/\d+/)?.[0])
         if (!n) return null
-        return n < LATE_MIN
+        return n < lateMin()
           ? `${n}분보다 더 늦어요. mapo 의 같은 측정값이 도착한 시각 (timestamp) 과 측정 시각 (ts) 을 몇 줄 비교해 봐요.`
           : `${n}분은 너무 길어요. jongno 처럼 제때 오는 곳과 비교하지 말고 mapo 만 봐요: 도착 − 측정.`
       },
@@ -176,15 +180,15 @@ export const lateEventsWatermark: MissionDef = {
     {
       id: 'fix',
       label: '워터마크를 늘리고 새 체크포인트 · 새 출력으로 처음부터 다시 처리 (버려지는 줄 0)',
-      hint: `\`code ~/stream-jobs/dust_live.py\`: \`withWatermark("ts", "5 minutes")\` 를 늦는 시간 이상 (예: "25 minutes", 몇 시간은 안 돼요) 으로, 그리고 \`out/dust_live\` → \`out/dust_live_v2\`, \`chk/dust_live\` → \`chk/dust_live_v2\`. 다시 \`spark-submit dust_live.py\` 해서 \`dropped by watermark 0\`.`,
+      hint: `\`code ~/stream-jobs/dust_live.py\`: \`withWatermark("ts", "5 minutes")\` 를 늦는 시간 이상 (예: "${enough()} minutes", 몇 시간은 안 돼요) 으로, 그리고 \`out/dust_live\` → \`out/dust_live_v2\`, \`chk/dust_live\` → \`chk/dust_live_v2\`. 다시 \`spark-submit dust_live.py\` 해서 \`dropped by watermark 0\`.`,
       check: async (ws) => !!(await fixedRun(ws)),
       stuck: async (ws) => {
         const last = (await runs(ws))[0]
         if (!last || (last.checkpoint === CHK_V1 && last.resumed === null && !delayOk(last))) return null
         if (last.watermark && last.watermark[1] > 2 * 3600)
           return '워터마크가 너무 길어요. 그만큼 창을 상태로 들고 있어서 메모리가 커지고, 결과도 그만큼 늦게 나와요. 늦는 시간보다 조금 크게 잡아요.'
-        if (last.watermark && last.watermark[1] < LATE_MIN * 60)
-          return `아직 버려지는 줄이 있어요. mapo 는 ${LATE_MIN}분 늦게 와요. 워터마크 지연을 그보다 크게 해요.`
+        if (last.watermark && last.watermark[1] < lateMin() * 60)
+          return `아직 버려지는 줄이 있어요. mapo 는 ${lateMin()}분 늦게 와요. 워터마크 지연을 그보다 크게 해요.`
         if (last.resumed !== null)
           return '체크포인트가 이어져서 이미 버린 데이터는 다시 안 읽어요 (새 배치 없음). 체크포인트 폴더를 새 이름 (chk/dust_live_v2) 으로 바꿔 처음부터 다시 처리해요. 예전 폴더를 지우지 말고 새로 만들어요.'
         if (last.path === OUT_V1)
@@ -220,14 +224,14 @@ export const lateEventsWatermark: MissionDef = {
       title: '얼마나 늦나',
       commands: [
         'kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic dust-live --from-beginning --property print.timestamp=true --max-messages 70',
-        `echo ${LATE_MIN} > ~/stream-jobs/lateness.txt`,
+        `echo ${lateMin()} > ~/stream-jobs/lateness.txt`,
       ],
       edit: {
         file: APP,
         find: `agg = (events.withWatermark("ts", "5 minutes")`,
-        replace: `agg = (events.withWatermark("ts", "25 minutes")`,
+        replace: `agg = (events.withWatermark("ts", "${enough()} minutes")`,
       },
-      text: 'mapo 의 09:00 측정값이 09:20 에 도착한다 (CreateTime 이 측정 시각보다 20분 뒤). 워터마크 5분이면 그보다 늦은 것은 다 버려진다. 지연은 늦는 시간보다 조금 크게 (25분). 너무 크면 상태가 커지고 결과가 늦다.',
+      text: `mapo 의 09:00 측정값이 09:${lateMin()} 에 도착한다 (CreateTime 이 측정 시각보다 ${lateMin()}분 뒤). 워터마크 5분이면 그보다 늦은 것은 다 버려진다. 지연은 늦는 시간보다 조금 크게 (${enough()}분). 너무 크면 상태가 커지고 결과가 늦다.`,
     },
     {
       title: '같은 체크포인트로 돌려 보기',
@@ -261,7 +265,9 @@ export const lateEventsWatermark: MissionDef = {
     ],
     steps: {
       reproduce: [{ from: 'jiyoon', text: '버려진 게 이렇게 많았어요? 워터마크 5분… 제가 예전에 잡은 값이에요.' }],
-      lateness: [{ from: 'jiyoon', text: '20분이요. 새 모뎀이 모아서 보내는 설정이었네요. 통신팀에도 알려 둘게요.' }],
+      lateness: [
+        { from: 'jiyoon', text: `${lateMin()}분이요. 새 모뎀이 모아서 보내는 설정이었네요. 통신팀에도 알려 둘게요.` },
+      ],
       fix: [
         { from: 'jiyoon', text: '버려진 게 0. 예전 체크포인트는 지우지 말고 둬요. 뭔가 잘못되면 되돌아갈 수 있게요.' },
       ],
@@ -271,4 +277,4 @@ export const lateEventsWatermark: MissionDef = {
       { from: 'angel', text: '늦게 오는 데이터는 버그가 아니라 현실이에요. 얼마나 기다릴지 정하는 게 워터마크예요.' },
     ],
   },
-}
+}))

@@ -4,6 +4,7 @@ import type { Disk } from '../terminal/fs'
 import { COWORKER, branchExists, commitToBranch, seedCommuteApp } from '../terminal/seed'
 import type { Workspace } from '../terminal/workspace'
 import { fileInCommit } from './helpers'
+import { perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 export const BRANCH = 'batch/daily-stats'
@@ -16,11 +17,11 @@ const STATIONS = ['강남', '여의도', '잠실', '판교']
 /** Yesterday's delay reports from the app. Reports sent without a delay have an empty delay_min. */
 export function reportsCsv(): string {
   const rows = ['reported_at,station,line,delay_min']
-  for (let i = 0; i < 48; i++) {
-    const station = STATIONS[(i * 3) % STATIONS.length]!
+  for (let i = 0; i < perDeal(48, 52, 45, 56); i++) {
+    const station = STATIONS[(i * 3 + perDeal(0, 1, 2, 3)) % STATIONS.length]!
     const line = station === '판교' ? '신분당선' : '2호선'
     const time = `2026-12-04 0${7 + Math.floor(i / 16)}:${String((i * 7) % 60).padStart(2, '0')}`
-    const delay = i % 7 === 3 ? '' : String(2 + ((i * 5) % 13))
+    const delay = i % 7 === perDeal(3, 5, 1, 4) ? '' : String(2 + ((i * perDeal(5, 7, 4, 9)) % perDeal(13, 11, 15, 17)))
     rows.push(`${time},${station},${line},${delay}`)
   }
   return rows.join('\n') + '\n'

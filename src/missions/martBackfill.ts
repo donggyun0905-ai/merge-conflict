@@ -3,6 +3,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { readCsv } from './dataQuality'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -17,7 +18,16 @@ export const NOTE = `${MART_DIR}/README.md`
 export const DUP_DAYS_FILE = `${MART_DIR}/dup-days.txt`
 export const PART_DIR = `${MART_DIR}/daily_sales`
 export const partFile = (dt: string) => `${PART_DIR}/dt=${dt}/part-0.csv`
-export const DOUBLED = ['2026-03-04', '2026-03-05']
+/** The two days that were run again. */
+export const doubled = () =>
+  perDeal(
+    ['2026-03-04', '2026-03-05'],
+    ['2026-03-03', '2026-03-05'],
+    ['2026-03-02', '2026-03-04'],
+    ['2026-03-05', '2026-03-06'],
+  )
+const short = (dt: string) => dt.slice(5)
+const said = (dt: string) => Number(dt.slice(8))
 
 /** dt → category → { orders, revenue } from the lake's paid orders. */
 export function expectedMart(): Map<string, Map<string, { orders: number; revenue: number }>> {
@@ -40,7 +50,7 @@ function oldMartCsv(): string {
   const mart = expectedMart()
   const rows: string[] = ['dt,category,orders,revenue']
   for (const dt of LAKE_DAYS) {
-    const runs = DOUBLED.includes(dt) ? 2 : 1
+    const runs = doubled().includes(dt) ? 2 : 1
     for (let i = 0; i < runs; i++)
       for (const [cat, c] of [...mart.get(dt)!].sort()) rows.push(`${dt},${cat},${c.orders},${c.revenue}`)
   }
@@ -75,7 +85,7 @@ async function dupDaysFound(ws: Workspace): Promise<boolean> {
   const text = await ws.disk.readText(DUP_DAYS_FILE).catch(() => null)
   if (!text) return false
   const days = new Set(text.match(/\d{4}-\d{2}-\d{2}/g) ?? [])
-  return days.size === DOUBLED.length && DOUBLED.every((d) => days.has(d))
+  return days.size === doubled().length && doubled().every((d) => days.has(d))
 }
 
 async function rebuilt(ws: Workspace): Promise<boolean> {
@@ -100,7 +110,7 @@ const dayCopy = (dt: string) =>
     `COPY (SELECT category, count(*) AS orders, sum(amount) AS revenue FROM '/srv/lake/orders.csv' WHERE status = 'paid' AND CAST(ordered_at AS DATE) = DATE '${dt}' GROUP BY category ORDER BY category) TO 'daily_sales/dt=${dt}/part-0.csv'`,
   )
 
-export const martBackfill: MissionDef = {
+export const martBackfill: MissionDef = dealtMission(() => ({
   id: 'mart-backfill-idempotent',
   title: '이틀 치 매출이 두 배로 보인다',
   summary:
@@ -142,7 +152,7 @@ export const martBackfill: MissionDef = {
         `duckdb -csv -c "SELECT DISTINCT dt FROM 'daily_sales.csv' GROUP BY dt, category HAVING count(*) > 1 ORDER BY dt" > dup-days.txt`,
         'cat dup-days.txt',
       ],
-      text: '03-04 · 03-05 만 줄 수가 두 배다. 실패한 이틀을 다시 돌렸는데, 덧붙이기(append)라 예전 결과가 지워지지 않았다.',
+      text: `${doubled().map(short).join(' · ')} 만 줄 수가 두 배다. 실패한 이틀을 다시 돌렸는데, 덧붙이기(append)라 예전 결과가 지워지지 않았다.`,
     },
     {
       title: '날짜마다 덮어쓰는 파일로 백필',
@@ -155,12 +165,12 @@ export const martBackfill: MissionDef = {
     {
       title: '확인 (한 번 더 돌려 봐도 같다)',
       commands: [
-        dayCopy('2026-03-04'),
+        dayCopy(doubled()[0]!),
         Q(
           "SELECT dt, sum(revenue) AS revenue FROM read_csv('daily_sales/*/*.csv', hive_partitioning = true) GROUP BY dt ORDER BY dt",
         ),
       ],
-      text: '03-04 를 한 번 더 돌려도 합계가 그대로다. 이게 멱등이다. 예전 daily_sales.csv 는 대시보드가 새 폴더를 읽게 바꾼 뒤 지운다.',
+      text: `${short(doubled()[0]!)} 치를 한 번 더 돌려도 합계가 그대로다. 이게 멱등이다. 예전 daily_sales.csv 는 대시보드가 새 폴더를 읽게 바꾼 뒤 지운다.`,
     },
   ],
 
@@ -168,7 +178,7 @@ export const martBackfill: MissionDef = {
     assign: [
       {
         from: 'angel',
-        text: '매출 대시보드에서 3월 4일, 5일 매출이 갑자기 두 배예요. 그날 배치가 실패해서 다시 돌렸대요. ~/mart/README.md 에 마트 설명을 뒀어요.',
+        text: `매출 대시보드에서 3월 ${said(doubled()[0]!)}일, ${said(doubled()[1]!)}일 매출이 갑자기 두 배예요. 그날 배치가 실패해서 다시 돌렸대요. ~/mart/README.md 에 마트 설명을 뒀어요.`,
         prompt: 'a-backfill',
       },
     ],
@@ -199,4 +209,4 @@ export const martBackfill: MissionDef = {
       ],
     },
   },
-}
+}))

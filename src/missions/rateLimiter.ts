@@ -1,6 +1,7 @@
 import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /** One B2B customer's batch job hammered the chatbot API; a per-customer token bucket keeps it from starving the rest. */
@@ -11,14 +12,16 @@ export const REPLAY = `${LIMIT_DIR}/replay.py`
 export const TRAFFIC = `${LIMIT_DIR}/traffic-1209.log`
 export const REPORT = `${HOME}/limiter-report.csv`
 
-export const CAPACITY = 5
-export const REFILL = 2
+/** The bucket the team agreed on, and the customer whose batch ran by mistake. */
+export const capacity = () => perDeal(5, 8, 4, 6)
+export const refill = () => perDeal(2, 1, 2, 1)
+const noisy = () => perDeal('kb-insure', 'bada-life', 'mirae-care', 'sol-money')
 
 /** Yesterday's requests: [seconds since 14:00, customer]. Times are quarter seconds, exact in binary. */
 export function traffic(): [number, string][] {
   const rows: [number, string][] = []
   // Their nightly batch, started by mistake at 14:00: 4 requests a second for 30 seconds.
-  for (let i = 0; i < 120; i++) rows.push([i * 0.25, 'kb-insure'])
+  for (let i = 0; i < 120; i++) rows.push([i * 0.25, noisy()])
   // Everyone else, at their usual pace.
   for (let i = 0; i < 20; i++) rows.push([i * 1.5, 'hana-card'])
   for (let i = 0; i < 30; i++) rows.push([i + 0.5, 'dativus-web'])
@@ -27,6 +30,9 @@ export function traffic(): [number, string][] {
   return rows.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))
 }
 
+/** How many of the web front's own calls the bucket turns away. */
+const webBlocked = () => expectedReport().find((r) => r.key === 'dativus-web')!.blocked
+
 /** What a correct token bucket lets through, per customer (same arithmetic as the Python). */
 export function expectedReport(): { key: string; allowed: number; blocked: number }[] {
   const tokens = new Map<string, number>()
@@ -34,10 +40,10 @@ export function expectedReport(): { key: string; allowed: number; blocked: numbe
   const out = new Map<string, { allowed: number; blocked: number }>()
   for (const [now, key] of traffic()) {
     if (!tokens.has(key)) {
-      tokens.set(key, CAPACITY)
+      tokens.set(key, capacity())
       last.set(key, now)
     }
-    const t = Math.min(CAPACITY, tokens.get(key)! + (now - last.get(key)!) * REFILL)
+    const t = Math.min(capacity(), tokens.get(key)! + (now - last.get(key)!) * refill())
     last.set(key, now)
     const row = out.get(key) ?? { allowed: 0, blocked: 0 }
     if (t >= 1) {
@@ -121,7 +127,8 @@ assert c.allow('x', 0) is True and c.allow('x', 0.5) is False and c.allow('x', 1
 print('OK — 테스트 5개 통과')
 `
 
-export const REPLAY_PY = `"""어제 14:00 트래픽을 리미터에 다시 흘려, 고객사별로 받은 · 막은 요청 수를 CSV 로 출력한다.
+export const replayPy =
+  () => `"""어제 14:00 트래픽을 리미터에 다시 흘려, 고객사별로 받은 · 막은 요청 수를 CSV 로 출력한다.
 
 실행: python3 replay.py traffic-1209.log
 """
@@ -130,8 +137,8 @@ from collections import Counter
 
 from limiter import TokenBucket
 
-CAPACITY = ${CAPACITY}  # 한꺼번에 받을 수 있는 요청 수
-REFILL_PER_SEC = ${REFILL}  # 초당 다시 차는 토큰
+CAPACITY = ${capacity()}  # 한꺼번에 받을 수 있는 요청 수
+REFILL_PER_SEC = ${refill()}  # 초당 다시 차는 토큰
 
 bucket = TokenBucket(CAPACITY, REFILL_PER_SEC)
 allowed, blocked = Counter(), Counter()
@@ -152,7 +159,7 @@ async function prepare(disk: Disk) {
   const files: Record<string, string> = {
     [LIMITER]: LIMITER_PY,
     [TEST]: TEST_PY,
-    [REPLAY]: REPLAY_PY,
+    [REPLAY]: replayPy(),
     [TRAFFIC]:
       traffic()
         .map(([t, k]) => `${t} ${k}`)
@@ -177,7 +184,7 @@ async function reportOk(ws: Workspace): Promise<boolean> {
   return want.every((w, i) => lines[i + 1]!.trim() === `${w.key},${w.allowed},${w.blocked}`)
 }
 
-export const rateLimiter: MissionDef = {
+export const rateLimiter: MissionDef = dealtMission(() => ({
   id: 'gateway-rate-limit',
   title: '고객사 한 곳이 챗봇 API를 다 먹었다',
   summary:
@@ -204,7 +211,7 @@ export const rateLimiter: MissionDef = {
     {
       id: 'replay',
       label: '어제 트래픽으로 효과 확인해 ~/limiter-report.csv 로 저장',
-      hint: '`python3 replay.py traffic-1209.log > ~/limiter-report.csv` 그리고 `cat ~/limiter-report.csv`. kb-insure 만 많이 막히고 나머지는 거의 다 통과해야 해요.',
+      hint: `\`python3 replay.py traffic-1209.log > ~/limiter-report.csv\` 그리고 \`cat ~/limiter-report.csv\`. ${noisy()} 만 많이 막히고 나머지는 거의 다 통과해야 해요.`,
       check: reportOk,
     },
   ],
@@ -212,8 +219,8 @@ export const rateLimiter: MissionDef = {
   solution: [
     {
       title: '무엇이 들어왔나',
-      commands: ['cd ~/dativus-gateway', 'head traffic-1209.log', 'grep -c kb-insure traffic-1209.log'],
-      text: 'kb-insure 가 30초 동안 120건(초당 4건). 다른 고객사는 1~2초에 한 건.',
+      commands: ['cd ~/dativus-gateway', 'head traffic-1209.log', `grep -c ${noisy()} traffic-1209.log`],
+      text: `${noisy()} 가 30초 동안 120건(초당 4건). 다른 고객사는 1~2초에 한 건.`,
     },
     {
       title: '토큰 버킷 완성',
@@ -228,7 +235,7 @@ export const rateLimiter: MissionDef = {
         'python3 replay.py traffic-1209.log > ~/limiter-report.csv',
         'cat ~/limiter-report.csv',
       ],
-      text: 'kb-insure 는 초당 2건 + 처음 5건만 통과하고 나머지는 막힌다. dativus-web 의 새로고침 6건 중 1건만 막혀, 평소 손님은 거의 못 느낀다.',
+      text: `${noisy()} 는 초당 ${refill()}건 + 처음 ${capacity()}건만 통과하고 나머지는 막힌다. dativus-web 의 새로고침은 한꺼번에 6건이 와도 ${webBlocked() ? `${webBlocked()}건만 막혀` : '하나도 안 막혀'}, 평소 손님은 거의 못 느낀다.`,
     },
   ],
 
@@ -236,7 +243,7 @@ export const rateLimiter: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '어제 14시에 챗봇 API 가 30초 동안 먹통이었다. kb-insure 가 야간 배치를 낮에 잘못 돌려서 초당 4건씩 쏟아부었어. 그 한 곳 때문에 다른 고객사가 다 느려졌다. 다시는 이런 일 없게 해. ~/dativus-gateway',
+        text: `어제 14시에 챗봇 API 가 30초 동안 먹통이었다. ${noisy()} 가 야간 배치를 낮에 잘못 돌려서 초당 4건씩 쏟아부었어. 그 한 곳 때문에 다른 고객사가 다 느려졌다. 다시는 이런 일 없게 해. ~/dativus-gateway`,
         prompt: 'd-limit',
       },
       {
@@ -255,7 +262,7 @@ export const rateLimiter: MissionDef = {
     complete: [
       {
         from: 'devil',
-        text: 'kb-insure 엔 "초당 2건 넘으면 429" 로 공지했다. 다른 고객사는 아무것도 못 느꼈을 거다. 잘했어.',
+        text: `${noisy()} 엔 "초당 ${refill()}건 넘으면 429" 로 공지했다. 다른 고객사는 아무것도 못 느꼈을 거다. 잘했어.`,
       },
       { from: 'angel', text: '막는 것도 서비스예요. 한 곳 때문에 모두가 멈추지 않게!' },
     ],
@@ -267,11 +274,11 @@ export const rateLimiter: MissionDef = {
           reactions: [{ from: 'devil', text: '그래. 전체를 막으면 그게 또 장애야.' }],
         },
         {
-          text: 'kb-insure 를 그냥 차단하면 안 될까요?',
+          text: `${noisy()} 를 그냥 차단하면 안 될까요?`,
           effects: { devil: -3, angel: -1 },
           reactions: [{ from: 'devil', text: '돈 내는 고객이다. 막을 게 아니라 속도를 맞추게 해야지.' }],
         },
       ],
     },
   },
-}
+}))

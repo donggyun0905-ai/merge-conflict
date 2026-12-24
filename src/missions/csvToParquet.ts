@@ -4,6 +4,7 @@ import { parquetFiles, parseParquet } from '../parquet/inspect'
 import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
+import { perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -47,7 +48,7 @@ export function dayRows(day: string): Reading[] {
     return {
       station: STATIONS[i % STATIONS.length]!,
       measured_at: `${day} ${String(Math.floor(minute / 60) % 24).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`,
-      pm10: 20 + ((i * 31 + d * 17) % 120),
+      pm10: 20 + ((i * perDeal(31, 37, 41, 43) + d * 17) % 120),
       pm25: 8 + ((i * 13 + d * 5) % 60),
       o3: Math.round((0.01 + ((i * 7) % 50) / 1000) * 1000) / 1000,
       no2: Math.round((0.005 + ((i * 11) % 40) / 1000) * 1000) / 1000,

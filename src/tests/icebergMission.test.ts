@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dataPlatformMissions, rankTrack, trainingBefore } from '../data/campaign'
 import { expertFor } from '../data/staff'
 import { missionById } from '../missions'
-import { BAD, SNAP, TABLE, TRINO, icebergRollback as job } from '../missions/icebergRollback'
+import { TABLE, TRINO, bad, snaps, icebergRollback as job } from '../missions/icebergRollback'
 import { EDU_SNAP, EDU_TABLE, icebergTraining } from '../missions/training/iceberg'
 import { HOME } from '../terminal/fs'
 import { plainText } from '../terminal/io'
@@ -35,7 +35,7 @@ describe('Iceberg 교육 · 되돌리기 업무 (G-6e-2)', { timeout: 120_000 },
   it('스냅샷 id 는 정해져 있어서 풀이 · 힌트와 맞는다', async () => {
     const t = await ready(job)
     const ids = (await t.q(`SELECT snapshot_id FROM "${TABLE}$snapshots" ORDER BY committed_at`)).replace(/"/g, '')
-    expect(ids.split('\n')).toEqual(SNAP)
+    expect(ids.split('\n')).toEqual(snaps())
     const tr = await ready(icebergTraining)
     expect(
       (await tr.run(`${TRINO} --execute 'SELECT snapshot_id FROM "${EDU_TABLE}$snapshots" ORDER BY committed_at'`))
@@ -47,10 +47,10 @@ describe('Iceberg 교육 · 되돌리기 업무 (G-6e-2)', { timeout: 120_000 },
   it('되돌리기만 하면 3/6 이 빠졌다고, DELETE 로 맞추면 되돌리라고 알려 준다', async () => {
     const t = await ready(job)
     await t.q(`SELECT * FROM "${TABLE}$snapshots"`)
-    await t.q(`SELECT count(*) FROM ${TABLE} FOR VERSION AS OF ${SNAP[1]}`)
-    await t.run(`echo ${SNAP[1]} > ~/oncall/iceberg/cause.txt`)
+    await t.q(`SELECT count(*) FROM ${TABLE} FOR VERSION AS OF ${snaps()[1]}`)
+    await t.run(`echo ${snaps()[1]} > ~/oncall/iceberg/cause.txt`)
     expect(await t.stuck('cause')).toContain('정상 커밋')
-    await t.run(`echo ${BAD} > ~/oncall/iceberg/cause.txt`)
+    await t.run(`echo ${bad()} > ~/oncall/iceberg/cause.txt`)
 
     // DELETE: the numbers are right but the bad commit is still in the line.
     await t.q("DELETE FROM store_sales WHERE load_id = 'L0305-retry'")
@@ -58,9 +58,11 @@ describe('Iceberg 교육 · 되돌리기 업무 (G-6e-2)', { timeout: 120_000 },
     expect(await passedSteps(job, t.ws)).toBe(3)
 
     // Rollback only: the 03-06 rows are gone with it.
-    await t.q(`CALL iceberg.system.rollback_to_snapshot('lake', '${TABLE}', ${SNAP[1]})`)
+    await t.q(`CALL iceberg.system.rollback_to_snapshot('lake', '${TABLE}', ${snaps()[1]})`)
     expect(await t.stuck('fix')).toContain('3/6')
-    await t.q(`INSERT INTO ${TABLE} SELECT * FROM ${TABLE} FOR VERSION AS OF ${SNAP[3]} WHERE dt = DATE '2026-03-06'`)
+    await t.q(
+      `INSERT INTO ${TABLE} SELECT * FROM ${TABLE} FOR VERSION AS OF ${snaps()[3]} WHERE dt = DATE '2026-03-06'`,
+    )
     expect(await passedSteps(job, t.ws)).toBe(4)
   })
 })

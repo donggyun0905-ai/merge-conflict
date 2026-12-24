@@ -15,6 +15,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { ranCommand } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -30,8 +31,9 @@ export const LOG_DAYS = 800
 export const LOG_GIB = 40
 export const TMP_DAYS = 60
 export const TMP_GIB = 200
-export const KEEP_TMP = 7
-export const HOT_DAYS = 30
+/** What the README asks: days to keep Spark's temp output, and days the analysts read an access log. */
+export const keepTmp = () => perDeal(7, 10, 5, 14)
+export const hotDays = () => perDeal(30, 45, 60, 35)
 export const RETAIN_DAYS = 730
 /** USD a month for all of S3: the platform team's budget. */
 export const BUDGET = 300
@@ -40,7 +42,7 @@ const dt = (now: number, age: number) => new Date(now - age * DAY).toISOString()
 export const accessKey = (now: number, age: number) => `access/dt=${dt(now, age)}/access.log.gz`
 export const tmpKey = (now: number, age: number) => `tmp/spark/dt=${dt(now, age)}/part-00000.parquet`
 
-const README = `# S3 비용이 예산의 세 배를 넘었어요
+const readme = () => `# S3 비용이 예산의 세 배를 넘었어요
 
 지난달 S3 청구서가 예산의 세 배가 넘어요 (약 1,100달러). 플랫폼팀 예산은 **S3 전체 월 ${BUDGET}달러**.
 \`aws ce get-cost-and-usage --group-by Type=TAG,Key=team\` 으로 어느 팀 버킷인지,
@@ -50,9 +52,9 @@ const README = `# S3 비용이 예산의 세 배를 넘었어요
 - access/dt=날짜/access.log.gz: 하루 ${LOG_GIB} GiB, 개인정보 처리 시스템 접속 기록.
   - 법 기준 (개인정보의 안전성 확보조치 기준) 으로 최소 1년, 우리는 고객이 5만 명이 넘어 **2년 (${RETAIN_DAYS}일) 보관**.
     그래서 Object Lock (COMPLIANCE, ${RETAIN_DAYS}일) 을 걸어 뒀어요. 2년이 안 된 것은 아무도 못 지워요.
-  - 분석팀이 **최근 ${HOT_DAYS}일 것은 매일** 읽어요 (STANDARD 그대로).
+  - 분석팀이 **최근 ${hotDays()}일 것은 매일** 읽어요 (STANDARD 그대로).
   - 그보다 오래된 것은 감사 때만 꺼내요. 감사 요청이 오면 그날 바로 내야 해요.
-- tmp/spark/dt=날짜/: Spark 임시 결과, 하루 ${TMP_GIB} GiB. **${KEEP_TMP}일** 지나면 아무도 안 봐요. 지금은 지우는 사람이 없어요.
+- tmp/spark/dt=날짜/: Spark 임시 결과, 하루 ${TMP_GIB} GiB. **${keepTmp()}일** 지나면 아무도 안 봐요. 지금은 지우는 사람이 없어요.
 
 ## 저장 등급 (서울 리전 AWS 가격표, 2026-12 기준, GB-월 달러)
 | 등급 | 단가 | 꺼낼 때 | 최소 보관 |
@@ -101,7 +103,7 @@ export function seedLogs(s: CloudState, now: number) {
 async function prepare(disk: Disk) {
   if (await disk.exists(`${COST_DIR}/README.md`)) return
   await disk.mkdirp(COST_DIR)
-  await disk.writeText(`${COST_DIR}/README.md`, README)
+  await disk.writeText(`${COST_DIR}/README.md`, readme())
   await disk.writeText(`${COST_DIR}/lifecycle.example.json`, EXAMPLE)
   const s = await readState(disk)
   seedLogs(s, Date.now())
@@ -112,13 +114,13 @@ const objects = (s: CloudState) => Object.entries(s.buckets[BUCKET]?.objects ?? 
 
 export function tmpOk(s: CloudState, now: number) {
   const tmp = objects(s).filter(([k]) => k.startsWith('tmp/'))
-  const young = tmp.filter(([, o]) => ageDays(o, now) < KEEP_TMP).length
-  return young === KEEP_TMP && tmp.every(([, o]) => ageDays(o, now) <= KEEP_TMP)
+  const young = tmp.filter(([, o]) => ageDays(o, now) < keepTmp()).length
+  return young === keepTmp() && tmp.every(([, o]) => ageDays(o, now) <= keepTmp())
 }
 
 export function hotOk(s: CloudState, now: number) {
-  const hot = objects(s).filter(([k, o]) => k.startsWith('access/') && ageDays(o, now) < HOT_DAYS)
-  return hot.length === HOT_DAYS && hot.every(([, o]) => o.cls === 'STANDARD')
+  const hot = objects(s).filter(([k, o]) => k.startsWith('access/') && ageDays(o, now) < hotDays())
+  return hot.length === hotDays() && hot.every(([, o]) => o.cls === 'STANDARD')
 }
 
 const viewed = async (ws: Workspace) => ranCommand(ws, ['shell'], /aws ce get-cost-and-usage/)
@@ -134,23 +136,24 @@ async function archived(ws: Workspace) {
 }
 
 const B = `s3://${BUCKET}`
-const RULES = JSON.stringify({
-  Rules: [
-    { ID: 'tmp-7d', Filter: { Prefix: 'tmp/spark/' }, Status: 'Enabled', Expiration: { Days: KEEP_TMP } },
-    {
-      ID: 'access-archive',
-      Filter: { Prefix: 'access/' },
-      Status: 'Enabled',
-      Transitions: [{ Days: HOT_DAYS, StorageClass: 'GLACIER_IR' }],
-      Expiration: { Days: RETAIN_DAYS },
-    },
-  ],
-})
+const rules = () =>
+  JSON.stringify({
+    Rules: [
+      { ID: `tmp-${keepTmp()}d`, Filter: { Prefix: 'tmp/spark/' }, Status: 'Enabled', Expiration: { Days: keepTmp() } },
+      {
+        ID: 'access-archive',
+        Filter: { Prefix: 'access/' },
+        Status: 'Enabled',
+        Transitions: [{ Days: hotDays(), StorageClass: 'GLACIER_IR' }],
+        Expiration: { Days: RETAIN_DAYS },
+      },
+    ],
+  })
 
-export const cloudLifecycle: MissionDef = {
+export const cloudLifecycle: MissionDef = dealtMission(() => ({
   id: 'cloud-log-lifecycle',
   title: 'S3 비용 줄이기: 수명 주기 규칙',
-  summary: `S3 청구서가 예산의 세 배를 넘었다. 접속 기록은 2년 보관하되 ${HOT_DAYS}일 지나면 싼 등급으로, Spark 임시 결과는 ${KEEP_TMP}일 뒤 지우는 수명 주기 규칙을 넣어 다음 달 예상을 월 ${BUDGET}달러 아래로 낮춘다.`,
+  summary: `S3 청구서가 예산의 세 배를 넘었다. 접속 기록은 2년 보관하되 ${hotDays()}일 지나면 싼 등급으로, Spark 임시 결과는 ${keepTmp()}일 뒤 지우는 수명 주기 규칙을 넣어 다음 달 예상을 월 ${BUDGET}달러 아래로 낮춘다.`,
   rank: '시니어',
   skill: 'AWS · Linux',
   service: 'Dativus',
@@ -173,24 +176,24 @@ export const cloudLifecycle: MissionDef = {
     },
     {
       id: 'tmp',
-      label: `tmp/spark/ 는 ${KEEP_TMP}일 지나면 지워지게`,
-      hint: `규칙 파일을 만들어요: \`cp ~/cloud-cost/lifecycle.example.json ~/cloud-cost/lifecycle.json\` → 편집 (Prefix \`tmp/spark/\`, Transitions 는 빼고 Expiration Days ${KEEP_TMP}) → \`aws s3api put-bucket-lifecycle-configuration --bucket ${BUCKET} --lifecycle-configuration file://~/cloud-cost/lifecycle.json\`. 연습용 S3 는 규칙을 바로 돌려요 (실제는 하루 한 번).`,
-      gui: `클라우드 콘솔 \`S3\` 탭에서 ${BUCKET} → \`수명 주기\` 에서 규칙 줄 하나: 접두사 \`tmp/spark/\`, 만료 ${KEEP_TMP}일 → \`규칙 저장\`.`,
+      label: `tmp/spark/ 는 ${keepTmp()}일 지나면 지워지게`,
+      hint: `규칙 파일을 만들어요: \`cp ~/cloud-cost/lifecycle.example.json ~/cloud-cost/lifecycle.json\` → 편집 (Prefix \`tmp/spark/\`, Transitions 는 빼고 Expiration Days ${keepTmp()}) → \`aws s3api put-bucket-lifecycle-configuration --bucket ${BUCKET} --lifecycle-configuration file://~/cloud-cost/lifecycle.json\`. 연습용 S3 는 규칙을 바로 돌려요 (실제는 하루 한 번).`,
+      gui: `클라우드 콘솔 \`S3\` 탭에서 ${BUCKET} → \`수명 주기\` 에서 규칙 줄 하나: 접두사 \`tmp/spark/\`, 만료 ${keepTmp()}일 → \`규칙 저장\`.`,
       check: tmpDone,
       async stuck(ws) {
         const s = await readState(ws.disk)
         const now = Date.now()
         const tmp = objects(s).filter(([k]) => k.startsWith('tmp/'))
-        if (tmp.filter(([, o]) => ageDays(o, now) < KEEP_TMP).length < KEEP_TMP)
-          return `최근 ${KEEP_TMP}일 임시 결과까지 지웠어요. 아직 쓰는 배치가 있어요. 만료 일수를 ${KEEP_TMP} 로.`
+        if (tmp.filter(([, o]) => ageDays(o, now) < keepTmp()).length < keepTmp())
+          return `최근 ${keepTmp()}일 임시 결과까지 지웠어요. 아직 쓰는 배치가 있어요. 만료 일수를 ${keepTmp()} 로.`
         return null
       },
     },
     {
       id: 'archive',
-      label: `access/ 는 ${HOT_DAYS}일 뒤 싼 등급으로, 다음 달 예상이 월 ${BUDGET}달러 이하`,
-      hint: `같은 파일 Rules 에 규칙을 하나 더 (put 은 규칙 전체를 바꿔요, tmp 규칙도 같이): Prefix \`access/\`, Transitions \`[{"Days": ${HOT_DAYS}, "StorageClass": "GLACIER_IR"}]\`, Expiration Days ${RETAIN_DAYS}. 감사 때 바로 꺼내야 하니 GLACIER_IR (밀리초). → \`aws ce get-cost-forecast\` 로 예상 확인, \`aws s3api list-objects-v2 --bucket ${BUCKET} --prefix access/ --max-items 40\` 로 등급 확인.`,
-      gui: `클라우드 콘솔 \`수명 주기\` 에서 \`규칙 더하기\`: 접두사 \`access/\`, ${HOT_DAYS}일 뒤 GLACIER_IR, 만료 ${RETAIN_DAYS}일 → \`규칙 저장\` → \`비용\` 탭에서 다음 달 예상.`,
+      label: `access/ 는 ${hotDays()}일 뒤 싼 등급으로, 다음 달 예상이 월 ${BUDGET}달러 이하`,
+      hint: `같은 파일 Rules 에 규칙을 하나 더 (put 은 규칙 전체를 바꿔요, tmp 규칙도 같이): Prefix \`access/\`, Transitions \`[{"Days": ${hotDays()}, "StorageClass": "GLACIER_IR"}]\`, Expiration Days ${RETAIN_DAYS}. 감사 때 바로 꺼내야 하니 GLACIER_IR (밀리초). → \`aws ce get-cost-forecast\` 로 예상 확인, \`aws s3api list-objects-v2 --bucket ${BUCKET} --prefix access/ --max-items 40\` 로 등급 확인.`,
+      gui: `클라우드 콘솔 \`수명 주기\` 에서 \`규칙 더하기\`: 접두사 \`access/\`, ${hotDays()}일 뒤 GLACIER_IR, 만료 ${RETAIN_DAYS}일 → \`규칙 저장\` → \`비용\` 탭에서 다음 달 예상.`,
       check: archived,
       async stuck(ws) {
         const s = await readState(ws.disk)
@@ -198,7 +201,7 @@ export const cloudLifecycle: MissionDef = {
         if (!tmpOk(s, now))
           return 'tmp/spark/ 규칙이 사라졌어요. put-bucket-lifecycle-configuration 은 규칙 전체를 바꿔요. 두 규칙을 한 파일에.'
         if (!hotOk(s, now))
-          return `최근 ${HOT_DAYS}일 접속 기록이 STANDARD 가 아니에요. 분석팀이 매일 읽어요. 규칙의 Days 를 ${HOT_DAYS} 로 고치고, 이미 옮겨진 것은 \`aws s3 cp s3://${BUCKET}/키 s3://${BUCKET}/키 --storage-class STANDARD\` 로 되돌려요.`
+          return `최근 ${hotDays()}일 접속 기록이 STANDARD 가 아니에요. 분석팀이 매일 읽어요. 규칙의 Days 를 ${hotDays()} 로 고치고, 이미 옮겨진 것은 \`aws s3 cp s3://${BUCKET}/키 s3://${BUCKET}/키 --storage-class STANDARD\` 로 되돌려요.`
         const f = forecastTotal(s)
         if (
           f > BUDGET &&
@@ -224,16 +227,16 @@ export const cloudLifecycle: MissionDef = {
     {
       title: '수명 주기 규칙',
       commands: [
-        `aws s3api put-bucket-lifecycle-configuration --bucket ${BUCKET} --lifecycle-configuration '${RULES}'`,
+        `aws s3api put-bucket-lifecycle-configuration --bucket ${BUCKET} --lifecycle-configuration '${rules()}'`,
         `aws s3api get-bucket-lifecycle-configuration --bucket ${BUCKET}`,
       ],
-      text: '규칙 두 개를 한 번에 넣는다 (put 은 규칙 전체를 바꾼다). 길면 JSON 파일로 두고 file://~/cloud-cost/lifecycle.json 처럼 넘긴다. 임시 결과는 7일 뒤 지우고, 접속 기록은 30일 뒤 GLACIER_IR (감사 때 바로 꺼냄), 2년 뒤 지운다.',
+      text: `규칙 두 개를 한 번에 넣는다 (put 은 규칙 전체를 바꾼다). 길면 JSON 파일로 두고 file://~/cloud-cost/lifecycle.json 처럼 넘긴다. 임시 결과는 ${keepTmp()}일 뒤 지우고, 접속 기록은 ${hotDays()}일 뒤 GLACIER_IR (감사 때 바로 꺼냄), 2년 뒤 지운다.`,
     },
     {
       title: '확인',
       commands: [
         'aws ce get-cost-forecast',
-        `aws s3api list-objects-v2 --bucket ${BUCKET} --prefix access/ --max-items 35`,
+        `aws s3api list-objects-v2 --bucket ${BUCKET} --prefix access/ --max-items ${hotDays() + 5}`,
       ],
       text: '다음 달 예상이 예산 아래. 2년이 안 된 접속 기록은 Object Lock 때문에 규칙으로도 지워지지 않는다 (법정 보관). 데이터는 넣을 때 언제 지울지도 같이 정한다.',
     },
@@ -253,7 +256,9 @@ export const cloudLifecycle: MissionDef = {
     ],
     steps: {
       bill: [{ from: 'taesik', text: '거의 STANDARD 저장 요금이죠? tmp/spark 부터 정리해요.' }],
-      tmp: [{ from: 'taesik', text: '임시 결과 정리됐어요. 이제 접속 기록. 최근 30일은 분석팀이 매일 써요.' }],
+      tmp: [
+        { from: 'taesik', text: `임시 결과 정리됐어요. 이제 접속 기록. 최근 ${hotDays()}일은 분석팀이 매일 써요.` },
+      ],
     },
     complete: [
       { from: 'devil', text: '다음 달 예상 받았다. 재무팀이 웃더라.' },
@@ -277,4 +282,4 @@ export const cloudLifecycle: MissionDef = {
       ],
     },
   },
-}
+}))

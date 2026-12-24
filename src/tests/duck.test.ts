@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { duckBackend } from '../duck/backend'
 import type { DuckResult } from '../duck/backend'
 import { formatResult } from '../duck/format'
-import { HOT_USER, LAKE, LAKE_DAYS, ensureLake, ordersCsv } from '../duck/lake'
+import { LAKE, LAKE_DAYS, ensureLake, hotUser, ordersCsv } from '../duck/lake'
 import { DuckSession, appSession, splitStatements } from '../duck/session'
 import { isAttempt } from '../game/help'
 import { appsFor } from '../os/windows'
@@ -133,7 +133,7 @@ describe('DuckDB 분석 SQL (진짜 엔진)', () => {
     const top = await one(
       `SELECT user_id, round(100.0 * count(*) / sum(count(*)) OVER (), 0) FROM '${LAKE}/events/**/*.csv' GROUP BY 1 ORDER BY count(*) DESC LIMIT 1`,
     )
-    expect(top[0]![0]).toBe(String(HOT_USER))
+    expect(top[0]![0]).toBe(String(hotUser()))
     expect(Number(top[0]![1])).toBeGreaterThan(25)
   })
 

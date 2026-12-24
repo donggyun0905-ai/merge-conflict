@@ -4,6 +4,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import type { Workspace } from '../terminal/workspace'
 import { readCsv } from './dataQuality'
+import { perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -27,7 +28,7 @@ export function payments(ds: string) {
   return Array.from({ length: 12 }, (_, i) => ({
     payment_id: d * 100 + i,
     merchant: MERCHANTS[(i * 3 + d) % MERCHANTS.length]!,
-    amount: 1000 * (3 + ((i * 7 + d) % 17)),
+    amount: 1000 * (3 + ((i * perDeal(7, 5, 9, 11) + d) % 17)),
   }))
 }
 

@@ -4,6 +4,7 @@ import { HOME } from '../terminal/fs'
 import type { Disk } from '../terminal/fs'
 import { ranCommand } from '../terminal/workspace'
 import type { Workspace } from '../terminal/workspace'
+import { dealtMission, perDeal } from './dealt'
 import type { MissionDef } from './types'
 
 /**
@@ -21,12 +22,19 @@ export const FATAL = 'FATAL:  sorry, too many clients already'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n: number) => String(n).padStart(2, '0')
-/** Seconds after 08:50 → HH:MM:SS. */
+/** When the outage starts, in minutes of the day, and how many workers the new report opens. */
+const start = () => perDeal(9 * 60 + 10, 8 * 60 + 40, 10 * 60 + 20, 7 * 60 + 50)
+const workers = () => perDeal(120, 150, 80, 200)
+const hm = (min: number) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`
+const from = () => hm(start())
+const till = () => hm(start() + 4)
+const hour = () => Math.floor(start() / 60)
+/** Seconds after 20 minutes before the outage → HH:MM:SS. */
 const clock = (s: number) => {
-  const t = 8 * 3600 + 50 * 60 + s
+  const t = (start() - 20) * 60 + s
   return `${pad(Math.floor(t / 3600))}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}`
 }
-/** The outage: 09:10:00 – 09:14:30, in seconds after 08:50. */
+/** The outage: four and a half minutes, in seconds after the lines begin. */
 const FROM = 20 * 60
 const TO = 24 * 60 + 30
 const END = 40 * 60
@@ -67,7 +75,7 @@ export function scenario(day: string): Record<string, Record<string, string[]>> 
     'batch-01': {
       '/var/log/cron.log': [`${day} ${clock(FROM)} CRON[3321]: (report) CMD (/opt/report/${REPORT_JOB}.sh)`],
       [`/var/log/batch/${REPORT_JOB}.log`]: [
-        `${day} ${clock(FROM)} ${REPORT_JOB} 시작 (새 버전: 병렬 workers=120, 워커마다 DB 연결 1개)`,
+        `${day} ${clock(FROM)} ${REPORT_JOB} 시작 (새 버전: 병렬 workers=${workers()}, 워커마다 DB 연결 1개)`,
         `${day} ${clock(TO)} ${REPORT_JOB} 끝 (rows=88412)`,
       ],
     },
@@ -116,9 +124,9 @@ const isMetric = (text: string) => {
   }
 }
 
-export const api502LogSearch: MissionDef = {
+export const api502LogSearch: MissionDef = dealtMission(() => ({
   id: 'api-502-logsearch',
-  title: '아침 9시 10분, 4분 동안 502',
+  title: `아침 ${hour()}시 ${start() % 60}분, 4분 동안 502`,
   summary:
     '오늘 아침 맑은 출근길이 4분쯤 502 를 냈다. 서버마다 들어가 grep 하지 않고, 회사 로그 검색 (logcli · 로그 탭) 으로 네 서버의 로그를 한 번에 시간순으로 맞춰 원인을 찾고 보고서를 쓴다.',
   rank: '시니어',
@@ -147,7 +155,7 @@ export const api502LogSearch: MissionDef = {
     {
       id: 'count',
       label: 'nginx 502 를 시간대별로 세어 언제부터 언제까지인지',
-      hint: '`logcli query \'sum(count_over_time({job="nginx"} |= " 502 " [1m]))\'` 처럼 세거나, `logcli query \'{job="nginx"} |= " 502 "\' --since=1h --forward` 로 처음과 끝 줄. 502 는 09:10 부터 09:14 까지예요.',
+      hint: `\`logcli query 'sum(count_over_time({job="nginx"} |= " 502 " [1m]))'\` 처럼 세거나, \`logcli query '{job="nginx"} |= " 502 "' --since=1h --forward\` 로 처음과 끝 줄. 502 는 ${from()} 부터 ${till()} 까지예요.`,
       gui: '로그 탭에서 `{job="nginx"} |= " 502 "` 를 실행.',
       check: async (ws) =>
         (await queries(ws)).some(
@@ -180,19 +188,19 @@ export const api502LogSearch: MissionDef = {
     {
       id: 'batch',
       label: '그 시각 batch-01 에서 시작한 작업 찾기',
-      hint: '`logcli query \'{host="batch-01"}\' --since=1h`. 09:10:00 에 cron 이 무엇을 돌렸고, 그 작업이 연결을 몇 개 열었는지.',
+      hint: `\`logcli query '{host="batch-01"}' --since=1h\`. ${from()}:00 에 cron 이 무엇을 돌렸고, 그 작업이 연결을 몇 개 열었는지.`,
       gui: '로그 탭에서 `{host="batch-01"}`.',
-      check: async (ws) => (await queries(ws)).some((q) => q.shown.some((l) => /workers=120/.test(l))),
+      check: async (ws) => (await queries(ws)).some((q) => q.shown.some((l) => l.includes(`workers=${workers()}`))),
     },
     {
       id: 'report',
       label: `보고서 ${REPORT}: 언제 · 무엇이 · 왜`,
-      hint: '세 줄이면 돼요: 언제 (09:10 ~ 09:14), 어디서 무엇이 (db-01 PostgreSQL 이 "too many clients" 로 거절 → API 오류 → nginx 502), 왜 (batch-01 의 station_report 새 버전이 연결 120개).',
+      hint: `세 줄이면 돼요: 언제 (${from()} ~ ${till()}), 어디서 무엇이 (db-01 PostgreSQL 이 "too many clients" 로 거절 → API 오류 → nginx 502), 왜 (batch-01 의 station_report 새 버전이 연결 ${workers()}개).`,
       gui: `에디터에서 \`${REPORT}\` 를 만들어 써요.`,
       check: async (ws) => {
         const t = await ws.disk.readText(REPORT).catch(() => '')
         return (
-          /09:1\d/.test(t) &&
+          t.includes(from().slice(0, 4)) &&
           /station_report|batch-01/.test(t) &&
           /too many clients|max_connections|연결|커넥션/.test(t) &&
           /db-01|postgres|PostgreSQL|DB/i.test(t)
@@ -213,7 +221,7 @@ export const api502LogSearch: MissionDef = {
         'logcli query \'sum(count_over_time({job="nginx"} |= " 502 " [10m]))\'',
         'logcli query \'{job="nginx"} |= " 502 "\' --since=1h --forward --limit=3',
       ],
-      text: '09:10:20 부터 09:14:20 까지. 그 앞뒤는 200 이다.',
+      text: `${from()}:20 부터 ${till()}:20 까지. 그 앞뒤는 200 이다.`,
     },
     {
       title: '같은 시각의 API · DB · 배치',
@@ -222,14 +230,14 @@ export const api502LogSearch: MissionDef = {
         'logcli query \'{host="db-01"}\' --since=1h --forward --limit=3',
         'logcli query \'{host="batch-01"}\' --since=1h',
       ],
-      text: 'API 는 DB 가 "too many clients" 로 거절했다고 하고, DB 는 09:10 에 report 사용자가 들어온 직후부터 거절했다. batch-01 의 station_report 새 버전이 워커 120개에 연결을 하나씩 열었다.',
+      text: `API 는 DB 가 "too many clients" 로 거절했다고 하고, DB 는 ${from()} 에 report 사용자가 들어온 직후부터 거절했다. batch-01 의 station_report 새 버전이 워커 ${workers()}개에 연결을 하나씩 열었다.`,
     },
     {
       title: '보고서',
       commands: [
-        `echo '언제: 09:10 ~ 09:14 (4분), 맑은 출근길 API 502' > ${REPORT}`,
+        `echo '언제: ${from()} ~ ${till()} (4분), 맑은 출근길 API 502' > ${REPORT}`,
         `echo '무엇이: db-01 PostgreSQL 이 too many clients 로 새 연결을 거절 → commute-api 오류 → nginx 502' >> ${REPORT}`,
-        `echo '왜: batch-01 station_report 새 버전이 09:10 cron 에서 워커 120개 · 연결 120개를 열어 max_connections 를 다 씀' >> ${REPORT}`,
+        `echo '왜: batch-01 station_report 새 버전이 ${from()} cron 에서 워커 ${workers()}개 · 연결 ${workers()}개를 열어 max_connections 를 다 씀' >> ${REPORT}`,
         `cat ${REPORT}`,
       ],
       text: '다음 할 일은 배치의 연결 수를 풀로 묶거나 (예: 10개), 배치 전용 DB 사용자에 연결 한도를 두는 것.',
@@ -240,7 +248,7 @@ export const api502LogSearch: MissionDef = {
     assign: [
       {
         from: 'devil',
-        text: '오늘 아침 9시 10분부터 4분 동안 맑은 출근길이 502 였다. 지금은 멀쩡하고. 원인 찾아 와. 서버 넷 하나씩 들어가서 grep 하지 말고.',
+        text: `오늘 아침 ${hour()}시 ${start() % 60}분부터 4분 동안 맑은 출근길이 502 였다. 지금은 멀쩡하고. 원인 찾아 와. 서버 넷 하나씩 들어가서 grep 하지 말고.`,
       },
       {
         from: 'taesik',
@@ -257,4 +265,4 @@ export const api502LogSearch: MissionDef = {
       { from: 'taesik', text: '서버를 가로질러 시간을 맞추는 게 로그 검색의 힘이에요.' },
     ],
   },
-}
+}))

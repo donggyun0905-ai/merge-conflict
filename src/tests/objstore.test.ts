@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dataPlatformMissions, rankTrack, trainingBefore } from '../data/campaign'
 import { incidents } from '../data/incidents'
 import { missionById } from '../missions'
-import { BUDGET, BUCKET as LOGS, HOT_DAYS, KEEP_TMP, cloudLifecycle as life } from '../missions/cloudLifecycle'
+import { BUDGET, BUCKET as LOGS, cloudLifecycle as life, hotDays, keepTmp } from '../missions/cloudLifecycle'
 import { BUCKET as SHARE, KEY, cloudPublicBucket as pub, recoverCloudPublic } from '../missions/cloudPublicBucket'
 import { EDU_BUCKET, EDU_KEY, cloudTraining as edu } from '../missions/training/cloud'
 import type { MissionDef } from '../missions/types'
@@ -159,12 +159,12 @@ describe('클라우드 교육', () => {
 })
 
 const rules = (r: object[]) => JSON.stringify({ Rules: r })
-const tmpRule = { ID: 'tmp', Filter: { Prefix: 'tmp/spark/' }, Status: 'Enabled', Expiration: { Days: KEEP_TMP } }
+const tmpRule = { ID: 'tmp', Filter: { Prefix: 'tmp/spark/' }, Status: 'Enabled', Expiration: { Days: keepTmp() } }
 const accessRule = (cls: string) => ({
   ID: 'access',
   Filter: { Prefix: 'access/' },
   Status: 'Enabled',
-  Transitions: [{ Days: HOT_DAYS, StorageClass: cls }],
+  Transitions: [{ Days: hotDays(), StorageClass: cls }],
   Expiration: { Days: 730 },
 })
 
