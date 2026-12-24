@@ -47,7 +47,10 @@ describe.each(missions.map((m) => [m.id, blackVariant(m)] as const))('블랙 변
       }
       if (step.edit) {
         const text = await disk.readText(step.edit.file)
-        await disk.writeText(step.edit.file, text.replace(step.edit.find, step.edit.replace))
+        await disk.writeText(
+          step.edit.file,
+          text.replace(step.edit.find, () => step.edit!.replace),
+        )
       }
     }
     expect(await passedSteps(def, ws), `터미널 출력:\n${output.join('')}`).toBe(def.steps.length)

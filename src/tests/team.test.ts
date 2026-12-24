@@ -43,7 +43,10 @@ async function solve(t: ReturnType<typeof setup>, p: TeamProject, s: TeamSolve) 
     const path = `${dir}/${s.edit.file}`
     const text = await t.ws.disk.readText(path)
     expect(text, path).toContain(s.edit.find)
-    await t.ws.disk.writeText(path, text.replace(s.edit.find, s.edit.replace))
+    await t.ws.disk.writeText(
+      path,
+      text.replace(s.edit.find, () => s.edit.replace),
+    )
     return t.ws.afterChange()
   }
   if ('write' in s) {

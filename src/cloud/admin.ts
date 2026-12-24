@@ -21,8 +21,8 @@ export const ADMIN_LIMITS = {
   /** Wrong logins per address in a window before it has to wait. */
   failMax: 5,
   failWindowSec: 15 * 60,
-  /** Largest page accepted, in characters. D1 keeps up to 2 MB a row. */
-  docChars: 1_500_000,
+  /** Largest page accepted, in bytes. D1 keeps up to 2 MB a row. */
+  docBytes: 1_900_000,
 }
 
 const DOC_ID = 'answers'
@@ -199,8 +199,8 @@ export async function handleAdmin(request: Request, env: AdminEnv): Promise<Resp
     if (request.method === 'GET') return send(uploadForm())
     if (!sameOrigin(request)) return send('', 403)
     if (!env.DB) return send(uploadForm('D1 이 연결돼 있지 않아 저장할 수 없어요 (Bindings 의 DB).'), 503)
-    if ((Number(request.headers.get('content-length')) || 0) > ADMIN_LIMITS.docChars + 10_000)
-      return send(uploadForm('파일이 너무 커요 (1.5MB 까지).'), 413)
+    if ((Number(request.headers.get('content-length')) || 0) > ADMIN_LIMITS.docBytes + 10_000)
+      return send(uploadForm('파일이 너무 커요 (1.9MB 까지).'), 413)
     let html = ''
     try {
       const file = (await request.formData()).get('file')
@@ -208,8 +208,8 @@ export async function handleAdmin(request: Request, env: AdminEnv): Promise<Resp
     } catch {
       return send(uploadForm('파일을 읽지 못했어요.'), 400)
     }
-    if (!html.trim() || html.length > ADMIN_LIMITS.docChars)
-      return send(uploadForm('비어 있거나 너무 큰 파일이에요 (1.5MB 까지).'), 400)
+    if (!html.trim() || new TextEncoder().encode(html).length > ADMIN_LIMITS.docBytes)
+      return send(uploadForm('비어 있거나 너무 큰 파일이에요 (1.9MB 까지).'), 400)
     await env.DB.prepare(
       'INSERT INTO admin_docs (id, html, updated_at) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET html = excluded.html, updated_at = excluded.updated_at',
     )

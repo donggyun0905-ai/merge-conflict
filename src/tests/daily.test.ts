@@ -64,7 +64,10 @@ async function runStep(t: ReturnType<typeof testWorkspace>, step: DailyStep, dir
   const path = `${dir}/${step.edit.file}`
   const text = await t.ws.disk.readText(path)
   expect(text, path).toContain(step.edit.find)
-  await t.ws.disk.writeText(path, text.replace(step.edit.find, step.edit.replace))
+  await t.ws.disk.writeText(
+    path,
+    text.replace(step.edit.find, () => step.edit.replace),
+  )
   return ''
 }
 

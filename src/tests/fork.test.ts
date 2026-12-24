@@ -72,7 +72,10 @@ describe('두 상사의 길 (G-9f): 업무 변형', () => {
           for (const sql of step.sql ?? []) expect((await runSql(ws, sql)).error).toBeNull()
           if (step.edit) {
             const text = await disk.readText(step.edit.file)
-            await disk.writeText(step.edit.file, text.replace(step.edit.find, step.edit.replace))
+            await disk.writeText(
+              step.edit.file,
+              text.replace(step.edit.find, () => step.edit!.replace),
+            )
           }
         }
         expect(await passedSteps(def, ws), `터미널 출력:\n${output.join('')}`).toBe(def.steps.length)

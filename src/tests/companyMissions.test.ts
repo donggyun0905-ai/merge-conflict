@@ -17,7 +17,10 @@ async function step(t: T, s: BankStep, dir: string): Promise<string> {
   const path = `${dir}/${s.edit.file}`
   const text = await t.ws.disk.readText(path)
   expect(text, path).toContain(s.edit.find)
-  await t.ws.disk.writeText(path, text.replace(s.edit.find, s.edit.replace))
+  await t.ws.disk.writeText(
+    path,
+    text.replace(s.edit.find, () => s.edit.replace),
+  )
   return ''
 }
 
