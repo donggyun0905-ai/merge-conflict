@@ -375,7 +375,7 @@ export const alertRoutes = job((pick) => {
     summary:
       '모든 알림이 모두에게 간다. 개발 서버 알림에 새벽마다 깨고, 정작 느려진 API 는 규칙이 틀려 늘 울린다. 규칙은 비율로 고치고, 알림은 팀마다 제 주인에게만 가게 길을 나눈다.',
     rank: 'lead',
-    skill: 'Prometheus · Alertmanager',
+    skill: 'Prometheus · Alertmanager · Linux',
     chapter: 'incident-alerts',
     culture: '알림 하나에는 주인 하나. 할 일이 없는 알림은 사람을 깨우지 않는다',
     names: ['black.yml', 'alertmanager.yml', FILE],
@@ -569,7 +569,7 @@ export const nodeDown = job((pick) => {
     skill: 'Kubernetes · Python',
     chapter: 'k8s-pods',
     culture: '자리는 느낌이 아니라 한 주의 최고값으로 정하고, 노드 하나 몫을 비워 둔다',
-    names: ['네임스페이스 hell', 'week.csv', 'plan.py'],
+    names: ['week.csv', 'plan.py'],
     order: 'requests 를 전부 0 으로 하면 다 뜨잖아. 달라는 게 없으면 거절할 것도 없지. 사람도 그렇게 뽑았어.',
     advice: `requests 가 0 인 파드는 자리가 모자랄 때 제일 먼저 쫓겨나요. 반대로 넉넉히 적은 앱은 안 쓰는 자리를 막고요. week.csv 의 최고값에 조금 얹으면 둘 다 풀려요. ${bare.name} 를 특히 보세요.`,
     done: [

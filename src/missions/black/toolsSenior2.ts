@@ -63,7 +63,7 @@ export const zeroDay = job((pick) => {
     summary:
       'Hive 월간 리포트에 매출 0원인 날이 이틀, 두 배인 날이 하루 있다. 폴더 이름이 틀렸거나, 등록이 안 됐거나, 같은 파일이 두 번 올라갔다. HDFS 를 바로잡고 조회도 그달만 읽게 고친다.',
     rank: 'senior',
-    skill: 'Hive · HDFS · Trino',
+    skill: 'Hive · HDFS · Trino · SQL',
     chapter: 'hive-partitions',
     culture: '0원인 날은 장사를 안 한 날이 아니라 확인할 날이다',
     names: [TABLE, 'month.sql', 'report.csv', 'load.sh'],

@@ -62,7 +62,7 @@ export const replayHours = job((pick) => {
       '배포 하나 때문에 그 뒤의 결제가 모두 100분의 1로 저장됐다. 원본은 Kafka 에 남아 있다. 배포한 시각의 오프셋을 찾아 거기부터 다시 읽되, 두 번 넣어도 한 번이 되게 저장을 고친다.',
     rank: 'lead',
     skill: 'Kafka · SQL · Python',
-    chapter: 'messaging',
+    chapter: 'event-outbox',
     culture: '다시 흘려도 괜찮게 만든 다음에 다시 흘린다',
     names: [TOPIC, GROUP, TABLE, 'sink.py'],
     order: '매출이 100분의 1이 됐네? 그럼 전부에 100을 곱해. 전부! 맞는 것도 곱하면 매출이 더 좋아지잖아.',
@@ -311,7 +311,7 @@ export const oneKeyAll = job((pick) => {
     summary:
       '협력사에 준 열쇠가 회사의 모든 버킷을 읽고 지울 수 있다. 버킷 하나는 아예 온 세상에 열려 있고, 임시 파일은 아무도 안 지운다. 열린 것을 닫고, 열쇠는 필요한 폴더만, 파일은 기한을 정한다.',
     rank: 'lead',
-    skill: 'S3 · IAM',
+    skill: 'S3 · IAM · 보안',
     chapter: 'cloud-governance',
     culture: '권한은 "혹시 몰라서" 가 아니라 "지금 하는 일" 만큼 준다',
     names: [MAIN, PARTNER, 'policy.json', 'lifecycle.json'],
@@ -527,7 +527,7 @@ export const wideDelete = job((pick) => {
     skill: 'Iceberg · Trino · Python',
     chapter: 'iceberg',
     culture: '지우기 전에 몇 줄이 지워지는지 먼저 세어 본다',
-    names: [KEY, 'guard.py'],
+    names: ['black_points', 'guard.py'],
     order: '포인트 쓴 기록이 없어졌다고? 그럼 회원들 포인트가 늘어난 거잖아! 고객 만족이네. 놔둬, 놔둬.',
     advice:
       'rollback 하면 그 뒤에 들어온 기록까지 사라져요. Iceberg 는 옛 스냅샷의 파일을 그대로 갖고 있으니 FOR VERSION AS OF 로 지우기 전을 읽어, 잘못 지운 줄만 INSERT 하면 돼요. 테스트 계정 것은 빼고요.',

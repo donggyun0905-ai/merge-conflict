@@ -546,10 +546,10 @@ ${body}`
     summary:
       '결제 API 새 버전을 올렸더니 하나도 안 뜬다. 이미지 이름이 틀렸고, 그걸 고치면 키가, 그다음엔 메모리가 막는다. 먼저 옛 버전으로 살리고, 막는 것을 차례로 치운 뒤 다시 올린다.',
     rank: 'senior',
-    skill: 'Kubernetes',
+    skill: 'Kubernetes · Linux',
     chapter: 'k8s-pods',
     culture: '안 뜨면 먼저 되돌리고, 이유는 파드에게 묻는다',
-    names: ['네임스페이스 hell', 'pay-api', 'pay-key', 'deploy.yaml'],
+    names: ['pay-api', 'pay-key', 'deploy.yaml'],
     order: '파드가 안 떠? 한 서른 개로 늘려. 그중에 하나는 뜨겠지. 확률이라는 게 있잖아.',
     advice:
       '안 뜨는 버전을 서른 개 띄우면 안 뜨는 파드가 서른 개예요. 결제가 멈춰 있으니 먼저 rollout undo 로 살려요. 이유는 kubectl describe pod 맨 아래 Events 에 적혀 있고요. 하나를 고치면 다음 이유가 나올 거예요.',
