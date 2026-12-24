@@ -1,4 +1,5 @@
 import { balance } from '../config/balance'
+import { bossByMission, halfBossFor } from '../data/bosses'
 import { blackTexts, returnScene, returnTexts, HELL } from '../data/black'
 import { paths } from '../data/paths'
 import { rankById, ranks } from '../data/ranks'
@@ -115,7 +116,7 @@ export function blackAssignLine(missionId: string): string | null {
   const due = dueText()
   const by = due ? `${due.text} ${asCto() ? '끝내 주십쇼.' : '끝내.'} ` : ''
   // Its own long work has no handover step (game/work.ts asHandedOut).
-  if (missionId.startsWith('black-') && store.work.done.length >= B().longSteps) return by.trim() || null
+  if (/^(black|boss|hell)-/.test(missionId) && store.work.done.length >= B().longSteps) return by.trim() || null
   return `${by}끝나면 ~/handover/${missionId}.md 인수인계 문서도 ${asCto() ? '채워서 체크해 두십쇼. 전임자가 하다 말았습니다.' : '채워서 체크해 둬. 전임자가 하다 말았어.'}`
 }
 
@@ -198,8 +199,14 @@ export const ownWork = (rank: RankId): string[] => store.black?.drawn?.[rank] ??
 /** Work of the subsidiary this slot was not given, up to its rank: it can be taken in the 기록실. */
 export const undrawnWork = (id: string) =>
   onBlack() &&
-  blackTrackUpTo(store.career.rank, B().startRank, blackPool).includes(id) &&
-  !blackWork('cto').includes(id)
+  !blackWork('cto').includes(id) &&
+  (blackTrackUpTo(store.career.rank, B().startRank, blackPool).includes(id) || missedHalfBoss(id))
+
+/** A 중간 보스 of a rank this slot had passed before there was one: its work can still be done, without the fight. */
+const missedHalfBoss = (id: string) => {
+  const boss = bossByMission[id]
+  return !!boss?.half && !store.records[id] && rankIndex(boss.rank) < rankIndex(store.career.rank)
+}
 
 /** Pay cut and the first words, once the slot is on the path. */
 function arrive(how: 'start' | 'transfer') {
@@ -249,7 +256,11 @@ export function trackOf(rank: RankId): string[] {
   const review = blackReview[rank]
   if (!review) return [...blackWork(rank), ...usual]
   const own = ownWork(rank)
-  return [...blackWork(rank).filter((id) => !own.includes(id)), ...withReview(own, review)]
+  const track = withReview(own, review)
+  // The 중간 보스 waits half way: not part of the draw, and nothing for a save already past this rank.
+  const half = halfBossFor(rank)
+  if (half) track.splice(track.indexOf(own[Math.ceil(own.length / 2) - 1]!) + 1, 0, half.missionId)
+  return [...blackWork(rank).filter((id) => !own.includes(id)), ...track]
 }
 
 /** The black-only work this slot is given up to `rank`. */

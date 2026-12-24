@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { bossScene, closeBossScene } from '../game/boss'
 import { balance } from '../config/balance'
+import { hellSprite } from '../game/hellArt'
 import { artUrl } from '../game/sceneArt'
 import { store } from '../game/store'
 import RichText from './RichText.vue'
@@ -9,6 +10,11 @@ import RichText from './RichText.vue'
 /** 보스전's full-screen moments (game/boss.ts): he appears, a trap springs, the player loses or wins. */
 const boss = computed(() => bossScene.boss)
 const art = computed(() => artUrl(boss.value?.art))
+/** Someone of the office without a picture of their own yet stands there as in the scenes. */
+const MOOD = { intro: 'neutral', trap: 'angry', lose: 'angry', win: 'smile' } as const
+const figure = computed(() =>
+  !art.value && boss.value?.staff && bossScene.kind ? hellSprite(boss.value.staff, MOOD[bossScene.kind]) : undefined,
+)
 const line = ref(0)
 const go = ref<HTMLButtonElement>()
 
@@ -45,12 +51,13 @@ watch(
     <div
       v-if="bossScene.kind && boss"
       class="screen"
-      :class="bossScene.kind"
+      :class="[bossScene.kind, { standing: figure }]"
       role="dialog"
       aria-modal="true"
       :aria-label="HEAD[bossScene.kind]"
     >
       <img v-if="art" :key="`${bossScene.kind}${bossScene.hurts}`" :src="art" alt="" />
+      <img v-else-if="figure" :key="`${bossScene.kind}${bossScene.hurts}-figure`" class="figure" :src="figure" alt="" />
       <div class="card">
         <small>{{ HEAD[bossScene.kind] }}</small>
         <h2>
@@ -58,7 +65,7 @@ watch(
         </h2>
         <p class="says" aria-live="polite">“{{ says }}”</p>
         <p v-if="bossScene.kind === 'intro' && line === boss.intro.length - 1" class="note">
-          단계를 풀 때마다 체력이 깎여요. 그가 시키는 대로만 하면 함정에 걸려 정신력을 잃어요. 모르는 명령을 쳐 보는
+          단계를 풀 때마다 체력이 깎여요. 보스가 시키는 대로만 하면 함정에 걸려 정신력을 잃어요. 모르는 명령을 쳐 보는
           것은 괜찮아요.
         </p>
         <template v-if="bossScene.kind === 'trap' && bossScene.trap">
@@ -92,10 +99,23 @@ img {
   object-position: 70% 30%;
   animation: loom 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
+.standing {
+  background:
+    radial-gradient(70% 60% at 74% 100%, var(--hell) 0%, transparent 70%),
+    linear-gradient(165deg, var(--hell-night) 30%, var(--hell-deep) 100%);
+}
+img.figure {
+  inset: auto 6% 0 auto;
+  width: auto;
+  max-width: 88%;
+  height: 94%;
+  object-fit: contain;
+  object-position: 100% 100%;
+}
 .trap img {
   animation: strike 0.5s;
 }
-.win img {
+.win img:not(.figure) {
   filter: grayscale(1) brightness(0.45);
   transition: filter 1s;
 }

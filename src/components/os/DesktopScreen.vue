@@ -63,6 +63,7 @@ import { cast } from '../../data/blackCast'
 import { appName } from '../../os/appName'
 import BossBar from '../BossBar.vue'
 import { fight } from '../../game/boss'
+import { hellSprite } from '../../game/hellArt'
 import { artUrl } from '../../game/sceneArt'
 import DesktopDecor from './DesktopDecor.vue'
 import TodoWidget from './TodoWidget.vue'
@@ -225,15 +226,22 @@ function pokeWallpaper(e: MouseEvent) {
 const wallpaper = computed(() => currentWallpaper())
 /** During a boss fight (game/boss.ts) the boss takes the desktop over. */
 const bossArt = computed(() => artUrl(fight.value?.boss.art))
+/** One without a picture yet stands on it. */
+const bossFigure = computed(() => {
+  const staff = bossArt.value ? undefined : fight.value?.boss.staff
+  return staff && hellSprite(staff, 'angry')
+})
 /** The hell company's PC comes with its own wallpaper in place of the 다티부스 스카이. */
 const hellSky = computed(() => cast.black && wallpaper.value.id === 'sky')
 const wallpaperBg = computed(() => {
   if (bossArt.value) return `url(${bossArt.value}) 70% 20% / cover`
-  if (hellSky.value)
-    return 'radial-gradient(900px 480px at 78% 112%, #d3123f 0%, transparent 65%), linear-gradient(165deg, #14060b 0%, #4a0a1b 100%)'
+  const sky =
+    'radial-gradient(900px 480px at 78% 112%, #d3123f 0%, transparent 65%), linear-gradient(165deg, #14060b 0%, #4a0a1b 100%)'
+  if (bossFigure.value) return `url(${bossFigure.value}) 86% 100% / auto 92% no-repeat, ${sky}`
+  if (hellSky.value) return sky
   return wallpaperCss(wallpaper.value)
 })
-const darkWallpaper = computed(() => !!bossArt.value || hellSky.value || !!wallpaper.value.dark)
+const darkWallpaper = computed(() => !!bossArt.value || !!bossFigure.value || hellSky.value || !!wallpaper.value.dark)
 
 /** Right-click menu on the empty desktop. */
 const menu = ref<{ x: number; y: number } | null>(null)
@@ -332,7 +340,12 @@ const appDesc: Record<string, string> = {
       @pointerdown.self="clickDesktop"
       @contextmenu.self.prevent="openMenu"
     >
-      <div v-if="!wallpaper.image && !bossArt" class="wallpaper" aria-hidden="true" @click="pokeWallpaper">
+      <div
+        v-if="!wallpaper.image && !bossArt && !bossFigure"
+        class="wallpaper"
+        aria-hidden="true"
+        @click="pokeWallpaper"
+      >
         <span class="wp-logo">{{ cast.black ? 'HELLTIVUS' : 'DATIVUS' }}</span>
         <span class="wp-tag">{{ cast.black ? 'DEADLINE · DATA · DOOM' : 'AI · DATA · TRUST' }}</span>
       </div>

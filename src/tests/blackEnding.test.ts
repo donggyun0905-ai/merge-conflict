@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { achievements } from '../data/achievements'
 import { balance } from '../config/balance'
 import { blackEndingLine, HELL } from '../data/black'
+import { halfBossFor } from '../data/bosses'
 import { allTraining, blackPool, blackReview, blackTrack, blackTrackUpTo, rankTrack } from '../data/campaign'
 import type { RankId } from '../data/ranks'
 import { staffById } from '../data/staff'
@@ -91,7 +92,10 @@ describe('블랙기업 전용 업무', () => {
       const own = ownWork(rank)
       const review = blackReview[rank]!
       // Black work of the ranks before comes first, if any is left.
-      const track = trackOf(rank).slice(-(own.length + review.length))
+      const half = halfBossFor(rank)!.missionId
+      const track = trackOf(rank)
+        .filter((id) => id !== half)
+        .slice(-(own.length + review.length))
       expect(track.filter((id) => !own.includes(id))).toEqual(review)
       expect(review.length).toBeLessThan(own.length)
       for (const id of review) expect(rankTrack[rank]).toContain(id)
