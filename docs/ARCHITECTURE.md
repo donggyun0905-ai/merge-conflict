@@ -201,7 +201,7 @@ merge 충돌이 나면 `.git/MERGE_HEAD` 를 직접 남기고, 충돌 표시가 
 | `npm run format` / `format:check` | Prettier 적용 / 검사                                    |
 | `npm run check`                   | 위 전부 + 빌드 (PR 올리기 전에)                         |
 
-- **미션 자동 풀이** (`missions.test.ts`): 모든 미션을 새 디스크에 준비하고, 풀이(`solution`)의 명령과 수정(`edit`)을 그대로 실행해서 모든 단계가 순서대로 통과하는지 확인합니다. 시작 상태에서 아무 단계도 통과하지 않는지도 봅니다. 풀이에서 파일을 고치는 단계에는 `edit` 를 꼭 적어 주세요.
+- **미션 자동 풀이** (`missions.test.ts`, 지옥회사 것은 `missionsBlack.test.ts`): 모든 미션을 새 디스크에 준비하고, 풀이(`solution`)의 명령과 수정(`edit`)을 그대로 실행해서 모든 단계가 순서대로 통과하는지 확인합니다. 시작 상태에서 아무 단계도 통과하지 않는지도 봅니다. 풀이에서 파일을 고치는 단계에는 `edit` 를 꼭 적어 주세요.
 - **엔진** (`engine.test.ts`): 출근·퇴근, 업무 이월, 기록실 등록, 세이브 마이그레이션
 - **콘텐츠 검사** (`content.test.ts`): 없는 답장 id, 없는 미션 id, 겹치는 id, 잘못된 시각 같은 오타를 잡습니다.
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push 마다 lint → format → test → build 를 실행합니다.
