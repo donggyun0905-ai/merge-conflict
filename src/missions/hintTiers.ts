@@ -145,7 +145,7 @@ function outline(code: string, keepFlags: boolean): string {
   if (MONGO.test(code)) return (code.match(/^db\.\w+(\.\w+)?\(/)?.[0] ?? 'db.…(') + '…)'
   return stages(code)
     .map(({ text, sep }) => {
-      const to = /(>{1,2})\s*(\S+)\s*$/.exec(text)
+      const to = /(>{1,2})\s*([^\s"']+)\s*$/.exec(text)
       const asked = to ? text.slice(0, to.index) : text
       // What runs inside the container has flags of its own: `docker run --rm app:1.0 ls -a`.
       const w = words(/^\s*docker run\b/.test(asked) ? asked.replace(/^(.*\s[a-z][\w./-]*:[\w.-]+)\s.*$/, '$1') : asked)

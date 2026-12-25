@@ -713,7 +713,7 @@ ${BUG}`,
         '그동안에도 새 알림은 계속 와요. 실제로는 더 걸려요.',
       ),
       lookUp(
-        `지금은 ${NOW}분. 유효 시간 (made_min + ttl_min) 이 이미 지난 알림 수`,
+        `지금 시각은 ${NOW} (분). 유효 시간 (made_min + ttl_min) 이 이미 지난 알림 수`,
         'dead.txt',
         [dead.length],
         {

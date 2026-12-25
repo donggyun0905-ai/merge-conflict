@@ -263,7 +263,7 @@ INSERT INTO black_reaper_requests VALUES ${values([...old, ...requests.map((r) =
       ),
       {
         label:
-          '사람마다 올해 남은 연차를 "이름,일수" 로 한 줄에 하나씩 → answers/left.txt (연차 + 이월 한도까지의 carried − 승인되어 쓴 날)',
+          '사람마다 올해 남은 연차를 "이름,일수" 로 (일수는 정수) 한 줄에 하나씩 → answers/left.txt (연차 + 이월 한도까지의 carried − 승인되어 쓴 날)',
         hint: `연차와 이월 한도는 그 계약서에서, 쓴 날은 black_reaper_used 의 approved 만 더해요: \`${LEFT_SQL.replace(/\n/g, ' ')}\`. 나온 줄을 \`echo "이름,일수" >> answers/left.txt\` 로 적어요.`,
         check: [{ lines: { file: 'answers/left.txt', equals: people.map((p) => `${p.name},${p.left}`) } }],
         solve: [

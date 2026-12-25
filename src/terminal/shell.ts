@@ -53,6 +53,7 @@ import {
   sortLines,
   unifiedDiff,
   pasteLines,
+  posixRegex,
   uniqLines,
 } from './textTools'
 
@@ -456,37 +457,54 @@ export function createShell(io: TermIO, ws: Workspace) {
       })
       if (Number.isNaN(after + before))
         return println(io, 'grep: -A · -B · -C 뒤에는 줄 수를 적어요 (예: grep -A 3 글자 파일)')
-      // -f FILE: every line of the file is something to look for.
-      const listed = args.findIndex((a) => /^-[a-zA-Z]*f$/.test(a))
-      if (listed >= 0) {
-        const wanted = await input('grep', [args[listed + 1] ?? ''], null, io)
-        if (!wanted) return
-        const some = wanted
-          .filter(Boolean)
-          .map((w) => (args[listed]!.includes('F') ? w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : w))
-        const others = args[listed]!.replace('f', '')
-        // An empty list finds nothing.
-        args.splice(listed, 2, ...(others === '-' ? [] : [others]), some.length ? some.join('|') : '(?!)')
-      }
       if (Number.isNaN(most)) return println(io, 'grep: -m 뒤에는 숫자를 적어요 (예: grep -m 1 글자 파일)')
+      // -e PATTERN (as many as you like) and -f FILE, every line of which is something to look for.
+      const listed: string[] = []
+      let given = false
+      for (let i = 0; i < args.length; i++) {
+        const last = /^-[a-zA-Z]*([ef])$/.exec(args[i]!)?.[1]
+        if (!last) continue
+        given = true
+        const value = args[i + 1] ?? ''
+        if (last === 'e') listed.push(value)
+        else {
+          const wanted = await input('grep', [value], null, io)
+          if (!wanted) return
+          listed.push(...wanted.filter(Boolean))
+        }
+        const others = args[i]!.slice(0, -1)
+        args.splice(i, 2, ...(others === '-' ? [] : [others]))
+        i -= others === '-' ? 1 : 0
+      }
       const flags = args.filter((a) => /^-[a-zA-Z]+$/.test(a)).join('')
-      const [pattern, ...named] = [...args.filter((a) => !/^-[a-zA-Z]+$/.test(a)), ...plain]
-      if (pattern === undefined) return println(io, 'usage: grep [-i -n -c -v -o -w -l -r] <글자> [파일]')
+      const words = [...args.filter((a) => !/^-[a-zA-Z]+$/.test(a)), ...plain]
+      if (!given && words.length) listed.push(words.shift()!)
+      const named = words
+      if (!given && !listed.length) return println(io, 'usage: grep [-i -n -c -v -o -w -l -r -E -F] <글자> [파일]')
       const has = (f: string) => flags.includes(f)
       if (has('q')) {
         // -q: print nothing; the exit status says whether a line matched.
         let found = ''
-        const quiet = args.map((a) => (/^-[a-zA-Z]+$/.test(a) ? a.replace(/q/g, '') : a)).filter((a) => a !== '-')
+        const quiet = typed.map((a) => (/^-[a-zA-Z]+$/.test(a) ? a.replace(/q/g, '') : a)).filter((a) => a !== '-')
         await commands.grep!(quiet, { write: (t) => (found += t), clear: () => {} }, stdin)
         grepHit = !!plainText(found).trim() && !/그런 파일/.test(plainText(found))
         return
       }
-      let source = pattern
-      try {
-        new RegExp(pattern)
-      } catch {
-        source = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      // -F: plain letters. -P: Perl's patterns, which JavaScript's are close to.
+      const literal = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const sourceOf = (p: string) => {
+        if (has('F')) return literal(p)
+        const js = has('P') ? p : posixRegex(p, has('E'))
+        try {
+          new RegExp(js)
+          return js
+        } catch {
+          return literal(p)
+        }
       }
+      // An empty list finds nothing.
+      let source = listed.length > 1 ? listed.map((p) => `(?:${sourceOf(p)})`).join('|') : '(?!)'
+      if (listed.length === 1) source = sourceOf(listed[0]!)
       if (has('w')) source = `(?<![\\w가-힣])(?:${source})(?![\\w가-힣])`
       const re = new RegExp(source, has('i') ? 'i' : '')
 
@@ -2497,7 +2515,7 @@ else:
       const name = m?.[1] ?? m?.[2]
       const value = name === 'PWD' ? ws.cwd : name ? env.get(name) : undefined
       if (m && value !== undefined) {
-        out += value
+        out += literal(value, quote === '"')
         i += m[0].length
       } else out += ch
     }
@@ -2524,6 +2542,24 @@ else:
     if (rest) status = await pipeline(await substitute(rest.replace(/^\|/, '')), out, plainText(printed))
   }
 
+  /**
+   * `NAME=$(명령)`: the whole output is the value, spaces and all (an assignment is never split into words).
+   * False when the line is something else.
+   */
+  async function assignOutput(line: string): Promise<boolean> {
+    const [, name, value] = /^(?:export\s+)?([A-Za-z_]\w*)=([^\s'].*)$/.exec(line) ?? []
+    if (!name || !value?.includes('$(')) return false
+    const word = value.startsWith('"') && value.endsWith('"') && value.length > 1 ? value.slice(1, -1) : value
+    // Outside its $( … ) the value must be one word: `A=$(x) command` runs a command.
+    for (let i = 0; i < word.length; i++) {
+      if (word.startsWith('$(', i)) i = closing(word, i + 2) - 1
+      else if (/["'|<>&]/.test(word[i]!) || (word === value && /\s/.test(word[i]!))) return false
+    }
+    const [stage = []] = parseLine(await substitute(`"${word}"`)).stages
+    env.set(name, (await expand(stage)).join(' '))
+    return true
+  }
+
   /** A line with && · || · ; , each part a pipeline (the prompt and every line of a script). */
   async function runChain(line: string, out: TermIO) {
     // Every Linux computer has /tmp; disks saved before it was there get it when it is first named.
@@ -2535,6 +2571,11 @@ else:
       if (part.op === '||' && status === 0) continue
       let text: string
       try {
+        const captured = await assignOutput(part.text.trim())
+        if (captured) {
+          status = 0
+          continue
+        }
         text = (await substitute(part.text)).trim()
       } catch (e) {
         if (!(e instanceof ToolError)) throw e

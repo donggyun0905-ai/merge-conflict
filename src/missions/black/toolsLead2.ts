@@ -563,7 +563,7 @@ ${GUARD_BUG}`,
 
 \`\`\`sql
 -- 테스트 계정 (${TEST}) 의 사용 기록 지우기
-DELETE FROM ${TABLE} WHERE point < 0;
+DELETE FROM iceberg.lake.${TABLE} WHERE point < 0;
 \`\`\`
 `,
       }),

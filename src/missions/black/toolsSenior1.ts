@@ -381,7 +381,7 @@ print("묶음", len(query.recentProgress), "개 처리")
         note: '체크포인트는 어디까지 읽었는지의 기억이다. 결과를 새로 만들 때는 기억도 새로 시작한다.',
       },
       {
-        label: `새 입장 기록을 하나 보내고 (${JSON.stringify(LAST).replaceAll('"', '')}) 이어서 돌려, 그것만 더해지는지 보기`,
+        label: `새 입장 기록을 하나 보내고 (${JSON.stringify(LAST)}) 이어서 돌려, 그것만 더해지는지 보기`,
         hint: `\`echo '${JSON.stringify(LAST)}' | kafka-console-producer.sh ${BS} --topic ${TOPIC}\` 다음 \`spark-submit live.py\``,
         check: [
           {
@@ -629,7 +629,7 @@ ${body}`
           {
             state: async (ws) =>
               (await readK8s(ws.disk)).secrets.some(
-                (x) => x.ns === HELL_NS && x.name === 'pay-key' && x.data.key === KEY,
+                (x) => x.ns === HELL_NS && x.name === 'pay-key' && x.data.key?.trim() === KEY,
               ),
           },
         ],

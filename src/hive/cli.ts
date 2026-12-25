@@ -207,13 +207,25 @@ export class HiveRepl {
       if (bare.length && /^\s*(select|with|explain)\b/i.test(sql)) {
         this.failed = true
         this.o.err(`Query ${queryId()} failed: line 1:1: Schema must be specified when session schema is not set`)
-        this.o.err('(trino --catalog hive --schema default 로 붙거나, hive.default.표 처럼 써요)')
+        this.o.err('(hive.default.표 · iceberg.lake.표 처럼 어디 표인지 함께 써요. 무엇이 있나: SHOW CATALOGS)')
         return
       }
     }
     const started = performance.now()
+    if (engine === 'trino' && /^\s*show\s+catalogs\s*$/i.test(sql)) {
+      const names: HiveResult = {
+        query: true,
+        columns: ['Catalog'],
+        rows: [['hive'], ['iceberg']],
+        numeric: [false],
+        lines: [],
+        scans: [],
+      }
+      for (const l of trinoTable(names, this.o.trinoFormat)) this.o.out(l)
+      return
+    }
     let r: HiveResult
-    const iceberg = engine === 'trino' && (this.o.catalog === 'iceberg' || /\biceberg\./i.test(sql))
+    const iceberg = engine === 'trino' && (this.o.catalog === 'iceberg' || /\biceberg(\.|\s*$)/i.test(sql))
     try {
       if (iceberg) {
         const { runIceberg } = await import('../iceberg/engine')

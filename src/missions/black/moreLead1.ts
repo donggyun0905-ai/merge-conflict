@@ -742,7 +742,7 @@ ${BUG}`,
     ],
     steps: [
       lookUp(
-        '변경 하나가 나가기까지 (code · review · wait · roll), 모두 더해 가장 오래 걸린 칸의 이름',
+        '변경 하나가 나가기까지, 모두 더해 가장 오래 걸린 칸의 이름 (code_min 처럼 표에 적힌 그대로)',
         'slow.txt',
         [big],
         {

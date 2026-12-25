@@ -151,6 +151,35 @@ describe('Spark UI 기록', { timeout: 120_000 }, () => {
     expect(stageStats({ tasks: [10, 12, 9, 2400, 0, 0] })).toMatchObject({ skewed: true, empty: 2, median: 10 })
   })
 
+  it('윈도 함수: 매장마다 마지막 한 줄 · 이어 더하기 · 앞 줄, partitionBy 는 셔플을 만든다', async () => {
+    const { run, disk } = await setup()
+    await disk.writeText(
+      `${HOME}/spark/win.py`,
+      `from pyspark.sql import SparkSession, Window, functions as F
+spark = SparkSession.builder.appName("win").getOrCreate()
+df = spark.createDataFrame([("a", 1, 10), ("a", 2, 20), ("a", 2, 5), ("b", 1, 7)], ["k", "t", "v"])
+w = Window.partitionBy("k").orderBy(F.col("t").desc(), F.col("v").desc())
+last = df.withColumn("rn", F.row_number().over(w)).filter(F.col("rn") == 1)
+print(sorted((r["k"], r["v"]) for r in last.collect()))
+o = Window.partitionBy("k").orderBy("t")
+got = df.select("k", "v", F.sum("v").over(o).alias("run"), F.sum("v").over(o.rowsBetween(-1, 0)).alias("two"),
+                F.lag("v").over(o).alias("before"), F.rank().over(o).alias("r"))
+print(sorted(tuple(r.values()) for r in got.collect() if r["k"] == "a"))
+try:
+    df.filter(F.row_number().over(w) == 1)
+except Exception as e:
+    print(str(e)[:31])
+spark.stop()
+`,
+    )
+    expect((await run('spark-submit win.py')).trim().split('\n')).toEqual([
+      "[('a', 20), ('b', 7)]",
+      "[('a', 5, 35, 25, 20, 2), ('a', 10, 10, 10, None, 1), ('a', 20, 35, 30, 10, 2)]",
+      '[WINDOW_FUNCTION_NOT_ALLOWED] 윈',
+    ])
+    expect((await events(disk)).flatMap((e) => e.stages ?? []).some((s) => s.name.includes('Window'))).toBe(true)
+  })
+
   it('Spark UI 앱은 미들부터 있다', () => {
     expect(appsFor('junior').map((a) => a.id)).not.toContain('spark')
     expect(appsFor('mid').map((a) => a.id)).toContain('spark')
