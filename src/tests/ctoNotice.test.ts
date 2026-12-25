@@ -5,7 +5,7 @@ import { FAILED, FILLED, USERS, ctoNotice, noticeProblem } from '../missions/cto
 
 describe('CTO 업무: 장애 대외 공지 (G-9d-2)', () => {
   it('CTO 순번에 있고, 숫자는 기록과 맞고, 모범 공지는 통과한다', () => {
-    expect(missionById[ctoNotice.id]).toBe(ctoNotice)
+    expect(missionById[ctoNotice.id]!.title).toBe(ctoNotice.title)
     expect(rankTrack.cto).toContain(ctoNotice.id)
     expect(USERS).toBeGreaterThan(200)
     expect(FAILED).toBeGreaterThan(USERS)

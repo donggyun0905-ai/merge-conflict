@@ -5,7 +5,7 @@ import { FILLED, leadOnboarding, onboardingProblem } from '../missions/leadOnboa
 
 describe('리드 업무: 신입 온보딩 계획 (G-9c-5)', () => {
   it('리드 순번에 있고, 모범 계획은 통과한다', () => {
-    expect(missionById[leadOnboarding.id]).toBe(leadOnboarding)
+    expect(missionById[leadOnboarding.id]!.title).toBe(leadOnboarding.title)
     expect(rankTrack.lead).toContain(leadOnboarding.id)
     expect(onboardingProblem(FILLED)).toBeNull()
   })

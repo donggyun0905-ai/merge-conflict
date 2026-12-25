@@ -225,7 +225,7 @@ export const ctoSlo: MissionDef = {
     {
       id: 'tests',
       label: 'slo.py 의 availability · budget_left 를 완성해 test_slo.py 통과',
-      hint: '`cd ~/slo` → `code slo.py`. 가용성 = `(total - down) / total * 100`. 남은 예산 = `total * (1 - slo / 100) - down`. 그다음 `python3 test_slo.py`.',
+      hint: '`cd ~/slo` → `code slo.py`. ⟦가용성 = `(total - down) / total * 100`. 남은 예산 = `total * (1 - slo / 100) - down`.¦가용성은 살아 있던 시간의 비율, 예산은 약속이 허락하는 멈춤 시간이에요. 거기서 실제로 멈춘 시간을 빼요. 비율과 퍼센트를 섞지 않게 조심해요.⟧ 그다음 `python3 test_slo.py`.',
       check: testsPassed,
     },
     {

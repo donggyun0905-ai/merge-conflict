@@ -139,7 +139,7 @@ export const incidentCommand: MissionDef = {
     {
       id: 'status',
       label: '상황 공유 STATUS.md (원인 추정 · 역할 · 재시작 중지 · 다음 업데이트 시각)',
-      hint: '`cd ~/incident/INC-1207` → `cat alerts.log` · `cat chat.log` · `cat oncall.md`. `cp ~/templates/incident-status.md STATUS.md` → `code STATUS.md`. 원인은 락(pid 4182)을 쥔 배치. 원인 조사는 DB 온콜, 복구(재시작)는 서버 온콜 한 명, 소통은 공지 담당. 지시엔 "각자 재시작 중지", 다음 업데이트엔 시각(예: 10:30).',
+      hint: '`cd ~/incident/INC-1207` → `cat alerts.log` · `cat chat.log` · `cat oncall.md`. `cp ~/templates/incident-status.md STATUS.md` → `code STATUS.md`. ⟦원인은 락(pid 4182)을 쥔 배치. 원인 조사는 DB 온콜, 복구(재시작)는 서버 온콜 한 명, 소통은 공지 담당. 지시엔 "각자 재시작 중지", 다음 업데이트엔 시각(예: 10:30).¦가장 시끄러운 줄이 아니라 가장 먼저 시작된 줄이 원인이에요. 역할은 온콜 표의 분야대로 한 사람씩, 지시엔 지금 모두가 멈춰야 할 것부터, 다음 업데이트엔 시각을.⟧',
       check: statusShared,
     },
   ],

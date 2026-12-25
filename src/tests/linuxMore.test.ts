@@ -46,6 +46,9 @@ describe('셸 문법', () => {
     expect(await run('echo $?')).toBe('0')
     expect(await run('echo "줄 수: $(wc -l < a.txt)"')).toBe('줄 수: 4')
     expect(await run('echo $(cat a.txt | head -n 2)')).toBe('banana apple')
+    // Inside "…" too, the command in $( ) has quotes and brackets of its own.
+    expect(await run(`echo "$(echo "a || b; c") (끝)"`)).toBe('a || b; c (끝)')
+    expect(await run(`echo "$(echo "x) || y(")" && echo ok`)).toBe('x) || y(\nok')
     expect(await run('echo $HOME $PWD')).toBe(`${HOME} ${HOME}`)
     expect(await run("awk '{print $1}' a.txt | head -n 1")).toBe('banana')
   })

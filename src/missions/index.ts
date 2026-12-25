@@ -146,10 +146,11 @@ import { bossMissions } from './boss'
 import { blackExit } from './blackExit'
 import { followUps } from './followUps'
 import { leadBuilds } from './leadBuilds'
+import { withQuestions } from './deeper'
 import type { MissionDef } from './types'
 
-/** Every mission in the game, in the order they are met. */
-export const missions: MissionDef[] = [
+/** Every mission as it is written, in the order they are met. */
+const written: MissionDef[] = [
   firstDay,
   terminalBasics,
   gitSetup,
@@ -309,6 +310,9 @@ export const missions: MissionDef[] = [
   // 돌아온 선택: 지옥회사에서 마지막 단계를 미룬 업무 (H-8)
   ...comebackMissions,
 ]
+
+// 리드 · CTO 문서 업무에는 문서를 쓰기 전에 직접 확인할 것들이 더 있어요 (deeper/).
+export const missions: MissionDef[] = written.map(withQuestions)
 
 // 난이도 (difficulty.ts): labels and summaries written for both read as the one in play.
 missions.forEach(graded)

@@ -241,7 +241,7 @@ export const techDebt: MissionDef = {
     {
       id: 'proposal',
       label: '상환 제안 PROPOSAL.md (고른 것 · 미루는 것과 이유 · 아끼는 시간)',
-      hint: '`cp ~/templates/tech-debt.md PROPOSAL.md` → `code PROPOSAL.md`. 고른 것엔 debt.py 가 "갚음" 으로 고른 id 를 모두, 미루는 것엔 TD-2 와 이유를, 기대 효과엔 고른 것들의 월 손실 시간 합을.',
+      hint: '`cp ~/templates/tech-debt.md PROPOSAL.md` → `code PROPOSAL.md`. 고른 것엔 debt.py 가 "갚음" 으로 고른 id 를 모두, 미루는 것엔 ⟦TD-2 와¦가장 큰 일과⟧ 이유를, 기대 효과엔 고른 것들의 월 손실 시간 합을.',
       check: proposed,
     },
   ],

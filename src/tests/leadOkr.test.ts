@@ -5,7 +5,7 @@ import { FILLED, METRIC_DEFS, leadOkr, okrProblem } from '../missions/leadOkr'
 
 describe('리드 업무: 분기 OKR (G-9c-3)', () => {
   it('리드 순번에 있고, 기준선은 최근 4주 평균이다', () => {
-    expect(missionById[leadOkr.id]).toBe(leadOkr)
+    expect(missionById[leadOkr.id]!.title).toBe(leadOkr.title)
     expect(rankTrack.lead).toContain(leadOkr.id)
     expect(METRIC_DEFS.map((m) => m.base)).toEqual([1150, 6.3, 10.5])
     expect(okrProblem(FILLED)).toBeNull()

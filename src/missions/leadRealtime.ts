@@ -150,13 +150,13 @@ export const leadRealtime: MissionDef = {
     {
       id: 'topic',
       label: `지연 알림 토픽 ${TOPIC} 만들기 (최대 처리량에 맞는 파티션 수, 보존 1일)`,
-      hint: `\`cat ~/realtime-adr/requirements.md\`. 최대 초당 5,400건 ÷ 컨슈머 하나 초당 1,000건 → 컨슈머 몇 개? 파티션은 그 이상이어야 다 같이 읽어요. \`kafka-topics.sh ${B} --create --topic bus.delay --partitions 6 --replication-factor 3 --config retention.ms=86400000\``,
+      hint: `\`cat ~/realtime-adr/requirements.md\`. ⟦최대 초당 5,400건 ÷ 컨슈머 하나 초당 1,000건 → 컨슈머 몇 개? 파티션은 그 이상이어야 다 같이 읽어요.¦파티션 하나는 컨슈머 하나만 읽으니, 최대 처리량을 감당할 컨슈머 수부터 구해요. 보존은 \`retention.ms\` 로 정해요.⟧ \`kafka-topics.sh ${B} --create --topic bus.delay --partitions 6 --replication-factor 3 --config retention.ms=86400000\``,
       check: topicReady,
     },
     {
       id: 'adr',
       label: 'ADR-012 쓰기: 화면마다 결정, 숫자 근거(처리량 · 파티션 · 두 비용), 대가, 재검토 조건',
-      hint: '`code ~/realtime-adr/ADR-012-realtime.md`. 결정에 "지연 알림은 Kafka 스트리밍, 매출은 배치". 근거에 5,400 · 6 · 3,200,000 · 400,000. 재검토 조건도 숫자로.',
+      hint: '`code ~/realtime-adr/ADR-012-realtime.md`. ⟦결정에 "지연 알림은 Kafka 스트리밍, 매출은 배치". 근거에 5,400 · 6 · 3,200,000 · 400,000. 재검토 조건도 숫자로.¦결정은 화면마다 따로 적어요. 근거에는 최대 처리량, 파티션 수, 두 방식의 월 비용 (costs.csv) 을 모두. 재검토 조건도 숫자로.⟧',
       check: written,
     },
   ],

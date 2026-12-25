@@ -5,7 +5,7 @@ import { FILLED, ORIGINAL_EVIDENCE, answersProblem, ctoIsms } from '../missions/
 
 describe('CTO 업무: ISMS-P 심사 (G-9d-1)', () => {
   it('CTO 순번에 있고, 정직한 답은 통과한다', () => {
-    expect(missionById[ctoIsms.id]).toBe(ctoIsms)
+    expect(missionById[ctoIsms.id]!.title).toBe(ctoIsms.title)
     expect(rankTrack.cto).toContain(ctoIsms.id)
     expect(answersProblem(FILLED)).toBeNull()
   })

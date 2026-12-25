@@ -21,7 +21,7 @@ export const TEMPLATE = `${HOME}/templates/appraisal.md`
 export const DOC = `${DIR}/APPRAISAL.md`
 
 /** id, date, kind, title, due, done. W-07 was six days late; W-11 is the outage (system cause). */
-const LOG_ROWS: [string, string, string, string, string, string][] = [
+export const LOG_ROWS: [string, string, string, string, string, string][] = [
   ['W-01', '2026-01-06', 'pr', '버스 도착 API 페이징', '2026-01-09', '2026-01-08'],
   ['W-02', '2026-01-13', 'review', '박지훈 PR 리뷰 (캐시 키)', '', ''],
   ['W-03', '2026-01-20', 'bug', '미세먼지 등급 경계값 버그', '2026-01-21', '2026-01-21'],

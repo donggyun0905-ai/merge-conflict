@@ -2375,31 +2375,45 @@ else:
   /** grep -q's answer for the stage that just ran (null: not a -q run). */
   let grepHit: boolean | null = null
 
+  /** Just past the `)` that closes a `$(` whose command starts at `from`: it has quotes and brackets of its own. */
+  function closing(line: string, from: number): number {
+    let quote: string | null = null
+    let depth = 1
+    let i = from
+    for (; i < line.length && depth; i++) {
+      const ch = line[i]!
+      if (escaped(ch, line[i + 1], quote)) i++
+      else if (ch === '$' && line[i + 1] === '(' && quote !== "'") i = closing(line, i + 2) - 1
+      else if (quote) {
+        if (ch === quote) quote = null
+      } else if (ch === '"' || ch === "'") quote = ch
+      else if (ch === '(') depth++
+      else if (ch === ')') depth--
+    }
+    return i
+  }
+
   /** Split a line at ; && || outside quotes. */
   function chain(line: string): { text: string; op: ';' | '&&' | '||' }[] {
     const parts: { text: string; op: ';' | '&&' | '||' }[] = []
     let cur = ''
     let quote: string | null = null
-    let depth = 0
     let op: ';' | '&&' | '||' = ';'
     for (let i = 0; i < line.length; i++) {
       const ch = line[i]!
       if (escaped(ch, line[i + 1], quote)) {
         cur += ch + line[++i]!
+      } else if (ch === '$' && line[i + 1] === '(' && quote !== "'") {
+        const end = closing(line, i + 2)
+        cur += line.slice(i, end)
+        i = end - 1
       } else if (quote) {
         if (ch === quote) quote = null
         cur += ch
       } else if (ch === '"' || ch === "'") {
         quote = ch
         cur += ch
-      } else if (ch === '$' && line[i + 1] === '(') {
-        depth++
-        cur += '$('
-        i++
-      } else if (ch === ')' && depth) {
-        depth--
-        cur += ch
-      } else if (!depth && (ch === ';' || (ch === '&' && line[i + 1] === '&') || (ch === '|' && line[i + 1] === '|'))) {
+      } else if (ch === ';' || (ch === '&' && line[i + 1] === '&') || (ch === '|' && line[i + 1] === '|')) {
         parts.push({ text: cur, op })
         op = ch === ';' ? ';' : ch === '&' ? '&&' : '||'
         if (ch !== ';') i++
@@ -2458,12 +2472,7 @@ else:
         continue
       }
       if (line[i + 1] === '(') {
-        let depth = 1
-        let j = i + 2
-        for (; j < line.length && depth; j++) {
-          if (line[j] === '(') depth++
-          else if (line[j] === ')') depth--
-        }
+        const j = closing(line, i + 2)
         const inner = line.slice(i + 2, j - 1)
         let captured = ''
         await pipeline(await substitute(inner), { write: (t) => (captured += t), clear: () => {} })

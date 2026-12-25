@@ -5,7 +5,7 @@ import { FILLED, TCO, buyBuildProblem, ctoBuyBuild } from '../missions/ctoBuyBui
 
 describe('CTO 업무: 사서 쓸까 만들까 (G-9d-3)', () => {
   it('CTO 순번에 있고, 3년 총비용은 운영 인력까지 넣어 센다', () => {
-    expect(missionById[ctoBuyBuild.id]).toBe(ctoBuyBuild)
+    expect(missionById[ctoBuyBuild.id]!.title).toBe(ctoBuyBuild.title)
     expect(rankTrack.cto).toContain(ctoBuyBuild.id)
     expect(TCO).toEqual({ 'buy-saas': 14900, build: 26880, 'open-source': 17120 })
     expect(buyBuildProblem(FILLED)).toBeNull()

@@ -5,7 +5,7 @@ import { FILLED, leadAppraisal, appraisalProblem } from '../missions/leadApprais
 
 describe('리드 업무: 팀원 평가 (G-9c-4)', () => {
   it('리드 순번에 있고, 모범 평가는 통과한다', () => {
-    expect(missionById[leadAppraisal.id]).toBe(leadAppraisal)
+    expect(missionById[leadAppraisal.id]!.title).toBe(leadAppraisal.title)
     expect(rankTrack.lead).toContain(leadAppraisal.id)
     expect(appraisalProblem(FILLED)).toBeNull()
   })
