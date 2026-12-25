@@ -2439,7 +2439,32 @@ with DAG("daily_settlement", start_date=datetime(2026, 3, 1), schedule="0 2 * * 
               ['clear', '그 날짜의 작업 상태를 지워서 다시 돌게 함 (뒤 작업도: downstream)'],
               ['backfill', '지난 날짜 범위를 차례로. 이미 성공한 날은 건너뜀'],
               ['upstream_failed', '앞 작업이 실패해서 돌지 않은 작업'],
+              ['skipped', '일부러 건너뛴 작업 (실패가 아니에요). 그 뒤 작업도 기본으로는 같이 건너뛰어요'],
             ],
+          },
+          {
+            p: '**길 나누기와 실패 알림.** `BranchPythonOperator` 의 함수가 돌려준 이름의 작업만 돌고 나머지 길은 건너뛰어요. 언제 도는지는 작업마다 `trigger_rule` 이 정해요.',
+          },
+          {
+            table: [
+              ['`all_success` (기본)', '앞이 모두 성공. 하나라도 건너뛰면 같이 건너뛰어요'],
+              ['`none_failed_min_one_success`', '실패가 없고 하나는 성공. 갈라진 길이 다시 만나는 작업에'],
+              ['`one_failed`', '앞에서 하나라도 실패하면. 실패 알림에'],
+              ['`all_done`', '성공이든 실패든 다 끝나면. 임시 파일 치우기에'],
+            ],
+          },
+          {
+            code: `day = BranchPythonOperator(task_id="is_open", python_callable=choose)   # "fetch" 나 "closed" 를 돌려줌
+day >> [fetch, closed]
+fetch >> build
+[build, closed] >> report      # report 는 trigger_rule="none_failed_min_one_success"
+[fetch, build] >> alert        # alert 는 trigger_rule="one_failed"`,
+          },
+          {
+            warn: '**DAG 실행의 색은 맨 끝 작업들만 보고 정해요.** 맨 끝이 `all_done` 정리 작업 하나뿐이면, 가운데가 실패해도 실행은 초록이에요. 끝에 `one_failed` 로 돌며 일부러 실패하는 작업 (watcher) 을 하나 더 달아요.',
+          },
+          {
+            p: '작업끼리 작은 값 (줄 수, 파일 경로) 은 **XCom** 으로 넘겨요. 함수가 돌려준 값은 `ti.xcom_pull(task_ids="fetch")` 로 읽어요. 데이터 자체는 파일이나 표로 두고 경로만 넘겨요.',
           },
           {
             p: 'clear · backfill 을 겁 없이 하려면 작업이 **멱등**이어야 해요. 결과 파일 이름을 `date.today()` (돌린 날) 가 아니라 `ds` (그날 치) 로 정하고, 이어 쓰기 (`"a"`) 가 아니라 덮어쓰기 (`"w"`) 로 써요.',
@@ -2984,6 +3009,20 @@ models/schema.yml                 # 열 테스트 · exposures (대시보드)`,
               '**exposure** 는 모델을 읽는 대시보드 · 리포트예요. 적어 두면 ls 로 "어느 대시보드가 깨지나" 까지 나와요',
               '원천이 바뀌면 staging 한 곳에서 흡수해요 (`distance_m as dist_m`). 마트 열 이름은 대시보드와의 약속이에요',
             ],
+          },
+          {
+            p: '**증분 모델 (incremental).** 큰 표를 매일 처음부터 만들 수 없을 때, 새로 온 줄만 더해요. 처음 한 번 (또는 `--full-refresh`) 은 전부, 그다음부터는 `is_incremental()` 안의 조건이 붙어요. `{{ this }}` 는 이미 만들어진 그 표예요.',
+          },
+          {
+            code: `{{ config(materialized='incremental', unique_key='order_id') }}
+select order_id, amount, ordered_at, loaded_at
+from {{ source('app', 'orders') }}
+{% if is_incremental() %}
+where loaded_at > (select max(loaded_at) from {{ this }})
+{% endif %}`,
+          },
+          {
+            warn: '무엇을 "새로 온 줄" 로 보느냐가 전부예요. **일어난 시각** (ordered_at) 으로 자르면 늦게 도착한 옛 주문을 영영 놓쳐요. **들어온 시각** (loaded_at) 으로 잘라요. 그리고 `unique_key` 가 없으면 고쳐서 다시 온 줄이 두 줄이 돼요. 틀린 채로 쌓였으면 고친 뒤 `dbt run -s 모델 --full-refresh` 한 번.',
           },
           { anim: 'dbt-lineage' },
         ],

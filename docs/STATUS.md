@@ -1,7 +1,17 @@
 # 지금 상황 (인수인계 문서)
 
 여러 계정이 이어서 작업하기 위한 문서예요. PR 을 머지할 때마다 이 문서도 같이 고쳐요.
-마지막 갱신: 2026-12-25, **Terraform: 클라우드를 코드로** (보완점 3번의 첫째).
+마지막 갱신: 2026-12-25, **Airflow 의 분기 · 알림, dbt 증분 모델** (보완점 3번의 둘째).
+
+- **연습용 Airflow** (`src/python/airflowShim.ts`): `trigger_rule` 아홉 가지가 진짜로 돌아요 (그동안 적어도 무시했어요). 건너뜀은 뒤로 퍼져요 (all_success). `BranchPythonOperator` · `ShortCircuitOperator`, XCom (`ti.xcom_pull` · 돌려준 값), `on_failure_callback`. **실행의 색은 맨 끝 작업들만 보고** 정해요 (진짜와 같게).
+- **Airflow 앱**: 날짜를 누르면 그날 전체를 다시 실행, 백필에 "성공한 날도 다시", 작업 이름 밑에 trigger_rule, 범례에 건너뜀.
+- **연습용 dbt** (`src/dbt/engine.ts`): `materialized='incremental'`, `unique_key`, `{% if is_incremental() %}`, `{{ this }}`, `--full-refresh`.
+- **일반 업무 `airflow-holiday-branch`** (시니어, 정산 배치의 뒷이야기): 쉬는 날은 건너뛰게, 만나는 곳의 규칙, 진짜 실패만 알림. 세 판. 화면 버튼으로 풀어 봤어요.
+- **하드 업무 둘** (시니어, 네 판씩): `black-green-tidy` (가운데가 죽어도 초록인 DAG), `black-late-rows` (증분 모델이 늦게 온 주문과 환불을 빠뜨림). 테스트로만 풀었고 화면으로는 아직이에요.
+- 답지 HTML 이 D1 한 줄 (2MB) 에 가까워요. 태그를 줄여 1.85MB 쯤. 업무를 더 늘리면 답지 올릴 때 나눠 담는 것이 필요해요 (`ADMIN_LIMITS.docBytes`).
+- 확인 못 한 것: 진짜 Airflow · dbt 와 나란히 돌려 비교하지는 못했어요.
+
+그 앞: 2026-12-25, **Terraform: 클라우드를 코드로** (보완점 3번의 첫째).
 
 - **연습용 Terraform** (`src/terraform/`): `hcl.ts` (HCL 읽기 · fmt), `resources.ts` (S3 버킷 · 공개 차단 · 수명 주기 · 버킷 정책 · IAM 사용자 · 사용자 정책), `engine.ts` (상태 파일 · plan · apply · moved · import · for_each · count · prevent_destroy · ignore_changes · 잠금), `cli.ts` (`terraform …`). 게임의 클라우드 (`src/objstore`) 를 진짜로 바꿔서 `aws` 명령 · 클라우드 콘솔과 서로 보여요.
 - **클라우드 콘솔 `Terraform` 탭** (`TerraformPanel.vue`): init · plan · apply · import · force-unlock. 터미널과 같은 엔진이고, apply 는 바로 앞에서 본 plan 을 그대로 실행해요.

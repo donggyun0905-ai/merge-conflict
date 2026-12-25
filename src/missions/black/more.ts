@@ -13,6 +13,7 @@ import { toolsLead1 } from './toolsLead1'
 import { toolsLead2 } from './toolsLead2'
 import { toolsMid1 } from './toolsMid1'
 import { toolsMid2 } from './toolsMid2'
+import { toolsNight } from './toolsNight'
 import { toolsSenior1 } from './toolsSenior1'
 import { toolsSenior2 } from './toolsSenior2'
 import { toolsTerraform } from './toolsTerraform'
@@ -37,4 +38,5 @@ export const moreSpecs: Dealt[] = [
   ...toolsLead1,
   ...toolsLead2,
   ...toolsTerraform,
+  ...toolsNight,
 ]

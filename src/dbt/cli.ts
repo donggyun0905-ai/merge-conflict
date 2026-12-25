@@ -27,6 +27,7 @@ const USAGE = [
   '  run      모델을 만들어요 (-s / --select 선택자)',
   '  test     schema.yml 의 테스트를 돌려요',
   '',
+  '--full-refresh: 증분 (incremental) 모델을 처음부터 다시 (run · build)',
   '선택자: 이름 · +이름 (위로) · 이름+ (아래로) · source:app.members+ · exposure:이름 · 폴더 이름',
 ]
 
@@ -61,6 +62,7 @@ export async function runDbt(disk: Disk, db: Db, cwd: string, args: string[], no
   const spec: string[] = []
   const types: string[] = []
   let docsSub = ''
+  let fullRefresh = false
   for (let i = 1; i < args.length; i++) {
     const a = args[i]!
     if (a === '-s' || a === '--select' || a === '-m' || a === '--models') {
@@ -72,7 +74,8 @@ export async function runDbt(disk: Disk, db: Db, cwd: string, args: string[], no
       if (!v || !['model', 'source', 'exposure', 'test'].includes(v))
         return done([`Error: Invalid value for '--resource-type': '${v ?? ''}' (model · source · exposure · test)`], 2)
       types.push(v)
-    } else if (sub === 'docs' && !docsSub && !a.startsWith('-')) docsSub = a
+    } else if ((a === '--full-refresh' || a === '-f') && (sub === 'run' || sub === 'build')) fullRefresh = true
+    else if (sub === 'docs' && !docsSub && !a.startsWith('-')) docsSub = a
     else if (a === '--profiles-dir' || a === '--project-dir' || a === '--target' || a === '-t') i++
     else if (spec.length && !a.startsWith('-')) spec.push(a)
     else return done([`Error: No such option: ${a}`], 2)
@@ -143,8 +146,15 @@ export async function runDbt(disk: Disk, db: Db, cwd: string, args: string[], no
     const out: string[] = []
     for (const n of picked) {
       const m = p.models.find((x) => x.name === n.name)!
-      out.push(`-- ${m.path}`, ...compile(p, m).split('\n'), '')
-      await put(disk, `${root}/target/compiled/${p.name}/${m.path}`, compile(p, m) + '\n')
+      let text: string
+      try {
+        text = compile(p, m)
+      } catch (e) {
+        if (e instanceof DbtError) return done(e.message.split('\n'), 2)
+        throw e
+      }
+      out.push(`-- ${m.path}`, ...text.split('\n'), '')
+      await put(disk, `${root}/target/compiled/${p.name}/${m.path}`, text + '\n')
     }
     return done(out.length ? out.slice(0, -1) : ['(선택된 모델이 없어요)'])
   }
@@ -210,7 +220,7 @@ export async function runDbt(disk: Disk, db: Db, cwd: string, args: string[], no
       JSON.stringify(
         {
           metadata: { dbt_version: DBT_VERSION, generated_at: new Date(now).toISOString() },
-          args: { which: sub, select: spec },
+          args: { which: sub, select: spec, full_refresh: fullRefresh },
           results: [
             ...r.ok.map((n) => ({ unique_id: id(n), status: id(n).startsWith('model.') ? 'success' : 'pass' })),
             ...r.failed.map((n) => ({ unique_id: id(n), status: id(n).startsWith('model.') ? 'error' : 'fail' })),
@@ -223,7 +233,7 @@ export async function runDbt(disk: Disk, db: Db, cwd: string, args: string[], no
     return r
   }
   if (sub === 'run') {
-    const r = await run(p, db, spec, now)
+    const r = await run(p, db, spec, now, fullRefresh)
     return results(done(r.lines, r.code, r.ok, r.failed))
   }
   if (sub === 'test') {
@@ -231,7 +241,7 @@ export async function runDbt(disk: Disk, db: Db, cwd: string, args: string[], no
     return results(done(r.lines, r.code, r.ok, r.failed))
   }
   // build: run, then the tests of what was built.
-  const r = await run(p, db, spec, now)
+  const r = await run(p, db, spec, now, fullRefresh)
   const built = r.ok
   const tr = built.length ? await test(p, db, built, now) : null
   const tail = tr ? tr.lines.slice(6) : []

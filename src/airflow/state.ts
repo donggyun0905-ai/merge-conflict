@@ -20,7 +20,7 @@ export interface DagRun {
   end?: number
   tasks: Record<string, TaskInstance>
   /** The DAG as it was for this run: each task's upstream ids and retries. */
-  graph?: Record<string, { upstream: string[]; retries: number }>
+  graph?: Record<string, { upstream: string[]; retries: number; trigger_rule?: string }>
 }
 
 export interface AirflowState {
@@ -33,7 +33,7 @@ export interface DagInfo {
   schedule: string
   description: string
   tags: string[]
-  tasks: { task_id: string; upstream: string[]; retries: number; operator: string }[]
+  tasks: { task_id: string; upstream: string[]; retries: number; operator: string; trigger_rule?: string }[]
 }
 
 export const STATE_FILE = `${AIRFLOW_HOME}/state.json`

@@ -42,6 +42,7 @@ import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
 import { sparkSqlTraining } from './training/sparkSql'
 import { terraformTraining } from './training/terraform'
+import { airflowHolidays } from './airflowHolidays'
 import { terraformHandmade } from './terraformHandmade'
 import { parquetTraining } from './training/parquet'
 import { dwStarTraining } from './training/dwStar'
@@ -267,6 +268,7 @@ const written: MissionDef[] = [
   cloudTraining,
   cloudLifecycle,
   terraformHandmade,
+  airflowHolidays,
   cloudPublicBucket,
   redisOom,
   kafkaTraining,

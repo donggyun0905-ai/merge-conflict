@@ -32,6 +32,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'cdc-replace-batch',
       'iceberg-rollback',
       'late-events-watermark',
+      'airflow-holiday-branch',
       'rebalance-storm',
     ])
     expect(rankTrack.lead).toEqual([
