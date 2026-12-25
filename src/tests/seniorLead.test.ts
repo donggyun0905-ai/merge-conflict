@@ -25,6 +25,7 @@ describe('시니어 · 리드 순번 업무', () => {
       'k8s-cronjob-deploy',
       'spc-yield-rootcause',
       'cloud-log-lifecycle',
+      'terraform-handmade-bucket',
       'coupon-redis-lock',
       'payment-exactly-once',
       'schema-evolution',
