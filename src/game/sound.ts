@@ -117,6 +117,18 @@ export function hushForFilm(on: boolean) {
   applyVolumes()
 }
 
+/** The music's loudest moments (a big drum under the whole orchestra) are held just under the speakers' limit. */
+function limiter(c: AudioContext): AudioNode {
+  const l = c.createDynamicsCompressor()
+  l.threshold.value = -4
+  l.knee.value = 3
+  l.ratio.value = 16
+  l.attack.value = 0.003
+  l.release.value = 0.12
+  l.connect(c.destination)
+  return l
+}
+
 /** Start the audio context (call from a click or key press). Safe to call again. */
 export function unlockAudio() {
   const Ctx = typeof AudioContext !== 'undefined' ? AudioContext : undefined
@@ -126,7 +138,7 @@ export function unlockAudio() {
     for (const bus of ['sfx', 'music', 'voice'] as const) {
       const g = ctx.createGain()
       g.gain.value = busLevel(bus)
-      g.connect(ctx.destination)
+      g.connect(bus === 'music' ? limiter(ctx) : ctx.destination)
       buses[bus] = g
     }
     for (const f of onUnlock) f()

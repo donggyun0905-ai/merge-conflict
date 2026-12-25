@@ -13,7 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 export const OUT = path.join(here, 'out')
 
 /** Playwright from this project, or from the global npm folder (how this PC has it). */
-async function playwright() {
+export async function playwright() {
   try {
     return await import('playwright')
   } catch {

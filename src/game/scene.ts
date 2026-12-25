@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 import type { Mood } from '../data/looks'
 import type { StaffId } from '../data/staff'
 import { blackVoice, cast } from '../data/blackCast'
-import type { TrackId } from '../audio/music'
+import type { PlayId } from './music'
 import { artUrl, backdropArt } from './sceneArt'
 
 /**
@@ -71,7 +71,7 @@ export interface SceneDef {
   /** For the skip button and previews. */
   title: string
   /** Background music while it plays (else the music goes on as it was). */
-  music?: TrackId
+  music?: PlayId
   steps: SceneStep[]
 }
 

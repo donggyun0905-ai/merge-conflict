@@ -7,18 +7,8 @@ import type { Synth } from './recipes'
  * One step is an eighth note; a bar has 8 steps.
  */
 
-export const trackIds = [
-  'title',
-  'morning',
-  'afternoon',
-  'overtime',
-  'home',
-  'incident',
-  'rush',
-  'scold',
-  'promotion',
-  'ending',
-] as const
+/** Quiet loops for the everyday; the big scenes have whole pieces of their own (epic.ts). */
+export const trackIds = ['title', 'morning', 'afternoon', 'overtime', 'home', 'scold', 'ending'] as const
 export type TrackId = (typeof trackIds)[number]
 
 export const STEPS_PER_BAR = 8
@@ -41,6 +31,8 @@ interface Voice {
 export interface Track {
   /** Shown in the debug panel. */
   name: string
+  /** Evens out how loud the tracks are (default 1). */
+  level?: number
   bpm: number
   /** One chord per bar (MIDI notes, low to high); the bass plays the first note two octaves down. */
   chords: number[][]
@@ -67,6 +59,7 @@ export const tracks: Record<TrackId, Track> = {
   // A quiet night, the city lights outside.
   title: {
     name: '타이틀 · 잔잔한 밤',
+    level: 3.2,
     bpm: 72,
     chords: [chord('A3 C4 E4 G4'), chord('F3 A3 C4 E4'), chord('C4 E4 G4 B4'), chord('G3 B3 D4 E4')],
     pad: { wave: 'sine', gain: 0.05 },
@@ -74,6 +67,7 @@ export const tracks: Record<TrackId, Track> = {
   },
   morning: {
     name: '사무실 · 오전',
+    level: 5,
     bpm: 104,
     chords: [chord('C4 E4 G4'), chord('B3 D4 G4'), chord('A3 C4 E4'), chord('F3 A3 C4')],
     arp: { wave: 'triangle', gain: 0.05, pattern: [0, 1, 2, 1, 0, 1, 2, 1] },
@@ -82,6 +76,7 @@ export const tracks: Record<TrackId, Track> = {
   },
   afternoon: {
     name: '사무실 · 오후',
+    level: 2.9,
     bpm: 96,
     chords: [chord('F3 A3 C4 E4'), chord('G3 B3 D4'), chord('E3 G3 B3 D4'), chord('A3 C4 E4')],
     pad: { wave: 'triangle', gain: 0.03 },
@@ -93,6 +88,7 @@ export const tracks: Record<TrackId, Track> = {
   // Late in the office: slower, darker, a lo-fi beat.
   overtime: {
     name: '야근',
+    level: 2.2,
     bpm: 80,
     chords: [chord('D3 F3 A3 C4'), chord('Bb2 D3 F3 A3'), chord('G2 Bb2 D3 F3'), chord('A2 C#3 E3 G3')],
     pad: { wave: 'sine', gain: 0.06 },
@@ -103,59 +99,26 @@ export const tracks: Record<TrackId, Track> = {
   },
   home: {
     name: '집',
+    level: 2.7,
     bpm: 76,
     chords: [chord('Eb3 G3 Bb3 D4'), chord('C3 Eb3 G3 Bb3'), chord('Ab3 C4 Eb4 G4'), chord('Bb3 D4 F4')],
     pad: { wave: 'sine', gain: 0.05 },
     arp: { wave: 'triangle', gain: 0.035, pattern: [0, 2, 1, 3, 0, 2, 1, 2] },
     bass: { wave: 'sine', gain: 0.09, pattern: [1, 0, 0, 0, 0, 0, 0, 0] },
   },
-  // An emergency: fast and tense.
-  incident: {
-    name: '긴급 장애',
-    bpm: 150,
-    chords: [chord('E3 G3 B3'), chord('C3 E3 G3'), chord('D3 F#3 A3'), chord('B2 D#3 F#3')],
-    arp: { wave: 'square', gain: 0.025, pattern: [0, 2, 1, 2, 0, 2, 1, 2] },
-    bass: { wave: 'sawtooth', gain: 0.06, pattern: [1, 1, 1, 1, 1, 1, 1, 1] },
-    kick: [0, 2, 4, 6],
-    hat: [1, 3, 5, 7],
-  },
-  // 골든 타임: driving and tight. The scheduler plays it faster as the time runs out (game/music.ts).
-  rush: {
-    name: '골든 타임',
-    bpm: 144,
-    chords: [chord('D3 F3 A3'), chord('Bb2 D3 F3'), chord('G2 Bb2 D3'), chord('A2 C#3 E3')],
-    arp: { wave: 'sawtooth', gain: 0.022, pattern: [0, 0, 1, 0, 2, 0, 1, 2] },
-    bass: { wave: 'sawtooth', gain: 0.07, pattern: [1, 0, 1, 1, 0, 1, 1, 1] },
-    kick: [0, 2, 4, 6],
-    hat: [1, 3, 5, 6, 7],
-  },
   // Called to the 실장's office: low and heavy.
   scold: {
     name: '꾸중',
+    level: 2.2,
     bpm: 62,
     chords: [chord('C3 Eb3 G3'), chord('Ab2 C3 Eb3'), chord('F2 Ab2 C3'), chord('G2 B2 D3')],
     pad: { wave: 'sawtooth', gain: 0.018 },
     bass: { wave: 'sine', gain: 0.16, pattern: [1, 0, 0, 0, 0, 0, 0, 0] },
     kick: [0],
   },
-  promotion: {
-    name: '진급',
-    bpm: 120,
-    chords: [chord('C4 E4 G4'), chord('F3 A3 C4'), chord('G3 B3 D4'), chord('C4 E4 G4')],
-    arp: { wave: 'triangle', gain: 0.04, pattern: [0, 1, 2, 1, 0, 1, 2, 1] },
-    bass: { wave: 'triangle', gain: 0.11, pattern: [1, 0, 1, 0, 1, 0, 1, 0] },
-    kick: [0, 4],
-    hat: [2, 6],
-    lead: {
-      wave: 'square',
-      gain: 0.03,
-      notes: tune(`
-        G5 - E5 - G5 - C6 -    A5 - - - F5 - A5 -
-        B5 - - - G5 - D5 -     C6 - - - - - . .`),
-    },
-  },
   ending: {
     name: '엔딩',
+    level: 3.3,
     bpm: 84,
     chords: [
       chord('F3 A3 C4'),
