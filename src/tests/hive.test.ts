@@ -87,6 +87,8 @@ describe('Hive · Trino (G-6a)', () => {
     await runHive(ws.disk, 'MSCK REPAIR TABLE app_events')
     expect(await say('trino --execute "SELECT count(*) FROM app_events"')).toContain('Schema must be specified')
     expect(await say('trino --execute "SELECT count(*) FROM hive.default.app_events"')).toBe('"120"\n')
+    expect(await say('trino --execute "SHOW CATALOGS"')).toBe('"hive"\n"iceberg"\n')
+    expect(await say('trino --execute "SHOW SCHEMAS FROM iceberg"')).toContain('information_schema')
     const s = 'trino --server trino:8080 --catalog hive --schema default'
     expect(await say(`${s} --execute "SELECT * FROM nope"`)).toContain("Table 'hive.default.nope' does not exist")
     await say(s)

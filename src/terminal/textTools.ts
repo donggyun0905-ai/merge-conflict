@@ -170,18 +170,49 @@ interface SedScript {
   print?: boolean
 }
 
-function sedRegex(source: string, flags: string, extended: boolean): RegExp {
-  // Basic regular expressions: \( \) \{ \} \+ \? \| are the special ones; ( ) { } + ? | are literal.
-  let js = extended ? source : ''
-  for (let i = 0; i < source.length && !extended; i++) {
+const CLASSES: Record<string, string> = {
+  digit: '0-9',
+  alpha: 'A-Za-z',
+  alnum: 'A-Za-z0-9',
+  upper: 'A-Z',
+  lower: 'a-z',
+  space: '\\s',
+  blank: ' \\t',
+  punct: '!-\\/:-@\\[-`{-~',
+  xdigit: '0-9A-Fa-f',
+}
+
+/**
+ * A grep · sed pattern as a JavaScript one. In a basic pattern `\(` `\)` `\{` `\}` `\+` `\?` `\|` are the special
+ * ones and ( ) { } + ? | are plain letters; an extended one (-E) is the other way round. `[...]` is a set in both.
+ */
+export function posixRegex(source: string, extended: boolean): string {
+  let js = ''
+  for (let i = 0; i < source.length; i++) {
     const ch = source[i]!
+    if (ch === '[') {
+      const set = /^\[\^?\]?(?:\[:\w+:\]|[^\]])*\]/.exec(source.slice(i))?.[0]
+      if (set) {
+        js += set
+          .replace(/^(\[\^?)\]/, '$1\\]')
+          .replace(/\[:(\w+):\]/g, (_, n: string) => CLASSES[n] ?? '')
+          .replace(/^(\[\^?)([^]*)\]$/, (_, open: string, inner: string) => `${open}${inner.replace(/\[/g, '\\[')}]`)
+        i += set.length - 1
+        continue
+      }
+    }
     if (ch === '\\' && i + 1 < source.length) {
       const next = source[++i]!
-      js += '(){}+?|'.includes(next) ? next : `\\${next}`
-    } else js += '(){}+?|'.includes(ch) ? `\\${ch}` : ch
+      if (next === '<' || next === '>') js += '\\b'
+      else js += !extended && '(){}+?|'.includes(next) ? next : `\\${next}`
+    } else js += !extended && '(){}+?|'.includes(ch) ? `\\${ch}` : ch
   }
+  return js
+}
+
+function sedRegex(source: string, flags: string, extended: boolean): RegExp {
   try {
-    return new RegExp(js, flags)
+    return new RegExp(posixRegex(source, extended), flags)
   } catch {
     throw new ToolError(`-e expression #1: invalid regular expression: ${source}`)
   }

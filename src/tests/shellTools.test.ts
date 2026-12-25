@@ -451,6 +451,27 @@ describe('업무를 풀다가 막혔던 것들', () => {
     expect(await run('grep -A 1 -e kim nums.txt')).toBe('')
   })
 
+  it('grep 의 기본 패턴: 괄호는 글자, \\| 는 또는. -E 는 거꾸로. -e 는 여러 개', async () => {
+    await t.ws.disk.writeText(`${HOME}/kern.log`, 'Killed process 31 (order) x\nWARN disk\nERROR a|b\nok 1.5\n')
+    expect(await run("grep -o '([a-z]*)' kern.log")).toBe('(order)')
+    expect(await run("grep 'WARN\\|ERROR' kern.log")).toBe('WARN disk\nERROR a|b')
+    expect(await run("grep -E 'WARN|ERROR' kern.log")).toBe('WARN disk\nERROR a|b')
+    expect(await run("grep 'a|b' kern.log")).toBe('ERROR a|b')
+    expect(await run("grep -Eo '\\([a-z]+\\)' kern.log")).toBe('(order)')
+    expect(await run('grep -c -e WARN -e ERROR kern.log')).toBe('2')
+    expect(await run("grep -o '[[:digit:]]\\+' kern.log")).toBe('31\n1\n5')
+    expect(await run("grep -F '1.5' kern.log")).toBe('ok 1.5')
+    expect(await run('grep -q -e WARN kern.log && echo 있음')).toBe('있음')
+  })
+
+  it('이름=$(명령): 빈칸이 있어도 통째로 값이 된다', async () => {
+    expect(await run('a=$(echo 1 2 3); echo $a')).toBe('1 2 3')
+    expect(await run('b="$(sort -u names.txt | paste -sd\' \')"; echo $b')).toBe('kim lee park')
+    expect(await run("c=x$(echo 'p|q r')y; echo $c")).toBe('xp|q ry')
+    expect(await run('export d=$(echo 1 2); echo $d')).toBe('1 2')
+    expect(await run('for w in $(echo 1 2); do echo n$w; done')).toBe('n1\nn2')
+  })
+
   it('paste: 옆으로 붙이기 · 한 줄로', async () => {
     expect(await run('sort -u names.txt | paste -sd,')).toBe('kim,lee,park')
     expect(await run('head -2 names.txt > a; head -3 nums.txt > b; paste -d : a b')).toBe('kim:10\nlee:9\n:100')
