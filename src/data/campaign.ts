@@ -435,6 +435,8 @@ export const trainingBefore: Record<string, string[]> = {
   'member-schema-migration': ['edu-mongo-aggregate'],
   'batch-skew-salting': ['edu-duckdb-window'],
   'spark-broadcast-join': ['edu-spark-basics'],
+  // Spark SQL (2026-12-25 보완점 2): temp views, row_number, lag, before the next Spark job.
+  'csv-to-parquet': ['edu-spark-sql'],
   'dw-grade-history': ['edu-dw-star'],
   // 회사 문서 3 (대시보드): before the mart job, whose output a dashboard reads.
   'mart-backfill-idempotent': ['edu-doc-dashboard'],
