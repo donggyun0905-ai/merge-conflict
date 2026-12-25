@@ -126,16 +126,18 @@ export async function removeTree(disk: Disk, path: string) {
 }
 
 /** Lay out one problem's folder, files and data. */
-export async function layOut(ws: Workspace, t: DailyTemplate, p: DailyProblem) {
-  const c = ctxOf(ws, t)
-  await removeTree(ws.disk, c.dir)
-  await ws.disk.mkdirp(c.dir)
+export const layOut = (ws: Workspace, t: DailyTemplate, p: DailyProblem) => layAll(ws, dailyDir(t), p)
+
+/** The same into any folder (a clue of the case book). */
+export async function layAll(ws: Workspace, dir: string, p: Pick<DailyProblem, 'files' | 'setup'>) {
+  await removeTree(ws.disk, dir)
+  await ws.disk.mkdirp(dir)
   for (const [path, text] of Object.entries(p.files ?? {})) {
-    const full = `${c.dir}/${path}`
+    const full = `${dir}/${path}`
     await ws.disk.mkdirp(full.slice(0, full.lastIndexOf('/')))
     await ws.disk.writeText(full, text)
   }
-  await p.setup?.(c)
+  await p.setup?.({ ws, dir })
 }
 
 /** Clear yesterday's problems (files, python runs, daily_* tables, daily data) for `stacks`. */

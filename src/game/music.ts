@@ -173,6 +173,7 @@ export function setupMusic() {
   }
   on('career.promoted', () => fanfare(29))
   on('contest.finished', ({ rank }) => rank !== null && rank <= 3 && fanfare(20))
+  on('side.closed', () => fanfare(14.5))
   on('golden.finished', ({ grade }) => (grade === 'S' || grade === 'A') && fanfare(14.5))
   watch(
     () => store.paused,

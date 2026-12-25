@@ -9,6 +9,8 @@ import { BOND_LEVELS } from '../data/cutscenes/bond'
 import type { BondPerson } from '../data/cutscenes/bond'
 import { earn } from './wallet'
 import { offerGolden } from './golden'
+import { startCase } from './side'
+import { mainWorkspace } from './workspaces'
 import { failIncident, startIncident } from './incidents'
 import { beginPromotion } from './promotion'
 import { assign, finishIfDone, markStep } from './work'
@@ -83,6 +85,9 @@ export { payday as runPayday } from './wallet'
 export function forceGolden() {
   offerGolden()
 }
+
+/** The next case of the case book now. */
+export const forceCase = () => void startCase(mainWorkspace)
 
 export async function forceIncident(id: string) {
   delete store.incidentLog[id]

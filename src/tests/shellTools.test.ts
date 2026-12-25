@@ -329,6 +329,7 @@ describe('grep 추가 옵션', () => {
     )
     expect(await run('grep -c kim names.txt users.csv')).toBe('names.txt:3\nusers.csv:1')
     expect(await run('grep -l kim names.txt users.csv nums.txt')).toBe('names.txt\nusers.csv')
+    expect(await run('grep -L kim names.txt users.csv nums.txt')).toBe('nums.txt')
   })
 
   it('-r 은 폴더 안 모든 파일을 (.git 은 빼고)', async () => {

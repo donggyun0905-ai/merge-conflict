@@ -487,6 +487,18 @@ export function initialProgress() {
     drill: { day: 0, count: 0, chapter: '', id: '', seed: 0, done: false },
     /** 골든 타임 (game/golden.ts): the last day one came, how many were taken, and the best one. */
     golden: { lastDay: 0, count: 0, cleared: 0, best: { grade: '', pay: 0, left: 0 } },
+    /**
+     * 사건 수첩 (game/side.ts): the case in hand, the clues opened and solved, the causes named
+     * wrongly, and the cases closed.
+     */
+    side: {
+      id: '',
+      seed: 0,
+      opened: 0,
+      solved: 0,
+      wrong: [] as number[],
+      closed: [] as { id: string; day: number; clean: boolean }[],
+    },
     /** 팀 프로젝트 (game/team.ts): the running project, its steps, where the cards are, the demo score. */
     team: {
       active: null as string | null,
