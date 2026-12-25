@@ -21,6 +21,7 @@ import CloudApp from '../apps/CloudApp.vue'
 import ShopApp from '../apps/ShopApp.vue'
 import StockApp from '../apps/StockApp.vue'
 import MusicApp from '../apps/MusicApp.vue'
+import TeachApp from '../apps/TeachApp.vue'
 import CaseApp from '../apps/CaseApp.vue'
 import NotesApp from '../apps/NotesApp.vue'
 import { hasSideBySide } from '../../game/shop'
@@ -403,6 +404,7 @@ const appDesc: Record<string, string> = {
         <CloudApp v-else-if="win.app === 'cloud'" />
         <ShopApp v-else-if="win.app === 'shop'" />
         <StockApp v-else-if="win.app === 'stock'" />
+        <TeachApp v-else-if="win.app === 'teach'" />
         <CaseApp v-else-if="win.app === 'case'" />
         <MusicApp v-else-if="win.app === 'music'" :active="active && !win.minimized" />
         <NotesApp v-else-if="win.app === 'notes'" />

@@ -60,6 +60,10 @@ export interface GameEvents {
   'side.clue': { id: string; title: string }
   'side.wrong': { id: string }
   'side.closed': { id: string; title: string }
+  /** 인턴 가르치기 (game/teach.ts): a lesson over, and the intern grown a step. */
+  'teach.done': { id: string; title: string; score: number }
+  'teach.wrong': Record<string, never>
+  'teach.grown': { level: number }
   /** 골든 타임 (game/golden.ts): offered, one problem solved, over. */
   'golden.offered': { id: string }
   'golden.solved': { problemId: string; streak: number }

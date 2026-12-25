@@ -499,6 +499,18 @@ export function initialProgress() {
       wrong: [] as number[],
       closed: [] as { id: string; day: number; clean: boolean }[],
     },
+    /**
+     * 인턴 가르치기 (game/teach.ts): the lesson in hand and how it goes, and for each one taught how
+     * well he understood and whether he got it right alone (`again`: the day he tries).
+     */
+    teach: {
+      id: '',
+      stage: 'find' as 'find' | 'fix' | 'why',
+      lost: 0,
+      shown: false,
+      lastDay: 0,
+      taught: {} as Record<string, { score: number; again: number; alone: boolean }>,
+    },
     /** 팀 프로젝트 (game/team.ts): the running project, its steps, where the cards are, the demo score. */
     team: {
       active: null as string | null,

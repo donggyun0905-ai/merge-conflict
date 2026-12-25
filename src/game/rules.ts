@@ -61,6 +61,7 @@ import { namingLine } from './naming'
 import { installEduCleanupRules } from './eduCleanup'
 import { installGoldenRules } from './golden'
 import { installSideRules } from './side'
+import { installTeachRules } from './teach'
 import { installLegalRules } from './legal'
 import { installTicketRules } from './tickets'
 import { installLeaveRules, offToday } from './leave'
@@ -123,6 +124,7 @@ export function installRules() {
   installDrillRules()
   installDailyRules(() => mainWorkspace)
   installSideRules(() => mainWorkspace)
+  installTeachRules(() => mainWorkspace)
   installEndingRules()
   installBlackRules()
   installBossRules()
