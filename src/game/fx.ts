@@ -4,25 +4,32 @@ import { bosses } from '../data/messages'
 import { rankById } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 import { missionById } from '../missions'
+import { dailyById } from '../data/daily'
+import { hardById } from '../data/hard'
+import { incidents } from '../data/incidents'
 import { on } from './events'
+import { activeIncident } from './incidents'
+import { store } from './store'
 import { won } from './wallet'
+import { currentMission } from './work'
 
 /**
  * Screen effects: short moments drawn over the game by FxLayer.vue. Stars and paper for finished
- * work, numbers that float up when money or a boss's mood changes, the badge card turning over on
+ * work, a tick and a filling bar for a finished step, numbers that float up when money or a boss's mood changes, the badge card turning over on
  * a promotion, a shake when an emergency breaks out (the red edge itself follows `store.incident`).
  * With reduced motion the layer keeps only the colors: nothing shakes, jumps or flies.
  */
 
 export type FxItem =
-  | { id: number; kind: 'stars'; count: number; title: string }
+  | { id: number; kind: 'stars'; count: number; title: string; kicker: string; note: string }
+  | { id: number; kind: 'step'; missionId: string; done: number; total: number; label: string; next: string }
   | { id: number; kind: 'float'; text: string; tone: 'up' | 'down' }
   | { id: number; kind: 'promotion'; from: string; to: string }
 
 type NewFx = FxItem extends infer T ? (T extends FxItem ? Omit<T, 'id'> : never) : never
 
 /** How long each effect stays on screen (ms). */
-export const FX_MS = { stars: 2400, float: 1800, promotion: 3600, shake: 500 } as const
+export const FX_MS = { stars: 3400, step: 3000, float: 1800, promotion: 3600, shake: 500 } as const
 
 export const fx = reactive({
   items: [] as FxItem[],
@@ -46,8 +53,58 @@ export function addFx(item: NewFx): number {
   // Floating numbers pile up in a burst; keep the screen readable.
   const floats = fx.items.filter((i) => i.kind === 'float')
   if (floats.length > 4) removeFx(floats[0]!.id)
-  timer(() => removeFx(id), FX_MS[item.kind])
+  // Finished work waits for someone to see it: it goes at the first key or mouse move after its time.
+  timer(() => (item.kind === 'stars' ? whenPlayerMoves(() => removeFx(id)) : removeFx(id)), FX_MS[item.kind])
   return id
+}
+
+/** Run `fn` at the player's next key, click or mouse move (at once where there is no window). */
+function whenPlayerMoves(fn: () => void) {
+  if (typeof window === 'undefined') return fn()
+  const kinds = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const
+  const go = () => {
+    for (const k of kinds) window.removeEventListener(k, go, true)
+    fn()
+  }
+  for (const k of kinds) window.addEventListener(k, go, true)
+}
+
+/** The work a step or a mission belongs to, with what is done so far: the emergency or the job in hand. */
+function workOf(missionId: string) {
+  const incident = activeIncident.value
+  if (incident?.mission.id === missionId && store.incident)
+    return { steps: incident.mission.steps, done: store.incident.done }
+  const mission = currentMission.value
+  return mission?.id === missionId ? { steps: mission.steps, done: store.work.done } : null
+}
+
+/** A step got done: one card, filled further when several steps are found done in the same check. */
+function showStep(missionId: string, stepId: string) {
+  const work = workOf(missionId)
+  const step = work?.steps.find((s) => s.id === stepId)
+  if (!work || !step) return
+  const next = work.steps.find((_, i) => !work.done[i])
+  // The last step: the whole job's card comes right after.
+  if (!next) return dropSteps()
+  dropSteps()
+  addFx({
+    kind: 'step',
+    missionId,
+    done: work.steps.filter((_, i) => work.done[i]).length,
+    total: work.steps.length,
+    label: step.label,
+    next: next.label,
+  })
+}
+
+const dropSteps = () => {
+  for (const i of fx.items.filter((x) => x.kind === 'step')) removeFx(i.id)
+}
+
+/** The big card: what was finished, and a line under it. */
+function showDone(kicker: string, title: string, note = '') {
+  dropSteps()
+  addFx({ kind: 'stars', count: 3, kicker, title, note })
 }
 
 export function removeFx(id: number) {
@@ -66,7 +123,19 @@ export function floatText(text: string, tone: 'up' | 'down') {
 
 /** Effects for what happens in the game (installed once, when the game starts). */
 export function installFxRules() {
-  on('mission.completed', ({ missionId }) => addFx({ kind: 'stars', count: 3, title: missionTitle(missionId) }))
+  on('mission.step', ({ missionId, stepId }) => showStep(missionId, stepId))
+  on('mission.completed', ({ missionId }) => {
+    const steps = (workOf(missionId) ?? missionById[missionId])?.steps.length
+    const next = store.work.current === missionId ? store.work.queue[0] : store.work.current
+    const after = next && missionById[next] && next !== missionId ? `다음 업무 · ${missionById[next].title}` : ''
+    showDone(
+      incidents.some((d) => d.missionId === missionId) ? '긴급 상황 해결' : '업무 완료',
+      missionTitle(missionId),
+      [steps ? `${steps}단계 모두 완료` : '', after].filter(Boolean).join('  ·  '),
+    )
+  })
+  on('daily.solved', ({ templateId }) => showDone('오늘의 문제 통과', dailyById[templateId]?.title ?? '오늘의 문제'))
+  on('hard.cleared', ({ id }) => showDone('하드 업무 완료', hardById[id]?.title ?? '하드 업무'))
   on('money.changed', ({ amount }) => {
     if (amount) floatText(`${amount > 0 ? '+' : '−'}${won(Math.abs(amount))}`, amount > 0 ? 'up' : 'down')
   })

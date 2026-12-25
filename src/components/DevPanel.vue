@@ -86,7 +86,8 @@ function fakeAccident() {
 /** Screen effects, one of each. */
 function fxPreview(kind: 'stars' | 'float' | 'promotion' | 'shake') {
   open.value = false
-  if (kind === 'stars') addFx({ kind: 'stars', count: 3, title: '미세먼지 등급 기준 수정' })
+  if (kind === 'stars')
+    addFx({ kind: 'stars', count: 3, kicker: '업무 완료', title: '미세먼지 등급 기준 수정', note: '4단계 모두 완료' })
   else if (kind === 'float') {
     floatText('+30,000원', 'up')
     floatText('마도진 실장 호감도 −2', 'down')

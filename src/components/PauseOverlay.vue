@@ -6,6 +6,7 @@ import { backToTitle } from '../game/save'
 import { pathLabel } from '../game/path'
 import DifficultySetting from './DifficultySetting.vue'
 import SoundSettings from './SoundSettings.vue'
+import FxSettings from './FxSettings.vue'
 import SceneSettings from './SceneSettings.vue'
 import PlayStatsSetting from './PlayStatsSetting.vue'
 import PlaytestExport from './PlaytestExport.vue'
@@ -60,6 +61,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <p class="hint"><kbd>Esc</kbd> 를 다시 눌러도 이어서 해요</p>
         <DifficultySetting class="settings" />
         <SoundSettings class="settings" />
+        <FxSettings class="settings" />
         <SceneSettings class="settings" />
         <PlayStatsSetting class="settings" />
         <PlaytestExport class="settings" />

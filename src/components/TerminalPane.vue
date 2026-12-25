@@ -12,6 +12,7 @@ import type { Workspace } from '../terminal/workspace'
 import { mainWorkspace } from '../game/workspaces'
 import { emit as emitGame } from '../game/events'
 import { sfx } from '../game/sound'
+import { sweep } from '../game/typeFx'
 import { commandSound } from '../audio/terminalSound'
 
 const props = defineProps<{
@@ -280,6 +281,11 @@ onMounted(async () => {
       // Examples typed by themselves in the reference books stay quiet.
       const sound = props.script?.length ? null : commandSound(cmd, printed)
       if (sound) sfx(sound)
+      if (!props.script?.length)
+        sweep(
+          host.value?.parentElement,
+          sound === 'error' ? 'bad' : sound === 'commit' || sound === 'push' ? 'good' : 'run',
+        )
       if (sound === 'conflict') {
         flashConflict()
         if (!ws.practice) emitGame('git.conflict', {})
