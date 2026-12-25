@@ -1,7 +1,16 @@
 # 지금 상황 (인수인계 문서)
 
 여러 계정이 이어서 작업하기 위한 문서예요. PR 을 머지할 때마다 이 문서도 같이 고쳐요.
-마지막 갱신: 2026-12-25, **Airflow 의 분기 · 알림, dbt 증분 모델** (보완점 3번의 둘째).
+마지막 갱신: 2026-12-25, **터미널의 if · while · read** (보완점 4번).
+
+- **셸 문법** (`src/terminal/script.ts`): `if` · `elif` · `while` · `until` · `for` 를 한 줄로도 여러 줄로도, 겹쳐서도. 프롬프트에서 다 못 쓰고 Enter 를 치면 `>` 로 이어 받고 Ctrl+C 로 버려요. `[ ]` · `[[ ]]` · `(( ))` · `read` (IFS 포함) · `break` · `continue` · `set -e` · `set -u` · `${이름:-값}` · `sleep`.
+- **정한 적 없는 변수는 빈 글자** 예요 (그동안 `$이름` 이 그대로 나왔어요). 프롬프트의 `$1` 도 비어요.
+- 진짜와 같게: `| while` 안에서 바꾼 변수는 사라지고, 줄바꿈 없이 끝난 마지막 줄은 `read` 가 끝이라고 해요. `"$1"/*.csv` 처럼 일부만 따옴표여도 `*` 가 풀려요. 1000번을 넘게 도는 반복은 멈춰요.
+- CI 의 `run: |` 도 같은 문법으로 여러 줄을 묶어 읽어요.
+- **미들 업무 `file-gate-script`** (네 판, 숨은 파일로 스크립트를 돌려 봄), 교재 (linux-cron), 레퍼런스 `shell-script`. 화면에서 끝까지 풀었어요.
+- 없는 것: `case`, 함수, `for ((…))`, heredoc, `< <(…)`.
+
+그 앞: 2026-12-25, **Airflow 의 분기 · 알림, dbt 증분 모델** (보완점 3번의 둘째).
 
 - **연습용 Airflow** (`src/python/airflowShim.ts`): `trigger_rule` 아홉 가지가 진짜로 돌아요 (그동안 적어도 무시했어요). 건너뜀은 뒤로 퍼져요 (all_success). `BranchPythonOperator` · `ShortCircuitOperator`, XCom (`ti.xcom_pull` · 돌려준 값), `on_failure_callback`. **실행의 색은 맨 끝 작업들만 보고** 정해요 (진짜와 같게).
 - **Airflow 앱**: 날짜를 누르면 그날 전체를 다시 실행, 백필에 "성공한 날도 다시", 작업 이름 밑에 trigger_rule, 범례에 건너뜀.

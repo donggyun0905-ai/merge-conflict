@@ -592,6 +592,56 @@ export const linuxEntries: RefEntry[] = [
     seeAlso: ['journalctl', 'shell-chain'],
   },
   {
+    id: 'shell-script',
+    name: 'if · for · while · [ ]',
+    summary: '스크립트에서 갈라지고 되풀이하기',
+    syntax: [
+      'if 명령; then …; elif 명령; then …; else …; fi',
+      'for x in a b c; do …; done',
+      'while read x; do …; done < 파일',
+      '[ -f 파일 ] · [ "$a" = "$b" ] · [ "$n" -gt 3 ]',
+      'exit <코드> · set -euo pipefail',
+    ],
+    body: '`if` 와 `while` 은 명령의 **종료 코드** 를 봐요 (0 이면 참). `[ … ]` 도 명령이라서 안쪽에 빈칸이 꼭 있어야 해요. `while read` 는 파일을 한 줄씩 읽어요. 여러 줄로 써도, `;` 로 이어 한 줄로 써도 같아요. 다 못 쓰고 Enter 를 치면 `>` 가 나와서 이어 써요.',
+    options: [
+      ['-f · -d · -e', '파일 · 폴더 · 뭐든 있다'],
+      ['-s', '있고, 비어 있지 않다'],
+      ['-z · -n', '글자가 비었다 · 안 비었다'],
+      ['= · !=', '글자가 같다 · 다르다'],
+      ['-eq -ne -lt -le -gt -ge', '숫자가 같다 · 다르다 · 작다 · 작거나 같다 · 크다 · 크거나 같다'],
+      ['break · continue', '반복 끝내기 · 다음 것으로'],
+      ['set -e · -u', '실패하면 멈춤 · 정한 적 없는 변수면 멈춤'],
+      ['${NAME:-값}', '비었으면 대신 쓸 값'],
+    ],
+    examples: [
+      {
+        title: '있는지 보고 갈라지기',
+        steps: [
+          { cmd: 'if [ -f notes.txt ]; then echo 있음; else echo 없음; fi', out: '있음' },
+          { cmd: 'if grep -q ERROR logs/app.log; then echo "오류가 있어요"; fi', out: '오류가 있어요' },
+        ],
+      },
+      {
+        title: '되풀이하기',
+        steps: [
+          { cmd: 'for d in 01 02 03; do echo "2026-05-$d"; done', out: '2026-05-01\n2026-05-02\n2026-05-03' },
+          { cmd: 'n=1; while [ $n -le 3 ]; do echo $n; n=$((n + 1)); done', out: '1\n2\n3' },
+          {
+            cmd: "echo 'kim,3' > team.csv; echo 'lee,5' >> team.csv; while IFS=, read -r name n; do echo \"$name: $n\"; done < team.csv",
+            out: 'kim: 3\nlee: 5',
+          },
+        ],
+      },
+    ],
+    cautions: [
+      '변수는 `"$이름"` 처럼 큰따옴표로 감싸요. 값이 비었거나 빈칸이 들어 있으면 `[ $x = a ]` 가 깨져요.',
+      '정한 적 없는 변수는 오류가 아니라 **빈 글자** 예요. `rm -rf "$DIR"/*` 에서 DIR 이 비면 `/*` 가 돼요. 스크립트 첫머리에 `set -u` 를 써요.',
+      '`cat 파일 | while read …` 안에서 바꾼 변수는 반복이 끝나면 사라져요. `done < 파일` 로 써요.',
+    ],
+    chapters: ['linux-cron'],
+    seeAlso: ['shell-chain', 'chmod'],
+  },
+  {
     id: 'chmod',
     name: 'chmod · 스크립트 실행',
     summary: '실행 권한 주기 · ./스크립트 실행',

@@ -21,6 +21,7 @@ import { apiContract } from './apiContract'
 import { api5xx } from './api5xx'
 import { dbHostTypo } from './dbHostTypo'
 import { cronTraining } from './training/cron'
+import { fileGate } from './fileGate'
 import { logArchiveCron } from './logArchiveCron'
 import { stationSearchReview } from './stationSearchReview'
 import { reviewSeojunPr } from './reviewSeojunPr'
@@ -198,6 +199,7 @@ const written: MissionDef[] = [
   dbHostTypo,
   cronTraining,
   logArchiveCron,
+  fileGate,
   stationSearchReview,
   reviewSeojunPr,
   ciFlakyTest,

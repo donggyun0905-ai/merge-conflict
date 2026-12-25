@@ -10,6 +10,7 @@ import { playWalkthrough } from './walkthrough'
 const FILES = {
   mid: [
     'daily-stats-batch-crash',
+    'file-gate-script',
     'slow-endpoint-report',
     'orphan-reports-join',
     'walk-weekly-ranking',

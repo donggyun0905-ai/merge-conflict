@@ -4,6 +4,8 @@ import { createGit } from './git'
 import { arith } from './arith'
 import { color, displayPath, escaped, globRegex, humanSize, parseLine, plainText, println, resolvePath } from './io'
 import type { TermIO, Word } from './io'
+import { closing, evalTest, parseScript, readFields, statements } from './script'
+import type { ScriptNode, TestFiles, TestWord } from './script'
 import { PYSPARK_VERSION } from '../python/pysparkShim'
 import { PYTEST_VERSION } from '../python/pytestShim'
 import { runPython } from '../python/runner'
@@ -150,6 +152,8 @@ interface RemoteShell {
   where(): string | null
   /** The name a typed line is logged under (`[web-01] ls`, `[psql] \\dt`); default: where(). */
   tag?(): string | null
+  /** Ctrl+C at its prompt. */
+  cancel?(): void
 }
 
 export function createShell(io: TermIO, ws: Workspace) {
@@ -1371,6 +1375,30 @@ export function createShell(io: TermIO, ws: Workspace) {
       )
       status = 1
     },
+    async test(args) {
+      const words = args.map((text) => ({ text, quoted: false }))
+      try {
+        if (!(await evalTest(words, onDisk))) status = 1
+      } catch (e) {
+        if (!(e instanceof ToolError)) throw e
+        println(screen, `bash: [: ${e.message}`)
+        status = 2
+      }
+    },
+    async '['(args, io, stdin) {
+      if (args.at(-1) === ']') return commands.test!(args.slice(0, -1), io, stdin)
+      println(screen, "bash: [: ']' 가 없습니다 (빈칸을 두고 닫아요: [ -f 파일 ])")
+      status = 2
+    },
+    ':'() {},
+    /** A real wait, but never longer than a second. */
+    async sleep(args, io) {
+      const n = Number(/^([\d.]+)s?$/.exec(args[0] ?? '')?.[1] ?? NaN)
+      if (Number.isNaN(n)) {
+        println(io, 'sleep: 사용법: sleep <초>')
+        status = 1
+      } else await new Promise((done) => setTimeout(done, Math.min(n, 1) * 1000))
+    },
     true() {
       status = 0
     },
@@ -2372,7 +2400,7 @@ else:
   async function expand(words: Word[]): Promise<string[]> {
     const out: string[] = []
     for (const w of words) {
-      if (w.quoted || !/[*?]/.test(w.text)) {
+      if (!w.glob) {
         out.push(w.text)
         continue
       }
@@ -2426,55 +2454,6 @@ else:
   /** grep -q's answer for the stage that just ran (null: not a -q run). */
   let grepHit: boolean | null = null
 
-  /** Just past the `)` that closes a `$(` whose command starts at `from`: it has quotes and brackets of its own. */
-  function closing(line: string, from: number): number {
-    let quote: string | null = null
-    let depth = 1
-    let i = from
-    for (; i < line.length && depth; i++) {
-      const ch = line[i]!
-      if (escaped(ch, line[i + 1], quote)) i++
-      else if (ch === '$' && line[i + 1] === '(' && quote !== "'") i = closing(line, i + 2) - 1
-      else if (quote) {
-        if (ch === quote) quote = null
-      } else if (ch === '"' || ch === "'") quote = ch
-      else if (ch === '(') depth++
-      else if (ch === ')') depth--
-    }
-    return i
-  }
-
-  /** Split a line at ; && || outside quotes. */
-  function chain(line: string): { text: string; op: ';' | '&&' | '||' }[] {
-    const parts: { text: string; op: ';' | '&&' | '||' }[] = []
-    let cur = ''
-    let quote: string | null = null
-    let op: ';' | '&&' | '||' = ';'
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i]!
-      if (escaped(ch, line[i + 1], quote)) {
-        cur += ch + line[++i]!
-      } else if (ch === '$' && line[i + 1] === '(' && quote !== "'") {
-        const end = closing(line, i + 2)
-        cur += line.slice(i, end)
-        i = end - 1
-      } else if (quote) {
-        if (ch === quote) quote = null
-        cur += ch
-      } else if (ch === '"' || ch === "'") {
-        quote = ch
-        cur += ch
-      } else if (ch === ';' || (ch === '&' && line[i + 1] === '&') || (ch === '|' && line[i + 1] === '|')) {
-        parts.push({ text: cur, op })
-        op = ch === ';' ? ';' : ch === '&' ? '&&' : '||'
-        if (ch !== ';') i++
-        cur = ''
-      } else cur += ch
-    }
-    parts.push({ text: cur, op })
-    return parts.filter((p) => p.text.trim())
-  }
-
   /**
    * A command's output put back into the line so the parser reads it as text, as bash does: quotes,
    * `|` and `>` in it stay characters (JSON from `$(jq -c …)` keeps its quotes). Inside "…" it is
@@ -2492,7 +2471,7 @@ else:
   /** What the running script was called with: its name ($0), then $1 … (null at the prompt). */
   let scriptArgs: string[] | null = null
 
-  /** $NAME, ${NAME}, $?, $(명령) and a script's $1 · $@ · $# outside single quotes. Unknown names stay as typed. */
+  /** $NAME, ${NAME}, $?, $(명령) and a script's $1 · $@ · $# outside single quotes. Unknown names are empty, as in bash. */
   async function substitute(line: string): Promise<string> {
     let out = ''
     let quote: string | null = null
@@ -2536,21 +2515,38 @@ else:
         i++
         continue
       }
-      const arg = scriptArgs && /^(?:\{([\d@*#])\}|([\d@*#]))/.exec(line.slice(i + 1))
+      const arg = /^(?:\{([\d@*#])\}|([\d@*#]))/.exec(line.slice(i + 1))
       if (arg) {
-        const [, ...given] = scriptArgs!
+        const [, ...given] = scriptArgs ?? ['bash']
         const which = arg[1] ?? arg[2]!
-        out += which === '#' ? given.length : /\d/.test(which) ? (scriptArgs![Number(which)] ?? '') : given.join(' ')
+        out +=
+          which === '#'
+            ? given.length
+            : which === '0'
+              ? (scriptArgs?.[0] ?? 'bash')
+              : /\d/.test(which)
+                ? (given[Number(which) - 1] ?? '')
+                : given.join(' ')
         i += arg[0].length
         continue
       }
-      const m = /^\{([A-Za-z_]\w*)\}|^([A-Za-z_]\w*)/.exec(line.slice(i + 1))
-      const name = m?.[1] ?? m?.[2]
-      const value = name === 'PWD' ? ws.cwd : name ? env.get(name) : undefined
-      if (m && value !== undefined) {
-        out += literal(value, quote === '"')
-        i += m[0].length
-      } else out += ch
+      // ${NAME:-기본값}: the default when it is not set or empty; ${#NAME}: how long it is.
+      const m = /^\{(#?)([A-Za-z_]\w*)(?::-([^}]*))?\}|^([A-Za-z_]\w*)/.exec(line.slice(i + 1))
+      if (!m) {
+        out += ch
+        continue
+      }
+      const name = m[2] ?? m[4]!
+      let value =
+        name === 'PWD' ? ws.cwd : name === 'RANDOM' ? String(Math.floor(Math.random() * 32768)) : env.get(name)
+      if (m[3] !== undefined) value ||= await substitute(m[3])
+      if (value === undefined && noUnset) {
+        exited = scriptDepth > 0
+        throw new ToolError(`${name}: 바인딩 해제한 변수 (set -u: 정한 적 없는 변수를 쓰면 멈춰요)`)
+      }
+      value ??= ''
+      out += m[1] ? value.length : literal(value, quote === '"')
+      i += m[0].length
     }
     return out
   }
@@ -2559,29 +2555,220 @@ else:
   const FAILED =
     /그런 파일|명령을 찾을 수 없습니다|디렉터리입니다|^(fatal|error|usage):|사용법|허용하지 않음|올바른 식별자|could not be found|Unknown command|^Job for .* failed|^ERROR|^Traceback|^\S+: 알 수 없는 옵션|허가 거부/m
 
-  /** `for x in a b; do …; done`, with what follows it (`> file`, `| sort`). */
-  const LOOP = /^for\s+([A-Za-z_]\w*)\s+in\s+([^;]*?)\s*;\s*do\s+([\s\S]*?)\s*;?\s*done\s*((?:[|>][\s\S]*)?)$/
+  /** `set -e` and `set -u` of the script that runs now. */
+  let stopOnError = false
+  let noUnset = false
+  /** Inside the condition of an `if` or a loop, where a failure is an answer and not an error. */
+  let asking = 0
+  /** `break` · `continue` on their way to the loop they are in. */
+  let leaving: 'break' | 'continue' | null = null
+  /** The lines `read` takes: what was piped or `<` into the loop around it. */
+  let feed: { lines: string[]; whole: boolean } | null = null
+  /** A last line without its new line is read, but `read` says it was the end (as in bash). */
+  const asFeed = (text: string) => ({
+    lines: text ? text.replace(/\n$/, '').split('\n') : [],
+    whole: text.endsWith('\n'),
+  })
+  /** A loop that never ends stops here. */
+  const MOST_ROUNDS = 1000
 
-  /** The loop once for every word; its output goes on to what follows `done`. */
-  async function loop(name: string, list: string, body: string, rest: string, out: TermIO) {
+  const onDisk: TestFiles = {
+    async kind(path) {
+      const p = resolvePath(path, ws.cwd)
+      return !(await exists(p)) ? null : (await isDir(p)) ? 'dir' : 'file'
+    },
+    size: async (path) => (await pfs.stat(resolvePath(path, ws.cwd))).size,
+    executable: async (path) => executable((await pfs.stat(resolvePath(path, ws.cwd))).mode),
+  }
+
+  /** One round of a loop's body; false when the loop is over (`break`, `exit`). */
+  async function round(body: ScriptNode[], out: TermIO): Promise<boolean> {
+    await runNodes(body, out)
+    const how = leaving
+    leaving = null
+    return !exited && how !== 'break'
+  }
+
+  /** An `if` or a loop, with what was piped into it and what follows its `fi` · `done`. */
+  async function compound(node: Exclude<ScriptNode, { kind: 'cmd' }>, out: TermIO, given: string | null) {
+    // `done < file`: the lines `read` takes one by one.
+    const from = /^<\s*("[^"]*"|'[^']*'|[^\s|<>]+)\s*/.exec(node.rest)
+    const rest = node.rest.slice(from?.[0].length ?? 0).replace(/^2>(&1|\s*\S+)\s*/, '')
+    if (from) {
+      const [[file] = []] = parseLine(await substitute(from[1]!)).stages
+      const path = resolvePath(file?.text, ws.cwd)
+      if (!file?.text || !(await exists(path)) || (await isDir(path))) {
+        println(out, `bash: ${file?.text ?? ''}: 그런 파일이나 디렉터리가 없습니다`)
+        status = 1
+        return
+      }
+      given = await readText(path)
+    }
+    const outer = feed
+    if (given !== null) feed = asFeed(given)
     let printed = ''
     const each: TermIO = rest ? { write: (t) => (printed += t), clear: () => {} } : out
-    const [stage = []] = parseLine(await substitute(list)).stages
-    for (const word of await expand(stage)) {
-      env.set(name, word)
-      await runChain(body, each)
-      if (exited) return
+    try {
+      if (node.kind === 'if') {
+        let body = node.other
+        for (const arm of node.arms) {
+          const yes = await holds(arm.cond, each)
+          if (exited) return
+          if (yes) {
+            body = arm.body
+            break
+          }
+        }
+        status = 0
+        await runNodes(body, each)
+      } else if (node.kind === 'for') {
+        // "$@": every argument is a word of its own, spaces and all.
+        const given = (scriptArgs ?? []).slice(1).map((a) => literal(a, true))
+        const list = node.list.replace(/"\$@"/g, () => given.map((a) => `"${a}"`).join(' '))
+        const [stage = []] = parseLine(await substitute(list)).stages
+        const words = await expand(stage)
+        status = 0
+        for (const word of words) {
+          env.set(node.name, word)
+          if (!(await round(node.body, each))) break
+        }
+      } else {
+        let last = 0
+        for (let n = 0; ; n++) {
+          if (n >= MOST_ROUNDS) {
+            println(each, `bash: ${MOST_ROUNDS}번을 돌아도 끝나지 않아서 멈췄어요 (조건이 언제 거짓이 되나요?)`)
+            last = 130
+            break
+          }
+          if ((await holds(node.cond, each)) === node.until || exited) break
+          const more = await round(node.body, each)
+          last = status
+          if (!more) break
+        }
+        if (!exited) status = last
+      }
+    } finally {
+      feed = outer
     }
-    if (rest) status = await pipeline(await substitute(rest.replace(/^\|/, '')), out, plainText(printed))
+    if (rest && !exited) status = await pipeline(await substitute(rest.replace(/^\|/, '')), out, plainText(printed))
+    else if (rest) out.write(printed)
+  }
+
+  /** Whether a condition's commands end well (with `set -e`, failing here does not stop the script). */
+  async function holds(cond: ScriptNode[], out: TermIO): Promise<boolean> {
+    asking++
+    try {
+      await runNodes(cond, out)
+    } finally {
+      asking--
+    }
+    return status === 0
+  }
+
+  /** Commands one after another, joined with ; && || and | (into a loop). */
+  async function runNodes(nodes: ScriptNode[], out: TermIO) {
+    let piped: string | null = null
+    for (const [i, node] of nodes.entries()) {
+      const next = nodes[i + 1]?.op
+      if ((node.op === '&&' && status !== 0) || (node.op === '||' && status === 0)) continue
+      const given = node.op === '|' ? piped : null
+      let printed = ''
+      const to: TermIO = next === '|' ? { write: (t) => (printed += t), clear: () => {} } : out
+      if (node.kind === 'cmd') await command(node.text, to)
+      else if (given === null) await compound(node, to, null)
+      else {
+        // What runs after a pipe is a shell of its own: the names it sets are gone when it ends.
+        const kept = { vars: [...env], cwd: ws.cwd }
+        await compound(node, to, given)
+        env.clear()
+        for (const [k, v] of kept.vars) env.set(k, v)
+        ws.cwd = kept.cwd
+        exited = false
+      }
+      piped = plainText(printed)
+      if (exited || leaving) return
+      const joined = next === '&&' || next === '||' || next === '|'
+      if (stopOnError && !asking && !joined && node.kind === 'cmd' && status !== 0 && !/^!\s/.test(node.text)) {
+        exited = true
+        return
+      }
+    }
+  }
+
+  /** `read a b`: the next line of the loop's input into names; status 1 when there is none left. */
+  async function readLine(text: string, out: TermIO) {
+    const m = /^(?:IFS=("[^"]*"|'[^']*'|\S*)\s+)?read(?:\s+([\s\S]*))?$/.exec(text)!
+    const [stage = []] = parseLine(await substitute(m[2] ?? '')).stages
+    const words = stage.map((w) => w.text)
+    const file = words.includes('<') ? words.splice(words.indexOf('<'), 2)[1] : undefined
+    const names = words.filter((w) => !w.startsWith('-'))
+    let from = feed
+    if (file) {
+      const path = resolvePath(file, ws.cwd)
+      if (!(await exists(path)) || (await isDir(path))) {
+        println(out, `bash: ${file}: 그런 파일이나 디렉터리가 없습니다`)
+        status = 1
+        return
+      }
+      from = asFeed(await readText(path))
+    }
+    if (!from) {
+      println(
+        out,
+        'read: 이 터미널은 키보드로 치는 값을 기다리지 않아요. 반복문에 이어 써요: while read x; do …; done < 파일',
+      )
+      status = 1
+      return
+    }
+    const line = from.lines.shift()
+    if (!names.length) names.push('REPLY')
+    const ifs = m[1] === undefined ? null : m[1].replace(/^(["'])(.*)\1$/, '$2')
+    for (const [i, value] of readFields(line ?? '', names.length, ifs).entries()) env.set(names[i]!, value)
+    status = line === undefined || (!from.lines.length && !from.whole) ? 1 : 0
+  }
+
+  /** `(( i < 3 ))` · `(( i++ ))` · `(( n += 2 ))`: true when the number is not 0. */
+  async function tally(text: string) {
+    const inner = (await substitute(text)).trim()
+    const step = /^(?:(\+\+|--)([A-Za-z_]\w*)|([A-Za-z_]\w*)(\+\+|--))$/.exec(inner)
+    const set = /^([A-Za-z_]\w*)\s*([-+*/%]?)=(?!=)\s*(.+)$/.exec(inner)
+    const get = (name: string) => env.get(name)
+    let value: number
+    if (step) {
+      const name = step[2] ?? step[3]!
+      const before = arith(name, get)
+      const after = before + ((step[1] ?? step[4]) === '++' ? 1 : -1)
+      env.set(name, String(after))
+      value = step[1] ? after : before
+    } else if (set) {
+      value = arith(set[2] ? `${set[1]} ${set[2]} (${set[3]})` : set[3]!, get)
+      env.set(set[1]!, String(value))
+    } else value = arith(inner, get)
+    status = value === 0 ? 1 : 0
+  }
+
+  /** The words between `[[` and `]]`: each is one word, whatever its variables hold. */
+  async function testWords(text: string): Promise<TestWord[]> {
+    const words: TestWord[] = []
+    for (const m of text.matchAll(/(?:"(?:\\.|[^"\\])*"|'[^']*'|\$\([^)]*\)|[^\s"'])+/g)) {
+      const raw = m[0]
+      const quoted = /^["']/.test(raw)
+      if (!raw.includes('$')) words.push({ text: quoted ? raw.slice(1, -1) : raw, quoted })
+      else {
+        const [stage = []] = parseLine(await substitute(quoted ? raw : `"${raw}"`)).stages
+        words.push({ text: stage.map((w) => w.text).join(' '), quoted })
+      }
+    }
+    return words
   }
 
   /**
-   * `NAME=$(명령)`: the whole output is the value, spaces and all (an assignment is never split into words).
+   * `NAME=$(명령)` · `NAME=$OTHER`: the whole output is the value, spaces and all (an assignment is never split into words).
    * False when the line is something else.
    */
   async function assignOutput(line: string): Promise<boolean> {
     const [, name, value] = /^(?:export\s+)?([A-Za-z_]\w*)=([^\s'].*)$/.exec(line) ?? []
-    if (!name || !value?.includes('$(')) return false
+    if (!name || !value?.includes('$')) return false
     const word = value.startsWith('"') && value.endsWith('"') && value.length > 1 ? value.slice(1, -1) : value
     // Outside its $( … ) the value must be one word: `A=$(x) command` runs a command.
     for (let i = 0; i < word.length; i++) {
@@ -2593,41 +2780,74 @@ else:
     return true
   }
 
-  /** A line with && · || · ; , each part a pipeline (the prompt and every line of a script). */
+  /** A line (or several, for an `if` or a loop): the prompt and every statement of a script. */
   async function runChain(line: string, out: TermIO) {
     // Every Linux computer has /tmp; disks saved before it was there get it when it is first named.
     if (line.includes('/tmp')) await ws.disk.mkdirp('/tmp')
-    const again = LOOP.exec(line.trim())
-    if (again) return loop(again[1]!, again[2]!, again[3]!, again[4]!, out)
-    for (const part of chain(line.trim())) {
-      if (part.op === '&&' && status !== 0) continue
-      if (part.op === '||' && status === 0) continue
-      let text: string
-      try {
-        const captured = await assignOutput(part.text.trim())
-        if (captured) {
-          status = 0
-          continue
-        }
-        text = (await substitute(part.text)).trim()
-      } catch (e) {
-        if (!(e instanceof ToolError)) throw e
-        println(out, `bash: ${e.message}`)
-        status = 1
-        continue
-      }
-      // NAME=value on its own sets a shell variable.
-      const assign = /^([A-Za-z_]\w*)=(\S*)$/.exec(text) ?? /^([A-Za-z_]\w*)=(["'])(.*)\2$/.exec(text)
-      if (assign) {
-        env.set(assign[1]!, assign[3] ?? assign[2]!)
-        status = 0
-        continue
-      }
-      // `! 명령`: the other way round (`! grep …` holds when nothing is found, the usual CI check).
-      const not = /^!\s+(?=\S)/.exec(text)
-      status = await pipeline(not ? text.slice(not[0].length) : text, out)
-      if (not) status = status === 0 ? 1 : 0
+    let nodes: ScriptNode[] | null
+    try {
+      nodes = parseScript(line)
+      if (!nodes) throw new ToolError('구문 오류: 예기치 않은 파일의 끝 (if 는 fi 로, for · while 은 done 으로 닫아요)')
+    } catch (e) {
+      if (!(e instanceof ToolError)) throw e
+      println(out, `bash: ${e.message}`)
+      status = 2
+      return
     }
+    leaving = null
+    await runNodes(nodes, out)
+  }
+
+  /** One command (a pipeline, an assignment, a test) as typed; its answer is in `status`. */
+  async function command(typed: string, out: TermIO) {
+    // `! 명령`: the other way round (`! grep …` holds when nothing is found, the usual CI check).
+    const not = /^!\s+(?=\S)/.exec(typed)
+    const text = not ? typed.slice(not[0].length) : typed
+    try {
+      await simple(text, out)
+    } catch (e) {
+      if (!(e instanceof ToolError)) throw e
+      println(out, `bash: ${e.message}`)
+      status = 1
+    }
+    if (not) status = status === 0 ? 1 : 0
+  }
+
+  async function simple(typed: string, out: TermIO) {
+    if (/^(break|continue)(\s+1)?$/.test(typed)) {
+      leaving = typed.startsWith('break') ? 'break' : 'continue'
+      status = 0
+      return
+    }
+    // set -e · set -eu · set -euo pipefail (set +e: not any more). At the prompt only -u counts.
+    const set = /^set\s+([-+])([a-z]+)(\s+pipefail)?$/.exec(typed)
+    if (set) {
+      if (set[2]!.includes('e') && scriptDepth) stopOnError = set[1] === '-'
+      if (set[2]!.includes('u')) noUnset = set[1] === '-'
+      status = 0
+      return
+    }
+    if (/^(IFS=("[^"]*"|'[^']*'|\S*)\s+)?read(\s|$)/.test(typed)) return readLine(typed, out)
+    const test = /^\[\[\s([\s\S]*)\s\]\]$/.exec(typed)
+    if (test) {
+      status = (await evalTest(await testWords(test[1]!), onDisk, true)) ? 0 : 1
+      return
+    }
+    const sum = /^\(\(([\s\S]*)\)\)$/.exec(typed)
+    if (sum) return tally(sum[1]!)
+    if (await assignOutput(typed)) {
+      status = 0
+      return
+    }
+    const text = (await substitute(typed)).trim()
+    // NAME=value on its own sets a shell variable.
+    const assign = /^([A-Za-z_]\w*)=(\S*)$/.exec(text) ?? /^([A-Za-z_]\w*)=(["'])(.*)\2$/.exec(text)
+    if (assign) {
+      env.set(assign[1]!, assign[3] ?? assign[2]!)
+      status = 0
+      return
+    }
+    status = await pipeline(text, out)
   }
 
   /** How deep scripts call scripts (a script that runs itself stops here). */
@@ -2658,36 +2878,22 @@ else:
     const cwd = ws.cwd
     const outer = scriptArgs
     scriptArgs = [file, ...args]
-    let stopOnError = false
+    const kept = { stopOnError, noUnset, asking, leaving, feed }
+    ;[stopOnError, noUnset, asking, leaving] = [false, false, 0, null]
+    status = 0
     scriptDepth++
     try {
-      const lines = (await readText(path)).split('\n').map((l) => l.trim())
-      for (let i = 0; i < lines.length; i++) {
-        let line = lines[i]!
-        if (!line || line.startsWith('#')) continue
-        // A loop over several lines reads as the one line it means.
-        if (/^for\s/.test(line))
-          while (!/(^|[;\s])done\b/.test(line) && i + 1 < lines.length) {
-            const next = lines[++i]!
-            if (next && !next.startsWith('#')) line += (/(^|[;\s])do$/.test(line) ? ' ' : '; ') + next
-          }
-        // set -e · set -eu · set -euo pipefail: a line that fails ends the script (set +e: not any more).
-        const set = /^set\s+([-+])([a-z]+)(\s+pipefail)?$/.exec(line)
-        if (set) {
-          if (set[2]!.includes('e')) stopOnError = set[1] === '-'
-          status = 0
-          continue
-        }
+      for (const line of statements(await readText(path))) {
         await runChain(line, out)
-        // `exit 1` in a script ends the script, not the shell that called it.
+        // `exit 1` in a script (or a failure after set -e) ends the script, not the shell that called it.
         if (exited) {
           exited = false
           break
         }
-        if (stopOnError && status !== 0) break
       }
     } finally {
       scriptDepth--
+      ;({ stopOnError, noUnset, asking, leaving, feed } = kept)
       scriptArgs = outer
       ws.cwd = cwd
     }
@@ -2702,6 +2908,21 @@ else:
     return session ? session.shell.where() : (ws.host?.name ?? null)
   }
 
+  /** What was typed of an `if` or a loop that is not finished yet. */
+  let open = ''
+  const unfinished = (line: string) => {
+    try {
+      return parseScript(line) === null
+    } catch {
+      return false
+    }
+  }
+  /** Ctrl+C: what was typed so far is let go. */
+  function cancel() {
+    open = ''
+    session?.shell.cancel?.()
+  }
+
   /** Run a typed line here or in the open session; true when this (server) shell has just closed. */
   async function interact(line: string): Promise<boolean> {
     if (session) {
@@ -2712,7 +2933,11 @@ else:
       return false
     }
     exited = false
-    await runChain(line, io)
+    // An `if` or a loop without its end: the prompt asks for the rest (>).
+    const typed = open ? `${open}\n${line}` : line
+    open = unfinished(typed) ? typed : ''
+    if (open) return false
+    await runChain(typed, io)
     return exited && !!ws.host
   }
 
@@ -2787,10 +3012,11 @@ else:
       if (!cmd && name.includes('/')) {
         // ./count.sh · ~/bin/x.sh · /path/x.sh: a script on the disk.
         failed = !(await runScript(name, out, true, args))
+        code = failed ? status : 0
       } else if (!cmd) {
         println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
-        if (/^(for|while|until|if|case)$/.test(name))
-          println(io, color.dim('(이 터미널은 한 줄로 쓴 for 만 알아요: for x in a b c; do echo $x; done)'))
+        if (/^(case|function)$/.test(name))
+          println(io, color.dim('(이 터미널은 case 와 함수를 몰라요. if … elif … else … fi 로 써요)'))
         // A script in this folder: the shell only looks in PATH, so it wants ./ in front.
         if (/\.(sh|bash)$/.test(name) && (await exists(resolvePath(name, ws.cwd))))
           println(io, color.dim(`(지금 폴더의 스크립트는 앞에 ./ 를 붙여 실행해요: ./${name})`))
@@ -2830,7 +3056,7 @@ else:
     }
     if (failed || lastName === 'false') return code || 1
     if (lastName === 'grep' && grepHit !== null) return grepHit ? 0 : 1
-    if (FAILED.test(lastOut)) return 1
+    if (lastName !== 'echo' && FAILED.test(lastOut)) return 1
     // grep finds nothing: status 1 (grep -q prints nothing either way, so it is judged by its input).
     if (lastName === 'grep' && !lastOut.trim() && !redirect) return 1
     return 0
@@ -2838,6 +3064,7 @@ else:
 
   async function prompt(): Promise<string> {
     if (session) return session.shell.prompt()
+    if (open) return '> '
     let branch = ''
     try {
       const dir = await git.findRoot({ fs, filepath: ws.cwd })
@@ -2869,11 +3096,13 @@ else:
     return { insert: common.slice(base.length), options: common.length > base.length ? [] : matches }
   }
 
-  /** Run a line without recording it (CI runners): its exit status, and whether `exit` ended the script. */
-  async function exec(line: string): Promise<{ code: number; exited: boolean }> {
+  /** Run a line without recording it: its exit status, and whether `exit` ended the script (`strict`: bash -e, CI). */
+  async function exec(line: string, strict = false): Promise<{ code: number; exited: boolean }> {
     status = 0
     exited = false
+    stopOnError = strict
     await runChain(line, io)
+    stopOnError = false
     return { code: status, exited }
   }
 
@@ -3001,7 +3230,7 @@ else:
     return {
       async run(line) {
         out = ''
-        const r = await sh.exec(line)
+        const r = await sh.exec(line, true)
         return { ...r, out: plainText(out) }
       },
     }
@@ -3009,5 +3238,5 @@ else:
 
   const setEnv = (k: string, v: string) => env.set(k, v)
 
-  return { run, prompt, complete, exec, setEnv, interact, where, tag }
+  return { run, prompt, complete, exec, setEnv, interact, where, tag, cancel }
 }

@@ -2,6 +2,7 @@ import git from 'isomorphic-git'
 import { parse } from 'yaml'
 import { deployAllowed, readChanges } from '../groupware/change'
 import type { Disk } from '../terminal/fs'
+import { statements } from '../terminal/script'
 
 /**
  * CI (docs/GAPS_PLAN.md G-3a): a small GitHub Actions. On every push, the workflow files in the pushed
@@ -267,16 +268,14 @@ async function runJob(
     const log: string[] = []
     let code = 0
     const sh = ctx.exec(ctx.cwd, stepEnv)
-    for (const raw of String(s.run).split('\n')) {
-      const line = raw.trim()
-      if (!line || line.startsWith('#')) continue
+    for (const line of statements(String(s.run))) {
       log.push(`$ ${line}`)
       const r = await sh.run(line)
       if (r.out) log.push(r.out.replace(/\n$/, ''))
       code = r.code
       // bash -e: a failure inside an && / || list does not stop the script (only its last line's status counts).
       if (r.exited) break
-      if (code !== 0 && /&&|\|\|/.test(line)) continue
+      if (code !== 0 && !line.includes('\n') && /&&|\|\|/.test(line)) continue
       if (code !== 0) {
         log.push(`Error: Process completed with exit code ${code}.`)
         break

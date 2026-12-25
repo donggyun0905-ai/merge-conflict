@@ -389,6 +389,7 @@ onMounted(async () => {
         moveTo(chars(line).length)
         t.write('^C\r\n')
         line = ''
+        shell.cancel()
         await showPrompt()
         return
       case '\x0c':
@@ -443,6 +444,7 @@ onMounted(async () => {
     // Whatever was half typed is cleared first (Ctrl+U · Ctrl+K), then the line goes in like keys.
     queue = queue.then(async () => {
       if (line) replaceLine('')
+      shell.cancel()
       await handleInput(cmd)
       await handleInput('\r')
     })
