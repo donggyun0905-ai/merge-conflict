@@ -64,13 +64,14 @@ export const mainWorkspace: Workspace = {
     action = null
     // Accidents first: they are judged against the work at hand before it may finish.
     if (a?.shell) await checkDisk(mainWorkspace, a.shell)
+    // Seconds count in a 골든 타임: it is looked at before everything slower.
+    await checkGolden()
     // The boss first: a step may pass on top of what the trap broke.
     await checkBoss(mainWorkspace)
     await checkWork()
     await checkIncident()
     await checkDaily(mainWorkspace)
     await checkDrill(mainWorkspace)
-    await checkGolden()
     await checkHard(mainWorkspace)
     await checkTeam(mainWorkspace)
     await syncLegal(mainWorkspace)

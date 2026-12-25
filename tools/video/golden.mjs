@@ -77,9 +77,14 @@ await record('golden', async ({ page, sleep, shot, startedAt }) => {
   mark('run')
   const log = []
   let last = -1
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     await sleep(1100)
-    const p = await now()
+    let p = await now()
+    // The check after a command can take a moment on a busy machine.
+    for (let k = 0; p && p.at === last && k < 20; k++) {
+      await sleep(300)
+      p = await now()
+    }
     if (!p || p.at === last) break
     last = p.at
     log.push(p)
@@ -129,7 +134,8 @@ await record('golden', async ({ page, sleep, shot, startedAt }) => {
       await shot('last')
     }
   }
-  await sleep(1000)
+  await page.locator('.card .grade').waitFor()
+  await sleep(800)
   mark('result')
   await shot('result')
   await sleep(3200)
