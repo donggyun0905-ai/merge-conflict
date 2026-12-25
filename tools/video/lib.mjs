@@ -100,6 +100,8 @@ export async function record(name, scenario) {
       return import(hit || p)
     }
   })
+  // The video starts with the page.
+  const startedAt = Date.now()
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -137,7 +139,7 @@ export async function record(name, scenario) {
   await sleep(2500)
   let result
   try {
-    result = await scenario({ page, sleep, shot })
+    result = await scenario({ page, sleep, shot, startedAt })
   } finally {
     await sleep(800)
     await ctx.close()

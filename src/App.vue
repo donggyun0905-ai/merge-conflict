@@ -26,6 +26,7 @@ import PhoneNotice from './components/PhoneNotice.vue'
 import CrashScreen from './components/CrashScreen.vue'
 import SceneStage from './components/scene/SceneStage.vue'
 import LetterForm from './components/LetterForm.vue'
+import GoldenTime from './components/GoldenTime.vue'
 import FxLayer from './components/FxLayer.vue'
 import TypeFx from './components/TypeFx.vue'
 import WeekendScreen from './components/WeekendScreen.vue'
@@ -92,6 +93,7 @@ watch(
     <HomeScene v-if="store.view === 'home'" class="layer" />
     <div class="fatigue" :class="conditionLevel" aria-hidden="true" />
     <IncidentBar />
+    <GoldenTime />
     <ExamScreen />
     <InterviewScreen />
     <InterviewPractice />

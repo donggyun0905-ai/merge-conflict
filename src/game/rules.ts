@@ -59,6 +59,7 @@ import { installEndingRules } from './ending'
 import { installLookRules } from './look'
 import { namingLine } from './naming'
 import { installEduCleanupRules } from './eduCleanup'
+import { installGoldenRules } from './golden'
 import { installLegalRules } from './legal'
 import { installTicketRules } from './tickets'
 import { installLeaveRules, offToday } from './leave'
@@ -105,6 +106,7 @@ export function installRules() {
   installPcRules()
   installIncidentRules()
   installOnCallRules()
+  installGoldenRules()
   installReviewRules()
   installLegalRules()
   installTicketRules()

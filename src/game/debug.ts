@@ -8,6 +8,7 @@ import { closeness } from './bondScenes'
 import { BOND_LEVELS } from '../data/cutscenes/bond'
 import type { BondPerson } from '../data/cutscenes/bond'
 import { earn } from './wallet'
+import { offerGolden } from './golden'
 import { failIncident, startIncident } from './incidents'
 import { beginPromotion } from './promotion'
 import { assign, finishIfDone, markStep } from './work'
@@ -78,6 +79,11 @@ export function addCash(amount: number) {
 export { payday as runPayday } from './wallet'
 
 /** Start an emergency now, even if it already happened. */
+/** 골든 타임 now, whatever the day. */
+export function forceGolden() {
+  offerGolden()
+}
+
 export async function forceIncident(id: string) {
   delete store.incidentLog[id]
   await startIncident(id)

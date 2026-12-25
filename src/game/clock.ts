@@ -3,6 +3,7 @@ import { emit } from './events'
 import { crash } from './crash'
 import { deviceNotice } from './device'
 import { letter } from './discipline'
+import { golden } from './goldenState'
 import { stage } from './scene'
 import { watchingFilm } from './film'
 import { store } from './store'
@@ -31,6 +32,7 @@ export function clockRunning(): boolean {
     !deviceNotice.open &&
     !crash.open &&
     !letter.open &&
+    golden.phase === 'idle' &&
     !store.calendar.weekend &&
     !watchingFilm()
   )
@@ -49,7 +51,10 @@ export function startClock() {
  * (the game clock is already stopped while they are on screen).
  */
 export function togglePause(): boolean {
-  if (!store.paused && (store.title || stage.scene || store.examOpen || store.bookOpen || !store.introSeen))
+  if (
+    !store.paused &&
+    (store.title || golden.phase !== 'idle' || stage.scene || store.examOpen || store.bookOpen || !store.introSeen)
+  )
     return false
   store.paused = !store.paused
   return true

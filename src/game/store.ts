@@ -485,6 +485,8 @@ export function initialProgress() {
     filmQuiz: {} as Record<string, boolean>,
     /** 비슷한 문제 (game/drill.ts): the extra problem of the day, and how many were taken. */
     drill: { day: 0, count: 0, chapter: '', id: '', seed: 0, done: false },
+    /** 골든 타임 (game/golden.ts): the last day one came, how many were taken, and the best one. */
+    golden: { lastDay: 0, count: 0, cleared: 0, best: { grade: '', pay: 0, left: 0 } },
     /** 팀 프로젝트 (game/team.ts): the running project, its steps, where the cards are, the demo score. */
     team: {
       active: null as string | null,

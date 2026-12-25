@@ -87,6 +87,27 @@ export const balance = {
     /** A failed emergency happens again this many days later (promotions count resolved ones). */
     retryAfterDays: 10,
   },
+  /**
+   * 골든 타임 (game/golden.ts): a rush of short problems against real seconds, from 주니어 on.
+   */
+  golden: {
+    everyDays: 5,
+    /** The game minutes it may come between. */
+    from: 10 * 60 + 30,
+    to: 16 * 60 + 30,
+    /** Real seconds, normal and 매우 쉬움. */
+    seconds: 180,
+    easySeconds: 300,
+    /** What a wrong answer in the box and a hint cost (seconds). */
+    wrongSeconds: 5,
+    hintSeconds: 10,
+    /** Won for each solved problem; all of them solved multiplies the sum, up to 3 times. */
+    cash: 30_000,
+    /** The whole speed bonus from this share of the time left. */
+    fullSpeedAt: 0.5,
+    /** The share of a daily problem's mastery each one gives. */
+    masteryShare: 0.5,
+  },
   /** 연차 · 반차 (game/leave.ts, docs/GAPS_PLAN.md G-2e). */
   leave: {
     /** Days off a quarter (a half day counts 0.5). */

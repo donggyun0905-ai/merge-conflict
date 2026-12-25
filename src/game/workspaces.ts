@@ -11,6 +11,7 @@ import { isAttempt, noteTry, stepKey } from './help'
 import { checkDb, checkDisk, snapshotDb } from './accidents'
 import { checkDaily } from './daily'
 import { checkDrill } from './drill'
+import { checkGolden } from './golden'
 import { checkHard } from './hard'
 import { checkTeam, runBoard } from './team'
 import { countCommand } from './record'
@@ -69,6 +70,7 @@ export const mainWorkspace: Workspace = {
     await checkIncident()
     await checkDaily(mainWorkspace)
     await checkDrill(mainWorkspace)
+    await checkGolden()
     await checkHard(mainWorkspace)
     await checkTeam(mainWorkspace)
     await syncLegal(mainWorkspace)

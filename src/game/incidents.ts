@@ -195,6 +195,8 @@ export function installIncidentRules() {
     if (store.home.at || store.visit || !atWork(minute) || !workingNow(minute) || onPath('founder')) return
     // One fight at a time: nothing else breaks out during a boss fight (game/boss.ts).
     if (store.boss.id && store.boss.id === store.work.current && store.boss.lostDay === null) return
+    // A 골든 타임 already came today: one rush a day.
+    if (store.golden.lastDay === store.career.day) return
     if (store.lastIncidentDay && store.career.day - store.lastIncidentDay < incidentGapDays()) return
     const can = byTurn.filter(eligible)
     // A day with one of 지옥회사's own waits for it, or an ordinary one earlier in the morning would always win.

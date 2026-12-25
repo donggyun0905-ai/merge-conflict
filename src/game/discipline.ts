@@ -24,6 +24,7 @@ import { transferToSubsidiary } from './black'
 import { missionById } from '../missions'
 import { ending } from './ending'
 import { on } from './events'
+import { golden } from './goldenState'
 import { playScene, stage } from './scene'
 import type { SceneResult } from './scene'
 import { adjustAffinity, say, stamp, store } from './store'
@@ -81,7 +82,8 @@ export function quietMoment(): boolean {
     store.view !== 'home' &&
     !stage.scene &&
     !letter.open &&
-    !ending.open
+    !ending.open &&
+    golden.phase === 'idle'
   )
 }
 

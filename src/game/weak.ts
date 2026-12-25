@@ -10,15 +10,25 @@ import { store } from './store'
  * taken at work add points to the chapter that teaches it; getting it right takes them away again.
  * One slip is not a weakness, so a chapter shows only from `SHOW_FROM` points.
  */
-export type WeakReason = 'check' | 'film' | 'exam' | 'interview' | 'daily' | 'hint' | 'reveal'
+export type WeakReason = 'check' | 'film' | 'exam' | 'interview' | 'daily' | 'golden' | 'hint' | 'reveal'
 
-const POINTS: Record<WeakReason, number> = { check: 2, film: 1, exam: 2, interview: 2, daily: 1, hint: 1, reveal: 2 }
+const POINTS: Record<WeakReason, number> = {
+  check: 2,
+  film: 1,
+  exam: 2,
+  interview: 2,
+  daily: 1,
+  golden: 1,
+  hint: 1,
+  reveal: 2,
+}
 const WORDS: Record<WeakReason, string> = {
   check: '확인 문제를 틀림',
   film: '영상 확인 문제를 틀림',
   exam: '평가 시험에서 틀림',
   interview: '면접 연습에서 핵심을 놓침',
   daily: '오늘의 문제를 못 풀고 넘어감',
+  golden: '골든 타임에서 못 풂',
   hint: '업무에서 힌트를 봄',
   reveal: '업무에서 풀이를 봄',
 }
