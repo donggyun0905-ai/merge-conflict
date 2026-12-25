@@ -27,6 +27,7 @@ import CrashScreen from './components/CrashScreen.vue'
 import SceneStage from './components/scene/SceneStage.vue'
 import LetterForm from './components/LetterForm.vue'
 import FxLayer from './components/FxLayer.vue'
+import TypeFx from './components/TypeFx.vue'
 import WeekendScreen from './components/WeekendScreen.vue'
 import { fx } from './game/fx'
 import { reader } from './game/reference'
@@ -104,6 +105,7 @@ watch(
     <SceneStage />
     <LetterForm />
     <FxLayer />
+    <TypeFx />
     <PauseOverlay />
     <IntroOverlay />
     <LookEditor />

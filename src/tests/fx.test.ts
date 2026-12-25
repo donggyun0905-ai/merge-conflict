@@ -4,6 +4,8 @@ import { emit } from '../game/events'
 import { FX_MS, addFx, fx, installFxRules, removeFx, useFxTimer } from '../game/fx'
 import { adjustAffinity, initialProgress, store } from '../game/store'
 import { earn, spend } from '../game/wallet'
+import { finishIfDone, markStep } from '../game/work'
+import { comboMark, comboStep, loadFxSettings, nextCombo, sparkCount } from '../game/typeFx'
 import { missions } from '../missions'
 
 /** Timers that never fire: effects stay on screen to be looked at. */
@@ -24,7 +26,31 @@ describe('화면 효과', () => {
   it('업무를 끝내면 별 세 개와 업무 이름', () => {
     const m = missions[0]!
     emit('mission.completed', { missionId: m.id })
-    expect(fx.items).toEqual([{ id: expect.any(Number), kind: 'stars', count: 3, title: m.title }])
+    expect(fx.items).toEqual([
+      {
+        id: expect.any(Number),
+        kind: 'stars',
+        count: 3,
+        kicker: '업무 완료',
+        title: m.title,
+        note: `${m.steps.length}단계 모두 완료`,
+      },
+    ])
+  })
+
+  it('단계를 끝내면 몇 번째인지와 다음 단계를 보여 주고, 마지막 단계는 업무 완료 카드가 대신한다', () => {
+    const m = missions.find((x) => x.steps.length >= 3)!
+    store.work.current = m.id
+    store.work.done = m.steps.map(() => false)
+    markStep(0)
+    markStep(1)
+    // Two steps found done in one check: one card, not two.
+    expect(fx.items).toMatchObject([
+      { kind: 'step', done: 2, total: m.steps.length, label: m.steps[1]!.label, next: m.steps[2]!.label },
+    ])
+    m.steps.forEach((_, i) => markStep(i))
+    finishIfDone()
+    expect(kinds()).toEqual(['stars'])
   })
 
   it('돈과 호감도가 바뀌면 숫자가 떠오른다 (오르면 위, 내리면 아래 색)', () => {
@@ -56,7 +82,7 @@ describe('화면 효과', () => {
   })
 
   it('효과는 제 시간이 지나면 사라진다', () => {
-    const id = addFx({ kind: 'stars', count: 3, title: 'x' })
+    const id = addFx({ kind: 'stars', count: 3, kicker: '업무 완료', title: 'x', note: '' })
     expect(held.at(-1)!.ms).toBe(FX_MS.stars)
     held.at(-1)!.fn()
     expect(fx.items.find((i) => i.id === id)).toBeUndefined()
@@ -66,5 +92,23 @@ describe('화면 효과', () => {
 
   it('머지 충돌이 나면 터미널이 번쩍일 소리 이름을 준다', () => {
     expect(commandSound('git merge feature', 'CONFLICT (content): Merge conflict in a.txt')).toBe('conflict')
+  })
+})
+
+describe('타자 효과', () => {
+  it('쉬지 않고 치면 세고, 오래 쉬면 처음부터', () => {
+    let c = { n: 0, at: 0 }
+    for (let i = 1; i <= 50; i++) c = nextCombo(c, i * 200)
+    expect(c.n).toBe(50)
+    expect([comboStep(49), comboStep(50), comboStep(200)]).toEqual([0, 1, 3])
+    expect([comboMark(20), comboMark(21), comboMark(50)]).toEqual([true, false, true])
+    expect(nextCombo(c, c.at + 5000).n).toBe(1)
+  })
+
+  it('끄면 아무것도 안 튀고, 화려하게는 이어 칠수록 많이 튄다', () => {
+    expect(sparkCount('off', 300, true)).toBe(0)
+    expect(sparkCount('calm', 300)).toBe(sparkCount('calm', 1))
+    expect(sparkCount('full', 200)).toBeGreaterThan(sparkCount('full', 1))
+    expect(loadFxSettings()).toEqual({ typing: 'full', moveAnyway: false })
   })
 })
