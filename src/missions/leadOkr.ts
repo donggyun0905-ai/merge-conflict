@@ -21,9 +21,9 @@ export const TEMPLATE = `${HOME}/templates/okr.md`
 export const DOC = `${DIR}/OKR.md`
 
 /** 13 weeks of the 출근길 API: p95 ms, errors per 10k requests, bus data delay in minutes. */
-const P95 = [820, 790, 860, 910, 880, 940, 1010, 980, 1050, 1120, 1090, 1180, 1210]
-const ERR = [3.1, 2.8, 3.4, 3.9, 4.2, 4.0, 4.8, 5.1, 5.5, 6.0, 6.4, 6.1, 6.7]
-const DELAY = [4, 4, 5, 5, 6, 7, 7, 8, 9, 9, 10, 11, 12]
+export const P95 = [820, 790, 860, 910, 880, 940, 1010, 980, 1050, 1120, 1090, 1180, 1210]
+export const ERR = [3.1, 2.8, 3.4, 3.9, 4.2, 4.0, 4.8, 5.1, 5.5, 6.0, 6.4, 6.1, 6.7]
+export const DELAY = [4, 4, 5, 5, 6, 7, 7, 8, 9, 9, 10, 11, 12]
 const csv = () =>
   ['week,p95_ms,errors_per_10k,delay_min', ...P95.map((p, i) => `${i + 1},${p},${ERR[i]},${DELAY[i]}`)].join('\n') +
   '\n'

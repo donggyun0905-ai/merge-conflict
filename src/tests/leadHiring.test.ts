@@ -15,7 +15,7 @@ import {
 
 describe('리드 업무: 채용 (G-9c)', () => {
   it('리드 순번에 있고, 질문 은행에 금지 질문이 섞여 있다', () => {
-    expect(missionById[leadHiring.id]).toBe(leadHiring)
+    expect(missionById[leadHiring.id]!.title).toBe(leadHiring.title)
     expect(rankTrack.lead).toContain(leadHiring.id)
     for (const q of FORBIDDEN) expect(QUESTIONS.map(([id]) => id)).toContain(q)
   })

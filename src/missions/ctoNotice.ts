@@ -27,7 +27,7 @@ const START = 7 * 60 + 30
 const END = 10 * 60 + 5
 const PER_MINUTE = 6
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-const rows = (): [string, string, number][] => {
+export const rows = (): [string, string, number][] => {
   const out: [string, string, number][] = []
   let i = 0
   for (let m = START; m <= END; m++)

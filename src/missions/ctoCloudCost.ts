@@ -166,7 +166,10 @@ export const ctoCloudCost: MissionDef = {
       'by-team': [{ from: 'devil', text: '플랫폼팀이 제일 많이 씁니다. gpu-trial… 시험 끝난 지 한참 됐는데.' }],
     },
     complete: [
-      { from: 'devil', text: '월 360만 원, 34.6% 절감. 대표님께 보고 올렸습니다. dr 은 그대로라고 같이 적었습니다.' },
+      {
+        from: 'devil',
+        text: '디스크 값까지 따져서 30% 를 넘겼습니다. 대표님께 부풀리지 않은 숫자로 보고 올렸습니다. dr 은 그대로라고 같이 적었습니다.',
+      },
       { from: 'angel', text: '오태식 책임님이 "고맙습니다" 한마디 하셨어요. 그분한텐 엄청 긴 말이에요.' },
     ],
     prompts: {

@@ -5,7 +5,7 @@ import { ERRORS, FILLED, MINUTES, leadPostmortem, postmortemProblem } from '../m
 
 describe('리드 업무: 장애 회고 (G-9c-2)', () => {
   it('리드 순번에 있고, 영향 숫자는 기록과 맞다', () => {
-    expect(missionById[leadPostmortem.id]).toBe(leadPostmortem)
+    expect(missionById[leadPostmortem.id]!.title).toBe(leadPostmortem.title)
     expect(rankTrack.lead).toContain(leadPostmortem.id)
     expect(MINUTES).toBe(23)
     expect(ERRORS).toBeGreaterThan(5000)

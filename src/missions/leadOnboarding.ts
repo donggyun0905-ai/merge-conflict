@@ -226,7 +226,7 @@ export const leadOnboarding: MissionDef = {
     {
       id: 'doc',
       label: 'ONBOARDING.md: 멘토 · 첫날 T-1 · plan.py 대로 첫 주 · 30일 1:1 · 읽기 권한',
-      hint: '`python3 plan.py` → `cat tasks.csv memo-from-devil.md` → `cp ~/templates/onboarding.md ONBOARDING.md` → `code ONBOARDING.md`. 고위험 (T-4 · T-5 · T-7) 은 빼고, db-write 대신 db-read.',
+      hint: '`python3 plan.py` → `cat tasks.csv memo-from-devil.md` → `cp ~/templates/onboarding.md ONBOARDING.md` → `code ONBOARDING.md`. ⟦고위험 (T-4 · T-5 · T-7) 은 빼고, db-write 대신 db-read.¦메모대로 쓰지 말고 plan.py 가 고른 일만, 권한은 첫 달에 정말 쓰는 것만.⟧',
       check: async (ws) =>
         ws.pythonRuns.some((r) => r.script === SCRIPT && r.exitCode === 0) &&
         (await ws.disk.readText(TASKS).catch(() => '')) === csv() &&
