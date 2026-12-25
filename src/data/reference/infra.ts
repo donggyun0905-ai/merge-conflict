@@ -231,6 +231,50 @@ export const infraEntries: RefEntry[] = [
     pattern: /\baws s3(api)? /,
   },
   {
+    id: 'terraform',
+    name: 'terraform',
+    summary: '클라우드를 코드 (.tf) 로 만들고 바꾸기',
+    syntax: [
+      'terraform init',
+      'terraform plan [-out=<파일>]',
+      'terraform apply [<계획 파일>]',
+      'terraform import <주소> <진짜 이름>',
+      'terraform state list',
+    ],
+    body: 'Terraform 은 `.tf` 에 적은 **있어야 할 모습** 과 지금 모습을 비교해서 (**plan**) 다른 것만 바꿔요 (**apply**). 무엇을 맡고 있는지는 상태 파일에 주소 (`종류.이름`) 로 적어요. plan 은 아무것도 안 바꾸니 몇 번을 해도 돼요.',
+    options: [
+      ['plan -out=tfplan', '계획을 파일로. `apply tfplan` 은 본 것을 그대로 실행'],
+      ['apply -auto-approve', 'yes 를 묻지 않고 (연습 · CI 에서만)'],
+      ['import', '이미 있는 것을 맡기기. 상태 파일에만 적혀요'],
+      ['state list · show · mv · rm', '맡은 것 보기 · 자세히 · 주소 바꾸기 · 그만 맡기 (진짜는 그대로)'],
+      ['fmt · validate', '줄 맞추기 · 문법 보기'],
+      ['force-unlock <ID>', '주인 없는 잠금 풀기'],
+    ],
+    examples: [
+      {
+        title: '이미 있는 버킷을 맡기고, 계획 보기',
+        files: { 'main.tf': 'resource "aws_s3_bucket" "lake" {\n  bucket = "mc-data-lake"\n}\n' },
+        steps: [
+          { cmd: 'terraform init | grep success', out: 'Terraform has been successfully initialized!' },
+          { cmd: 'terraform plan | grep Plan:', out: 'Plan: 1 to add, 0 to change, 0 to destroy.' },
+          {
+            cmd: 'terraform import aws_s3_bucket.lake mc-data-lake | grep success',
+            out: 'Import successful!',
+          },
+          { cmd: 'terraform state list', out: 'aws_s3_bucket.lake' },
+          { cmd: 'terraform plan | grep Plan:', out: 'Plan: 0 to add, 1 to change, 0 to destroy.' },
+        ],
+      },
+    ],
+    cautions: [
+      '마지막 줄 `Plan: … to destroy` 숫자를 꼭 읽어요. 이름만 바꿔도 지우고 새로 만들려고 해요 (`moved` 로 막아요).',
+    ],
+    danger: '`terraform destroy` 는 이 폴더가 맡은 것을 전부 지워요. 중요한 것에는 `prevent_destroy` 를 달아요.',
+    chapters: ['cloud-governance'],
+    seeAlso: ['aws-s3'],
+    pattern: /\bterraform (-chdir=\S+ )?(plan|apply|import|state)\b/,
+  },
+  {
     id: 'dbt',
     name: 'dbt',
     summary: 'SQL 모델 쌓기 · 테스트 · 계보',

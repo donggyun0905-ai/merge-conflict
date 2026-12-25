@@ -132,6 +132,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'k8s-cronjob-deploy',
     'spc-yield-rootcause',
     'cloud-log-lifecycle',
+    // Terraform (2026-12-25 보완점 3): a bucket made by hand brought under code, unchanged.
+    'terraform-handmade-bucket',
     'coupon-redis-lock',
     'payment-exactly-once',
     // 스키마 관리 (docs/GAPS_PLAN.md G-11d): a field added to an Avro topic old consumers still read.
@@ -275,6 +277,7 @@ export const blackExtra: Partial<Record<RankId, string[]>> = {
     'black-zero-day',
     'black-stale-file',
     'black-ci-lie',
+    'black-rename-only',
   ],
   lead: [
     'black-sale-capacity',
@@ -370,6 +373,7 @@ export const dataPlatformMissions = [
   'hdfs-small-files',
   'hdfs-datanode-down',
   'cloud-log-lifecycle',
+  'terraform-handmade-bucket',
   'cloud-public-bucket',
   'redis-oom-sessions',
   'coupon-redis-lock',
@@ -447,6 +451,8 @@ export const trainingBefore: Record<string, string[]> = {
   // Parquet (docs/GAPS_PLAN.md G-11a): files per task × folder, before the small-files emergency.
   'hdfs-small-files': ['edu-hdfs-basics', 'edu-parquet-basics'],
   'cloud-log-lifecycle': ['edu-cloud-basics'],
+  // Terraform (2026-12-25 보완점 3): plan · apply · drift on a practice bucket.
+  'terraform-handmade-bucket': ['edu-terraform-basics'],
   'erd-meeting-rooms': ['edu-erd-basics'],
   // psql (docs/GAPS_PLAN.md G-7b): the same DB from the terminal, \d shows the index the job adds.
   'report-station-index': ['edu-psql-basics'],

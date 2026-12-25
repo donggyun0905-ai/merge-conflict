@@ -59,8 +59,11 @@ const plays = [
   ['edu-metrics-basics', metricsBasics],
   ['edu-alerts-basics', alertsBasics],
   ['edu-cdc-basics', cdcBasics],
+  ['edu-terraform-basics', terraformBasics],
   // Not trainings: the screens that are only met in ordinary work.
   ['station-search-review', reviewWork],
+  ['terraform-handmade-bucket', terraformHandmade],
+  ['black-rename-only', terraformRename],
   ['screen-team', teamProject],
   ['screen-legal', legalAndLeave],
 ].filter(([id]) => !only.length || only.includes(id))
@@ -1066,6 +1069,122 @@ async function cloudBasics(t) {
   await w.getByRole('tab', { name: '비용' }).click()
   await t.sleep(1200)
   await t.shot('edu-cloud-basics-cost')
+}
+
+// ── Terraform: the console's Terraform tab, with main.tf changed in the 코드 app ─────────────
+
+async function tfTab(t, folder) {
+  await t.open('console')
+  const w = t.win('클라우드 콘솔')
+  await w.getByRole('tab', { name: 'Terraform' }).click()
+  await t.sleep(500)
+  await w.getByLabel('Terraform 폴더').fill(folder)
+  await w.getByLabel('Terraform 폴더').press('Tab')
+  await t.sleep(500)
+  return {
+    w,
+    press: async (name) => {
+      await w.getByRole('button', { name, exact: true }).click()
+      await t.sleep(900)
+    },
+    take: async (to, id) => {
+      await w.getByLabel('가져올 주소').fill(to)
+      await w.getByLabel('가져올 id').fill(id)
+      await w.getByRole('button', { name: 'import' }).click()
+      await t.sleep(900)
+    },
+    said: () => w.getByRole('log', { name: 'terraform 결과' }).innerText(),
+  }
+}
+
+async function terraformBasics(t) {
+  const file = '~/edu-terraform/main.tf'
+  const m = await t.page.evaluate(async () => {
+    const x = await window.__mod('/src/missions/training/terraform.ts')
+    return x.EDU_MAIN.replace(x.TAG_TODO, x.TAG_DONE)
+  })
+  let tf = await tfTab(t, '~/edu-terraform')
+  await tf.press('init')
+  await tf.press('plan')
+  await t.shot('edu-terraform-plan')
+  await tf.press('apply')
+  await tf.press('state list')
+  await editFile(t, file, m)
+  tf = await tfTab(t, '~/edu-terraform')
+  await tf.press('plan')
+  await tf.press('apply')
+  await tf.w.getByRole('tab', { name: 'S3' }).click()
+  await tf.w.getByRole('button', { name: 'mc-edu-tf' }).click()
+  await tf.w.getByRole('tab', { name: '권한' }).click()
+  for (const box of await tf.w.getByRole('checkbox').all()) await box.uncheck()
+  await tf.w.getByRole('button', { name: '공개 차단 저장' }).click()
+  await t.sleep(900)
+  await tf.w.getByRole('tab', { name: 'Terraform' }).click()
+  await t.sleep(700)
+  await tf.press('plan')
+  await t.shot('edu-terraform-drift')
+  await tf.press('apply')
+  await tf.press('plan')
+}
+
+async function terraformHandmade(t) {
+  const edits = await t.page.evaluate(async () => {
+    const x = await window.__mod('/src/missions/terraformHandmade.ts')
+    return x.terraformHandmade.solution.filter((s) => s.edit).map((s) => s.edit)
+  })
+  const dir = '~/infra-exchange'
+  const name = 'mc-partner-exchange'
+  let tf = await tfTab(t, dir)
+  await tf.press('init')
+  await tf.take('aws_s3_bucket.exchange', name)
+  await tf.press('plan')
+  await t.shot('terraform-handmade-tags')
+  let text = edits[0].replace
+  await editFile(t, `${dir}/main.tf`, text)
+  tf = await tfTab(t, dir)
+  await tf.take('aws_s3_bucket_public_access_block.exchange', name)
+  await tf.take('aws_s3_bucket_lifecycle_configuration.exchange', name)
+  await tf.press('plan')
+  await t.shot('terraform-handmade-same')
+  for (const e of edits.slice(1)) text = text.replace(e.find, () => e.replace)
+  await editFile(t, `${dir}/main.tf`, text)
+  tf = await tfTab(t, dir)
+  await tf.press('plan')
+  await t.shot('terraform-handmade-change')
+  await tf.press('apply')
+}
+
+async function terraformRename(t) {
+  const spec = await t.page.evaluate(async () => {
+    const { toolsTerraform } = await window.__mod('/src/missions/black/toolsTerraform.ts')
+    const { deal } = await window.__mod('/src/missions/black/deal.ts')
+    return toolsTerraform[0]
+      .at(deal.now)
+      .steps.flatMap((s) => s.solve)
+      .filter((x) => x.edit)
+      .map((x) => x.edit)
+  })
+  const dir = '~/black/black-rename-only'
+  let tf = await tfTab(t, dir)
+  await tf.press('init')
+  await tf.press('plan')
+  const id = /ID:\s+(\S+)/.exec(await tf.said())[1]
+  await tf.w.getByLabel('잠금 ID').fill(id)
+  await tf.press('force-unlock')
+  await tf.press('plan')
+  await t.shot('black-rename-only-plan')
+  await editFile(t, `${dir}/answers/destroy.txt`, `${/(\d+) to destroy/.exec(await tf.said())[1]}\n`)
+  let text = spec[0].replace
+  await editFile(t, `${dir}/main.tf`, text)
+  tf = await tfTab(t, dir)
+  await tf.press('plan')
+  await t.shot('black-rename-only-moved')
+  for (const e of spec.slice(1)) text = text.replace(e.find, () => e.replace)
+  await editFile(t, `${dir}/main.tf`, text)
+  tf = await tfTab(t, dir)
+  await tf.press('plan')
+  await tf.press('apply')
+  await tf.press('plan')
 }
 
 // ── ERD: the ERD 편집기 (import, form edits, drawing lines by clicking columns, apply) ─────────

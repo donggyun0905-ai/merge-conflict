@@ -41,6 +41,8 @@ import { mongoAggregateTraining } from './training/mongoAggregate'
 import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
 import { sparkSqlTraining } from './training/sparkSql'
+import { terraformTraining } from './training/terraform'
+import { terraformHandmade } from './terraformHandmade'
 import { parquetTraining } from './training/parquet'
 import { dwStarTraining } from './training/dwStar'
 import { airflowTraining } from './training/airflow'
@@ -237,6 +239,7 @@ const written: MissionDef[] = [
   pipelineDesignDoc,
   sparkTraining,
   sparkSqlTraining,
+  terraformTraining,
   parquetTraining,
   sparkJoin,
   sparkSlowJoin,
@@ -263,6 +266,7 @@ const written: MissionDef[] = [
   hdfsDatanode,
   cloudTraining,
   cloudLifecycle,
+  terraformHandmade,
   cloudPublicBucket,
   redisOom,
   kafkaTraining,

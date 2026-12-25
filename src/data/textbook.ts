@@ -2783,7 +2783,57 @@ aws ce get-cost-and-usage --group-by Type=TAG,Key=team`,
             tip: '개인정보가 든 버킷: 공개 차단 켜기, 접근은 역할별 최소 권한, 밖에 줄 때는 서명된 주소나 가명 처리한 사본, data-class=personal 태그. 사고가 나면 먼저 닫고, 그다음 접근 기록으로 누가 받았는지 봐요.',
           },
           {
-            warn: '이 게임의 클라우드는 S3 · IAM · Cost Explorer 를 흉내 낸 연습용이에요. 수명 주기 규칙은 바로 돌고 (실제는 하루 한 번), 단가는 서울 리전 AWS 가격표 (2026-12) 의 저장 요금이고 요청 · 전송 요금은 없어요. 버전 관리 · 복원 (restore-object) · KMS · CloudTrail 은 없어요.',
+            p: '**코드로 적는 클라우드 (Terraform).** 콘솔에서 누른 것은 왜 그렇게 했는지 안 남아요. Terraform 은 **있어야 할 모습** 을 `.tf` 파일에 적으면, 지금 모습과 비교해 (**plan**) 다른 것만 바꿔요 (**apply**). 무엇을 맡고 있는지는 **상태 파일** (terraform.tfstate) 에 주소로 적어요.',
+          },
+          {
+            code: `terraform init                     # 폴더마다 한 번
+terraform plan -out=tfplan         # 무엇이 바뀔지 (여러 번 해도 안전)
+terraform apply tfplan             # 본 계획을 그대로
+terraform state list               # 맡고 있는 것의 주소
+terraform import aws_s3_bucket.logs mc-access-logs   # 이미 있는 것을 맡기기
+
+resource "aws_s3_bucket" "logs" {  # 주소는 aws_s3_bucket.logs
+  bucket = "mc-access-logs"
+  tags   = { team = "data" }
+  lifecycle { prevent_destroy = true }
+}
+resource "aws_s3_bucket_public_access_block" "logs" {
+  bucket                  = aws_s3_bucket.logs.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+resource "aws_s3_bucket_lifecycle_configuration" "logs" {
+  bucket = aws_s3_bucket.logs.id
+  rule {
+    id     = "tmp"
+    status = "Enabled"
+    filter { prefix = "tmp/" }
+    expiration { days = 7 }
+    # 등급 옮기기: transition { days = 90, storage_class = "GLACIER_IR" } 를 줄을 나눠서
+  }
+}`,
+          },
+          {
+            table: [
+              ['`+` · `~` · `-`', '만들기 · 그 자리에서 바꾸기 · 지우기. **destroy 숫자를 꼭 읽어요**'],
+              ['`-/+` (forces replacement)', '지우고 새로 만들기. 버킷 이름처럼 못 고치는 값을 바꾸면 이렇게 돼요'],
+              ['드리프트', '콘솔에서 손으로 바꿔 코드와 달라진 것. 코드가 맞으면 apply, 손이 맞으면 코드를 고쳐요'],
+              [
+                'import',
+                '손으로 만든 것을 맡기기. 상태 파일에만 적혀요. 그다음 plan 이 No changes 일 때까지 코드를 맞춰요',
+              ],
+              ['`moved { from = … to = … }`', '이름만 바꿨다고 알려 주기. 안 쓰면 지우고 새로 만들려고 해요'],
+              [
+                'for_each · count',
+                '여러 개 만들기. for_each 는 이름이, count 는 번호가 주소라서 가운데를 빼면 뒤가 밀려요',
+              ],
+              ['잠금 (state lock)', '두 사람이 같이 apply 하지 못하게. 주인이 정말 없을 때만 force-unlock'],
+            ],
+          },
+          {
+            warn: '이 게임의 클라우드는 S3 · IAM · Cost Explorer 를 흉내 낸 연습용이에요. 수명 주기 규칙은 바로 돌고 (실제는 하루 한 번), 단가는 서울 리전 AWS 가격표 (2026-12) 의 저장 요금이고 요청 · 전송 요금은 없어요. 버전 관리 · 복원 (restore-object) · KMS · CloudTrail 은 없어요. Terraform 도 연습용이라 S3 · IAM 리소스 여섯 가지만 알고, module · data · 원격 backend 는 없어요.',
           },
           { anim: 'cloud-lifecycle' },
         ],
