@@ -105,6 +105,22 @@ export const balance = {
     cash: 30_000,
     /** The whole speed bonus from this share of the time left. */
     fullSpeedAt: 0.5,
+    /**
+     * 지옥의 2분 (지옥회사): less time, dearer slips, more won. Fewer than `pass` solved costs money, condition
+     * and 마도진's affinity; saying no costs only affinity.
+     */
+    hell: {
+      everyDays: 4,
+      seconds: 120,
+      easySeconds: 200,
+      wrongSeconds: 10,
+      hintSeconds: 20,
+      cash: 50_000,
+      pass: 3,
+      fail: { won: 100_000, condition: 10, affinity: 5 },
+      refuse: 3,
+      cleared: 3,
+    },
     /** With a colleague (대결 · 이어달리기, in turns): days between two, and from the last 골든 타임. */
     friendDays: 5,
     friendGap: 2,

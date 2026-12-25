@@ -32,6 +32,8 @@ export interface GoldenResult {
   /** Better than every one before. */
   record: boolean
   missed: string[]
+  /** 지옥의 2분: what failing it cost (null: nothing). */
+  cost: { won: number; condition: number; affinity: number } | null
   /** 대결: who was first (null when nobody raced). */
   won: boolean | null
 }
@@ -40,6 +42,8 @@ export const golden = reactive({
   /** offer: asked · ready: 3-2-1 · run: the seconds are falling · result: the card at the end. */
   phase: 'idle' as 'idle' | 'offer' | 'ready' | 'run' | 'result',
   mode: 'rush' as GoldenMode,
+  /** 지옥의 2분: the hard one of 지옥회사 (balance.golden.hell). */
+  hell: false,
   /** The colleague in it. */
   mate: '',
   /** 대결: the seconds after which the other one has each problem done. */

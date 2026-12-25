@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
 import { DAILY_DIR, Rand, dailyById, dailyPool } from '../data/daily'
 import type { DailyStep } from '../data/daily'
-import { goldenEvents } from '../data/golden'
+import { goldenEvents, hellEvents } from '../data/golden'
 import { chapterById } from '../data/textbook'
 import { dailyDir, layOut, problemOf } from '../game/daily'
 import {
@@ -15,9 +15,11 @@ import {
   goldenMost,
   goldenNow,
   goldenResult,
+  hellDue,
   hintGolden,
   offerFriend,
   offerGolden,
+  offerHell,
   passGolden,
   passSeconds,
   pickRush,
@@ -64,6 +66,7 @@ beforeEach(() => {
     () => {},
   )
   golden.phase = 'idle'
+  golden.hell = false
   Object.assign(store, initialProgress(), { visit: null, view: 'computer', banner: null, examOpen: false })
   Object.assign(store, { title: false, introSeen: true, paused: false })
   store.flags.dbAccess = true
@@ -75,7 +78,7 @@ beforeEach(() => {
 describe('골든 타임 문제', () => {
   it('폴더와 id 가 매일 문제와 겹치지 않고, 있는 위키 장을 가리킨다', () => {
     const dirs = new Set(dailyPool.map((t) => t.dir))
-    for (const e of goldenEvents)
+    for (const e of [...goldenEvents, ...hellEvents])
       for (const p of e.problems) {
         expect(dailyById[p.id]).toBeUndefined()
         expect(dirs.has(p.dir), p.dir).toBe(false)
@@ -85,7 +88,7 @@ describe('골든 타임 문제', () => {
 
   /** One PC for them all: starting a database takes longer than the problems. */
   let pc: ReturnType<typeof testWorkspace> | undefined
-  for (const t of goldenEvents.flatMap((e) => e.problems))
+  for (const t of [...goldenEvents, ...hellEvents].flatMap((e) => e.problems))
     it(`${t.title} (${t.id}): 풀기 전엔 아니고, 힌트의 명령으로 풀린다`, async () => {
       const w = (pc ??= testWorkspace(freshDisk()))
       for (const seed of [1, 2, 3, 4]) {
@@ -124,7 +127,7 @@ describe('골든 타임 문제', () => {
 
   it('한 사건의 문제끼리는 한 PC 에 같이 깔려도 부딪히지 않는다', async () => {
     const w = testWorkspace(freshDisk())
-    for (const e of goldenEvents) {
+    for (const e of [...goldenEvents, ...hellEvents]) {
       for (const t of e.problems) await layOut(w.ws, t, t.make(new Rand(9)))
       for (const t of e.problems) {
         const p = t.make(new Rand(9))
@@ -213,8 +216,8 @@ describe('골든 타임 진행', () => {
       await solveNow()
     }
     expect(golden.phase).toBe('result')
-    expect(golden.result).toMatchObject({ grade: 'S', solved: 5, record: true, pay: goldenMost, missed: [] })
-    expect(store.wallet.cash - cash).toBe(goldenMost)
+    expect(golden.result).toMatchObject({ grade: 'S', solved: 5, record: true, pay: goldenMost(), missed: [] })
+    expect(store.wallet.cash - cash).toBe(goldenMost())
     expect(store.golden).toMatchObject({ count: 1, cleared: 1, lastDay: 22, best: { grade: 'S' } })
     await new Promise((r) => setTimeout(r, 300))
     expect(store.cwd).toBe(cwd)
@@ -358,5 +361,73 @@ describe('동료와 함께', () => {
     golden.phase = 'idle'
     offerFriend()
     expect(golden.mode).toBe('relay')
+  })
+})
+
+describe('지옥의 2분', () => {
+  const H = G.hell
+  beforeEach(() => {
+    store.path.id = 'black'
+    store.wallet.cash = 1_000_000
+    Object.assign(store.mastery.level, { linux: 60, git: 60, sql: 60 })
+  })
+
+  it('지옥회사에만 오고, 그날 긴급 상황이 있었어도 온다. 본사의 골든 타임은 거기 오지 않는다', () => {
+    store.lastIncidentDay = store.career.day
+    expect(hellDue()).toBe(true)
+    expect(goldenDue()).toBe(false)
+    store.hellRush.lastDay = store.career.day - H.everyDays + 1
+    expect(hellDue()).toBe(false)
+    store.hellRush.lastDay--
+    expect(hellDue()).toBe(true)
+    store.path.id = 'cto'
+    expect(hellDue()).toBe(false)
+  })
+
+  it('사건마다 찾기 · 피해 · 조치가 둘씩이고, 모두 두 번 생각할 난이도다', () => {
+    for (const e of hellEvents) {
+      for (const part of ['find', 'damage', 'act'] as const)
+        expect(e.problems.filter((p) => p.part === part)).toHaveLength(2)
+      expect(e.problems.every((p) => p.level >= 2)).toBe(true)
+      golden.hell = true
+      for (let seed = 1; seed <= 10; seed++) expect(pickRush(e, seed)).toHaveLength(5)
+    }
+  })
+
+  it('다 풀면 더 많이 받고 마도진이 조금 좋아한다', async () => {
+    const devil = store.affinity.devil
+    offerHell()
+    await startGolden(5)
+    expect(golden.total).toBe(H.seconds)
+    while (golden.phase === 'run') await solveNow()
+    expect(golden.result).toMatchObject({ grade: 'S', pay: 5 * H.cash * 3, cost: null })
+    expect(store.hellRush).toMatchObject({ count: 1, cleared: 1, failed: 0, best: { grade: 'S' } })
+    expect(store.golden.count).toBe(0)
+    expect(store.affinity.devil).toBeGreaterThan(devil)
+  }, 60_000)
+
+  it('세 문제를 못 풀면 돈 · 컨디션 · 호감도를 잃고, 가진 돈보다 더 잃지는 않는다', async () => {
+    store.wallet.cash = 30_000
+    store.affinity.devil = 40
+    const condition = store.condition.value
+    offerHell()
+    await startGolden(5)
+    hintGolden()
+    expect(golden.left).toBeCloseTo(H.seconds - H.hintSeconds)
+    passSeconds(1000)
+    expect(golden.result!.cost).toEqual({ ...H.fail, won: 30_000 })
+    expect(store.wallet.cash).toBe(0)
+    expect(store.condition.value).toBe(condition - H.fail.condition)
+    expect(store.affinity.devil).toBe(40 - H.fail.affinity)
+    expect(store.hellRush.failed).toBe(1)
+  }, 60_000)
+
+  it('거절하면 호감도만 조금 잃는다', () => {
+    store.affinity.devil = 40
+    offerHell()
+    passGolden()
+    expect(store.affinity.devil).toBe(40 - H.refuse)
+    expect(store.wallet.cash).toBe(1_000_000)
+    expect(hellDue()).toBe(false)
   })
 })
