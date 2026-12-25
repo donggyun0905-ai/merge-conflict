@@ -90,8 +90,10 @@ export function charWidth(ch: string): number {
 
 export interface Word {
   text: string
-  /** Any part was quoted (so it is never expanded as a file pattern). */
+  /** Any part was quoted. */
   quoted: boolean
+  /** It has a `*` or `?` outside quotes, so it is a file pattern (`"$dir"/*.csv`). */
+  glob?: boolean
 }
 
 /**
@@ -104,6 +106,7 @@ export function parseLine(line: string): { stages: Word[][]; redirect: { append:
   let pendingRedirect: boolean | null = null // append?
   let cur = ''
   let quoted = false
+  let glob = false
   let has = false
   let quote: string | null = null
   const flush = () => {
@@ -111,9 +114,10 @@ export function parseLine(line: string): { stages: Word[][]; redirect: { append:
     if (pendingRedirect !== null) {
       redirect = { append: pendingRedirect, file: cur }
       pendingRedirect = null
-    } else stages.at(-1)!.push({ text: cur, quoted })
+    } else stages.at(-1)!.push({ text: cur, quoted, ...(glob && { glob }) })
     cur = ''
     quoted = false
+    glob = false
     has = false
   }
   const chars = [...line]
@@ -148,6 +152,7 @@ export function parseLine(line: string): { stages: Word[][]; redirect: { append:
       if (append) i++
       pendingRedirect = append
     } else {
+      if (ch === '*' || ch === '?') glob = true
       cur += ch
     }
   }

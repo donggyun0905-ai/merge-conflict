@@ -365,7 +365,7 @@ describe('ls 를 파이프로', () => {
 })
 
 describe('스크립트에 넘긴 값', () => {
-  it('$1 · ${2} · $@ · $# 는 넘긴 값, 없으면 빈 글자. 작은따옴표 안과 프롬프트에서는 그대로', async () => {
+  it('$1 · ${2} · $@ · $# 는 넘긴 값, 없으면 빈 글자. 작은따옴표 안에서는 그대로', async () => {
     await t.ws.disk.writeText(
       `${HOME}/day.sh`,
       `echo "하루 $1 / \${2} / $# 개 / $@"\necho '$1' 그대로\nawk -F, '{print $2}' users.csv\nbash inner.sh 안쪽\necho 다시 $1\n`,
@@ -374,7 +374,7 @@ describe('스크립트에 넘긴 값', () => {
     expect(await run('bash day.sh 2026-08-17 b')).toBe(
       '하루 2026-08-17 / b / 2 개 / 2026-08-17 b\n$1 그대로\nname\nkim\nlee\npark\n안쪽 []\n다시 2026-08-17',
     )
-    expect(await run('echo $1')).toBe('$1')
+    expect(await run('echo [$1]')).toBe('[]')
   })
 })
 
@@ -416,7 +416,6 @@ describe('업무를 풀다가 막혔던 것들', () => {
       'for f in *.csv\ndo\n  # 하나씩\n  echo $f\n  wc -l < $f\ndone\necho 끝\n',
     )
     expect(await run('bash each.sh')).toBe('users.csv\n4\n끝')
-    expect(await run('while true; do echo x; done')).toContain('한 줄로 쓴 for 만')
   })
 
   it('grep -f: 파일에 적힌 것들을 찾는다', async () => {

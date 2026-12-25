@@ -85,6 +85,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'daily-stats-batch-crash',
     // tar · gzip · cron (docs/GAPS_PLAN.md G-7c): right after the first batch job, the nightly log archive.
     'log-archive-cron',
+    // 셸 스크립트의 if · for · 종료 코드: a gate in front of the batch.
+    'file-gate-script',
     'cherry-pick-hotfix',
     // 가끔만 실패하는 테스트 (docs/GAPS_PLAN.md G-3c): CI after edu-ci-basics, now the hard kind of red.
     'ci-flaky-test',

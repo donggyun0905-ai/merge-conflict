@@ -1078,6 +1078,21 @@ find archive -name "*.gz" -mtime +7 -delete   # 7일보다 오래된 것 지우�
           {
             p: '`find … -delete` 는 되돌릴 수 없어요. **`-delete` 를 빼고 먼저 돌려** 목록을 눈으로 확인한 다음 붙여요.',
           },
+          {
+            p: '맡긴 스크립트는 **잘됐는지를 종료 코드로** 말해야 해요 (0 이 성공). 나쁜 파일을 보고도 0 으로 끝나면 다음 단계가 그대로 돌아요.',
+          },
+          {
+            code: `#!/bin/bash
+set -euo pipefail                   # 실패하면 멈추고, 없는 변수도 오류로
+bad=0
+for f in "$1"/*.csv; do             # 이름에 빈칸이 있어도 되게 큰따옴표
+  if [ ! -s "$f" ]; then            # -s: 있고, 비어 있지 않다
+    echo "$f: 비었음"
+    bad=1                           # 바로 끝내지 않고 적어 둔다
+  fi
+done
+exit $bad                           # 하나라도 나쁘면 1`,
+          },
           { anim: 'cron-archive' },
         ],
         check: {

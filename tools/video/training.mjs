@@ -65,6 +65,7 @@ const plays = [
   ['terraform-handmade-bucket', terraformHandmade],
   ['black-rename-only', terraformRename],
   ['airflow-holiday-branch', airflowHolidays],
+  ['file-gate-script', fileGate],
   ['screen-team', teamProject],
   ['screen-legal', legalAndLeave],
 ].filter(([id]) => !only.length || only.includes(id))
@@ -957,6 +958,44 @@ async function airflowHolidays(t) {
 }
 
 // ── Docker: the 코드 app for the Dockerfile, the Docker app's build · run buttons ────────
+
+async function fileGate(t) {
+  const { edits, bad } = await t.page.evaluate(async () => {
+    const x = await window.__mod('/src/missions/fileGate.ts')
+    const { mainWorkspace } = await window.__mod('/src/game/workspaces.ts')
+    const { disk } = mainWorkspace
+    return {
+      edits: await Promise.all(
+        x.fileGate.solution
+          .filter((s) => s.edit)
+          .map(async ({ edit: e }) => (await disk.readText(e.file)).replace(e.find, () => e.replace)),
+      ),
+      bad: (await disk.pfs.readdir(`${x.GATE}/resend`))[0],
+    }
+  })
+  const type = async (...lines) => {
+    for (const line of lines) {
+      await t.page.keyboard.type(line, { delay: 25 })
+      await t.page.keyboard.press('Enter')
+      await t.sleep(900)
+    }
+  }
+  const terminal = async (...lines) => {
+    await t.open('terminal')
+    await t.win('터미널').locator('.xterm').first().click()
+    await type('cd ~/file-gate', ...lines)
+  }
+  // An `if` over several lines: the prompt waits with > until its fi.
+  await terminal('./check.sh inbox; echo $?', 'for f in inbox/*.csv; do', 'if [ -s "$f" ]; then', 'head -1 "$f"')
+  await t.shot('file-gate-script-more')
+  await type('fi', 'done')
+  await editFile(t, '~/file-gate/check.sh', edits[0])
+  await terminal('./check.sh inbox; echo $?')
+  await t.shot('file-gate-script-check')
+  await editFile(t, '~/file-gate/run.sh', edits[1])
+  await terminal('./run.sh', `mv inbox/${bad} hold/`, `cp resend/${bad} inbox/`, './run.sh', 'cat loaded.csv')
+  await t.settle()
+}
 
 async function dockerBasics(t) {
   await t.open('docker')
