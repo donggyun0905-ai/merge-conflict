@@ -139,6 +139,8 @@ export const balance = {
     /** Condition each Monday for every step he has grown. */
     help: 4,
   },
+  /** 갈림길 (game/ways.ts): a choice between two good ways, and how it went some days later. */
+  forks: { fromDay: 10, everyDays: 6, endDays: 3, cash: 40_000, bond: 2 },
   /** 연차 · 반차 (game/leave.ts, docs/GAPS_PLAN.md G-2e). */
   leave: {
     /** Days off a quarter (a half day counts 0.5). */

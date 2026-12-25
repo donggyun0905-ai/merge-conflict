@@ -487,6 +487,12 @@ export function initialProgress() {
     drill: { day: 0, count: 0, chapter: '', id: '', seed: 0, done: false },
     /** 골든 타임 (game/golden.ts): the last day one came, how many were taken, and the best one. */
     golden: { lastDay: 0, count: 0, cleared: 0, best: { grade: '', pay: 0, left: 0 } },
+    /** 갈림길 (game/ways.ts): the last day one came, the one still going on, and the ways taken. */
+    forks: {
+      lastDay: 0,
+      open: null as { id: string; pick: string; day: number } | null,
+      taken: {} as Record<string, string>,
+    },
     /** 대결 · 이어달리기 (game/golden.ts): the last day one came, how many so far, and the races won. */
     duels: { lastDay: 0, count: 0, wins: 0 },
     /**

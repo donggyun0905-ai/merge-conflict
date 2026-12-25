@@ -1,4 +1,5 @@
 import type { ActorId, Place, SceneDef } from '../../game/scene'
+import { forkCutscenes } from '../ways'
 import { bondCutscenes } from './bond'
 import { companyCutscenes } from './company'
 import { companyAcquireCutscenes } from './companies'
@@ -16,11 +17,12 @@ import { demoCutscenes } from './demo'
  */
 
 /** The album's sections. */
-export type CutsceneGroup = 'bond' | 'daily' | 'company' | 'big'
+export type CutsceneGroup = 'bond' | 'daily' | 'company' | 'fork' | 'big'
 export const cutsceneGroups: { id: CutsceneGroup; name: string }[] = [
   { id: 'bond', name: '인연' },
   { id: 'daily', name: '일상' },
   { id: 'company', name: '회사' },
+  { id: 'fork', name: '갈림길' },
   { id: 'big', name: '큰일' },
 ]
 
@@ -50,6 +52,7 @@ export const cutscenes: CutsceneEntry[] = [
   ...companyAcquireCutscenes,
   ...secretCutscenes,
   ...companyCutscenes,
+  ...forkCutscenes,
   ...demoCutscenes,
 ]
 
