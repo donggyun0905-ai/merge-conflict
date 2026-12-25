@@ -270,7 +270,7 @@ export function setupSound() {
   on('side.clue', () => sfx('star'))
   on('side.wrong', () => sfx('error'))
   on('side.closed', () => sfx('missionDone'))
-  on('golden.offered', () => sfx('alarm'))
+  on('golden.offered', ({ id }) => sfx(id.startsWith('duel:') ? 'message' : 'alarm'))
   on('golden.solved', () => sfx('star'))
   on('golden.wrong', () => sfx('error'))
   on('golden.finished', ({ grade }) => sfx(grade === 'C' ? 'door' : 'missionDone'))

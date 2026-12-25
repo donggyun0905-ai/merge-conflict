@@ -10,14 +10,20 @@ import {
   goldenNow,
   goldenSeconds,
   hintGolden,
+  mateById,
   passGolden,
+  rivalDone,
   skipGolden,
   startGolden,
+  watchNext,
 } from '../game/golden'
 import { store } from '../game/store'
 import { won } from '../game/wallet'
 import GameIcon from './GameIcon.vue'
+import PersonAvatar from './PersonAvatar.vue'
 import RichText from './RichText.vue'
+import { staffById } from '../data/staff'
+import type { StaffId } from '../data/staff'
 
 /**
  * 골든 타임 on screen: the call, 3-2-1, the panel with the clock over the desktop (the terminal is placed
@@ -29,6 +35,18 @@ const left = computed(() => clock(Math.ceil(golden.left)))
 /** calm · hurry (the last minute) · last (the last half). */
 const pace = computed(() => (golden.left <= 30 ? 'last' : golden.left <= 60 ? 'hurry' : 'calm'))
 const running = computed(() => golden.phase === 'run')
+
+const duel = computed(() => golden.mode === 'duel')
+const mateId = computed(() => (golden.mate || null) as StaffId | null)
+const mateName = computed(() => (mateId.value ? staffById[mateId.value].name : ''))
+/** 이어달리기: the colleague's words. */
+const mate = computed(() => (golden.mode === 'relay' ? (mateById[golden.mate] ?? null) : null))
+/** The first problem of your own, right after theirs. */
+const handed = computed(() => mate.value && golden.items[golden.at - 1]?.shown && !golden.items[golden.at]?.shown)
+const kicker = computed(() =>
+  duel.value ? '한 판 대결' : mate.value ? `긴급 · ${mateName.value} 님과 이어달리기` : '긴급 · 골든 타임',
+)
+const most = computed(() => (duel.value ? 3 * G.cash + G.duelCash : mate.value ? 3 * G.cash * 3 : goldenMost))
 
 const typed = ref('')
 const box = ref<HTMLInputElement | null>(null)
@@ -68,28 +86,34 @@ const times = computed(() => {
 
 <template>
   <div v-if="golden.phase === 'offer' && goldenEvent" class="cover" role="dialog" aria-label="골든 타임">
-    <section class="call">
-      <p class="kicker"><GameIcon name="alert" /> 긴급 · 골든 타임</p>
+    <section class="call" :class="{ calm: duel }">
+      <PersonAvatar v-if="mateId" :id="mateId" :size="64" />
+      <p class="kicker" :class="{ calm: duel }"><GameIcon v-if="!duel" name="alert" /> {{ kicker }}</p>
       <h2>{{ goldenEvent.title }}</h2>
-      <p class="say">{{ goldenEvent.call }}</p>
+      <p class="say">{{ mate ? mate.call : goldenEvent.call }}</p>
       <ul class="terms">
         <li>
           <b>{{ clock(goldenSeconds()) }}</b><span>실제 시간</span>
         </li>
-        <li><b>5문제</b><span>명령 한 번 크기</span></li>
         <li>
-          <b>{{ won(goldenMost) }}</b><span>최대 수당</span>
+          <b>{{ duel ? '3문제' : mate ? '2 + 3문제' : '5문제' }}</b><span>{{
+            duel ? '복습 문제' : mate ? '보고, 이어받기' : '명령 한 번 크기'
+          }}</span>
+        </li>
+        <li>
+          <b>{{ won(most) }}</b><span>{{ duel ? '이기면' : '최대 수당' }}</span>
         </li>
       </ul>
       <p class="fine">
-        게임 시간은 멈춰요. 못 풀어도 잃는 건 없어요.
-        <template v-if="store.golden.best.grade">
+        게임 시간은 멈춰요. {{ duel ? '져도' : '못 풀어도' }} 잃는 건 없어요.
+        <template v-if="golden.mode === 'rush' && store.golden.best.grade">
           최고 기록 {{ store.golden.best.grade }} · {{ won(store.golden.best.pay) }}
         </template>
+        <template v-if="duel && store.duels.wins"> 지금까지 {{ store.duels.wins }}번 이겼어요. </template>
       </p>
       <div class="buttons">
         <button class="ghost" @click="passGolden">오늘은 넘기기</button>
-        <button class="go" @click="startGolden()">바로 갈게요</button>
+        <button class="go" @click="startGolden()">{{ duel ? '좋아요, 해요' : '바로 갈게요' }}</button>
       </div>
     </section>
   </div>
@@ -112,21 +136,52 @@ const times = computed(() => {
       <div class="work">
         <header>
           <ol class="dots" :aria-label="`${golden.at + 1}번째 문제`">
-            <li v-for="(i, k) in golden.items" :key="k" :class="[i.state, { now: k === golden.at }]">{{ k + 1 }}</li>
+            <li v-for="(i, k) in golden.items" :key="k" :class="[i.state, { now: k === golden.at, theirs: i.shown }]">
+              {{ k + 1 }}
+            </li>
           </ol>
-          <div class="gauge">
+          <div v-if="duel" class="race">
+            <PersonAvatar :id="mateId!" :size="26" />
+            <span>{{ mateName }}</span>
+            <ol class="dots" :aria-label="`${mateName} ${rivalDone}문제`">
+              <li
+                v-for="k in golden.items.length"
+                :key="k"
+                :class="{ solved: k <= rivalDone, now: k === rivalDone + 1 }"
+              >
+                {{ k }}
+              </li>
+            </ol>
+          </div>
+          <div v-else class="gauge">
             <span>{{ goldenEvent.gauge }}</span>
             <div class="bar"><i :style="{ width: `${golden.gauge}%` }" /></div>
             <b>{{ Math.round(golden.gauge) }}%</b>
           </div>
         </header>
         <h3>
+          <span v-if="goldenNow.item.shown" class="tag">{{ mateName }}</span>
           <span v-if="goldenNow.item.review" class="tag">복습</span>{{ goldenNow.template.title }}
           <small>~/daily/{{ goldenNow.template.dir }}</small>
         </h3>
         <p class="text"><RichText :text="goldenNow.problem.text" /></p>
+        <div v-if="mate && goldenNow.item.shown" class="show">
+          <PersonAvatar :id="mateId!" :size="34" />
+          <p>
+            {{ mate.shows[golden.at] }}
+            <RichText :text="goldenNow.problem.hint" />
+          </p>
+          <button class="go" @click="watchNext">봤어요, 다음</button>
+        </div>
+        <p v-else-if="handed" class="over">{{ mateName }}: {{ mate!.over }}</p>
         <p v-if="golden.hint" class="hint"><RichText :text="goldenNow.problem.hint" /></p>
-        <form :key="`${golden.at}-${shaken}`" class="answer" :class="{ no: shaken }" @submit.prevent="send">
+        <form
+          v-if="!goldenNow.item.shown"
+          :key="`${golden.at}-${shaken}`"
+          class="answer"
+          :class="{ no: shaken }"
+          @submit.prevent="send"
+        >
           <input
             v-if="goldenNow.problem.ask"
             ref="box"
@@ -149,13 +204,29 @@ const times = computed(() => {
 
   <div v-else-if="golden.phase === 'result' && golden.result && goldenEvent" class="cover" role="dialog">
     <section class="card">
-      <span class="grade" :class="golden.result.grade">{{ golden.result.grade }}</span>
-      <h2>{{ TITLES[golden.result.grade] }}</h2>
-      <p class="say">{{ golden.result.missed.length ? goldenEvent.lost : goldenEvent.saved }}</p>
+      <PersonAvatar v-if="duel && mateId" :id="mateId" :size="72" />
+      <span v-else class="grade" :class="golden.result.grade">{{ golden.result.grade }}</span>
+      <h2>{{ duel ? (golden.result.won ? '이겼어요!' : '아깝게 졌어요') : TITLES[golden.result.grade] }}</h2>
+      <p class="say">
+        {{
+          duel
+            ? golden.result.won
+              ? goldenEvent.saved
+              : goldenEvent.lost
+            : golden.result.missed.length
+              ? goldenEvent.lost
+              : mate
+                ? `${goldenEvent.saved} ${mateName}: ${mate.end}`
+                : goldenEvent.saved
+        }}
+      </p>
       <dl>
         <div>
           <dt>푼 문제</dt>
-          <dd>{{ golden.result.solved }} / {{ golden.items.length }} · {{ won(golden.result.base) }}</dd>
+          <dd>
+            {{ golden.result.solved }} / {{ golden.items.filter((i) => !i.shown).length }} ·
+            {{ won(golden.result.base) }}
+          </dd>
         </div>
         <div v-if="golden.result.speed">
           <dt>남은 시간 {{ clock(golden.result.left) }}</dt>
@@ -165,8 +236,12 @@ const times = computed(() => {
           <dt>최고 {{ golden.bestStreak }}연속</dt>
           <dd>+{{ golden.result.streak.toFixed(1) }}배</dd>
         </div>
+        <div v-if="golden.result.won">
+          <dt>먼저 끝냄</dt>
+          <dd>+{{ won(G.duelCash) }}</dd>
+        </div>
         <div class="sum">
-          <dt>긴급 대응 수당 ×{{ times.toFixed(1) }}</dt>
+          <dt>{{ duel ? '받은 돈' : `긴급 대응 수당 ×${times.toFixed(1)}` }}</dt>
           <dd>{{ won(golden.result.pay) }}</dd>
         </div>
       </dl>
@@ -229,6 +304,32 @@ h2 {
   color: var(--devil);
   font-size: 14px;
   font-weight: 700;
+}
+.call.calm {
+  border-top-color: var(--sky);
+}
+.kicker.calm {
+  color: #2f6f9f;
+}
+.race,
+.show {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.race {
+  margin-left: auto;
+  font-size: 13px;
+}
+.show p {
+  flex: 1;
+  line-height: 1.6;
+}
+.over {
+  font-weight: 700;
+}
+.dots .theirs {
+  border-style: dashed;
 }
 .say {
   max-width: 24em;
@@ -479,7 +580,8 @@ h3 small {
 .answer input::placeholder {
   color: #93a1ae;
 }
-.answer .go {
+.answer .go,
+.show .go {
   background: var(--sky);
   color: #0e1217;
 }

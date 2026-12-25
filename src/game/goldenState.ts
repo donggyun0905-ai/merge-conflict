@@ -11,7 +11,12 @@ export interface GoldenItem {
   /** The event's own problem, or one from the daily pool taken again. */
   review: boolean
   state: 'todo' | 'solved' | 'skipped'
+  /** 이어달리기: the colleague's, solved for you to watch. */
+  shown?: boolean
 }
+
+/** rush: alone · duel: against a colleague · relay: after a colleague. */
+export type GoldenMode = 'rush' | 'duel' | 'relay'
 
 export type GoldenGrade = 'S' | 'A' | 'B' | 'C'
 
@@ -27,11 +32,18 @@ export interface GoldenResult {
   /** Better than every one before. */
   record: boolean
   missed: string[]
+  /** 대결: who was first (null when nobody raced). */
+  won: boolean | null
 }
 
 export const golden = reactive({
   /** offer: asked · ready: 3-2-1 · run: the seconds are falling · result: the card at the end. */
   phase: 'idle' as 'idle' | 'offer' | 'ready' | 'run' | 'result',
+  mode: 'rush' as GoldenMode,
+  /** The colleague in it. */
+  mate: '',
+  /** 대결: the seconds after which the other one has each problem done. */
+  rival: [] as number[],
   eventId: '',
   items: [] as GoldenItem[],
   at: 0,

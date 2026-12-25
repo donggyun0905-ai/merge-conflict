@@ -16,15 +16,19 @@ import {
   goldenNow,
   goldenResult,
   hintGolden,
+  offerFriend,
   offerGolden,
   passGolden,
   passSeconds,
   pickRush,
+  rivalDone,
   rushTempo,
   shortEnough,
   skipGolden,
   startGolden,
+  friendDue,
   useGoldenClock,
+  watchNext,
 } from '../game/golden'
 import { clockRunning } from '../game/clock'
 import { musicFor } from '../game/music'
@@ -296,5 +300,63 @@ describe('골든 타임이 오는 날', () => {
       expect(goldenMinute(d)).toBeGreaterThanOrEqual(G.from)
       expect(goldenMinute(d)).toBeLessThanOrEqual(G.to)
     }
+  })
+})
+
+describe('동료와 함께', () => {
+  it('대결: 세 문제를 먼저 끝내면 이긴다', async () => {
+    expect(offerFriend('duel')).toBe(true)
+    await startGolden(3)
+    expect(golden.items).toHaveLength(3)
+    expect(golden.rival).toHaveLength(3)
+    expect(rivalDone.value).toBe(0)
+    passSeconds(5)
+    while (golden.phase === 'run') await solveNow()
+    expect(golden.result).toMatchObject({ won: true, solved: 3, pay: 3 * G.cash + G.duelCash })
+    expect(store.duels.wins).toBe(1)
+    // A race is not a 골든 타임 of your own.
+    expect(store.golden.count).toBe(0)
+    expect(store.golden.best.pay).toBe(0)
+  }, 60_000)
+
+  it('대결: 상대가 먼저 끝내도 끝까지 풀 수 있고, 푼 만큼은 받는다', async () => {
+    offerFriend('duel')
+    await startGolden(3)
+    passSeconds(golden.rival[2]! + 1)
+    expect(rivalDone.value).toBe(3)
+    expect(golden.phase).toBe('run')
+    while (golden.phase === 'run') await solveNow()
+    expect(golden.result).toMatchObject({ won: false, solved: 3, pay: 3 * G.cash })
+  }, 60_000)
+
+  it('이어달리기: 앞의 둘은 동료가 보여 주고 (시간이 멈추고), 나머지 셋이 내 몫이다', async () => {
+    offerFriend('relay')
+    await startGolden(4)
+    expect(golden.items.map((i) => !!i.shown)).toEqual([true, true, false, false, false])
+    const left = golden.left
+    passSeconds(20)
+    expect(golden.left).toBe(left)
+    expect(await answerGolden('1')).toBe(false)
+    watchNext()
+    watchNext()
+    passSeconds(10)
+    expect(golden.left).toBe(left - 10)
+    while (golden.phase === 'run') await solveNow()
+    expect(golden.result).toMatchObject({ grade: 'S', solved: 3, won: null, missed: [] })
+  }, 60_000)
+
+  it('골든 타임을 한 번 겪은 뒤, 서로 떨어진 날에 번갈아 온다', () => {
+    store.career.day = 30
+    expect(friendDue()).toBe(false)
+    Object.assign(store.golden, { count: 1, lastDay: 29 })
+    expect(friendDue()).toBe(false)
+    store.golden.lastDay = 28
+    expect(friendDue()).toBe(true)
+    offerFriend()
+    expect(golden.mode).toBe('duel')
+    expect(friendDue()).toBe(false)
+    golden.phase = 'idle'
+    offerFriend()
+    expect(golden.mode).toBe('relay')
   })
 })
