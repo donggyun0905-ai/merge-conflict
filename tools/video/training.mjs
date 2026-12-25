@@ -4,6 +4,8 @@
 import { record } from './lib.mjs'
 
 const only = process.argv.slice(2)
+/** The password the first day's training sets. */
+const MY_PASSWORD = 'Dativus#2026go'
 
 /** Training ids in the order a player meets them, with how to play each in the apps. */
 const plays = [
@@ -40,9 +42,30 @@ const plays = [
   ['edu-doc-plan', docPlan],
   ['edu-doc-diagram', docDiagram],
   ['edu-doc-dashboard', docDashboard],
+  ['edu-first-day', firstDay],
+  ['edu-db-access', (t) => askAccess(t, 'db-read', '입사 교육: SQL 기초로 reports 테이블을 SELECT 로 조회', 90)],
+  [
+    'edu-prod-write',
+    (t) => askAccess(t, 'db-write', '업무 orphan-reports-join: reports 테이블의 탈퇴 회원 제보 삭제, 삭제 전 백업', 3),
+  ],
+  ['edu-change-request', changeRequest],
+  ['edu-ticket-basics', ticketBasics],
+  ['edu-ci-basics', ciBasics],
+  ['edu-ssh-basics', sshBasics],
+  ['edu-network-basics', networkBasics],
+  ['edu-vim-basics', vimBasics],
+  ['edu-psql-basics', psqlBasics],
+  ['edu-metrics-basics', metricsBasics],
+  ['edu-alerts-basics', alertsBasics],
+  ['edu-cdc-basics', cdcBasics],
+  // Not trainings: the screens that are only met in ordinary work.
+  ['station-search-review', reviewWork],
+  ['screen-team', teamProject],
+  ['screen-legal', legalAndLeave],
 ].filter(([id]) => !only.length || only.includes(id))
 
-await record('training', async ({ page, sleep, shot }) => {
+// Several at once: give each its own NAME (the video and the pictures are named after it).
+await record(process.env.NAME ?? 'training', async ({ page, sleep, shot }) => {
   const results = {}
   await page.evaluate(async () => {
     const { store } = await window.__mod('/src/game/store.ts')
@@ -90,19 +113,28 @@ await record('training', async ({ page, sleep, shot }) => {
       store.work.current = null
       store.work.queue = []
       store.work.completed = false
+      if (mission.startsWith('screen-')) return
       work.assign(mission)
       await work.prepare(work.currentMission.value)
     }, id)
     await sleep(500)
     try {
-      await play(t)
+      const own = await play(t)
       await settle()
+      if (own) {
+        results[id] = own
+        console.log(id, JSON.stringify(own))
+        await shot(id)
+        continue
+      }
     } catch (e) {
       results[id] = { error: String(e).slice(0, 300), ...(await done()) }
+      console.log(id, JSON.stringify(results[id]))
       await shot(`${id}-error`)
       continue
     }
     results[id] = await done()
+    console.log(id, JSON.stringify(results[id]))
     await shot(id)
   }
   return results
@@ -159,6 +191,11 @@ async function editFile(t, path, text) {
   await field.fill(path)
   await field.press('Enter')
   await t.sleep(600)
+  const folder = w.getByRole('button', { name: '폴더 만들고 열기' })
+  if (await folder.count()) {
+    await folder.click()
+    await t.sleep(600)
+  }
   await w.locator('textarea').fill(text)
   await w.locator('textarea').press('Control+s')
   await t.sleep(800)
@@ -1267,4 +1304,617 @@ async function docDashboard(t) {
   await t.sleep(3000)
   await w.getByRole('button', { name: '검사 (dash check)' }).click()
   await t.sleep(3000)
+}
+
+// ── 그룹웨어: the first morning, access requests, change requests ──
+async function groupware(t, tab) {
+  await t.open('groupware')
+  const w = t.win('그룹웨어')
+  const card = w.locator('form.card')
+  if (await card.count()) {
+    await w.getByLabel('비밀번호').fill(MY_PASSWORD)
+    await w.getByRole('button', { name: '로그인' }).click()
+    await t.sleep(500)
+    // Not changed yet (a training played on its own): the temporary password from the mail.
+    if (await card.count()) {
+      await w.getByLabel('비밀번호').fill(await w.locator('.mail code').nth(1).innerText())
+      await w.getByRole('button', { name: '로그인' }).click()
+      await t.sleep(500)
+    }
+  }
+  if (tab) await w.getByRole('button', { name: tab }).click()
+  await t.sleep(400)
+  return w
+}
+
+async function firstDay(t) {
+  const w = await groupware(t, '내 계정')
+  await w.getByLabel('새 비밀번호').fill('짧다1!')
+  await t.shot('edu-first-day-rule')
+  await w.getByLabel('새 비밀번호').fill(MY_PASSWORD)
+  await w.getByLabel('한 번 더').fill(MY_PASSWORD)
+  await w.getByRole('button', { name: '바꾸기' }).click()
+  await t.sleep(700)
+  await w.getByRole('button', { name: '정보보안 서약' }).click()
+  for (const b of await w.locator('.item button.title').all()) {
+    await b.click()
+    await t.sleep(200)
+  }
+  await w.getByRole('button', { name: '서명하기' }).click()
+  await t.sleep(700)
+  await t.shot('edu-first-day-pledge')
+  await w.getByRole('button', { name: /^VPN/ }).click()
+  await w.getByLabel('비밀번호').fill(MY_PASSWORD)
+  await w.getByRole('button', { name: '연결', exact: true }).click()
+  await t.sleep(700)
+}
+
+async function askAccess(t, kind, reason, days) {
+  const w = await groupware(t, '권한 신청')
+  await w.getByLabel('종류').selectOption(kind)
+  await w.getByLabel('사유').fill(reason)
+  await w.getByLabel('기한 (일)').fill(String(days))
+  await w.getByRole('button', { name: '신청', exact: true }).click()
+  await t.sleep(900)
+}
+
+async function changeRequest(t) {
+  const w = await groupware(t, '배포 승인')
+  await t.sleep(600)
+  const ask = async (what, impact, rollback, hotfix) => {
+    await w.getByLabel('무엇을 바꾸나').fill(what)
+    await w.getByLabel(/^영향/).fill(impact)
+    await w.getByLabel('되돌리기 방법').fill(rollback)
+    await w.getByLabel(/핫픽스/).setChecked(hotfix)
+    await w.getByRole('button', { name: '요청', exact: true }).click()
+    await t.sleep(900)
+  }
+  await ask(
+    '버스 도착 캐시 시간을 30초에서 10초로 줄임 (commute-api 1.4.2)',
+    '맑은 출근길 앱 버스 도착 화면, 배포 중 30초 재시작, 사용자 적은 14시',
+    '이전 이미지 태그 1.4.1 로 롤백 후 재시작 (5분)',
+    false,
+  )
+  await ask(
+    '장애 수정: 버스 API 타임아웃 오류로 504, 캐시 폴백 켬',
+    '버스 도착 화면만, 재시작 30초',
+    '설정 되돌리고 재시작 (revert)',
+    true,
+  )
+}
+
+// ── 이슈 트래커 · CI: cards, commits and the Actions tab ──
+
+/** Change a file in the code app: replace one piece of what is there. */
+async function changeFile(t, path, find, replace) {
+  await t.open('editor')
+  const w = t.win('코드')
+  await w.getByLabel('열 파일').fill(path)
+  await w.getByLabel('열 파일').press('Enter')
+  await t.sleep(700)
+  const area = w.locator('textarea')
+  const text = await area.inputValue()
+  if (!text.includes(find)) throw new Error(`${path}: 고칠 곳이 없음 (${find})`)
+  await area.fill(text.replace(find, () => replace))
+  await area.press('Control+s')
+  await t.sleep(800)
+}
+
+async function openRepo(t, path) {
+  await t.open('git')
+  await gitTab(t, '저장소')
+  const w = t.win('소스 제어')
+  await w.getByLabel('열 폴더').fill(path)
+  await w.getByRole('button', { name: '열기', exact: true }).click()
+  await t.sleep(1000)
+  return w
+}
+
+async function ticketBasics(t) {
+  await t.open('tickets')
+  let w = t.win('이슈 트래커')
+  await w.locator('button.card', { hasText: 'DTV-100' }).click()
+  await w.getByRole('button', { name: /진행 중/ }).click()
+  await t.sleep(700)
+  await changeFile(t, '~/ticket-practice/README.md', '등굽', '등급')
+  await openRepo(t, '~/ticket-practice')
+  await gitCommit(t, 'fix: DTV-100 README 오타 수정')
+  await t.open('tickets')
+  w = t.win('이슈 트래커')
+  await w.locator('button.card', { hasText: 'DTV-100' }).click()
+  await w.getByPlaceholder('무엇을 했는지 한 줄').fill('README 오타 수정, 커밋 fix: DTV-100')
+  await w.getByRole('button', { name: '댓글 달기' }).click()
+  await t.sleep(700)
+  await w.getByRole('button', { name: /리뷰/ }).click()
+  await t.sleep(700)
+}
+
+async function ciBasics(t) {
+  const branch = 'practice/ci-red'
+  await t.open('editor')
+  const code = t.win('코드')
+  await code.getByLabel('열 파일').fill('~/ci-practice/.github/workflows/ci.yml')
+  await code.getByLabel('열 파일').press('Enter')
+  await t.sleep(1200)
+  const push = async () => {
+    await gitTab(t, '브랜치')
+    await t.win('소스 제어').getByRole('button', { name: 'push', exact: true }).click()
+    await t.sleep(2500)
+  }
+  const w = await openRepo(t, '~/ci-practice')
+  await gitTab(t, '브랜치')
+  await w.locator('li', { hasText: branch }).getByRole('button', { name: '이동' }).click()
+  await t.sleep(900)
+  await push()
+  await gitTab(t, 'Actions')
+  await t.sleep(1200)
+  await t.shot('edu-ci-basics-red')
+  await changeFile(t, '~/ci-practice/config/dust-grade.properties', 'grade.normal.max=75', 'grade.normal.max=80')
+  await openRepo(t, '~/ci-practice')
+  await gitCommit(t, 'fix: 보통 기준을 환경부 기준 80으로')
+  await push()
+  await gitTab(t, 'Actions')
+  await t.sleep(900)
+  await t.shot('edu-ci-basics-green')
+  const last = "grep '^grade.bad.max=150$' config/dust-grade.properties\n"
+  await changeFile(
+    t,
+    '~/ci-practice/.github/workflows/ci.yml',
+    last,
+    `${last}  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 빈 값 찾기
+        run: |
+          ! grep -E '=$' config/dust-grade.properties
+`,
+  )
+  await openRepo(t, '~/ci-practice')
+  await gitCommit(t, 'ci: 린트 잡 추가')
+  await push()
+  await gitTab(t, 'Actions')
+  await t.sleep(900)
+}
+
+// ── 서버: keys, logging in from the list, the terminal tab; vim and psql in the terminal app ──
+async function serverTab(t, name) {
+  await t.win('서버 관리').getByRole('tab', { name }).click()
+  await t.sleep(600)
+}
+function hostRow(t, host) {
+  return t.win('서버 관리').locator('tr', { hasText: host })
+}
+async function serverLine(t, line) {
+  const field = t.win('서버 관리').getByLabel('명령', { exact: true })
+  await field.fill(line)
+  await field.press('Enter')
+  await t.sleep(900)
+}
+async function keysReady(t) {
+  await t.open('server')
+  await serverTab(t, '서버 목록')
+  const make = t.win('서버 관리').getByRole('button', { name: '내 키 만들기' })
+  if (await make.count()) await make.click()
+  await t.sleep(700)
+  for (const host of ['bastion', 'web-01', 'db-01']) {
+    const add = hostRow(t, host).getByRole('button', { name: '키 등록' }).first()
+    if (await add.count()) await add.click()
+    await t.sleep(900)
+  }
+}
+
+async function sshBasics(t) {
+  await keysReady(t)
+  await t.shot('edu-ssh-basics-hosts')
+  await hostRow(t, 'web-01').getByRole('button', { name: '접속' }).first().click()
+  await t.sleep(900)
+  await serverLine(t, 'hostname')
+  await t.shot('edu-ssh-basics-web')
+  await serverLine(t, 'exit')
+  await serverLine(t, 'scp -J bastion web-01:/var/log/commute-api/app.log ~/edu-ssh/')
+}
+
+async function type(t, line) {
+  await t.page.keyboard.type(line, { delay: 12 })
+  await t.page.keyboard.press('Enter')
+  await t.sleep(900)
+}
+
+async function networkBasics(t) {
+  await keysReady(t)
+  await t.open('terminal')
+  await type(t, 'ping -c 3 bastion')
+  await type(t, 'ping -c 3 db-01')
+  await type(t, 'dig +short db-01.dativus.internal')
+  const at = async (host, line) => {
+    await t.open('server')
+    await serverTab(t, '서버 목록')
+    await hostRow(t, host).getByRole('button', { name: '접속' }).first().click()
+    await t.sleep(900)
+    await serverLine(t, line)
+    await serverLine(t, 'exit')
+  }
+  await at('web-01', 'nc -zv -w 3 db-01 5432')
+  await at('db-01', 'ss -tlnp')
+  await at('db-01', 'sudo ufw allow from 10.20.1.11 to any port 5432')
+  await at('web-01', 'nc -zv db-01 5432')
+}
+
+async function vimBasics(t) {
+  await keysReady(t)
+  await t.open('terminal')
+  await type(t, 'ssh -J bastion web-01')
+  await t.shot('edu-vim-basics-prompt')
+  await type(t, 'vim /etc/commute-api/application.properties')
+  await t.shot('edu-vim-basics-vim')
+  await type(t, '/DEBUG')
+  for (let i = 0; i < 5; i++) await t.page.keyboard.press('x')
+  await t.page.keyboard.press('a')
+  await t.page.keyboard.type('INFO')
+  await t.sleep(400)
+  await t.shot('edu-vim-basics-insert')
+  await t.page.keyboard.press('Escape')
+  await t.sleep(300)
+  await type(t, ':wq')
+  await type(t, 'grep logging /etc/commute-api/application.properties')
+  await type(t, 'exit')
+}
+
+async function psqlBasics(t) {
+  await t.open('terminal')
+  await type(t, 'psql')
+  for (const line of ['\\dt', '\\d commute_reports', '\\x', 'SELECT * FROM members WHERE id = 10;']) await type(t, line)
+  await t.shot('edu-psql-basics-prompt')
+  await type(t, '\\q')
+  await type(t, "psql -At -c 'SELECT count(*) FROM commute_reports' > ~/edu-psql/reports.txt")
+  await type(t, 'cat ~/edu-psql/reports.txt')
+}
+
+// ── 지표 · 알림: 문서 작업실의 탐색 · 알림 탭 ──
+async function docsTab(t, name) {
+  await t.open('docs')
+  const w = t.win('문서 작업실')
+  await w.locator('.tabs').getByRole('button', { name, exact: true }).click()
+  await t.sleep(700)
+  return w
+}
+
+async function metricsBasics(t) {
+  const w = await docsTab(t, '탐색')
+  await w.getByRole('button', { name: 'up', exact: true }).first().click()
+  await t.sleep(700)
+  const ask = async (q) => {
+    await w.getByPlaceholder('rate(http_requests_total[5m])').fill(q)
+    await w.getByRole('button', { name: '실행', exact: true }).click()
+    await t.sleep(900)
+  }
+  await ask('rate(http_requests_total[5m])')
+  await ask('sum by (route) (rate(http_requests_total[5m]))')
+  await t.shot('edu-metrics-basics-sum')
+  await ask('histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route="/api/bus"}[5m])))')
+  await t.shot('edu-metrics-basics-p95')
+  await editFile(t, '~/edu-metrics/p95.txt', '0.47\n')
+}
+
+async function alertsBasics(t) {
+  const rules = '/etc/prometheus/rules/batch.yml'
+  const at = '          summary: "batch-01 부하가 4 를 넘었어요"\n'
+  const press = async (...names) => {
+    const w = await docsTab(t, '알림')
+    for (const n of names) {
+      await w.getByRole('button', { name: n }).click()
+      await t.sleep(900)
+    }
+  }
+  await changeFile(
+    t,
+    rules,
+    at,
+    `${at}      - alert: DiskAlmostFull
+        expr: node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.2
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.instance }} 디스크가 20% 밑"
+`,
+  )
+  await press('규칙 검사', '규칙 다시 읽기')
+  await t.shot('edu-alerts-basics-firing')
+  const load = '        expr: node_load1{instance="batch-01:9100"} > 4\n'
+  await changeFile(t, rules, load, `${load}        for: 5m\n`)
+  await press('규칙 검사', '규칙 다시 읽기')
+  await changeFile(
+    t,
+    '/etc/alertmanager/alertmanager.yml',
+    '  routes: []                     # 여기에 심각도별 경로를 더해요',
+    `  routes:\n    - matchers: ['severity="page"']\n      receiver: oncall-pager`,
+  )
+  await t.open('terminal')
+  await type(t, 'amtool check-config /etc/alertmanager/alertmanager.yml')
+  await type(t, 'amtool config routes test severity=page')
+  await type(t, 'amtool config routes test severity=warning')
+}
+
+// ── CDC: the Kafka Connect page of Kafka UI ──
+async function cdcBasics(t) {
+  const connect = async () => {
+    await t.open('kafka')
+    const w = t.win('Kafka')
+    await w.getByRole('button', { name: 'Kafka Connect' }).click()
+    await t.sleep(900)
+    return w
+  }
+  let w = await connect()
+  await w.getByLabel('이름', { exact: true }).fill('edu-cdc')
+  await w.getByLabel('topic.prefix').fill('edu')
+  await w.getByLabel('table.include.list').fill('public.edu_cdc_items')
+  await w.getByRole('button', { name: /^만들기/ }).click()
+  await t.sleep(1500)
+  await t.shot('edu-cdc-basics-connect')
+  const messages = async () => {
+    await w.getByRole('button', { name: 'Topics' }).click()
+    await t.sleep(700)
+    await w.getByText('edu.public.edu_cdc_items').first().click()
+    await t.sleep(700)
+    await w
+      .getByRole('tab', { name: 'Messages' })
+      .or(w.getByRole('button', { name: 'Messages' }))
+      .first()
+      .click()
+    await t.sleep(1000)
+  }
+  await messages()
+  await t.shot('edu-cdc-basics-messages')
+  await t.open('sql')
+  await sqlRun(t, "INSERT INTO edu_cdc_items (item, qty) VALUES ('손풍기', 7);")
+  await sqlRun(t, "UPDATE edu_cdc_items SET qty = 2 WHERE item = '우산';")
+  w = await connect()
+  await messages()
+  w = await connect()
+  await w.getByRole('button', { name: 'Delete' }).first().click()
+  await t.sleep(900)
+}
+
+// ── a pull request and its review, in 소스 제어 ──
+async function switchTo(t, name) {
+  await gitTab(t, '브랜치')
+  await t.win('소스 제어').locator('li', { hasText: name }).getByRole('button', { name: '이동' }).first().click()
+  await t.sleep(900)
+}
+async function pushNow(t) {
+  await gitTab(t, '브랜치')
+  await t.win('소스 제어').getByRole('button', { name: 'push', exact: true }).click()
+  await t.sleep(2200)
+}
+
+async function reviewWork(t) {
+  const file = '~/commute-app/src/StationRepository.java'
+  let w = await openRepo(t, '~/commute-app')
+  await switchTo(t, 'feat/station-search')
+  await pushNow(t)
+  await gitTab(t, 'PR')
+  await w.getByPlaceholder(/^제목/).fill('feat: 정류장 이름 검색')
+  await w.getByPlaceholder('무엇을 왜 바꿨는지').fill('앱 검색창에서 쓰는 정류장 이름 검색 (DTV-118)')
+  await w.getByRole('button', { name: 'PR 만들기' }).click()
+  await t.sleep(2500)
+  await t.shot('station-search-review-comments')
+  await t.open('editor')
+  const code = t.win('코드')
+  await code.getByLabel('열 파일').fill(file)
+  await code.getByLabel('열 파일').press('Enter')
+  await t.sleep(700)
+  const old = await code.locator('textarea').inputValue()
+  const now = old
+    .replace(/String tmp/, 'String keyword')
+    .replaceAll('data2', 'names')
+    .replace(
+      /Statement st = conn\.createStatement\(\);/,
+      'PreparedStatement ps = conn.prepareStatement("SELECT name FROM stations WHERE name LIKE ?");',
+    )
+    .replace(
+      /ResultSet rs = st\.executeQuery\(.*\);/,
+      'ps.setString(1, "%" + keyword + "%");\n        ResultSet rs = ps.executeQuery();',
+    )
+  await code.locator('textarea').fill(now)
+  await code.locator('textarea').press('Control+s')
+  await t.sleep(800)
+  await editFile(
+    t,
+    '~/commute-app/test/StationRepositoryTest.java',
+    'class StationRepositoryTest {\n    @Test void searchByName_finds() throws Exception { assertEquals(List.of("수원역"), repo.searchByName("수원")); }\n}\n',
+  )
+  await openRepo(t, '~/commute-app')
+  await gitTab(t, '변경 사항')
+  w = t.win('소스 제어')
+  await w.getByRole('button', { name: '모두 올리기' }).click()
+  await t.sleep(700)
+  await w.locator('.commit textarea').fill('fix: DTV-118 검색 SQL 을 PreparedStatement 로, 이름 정리, 테스트 추가')
+  await w.locator('.commit button.primary').click()
+  await t.sleep(900)
+  await pushNow(t)
+  await gitTab(t, 'PR')
+  await t.sleep(900)
+}
+
+// ── the first team project from the portal's card to the demo, on the team board ──
+async function teamProject(t) {
+  const repo = '~/team/room-booking'
+  await t.page.evaluate(async () => {
+    const { store } = await window.__mod('/src/game/store.ts')
+    store.career.rank = 'junior'
+  })
+  await t.open('portal')
+  const portal = t.page.getByRole('dialog', { name: /포털/ })
+  const card = portal.locator('.card.team')
+  await card.scrollIntoViewIfNeeded()
+  await card.getByRole('button', { name: /회의실 예약/ }).click()
+  await t.shot('screen-team-card')
+  await card.getByRole('button', { name: '시작하기' }).click()
+  await t.sleep(2500)
+  const board = async () => {
+    await t.open('team')
+    await t.sleep(700)
+    return t.win('팀 보드')
+  }
+  const progress = () =>
+    t.page.evaluate(async () => {
+      const { store } = await window.__mod('/src/game/store.ts')
+      return { active: store.team.active, done: store.team.done.map(Number).join(''), cleared: store.team.cleared }
+    })
+  let w = await board()
+  await w.getByRole('button', { name: '요구사항 보기' }).click()
+  await t.sleep(400)
+  await t.shot('screen-team-spec')
+  await w.getByRole('button', { name: '요구사항 닫기' }).click()
+  await w.getByRole('button', { name: '내가 할게요' }).first().click()
+  await t.sleep(1200)
+  await w.getByRole('button', { name: '스탠드업', exact: true }).click()
+  await t.sleep(900)
+  await w.getByPlaceholder(/스탠드업 내 차례/).fill('어제 SPEC 읽음 · 오늘 T-2 시작 · 막힌 것 없음')
+  await w.getByRole('button', { name: '말하기' }).click()
+  await t.sleep(1200)
+  await t.shot('screen-team-standup')
+  await openRepo(t, repo)
+  await gitTab(t, '브랜치')
+  let g = t.win('소스 제어')
+  await g.getByPlaceholder(/새 브랜치 이름/).fill('feature/T-2-booking')
+  await g.getByRole('button', { name: '만들고 이동' }).click()
+  await t.sleep(1500)
+  await t.open('editor')
+  const code = t.win('코드')
+  const load = async (f) => {
+    await code.getByLabel('열 파일').fill(`${repo}/${f}`)
+    await code.getByLabel('열 파일').press('Enter')
+    await t.sleep(700)
+    return code.locator('textarea').inputValue()
+  }
+  const save = async (text) => {
+    await code.locator('textarea').fill(text)
+    await code.locator('textarea').press('Control+s')
+    await t.sleep(900)
+  }
+  const solve = await t.page.evaluate(async () => {
+    const { roomBooking } = await window.__mod('/src/data/team/roomBooking.ts')
+    return roomBooking.steps.flatMap((s) => s.solve).filter((s) => s.edit || s.write)
+  })
+  const edits = (f) => solve.filter((s) => s.edit?.file === f).map((s) => s.edit)
+  for (const f of ['booking.py', 'app.py']) {
+    let text = await load(f)
+    for (const e of edits(f)) text = text.replace(e.find, () => e.replace)
+    await save(text)
+    if (f === 'booking.py') {
+      await t.open('terminal')
+      await type(t, `cd ${repo}`)
+      await type(t, 'python3 test_booking.py')
+      await t.sleep(9000)
+      await t.open('editor')
+    }
+  }
+  const commitAll = async (message) => {
+    await openRepo(t, repo)
+    await gitTab(t, '변경 사항')
+    g = t.win('소스 제어')
+    for (const name of ['모두 올리기', '해결됨']) {
+      const b = g.getByRole('button', { name }).first()
+      if (await b.count()) await b.click()
+      await t.sleep(700)
+    }
+    if (message) await g.locator('.commit textarea').fill(message)
+    await g.locator('.commit button.primary').click()
+    await t.sleep(1500)
+  }
+  await commitAll('feat: T-2 예약 규칙')
+  await pushNow(t)
+  w = await board()
+  await w.getByRole('button', { name: 'PR 열기' }).click()
+  await t.sleep(1800)
+  await t.shot('screen-team-pr')
+  await openRepo(t, repo)
+  await gitTab(t, '브랜치')
+  await g
+    .locator('li', { hasText: /^\s*main/ })
+    .getByRole('button', { name: /에 합치기/ })
+    .click()
+  await t.sleep(1500)
+  await gitTab(t, '변경 사항')
+  await t.shot('screen-team-conflict')
+  await t.open('editor')
+  await load('app.py')
+  await save(solve.find((s) => s.write?.file === 'app.py').write.text)
+  await commitAll('merge: main 을 받아 app.py 충돌 해결')
+  await pushNow(t)
+  w = await board()
+  await w.getByRole('button', { name: '머지', exact: true }).click()
+  await t.sleep(2500)
+  await openRepo(t, repo)
+  await switchTo(t, 'main')
+  await t.open('terminal')
+  await type(t, `cd ${repo}`)
+  await type(t, 'python3 test_integration.py')
+  await t.sleep(5000)
+  await t.open('server')
+  await serverTab(t, '파일')
+  const files = t.win('서버 관리')
+  await files.getByRole('button', { name: '~ 홈' }).click()
+  for (const name of ['team/', 'room-booking/', 'deploy/']) {
+    await files.locator('button.row', { hasText: name }).click()
+    await t.sleep(500)
+  }
+  for (const name of ['staging.sh', 'prod.sh']) {
+    await files.locator('button.row', { hasText: name }).click()
+    await t.sleep(500)
+    await files
+      .getByRole('button', { name: /^실행 \(/ })
+      .or(files.getByRole('button', { name: /chmod/ }))
+      .first()
+      .click()
+    await t.sleep(1000)
+    const go = files.getByRole('button', { name: /^실행 \(/ })
+    if (await go.count()) await go.click()
+    await t.sleep(5000)
+    await t.shot(`screen-team-${name}`)
+  }
+  await t.open('portal')
+  await card.scrollIntoViewIfNeeded()
+  const start = card.getByRole('button', { name: '데모 시작' })
+  if (!(await start.count())) await card.getByRole('button', { name: /회의실 예약/ }).click()
+  await start.click()
+  const right = await t.page.evaluate(async () => {
+    const { roomBooking } = await window.__mod('/src/data/team/roomBooking.ts')
+    return roomBooking.demo.map((q) => q.options[q.answer])
+  })
+  for (const o of right) await card.getByRole('button', { name: o }).click()
+  await t.shot('screen-team-demo')
+  await card.getByRole('button', { name: '발표 마치기' }).click()
+  await t.sleep(2000)
+  return progress()
+}
+
+// ── 그룹웨어: a legal course (radio buttons) and a day off ──
+async function legalAndLeave(t) {
+  let w = await groupware(t, '의무교육')
+  await w.getByRole('button', { name: '시작' }).first().click()
+  await t.sleep(300)
+  const answers = await t.page.evaluate(async () => {
+    const { legalCourses } = await window.__mod('/src/data/legalTraining.ts')
+    return legalCourses[0].questions.map((q) => q.answer)
+  })
+  // One wrong on purpose: the reason shows, and it still passes.
+  for (const [i, a] of answers.entries())
+    await w
+      .locator(`input[name="q${i}"]`)
+      .nth(i === 0 ? (a + 1) % 2 : a)
+      .check()
+  await w.getByRole('button', { name: '제출' }).click()
+  await t.sleep(900)
+  await t.shot('screen-legal-result')
+  await w.getByRole('button', { name: '목록으로' }).click()
+  const legal = await w.locator('.item').first().innerText()
+  w = await groupware(t, '연차')
+  await w.getByRole('button', { name: '신청', exact: true }).last().click()
+  await t.sleep(1500)
+  const leave = await w.locator('.item').last().innerText()
+  return { legal: legal.slice(0, 60), leave }
 }

@@ -86,7 +86,8 @@ export async function record(name, scenario) {
   const browser = await chromium.launch()
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 720 },
-    recordVideo: { dir: raw, size: { width: 1280, height: 720 } },
+    // NO_VIDEO=1: only play and take the pictures (a check, much lighter).
+    ...(process.env.NO_VIDEO ? {} : { recordVideo: { dir: raw, size: { width: 1280, height: 720 } } }),
   })
   await useLocalCdn(ctx)
   await ctx.addInitScript(() => {
@@ -127,10 +128,11 @@ export async function record(name, scenario) {
   })
   await page.mouse.click(680, 340)
   await sleep(2500)
+  // On a busy machine the screen after the monitor click takes a while: wait for the button, not for a time.
   await page
-    .locator('.login button, button:has-text("로그인")')
+    .locator('button:has-text("로그인")')
     .first()
-    .click({ timeout: 3000 })
+    .click({ timeout: 20000 })
     .catch(() => {})
   await sleep(2500)
   let result
@@ -140,6 +142,10 @@ export async function record(name, scenario) {
     await sleep(800)
     await ctx.close()
     await browser.close()
+  }
+  if (process.env.NO_VIDEO) {
+    removeRaw(raw)
+    return console.log(JSON.stringify({ result, errors }, null, 1))
   }
   const webm = fs
     .readdirSync(raw)

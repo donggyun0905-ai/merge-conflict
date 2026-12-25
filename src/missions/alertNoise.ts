@@ -185,14 +185,14 @@ export const alertNoise: MissionDef = {
       id: 'look',
       label: '어제 알림 기록과 규칙 파일 읽기',
       hint: `\`cat ${REPORT}\` 로 규칙마다 보낸 수, \`cat ${FILE}\` 로 규칙. 알림 탭의 "지난 1시간 N번" 도 같아요. 하나씩 물어요: 이게 울리면 누가 무엇을 하나?`,
-      gui: '문서 작업실 `알림` 탭에서 규칙마다 울린 횟수, 에디터에서 commute.yml.',
+      gui: '문서 작업실 `알림` 탭에서 규칙마다 울린 횟수, **코드** 앱에서 commute.yml.',
       check: async (ws) => ranCommand(ws, ['shell'], /yesterday\.txt/) && ranCommand(ws, ['shell'], /commute\.yml/),
     },
     {
       id: 'quiet',
       label: '평소에 울리는 규칙 없애기 (지우거나 for · 임계값 고치기, 다시 읽기까지)',
       hint: '아무도 대응하지 않는 알림은 지워요: 5xx 가 하나라도 (평소 1% 남짓), 디스크 40% (멀쩡한 서버도 울림), 5분마다 튀는 부하, 출렁이는 랙. 남길 거면 `for:` 와 진짜 문제인 값으로. 그다음 `promtool check rules` → reload.',
-      gui: '에디터에서 고치고 알림 탭 `규칙 검사` → `규칙 다시 읽기`. 울린 횟수가 모두 0.',
+      gui: '**코드** 앱에서 고치고 알림 탭 `규칙 검사` → `규칙 다시 읽기`. 울린 횟수가 모두 0.',
       check: async (ws) => quietRules(await mine(ws)),
       stuck: (ws) => notLoaded(ws, quietRules),
     },
@@ -200,14 +200,14 @@ export const alertNoise: MissionDef = {
       id: 'kept',
       label: '의미 있는 알림은 남기기 (ApiDown · 디스크)',
       hint: 'ApiDown (API 가 1분 넘게 응답 없음) 과 DiskAlmostFull (10% 밑) 은 울리면 누군가 바로 움직여야 하는 알림이에요. 지웠다면 되살려요.',
-      gui: '에디터에서 두 규칙이 남았는지.',
+      gui: '**코드** 앱에서 두 규칙이 남았는지.',
       check: async (ws) => keptRules(await mine(ws)),
     },
     {
       id: 'slo',
       label: '5xx 비율로 SLO 알림 (severity: page) 만들기',
       hint: '`sum(rate(http_requests_total{job="commute-api",status=~"5.."}[5m])) / sum(rate(http_requests_total{job="commute-api"}[5m])) > 0.05` 에 `for: 5m`, `severity: page`. 평소 (1% 남짓) 엔 조용하고, 공공 버스 API 가 죽어 504 가 쏟아지면 울려요. 개수가 아니라 비율이라 트래픽이 많아도 적어도 같은 뜻이에요.',
-      gui: '에디터에서 규칙을 더하고 알림 탭 `규칙 검사` → `규칙 다시 읽기`.',
+      gui: '**코드** 앱에서 규칙을 더하고 알림 탭 `규칙 검사` → `규칙 다시 읽기`.',
       check: async (ws) => sloRule(await mine(ws)),
       stuck: async (ws) => {
         const loaded = await notLoaded(ws, sloRule)

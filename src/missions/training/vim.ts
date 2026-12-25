@@ -71,8 +71,8 @@ export const vimTraining: MissionDef = {
     {
       id: 'fix',
       label: 'logging.level.root 를 INFO 로 바꿔 저장하기 (다른 줄은 그대로)',
-      hint: '`/DEBUG` Enter 로 찾아가서 `x` 를 다섯 번 눌러 DEBUG 를 지우고 `i` 로 입력 모드, `INFO` 를 치고 `Esc`, `:wq` Enter. 틀렸으면 `Esc` 다음 `u` 로 되돌리고, 망쳤으면 `:q!` 로 버리고 다시 열어요.',
-      gui: 'vim 화면에서: `/DEBUG` Enter → `x` 다섯 번 → `i` → `INFO` → `Esc` → `:wq` Enter.',
+      hint: '`/DEBUG` Enter 로 찾아가서 `x` 를 다섯 번 눌러 DEBUG 를 지우고 (커서는 `=` 위로 와요) `a` 로 그 뒤에 입력 시작, `INFO` 를 치고 `Esc`, `:wq` Enter. 틀렸으면 `Esc` 다음 `u` 로 되돌리고, 망쳤으면 `:q!` 로 버리고 다시 열어요.',
+      gui: 'vim 화면에서: `/DEBUG` Enter → `x` 다섯 번 → `a` (커서 뒤에 입력) → `INFO` → `Esc` → `:wq` Enter.',
       check: fixed,
       stuck: async (ws) => {
         if (!(await ws.disk.exists(CONFIG_ON_DISK))) return null
@@ -131,7 +131,7 @@ export const vimTraining: MissionDef = {
       open: [
         {
           from: 'taesik',
-          text: '처음엔 보통 모드라 글자를 쳐도 안 써져요. 찾기는 /DEBUG, 입력은 i, 빠져나오기는 Esc.',
+          text: '처음엔 보통 모드라 글자를 쳐도 안 써져요. 찾기는 /DEBUG, 입력은 i (커서 앞) 나 a (커서 뒤), 빠져나오기는 Esc.',
         },
       ],
       fix: [{ from: 'taesik', text: '저장됐는지 꼭 다시 읽어 봐요. :wq 를 :w 로 치고 나온 줄 아는 사람 많아요.' }],
