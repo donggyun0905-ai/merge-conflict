@@ -20,6 +20,7 @@ import {
   setCondition,
   forceCase,
   forceTeach,
+  forceFork,
   forceFriend,
   forceGolden,
   forceIncident,
@@ -319,6 +320,7 @@ async function doDeleteSlot(slot: SlotId) {
           <button :disabled="!!store.incident" @click="forceIncident(incidentPick)">발생</button>
           <button :disabled="!store.incident" @click="failIncident()">시간 초과</button>
           <button :disabled="!!store.incident" @click="forceGolden()">골든 타임</button>
+          <button :disabled="!!store.incident" @click="forceFork()">갈림길</button>
           <button :disabled="!!store.incident" @click="forceFriend()">대결 · 이어달리기</button>
           <button :disabled="!!store.side.id" @click="forceCase()">사건 수첩</button>
           <button :disabled="!!store.teach.id" @click="forceTeach()">멘토링</button>

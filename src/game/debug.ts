@@ -8,6 +8,7 @@ import { closeness } from './bondScenes'
 import { BOND_LEVELS } from '../data/cutscenes/bond'
 import type { BondPerson } from '../data/cutscenes/bond'
 import { earn } from './wallet'
+import { endFork, startFork } from './ways'
 import { offerFriend, offerGolden } from './golden'
 import { startCase } from './side'
 import { startLesson } from './teach'
@@ -92,6 +93,9 @@ export const forceTeach = () => void startLesson(mainWorkspace)
 
 /** The next case of the case book now. */
 export const forceCase = () => void startCase(mainWorkspace)
+
+/** The next 갈림길 now, or how the open one went. */
+export const forceFork = () => void (endFork() || startFork())
 
 /** 대결 and 이어달리기 in turns. */
 export const forceFriend = () => void offerFriend()
