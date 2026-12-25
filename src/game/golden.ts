@@ -189,7 +189,7 @@ export function offerGolden(id = goldenEvents[store.golden.count % goldenEvents.
 export function passGolden() {
   if (golden.phase !== 'offer') return
   golden.phase = 'idle'
-  note('taesik', '결제 건은 저희가 볼게요. 하던 일 계속하세요.')
+  note('taesik', '이번 건은 저희가 볼게요. 하던 일 계속하세요.')
 }
 
 /** Where the terminal was before, to go back to. */
@@ -223,7 +223,10 @@ export async function startGolden(seed = hashSeed(`${store.daily.salt}:${store.c
     for (const item of golden.items) {
       const t = templateOf(item.id)
       if (item.review) await clearStack(mainWorkspace, [t])
-      await layOut(mainWorkspace, t, problemFor(item))
+      // One that cannot be laid out must not take the ones after it along.
+      await layOut(mainWorkspace, t, problemFor(item)).catch((e: unknown) =>
+        console.error('골든 타임 준비 실패', item.id, e),
+      )
     }
   })
   for (; golden.countdown > 0; golden.countdown--) {

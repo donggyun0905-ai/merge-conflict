@@ -1,43 +1,12 @@
-import { answerIs, readOr } from './daily/types'
-import type { DailyProblem, DailyTemplate } from './daily/types'
-import type { Rand } from './daily/rand'
-import type { StackId } from './stacks'
-import { runSetup } from './bank/run'
 import git from 'isomorphic-git'
-import { withRedis } from '../redis/cli'
-
-/**
- * 골든 타임: what each rush is about, and its own short problems. They are made from a seed like the
- * daily templates, so the numbers change every time. Tables are `rush_*` and keys `rush:*`, so nothing
- * of the day's own problems is touched. A problem whose answer is one value has `ask`: it can be typed
- * straight into the rush bar (which writes answer.txt) or written from the terminal.
- */
-export type RushPart = 'find' | 'damage' | 'act'
-
-export interface RushProblem extends DailyProblem {
-  /** What the one value is: shown in the answer box. */
-  ask?: string
-}
-export interface RushTemplate extends Omit<DailyTemplate, 'make'> {
-  part: RushPart
-  chapter: string
-  make(rnd: Rand): RushProblem
-}
-
-export interface GoldenEvent {
-  id: string
-  title: string
-  /** What 오태식 shouts, and what the customers see. */
-  call: string
-  /** The number that falls while nobody fixes it. */
-  gauge: string
-  saved: string
-  lost: string
-  problems: RushTemplate[]
-}
+import { runSetup } from '../bank/run'
+import type { Rand } from '../daily/rand'
+import { answerIs, readOr } from '../daily/types'
+import { withRedis } from '../../redis/cli'
+import { linux, one, pad, sqlAnswer } from './types'
+import type { GoldenEvent, RushTemplate, Table } from './types'
 
 const CARDS = ['하늘카드', '바다카드', '구름카드', '별빛카드', '나무카드']
-const pad = (n: number) => String(n).padStart(2, '0')
 
 interface PayLine {
   time: string
@@ -70,9 +39,6 @@ function payLog(r: Rand) {
   const text = lines.map((l) => `${l.time} ${l.ok ? 'OK' : 'FAIL'} ${l.card} ${l.order}`).join('\n') + '\n'
   return { text, fails, first, bad }
 }
-
-const one = (sh: string) => [{ sh }]
-const linux = { stack: 'linux' as StackId, chapter: 'linux-logs' }
 
 const payProblems: RushTemplate[] = [
   {
@@ -183,9 +149,9 @@ const payProblems: RushTemplate[] = [
     title: '기다리는 시간 늘리기',
     dir: 'rush-pay-conf',
     make(r) {
-      const to = r.pick([5, 8, 10])
+      const to = r.pick([5, 8, 12])
       return {
-        text: `pay.conf 의 card.timeout 을 1 에서 ${to} 으로 바꿔 주세요. 다른 줄은 그대로 둬요.`,
+        text: `pay.conf 의 card.timeout 을 1 에서 ${to} 로 바꿔 주세요. 다른 줄은 그대로 둬요.`,
         hint: `\`sed -i 's/card.timeout=1/card.timeout=${to}/' pay.conf\` 또는 \`code pay.conf\``,
         files: { 'pay.conf': 'card.retry=2\ncard.timeout=1\ncard.host=pay-gw\n' },
         check: async (c) =>
@@ -224,92 +190,65 @@ const payProblems: RushTemplate[] = [
   },
 ]
 
-/** The three questions about who was hurt, on one table of payments. */
+/** The three questions about who was hurt, each on a table of its own (two may be laid out together). */
 function damage(): RushTemplate[] {
-  interface Pay {
-    order: string
-    member: number
-    amount: number
-    status: 'paid' | 'failed'
-  }
-  const pays = (r: Rand): { rows: Pay[]; twice: string } => {
-    const rows: Pay[] = Array.from({ length: r.int(12, 18) }, (_, i) => ({
+  const pays = (r: Rand, name: string) => {
+    const rows = Array.from({ length: r.int(12, 18) }, (_, i) => ({
       order: `R${200 + i}`,
-      member: r.int(1, 9),
       amount: r.int(3, 40) * 1000,
-      status: r.next() < 0.4 || i === 2 ? 'failed' : 'paid',
+      status: i !== 4 && (i === 2 || r.next() < 0.4) ? 'failed' : 'paid',
     }))
-    rows[4]!.status = 'paid'
     rows.push({ ...rows[4]! })
-    return { rows, twice: rows[4]!.order }
+    const table: Table = {
+      name,
+      columns: 'order_no text, amount integer, status text',
+      rows: rows.map((x) => [x.order, x.amount, x.status]),
+    }
+    return { table, failed: rows.filter((x) => x.status === 'failed'), twice: rows[4]!.order }
   }
-  const make = (id: string, title: string, level: 1 | 2, of: (r: Rand) => RushProblem): RushTemplate => ({
-    id,
-    stack: 'sql',
-    chapter: level === 1 ? 'sql-select' : 'sql-group',
-    part: 'damage',
-    level,
-    title,
-    dir: id,
-    make: of,
-  })
-  const table = 'rush_payments(order_no, member_id, amount, status)'
-  const problem = (rows: Pay[], text: string, ask: string, sql: string, answer: string | number): RushProblem => ({
-    text: `${text} 표: ${table}`,
-    ask,
-    hint: `\`psql -c "${sql}"\``,
-    setup: (c) =>
-      runSetup(c, {
-        sql:
-          'CREATE TABLE rush_payments (order_no text, member_id integer, amount integer, status text);' +
-          `INSERT INTO rush_payments VALUES ${rows.map((x) => `('${x.order}', ${x.member}, ${x.amount}, '${x.status}')`).join(', ')};`,
-      }),
-    check: (c) => answerIs(c, answer),
-    solve: one(`psql -At -c "${sql}" > answer.txt`),
-  })
   return [
-    make('rush-pay-failed', '못 낸 결제 수', 1, (r) => {
-      const { rows } = pays(r)
-      return problem(
-        rows,
-        "status 가 'failed' 인 결제는 몇 건인가요?",
-        '건수',
-        "SELECT count(*) FROM rush_payments WHERE status = 'failed'",
-        rows.filter((x) => x.status === 'failed').length,
-      )
+    sqlAnswer({ id: 'rush-pay-failed', title: '못 낸 결제 수', part: 'damage' }, (r) => {
+      const { table, failed } = pays(r, 'rush_payments')
+      return {
+        text: "status 가 'failed' 인 결제는 몇 건인가요?",
+        ask: '건수',
+        table,
+        sql: "SELECT count(*) FROM rush_payments WHERE status = 'failed'",
+        answer: failed.length,
+      }
     }),
-    make('rush-pay-amount', '못 받은 돈', 1, (r) => {
-      const { rows } = pays(r)
-      return problem(
-        rows,
-        "status 가 'failed' 인 결제의 금액 (amount) 합계는 얼마인가요?",
-        '숫자만',
-        "SELECT sum(amount) FROM rush_payments WHERE status = 'failed'",
-        rows.filter((x) => x.status === 'failed').reduce((s, x) => s + x.amount, 0),
-      )
+    sqlAnswer({ id: 'rush-pay-amount', title: '못 받은 돈', part: 'damage' }, (r) => {
+      const { table, failed } = pays(r, 'rush_bills')
+      return {
+        text: "status 가 'failed' 인 결제의 금액 (amount) 합계는 얼마인가요?",
+        ask: '숫자만',
+        table,
+        sql: "SELECT sum(amount) FROM rush_bills WHERE status = 'failed'",
+        answer: failed.reduce((s, x) => s + x.amount, 0),
+      }
     }),
-    make('rush-pay-twice', '두 번 결제된 주문', 2, (r) => {
-      const { rows, twice } = pays(r)
-      return problem(
-        rows,
-        '같은 order_no 로 두 줄이 들어간 주문 번호는 무엇인가요?',
-        '주문 번호',
-        'SELECT order_no FROM rush_payments GROUP BY order_no HAVING count(*) > 1',
-        twice,
-      )
-    }),
+    sqlAnswer(
+      { id: 'rush-pay-twice', title: '두 번 결제된 주문', part: 'damage', level: 2, chapter: 'sql-group' },
+      (r) => {
+        const { table, twice } = pays(r, 'rush_charges')
+        return {
+          text: '같은 order_no 로 두 줄이 들어간 주문 번호는 무엇인가요?',
+          ask: '주문 번호',
+          table,
+          sql: 'SELECT order_no FROM rush_charges GROUP BY order_no HAVING count(*) > 1',
+          answer: twice,
+        }
+      },
+    ),
   ]
 }
 
-export const goldenEvents: GoldenEvent[] = [
-  {
-    id: 'pay-errors',
-    title: '결제 오류 급증',
-    call: '결제가 갑자기 안 돼요! 고객센터 전화가 불나요. 원인 찾고, 얼마나 당했는지 보고, 바로 막아야 해요!',
-    gauge: '결제 성공률',
-    saved: '결제가 다시 돼요. 고객센터도 조용해졌어요.',
-    lost: '오태식 과장이 나머지를 이어받아 막았어요.',
-    problems: payProblems,
-  },
-]
-export const goldenById: Record<string, GoldenEvent> = Object.fromEntries(goldenEvents.map((e) => [e.id, e]))
+export const payErrors: GoldenEvent = {
+  id: 'pay-errors',
+  title: '결제 오류 급증',
+  call: '결제가 갑자기 안 돼요! 고객센터 전화가 불나요. 원인 찾고, 얼마나 당했는지 보고, 바로 막아야 해요!',
+  gauge: '결제 성공률',
+  saved: '결제가 다시 돼요. 고객센터도 조용해졌어요.',
+  lost: '오태식 과장이 나머지를 이어받아 막았어요.',
+  problems: payProblems,
+}
