@@ -568,7 +568,7 @@ export const lostStock = job((pick) => {
     const read = late ? before[s]! : now[s]!
     before[s] = read
     now[s] = read - q
-    return { id: i + 1, sku: SKUS[s]!, order: 9101 + i, qty: q, read, wrote: read - q, s, late }
+    return { id: i + 1, sku: SKUS[s]!, order: pick(9101, 4301, 7501, 2801) + i, qty: q, read, wrote: read - q, s, late }
   })
   const real = START.map((n, s) => n - sum(buys.filter((b) => b[0] === s).map((b) => b[1])))
   const WRONG = SKUS.filter((_, s) => now[s] !== real[s])

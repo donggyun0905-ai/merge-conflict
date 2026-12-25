@@ -364,7 +364,7 @@ if __name__ == '__main__':
         '바꾸기 전에 이 팀들에게 물었으면 됐어요.',
       ),
       {
-        label: `옛 모양의 뷰 black_pact_v1 (id, ${a} int, ${b} int, ${c}): ${josa(a, '은', '는')} 쉼표를 뺀 수로, 없어진 ${josa(b, '은', '는')} NULL, 빈 ${josa(c, '은', '는')} '모름'`,
+        label: `옛 모양의 뷰 black_pact_v1 ⟦(id, ${a} int, ${b} int, ${c}): ${josa(a, '은', '는')} 쉼표를 뺀 수로, 없어진 ${josa(b, '은', '는')} NULL, 빈 ${josa(c, '은', '는')} '모름'¦(v1.json 의 칸 이름 그대로): 글자가 된 금액은 쉼표를 뺀 int 로, 없어진 칸은 int 의 NULL, 비어도 되게 바뀐 칸의 빈 값은 '모름'⟧`,
         hint: `\`${VIEW}\``,
         check: [
           {
@@ -376,7 +376,7 @@ if __name__ == '__main__':
         note: '읽는 팀은 이름만 black_pact_v1 로 바꾸면 돼요. 네 팀이 아니라 한 팀이 한 번 일했어요.',
       },
       lookUp(
-        `새 표 그대로 (글자로) 셌을 때와 진짜 수로 셌을 때, 가장 큰 ${josa(a, '이', '가')} 다르다. 진짜 가장 큰 값`,
+        `새 표 그대로 (글자로) 셌을 때와 진짜 수로 셌을 때, 가장 큰 ⟦${josa(a, '이', '가')}¦금액이⟧ 다르다. 진짜 가장 큰 값`,
         'max.txt',
         [Math.max(...real)],
         { sql: `SELECT max(${a}) FROM black_pact_v1` },

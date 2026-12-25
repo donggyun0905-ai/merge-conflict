@@ -105,7 +105,7 @@ assert need(100, 600, 10, 0) == 10, ('100개 × 0.6초 = 함께 60, 한 대가 1
 assert need(100, 600, 10, 1) == 11, '한 대가 죽어도 버티게 spare 를 더해요'
 assert need(101, 600, 10, 0) == 11, '올림'
 assert need(1, 1, 100, 0) == 2, '아무리 작아도 두 대'
-assert need(0, 600, 10, 3) == 2
+assert need(0, 600, 10, 3) == 2, '아무도 안 오면 spare 도 필요 없이 두 대'
 assert need(1000000, 1, 1, 0) == 1667, '큰 수에서도 딱 맞게 (소수로 셈하면 틀어져요)'
 print('OK — size')
 `,
@@ -132,7 +132,7 @@ ROOM = 60  # 한 대를 60% 까지만 채워요
 
 
 def need(per_sec, ms, at_once, spare):
-    """1초에 per_sec 개, 하나에 ms, 한 대가 함께 at_once 개. 한 대는 ROOM% 까지만 쓰고, spare 대를 더해요. 적어도 2대."""
+    """1초에 per_sec 개, 하나에 ms, 한 대가 함께 at_once 개. 한 대는 ROOM% 까지만 쓰고, spare 대를 더해요. 적어도 2대. 아무도 안 오면 (per_sec 0) spare 없이 2대."""
 ${BUG}`,
         'door.py': `"""문 앞의 줄: 1초에 rate 명씩만 들여보내기."""
 

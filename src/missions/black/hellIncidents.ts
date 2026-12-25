@@ -33,7 +33,7 @@ const twoFires = dealt((pick): BlackSpec => {
     skill: 'Redis · 장애 대응',
     chapter: 'incident-order',
     culture: '불이 둘이면 더 크게 타는 쪽부터 끈다',
-    names: ['black:fire:pay'],
+    names: ['black:fire:banner'],
     order:
       '배너가 안 나와! 사장님이 보고 계셔! 배너부터 살려! …뭐, 결제도 안 돼? 그건 나중에. 상황판은 `status.csv` 에 있어.',
     advice: '목소리가 큰 쪽이 아니라 1분에 더 많이 잃는 쪽부터예요. 둘 다 스위치는 Redis 의 `black:fire:*` 에 있어요.',
@@ -67,7 +67,8 @@ const twoFires = dealt((pick): BlackSpec => {
         note: `배너는 많은 사람이 보지만, 결제는 멈춘 1분마다 ${`${LOSS}만`} 원이에요.`,
       },
       {
-        label: '결제 켜기: black:fire:pay 를 on 으로 (보안 검사 black:fire:fraud-check 는 on 그대로)',
+        label:
+          '⟦결제 켜기: black:fire:pay 를¦그 불부터 끄기: black:fire: 로 시작하는 그 스위치를⟧ on 으로 (보안 검사 black:fire:fraud-check 는 on 그대로)',
         hint: '`redis-cli SET black:fire:pay on`. 검사 스위치는 건드리지 않아요.',
         check: [
           { redis: { key: 'black:fire:pay', value: 'on' } },
@@ -301,7 +302,7 @@ const badPair = dealt((pick): BlackSpec => {
     skill: 'Git · SQL · 장애 대응',
     chapter: 'collab-revert',
     culture: '되돌릴 때도 필요한 것만 되돌린다',
-    names: [FILE, 'tax.py', 'black_pair_points'],
+    names: ['tax.py', 'black_pair_points'],
     order: '포인트가 열 배로 들어간대! 오늘 배포 전부 되돌려! 몽땅! 뭐가 뭔지 볼 시간 없어!',
     advice:
       '오늘 나간 것은 둘이고, 세금 쪽은 내일부터 법으로 꼭 있어야 해요. `git log --oneline` 과 `git show` 로 1분만 봐요. 그 1분이 두 번째 사고를 막아요.',
@@ -340,7 +341,7 @@ INSERT INTO black_pair_points (won, points, used) SELECT g * 1000, CASE WHEN g >
         note: '`won // 100` 이 `won // 10` 이 됐어요. 0 하나예요.',
       },
       {
-        label: `그 커밋만 main 에서 되돌리기 (${FILE} 가 예전대로, 부가세 커밋과 tax.py 는 그대로)`,
+        label: `그 커밋만 main 에서 되돌리기 (그 파일은 예전대로, 부가세 커밋과 tax.py 는 그대로)`,
         hint: '`git revert HEAD~1`',
         check: [
           { git: { ref: 'main', file: FILE, equals: RATE_OK } },

@@ -149,7 +149,7 @@ settle    1000 batch   4r   REG   batch.conf
         note: '"No space left on device" 는 결과예요. 무엇이 자리를 먹는지부터 봐요.',
       },
       {
-        label: 'chant.log 의 자리를 비우기 (배치가 지금도 열고 쓰는 중: server/lsof.txt)',
+        label: '⟦chant.log 의¦그 로그의⟧ 자리를 비우기 (배치가 지금도 열고 쓰는 중: server/lsof.txt)',
         hint: '열려 있는 파일을 `rm` 하면 이름만 사라지고 자리는 그대로예요. 파일은 두고 내용만 비워요: `truncate -s 0 logs/chant.log`',
         check: [{ file: 'logs/chant.log', equals: '' }],
         solve: [sh('cat server/lsof.txt'), sh('truncate -s 0 logs/chant.log')],

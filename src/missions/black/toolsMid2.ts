@@ -688,7 +688,7 @@ def report(ds):
         note: '순서를 이어 다시 돌릴 수 있게 되면, 다시 돌려도 안전한지가 먼저다. 덧붙이기만 하면 두 번째에 두 배가 된다.',
       },
       {
-        label: `DAG 에 순서 잇기 (extract → load → check → report), ~/airflow/dags 에 놓고 ${bad[0]} 한 번 돌리기`,
+        label: `DAG 에 순서 잇기 (extract → load → check → report), ~/airflow/dags 에 놓고 ⟦${bad[0]}¦1번의 첫 날짜로⟧ 한 번 돌리기`,
         hint: `dags/black_night.py 에 check 작업을 만들고 마지막 줄에 \`extract >> load >> check >> report\`. \`cp dags/black_night.py dags/black_work.py ~/airflow/dags/\`, \`airflow dags list\`, \`airflow dags test ${DAG} ${bad[0]}\``,
         check: [
           { state: (ws) => graphOk(ws.disk, bad[0]!, ['extract', 'load', 'check', 'report']) },
@@ -730,7 +730,7 @@ def report(ds):
         note: '멀쩡하던 날까지 다시 돌렸지만 두 배가 되지 않았다. 그래서 담기를 먼저 고쳤다.',
       },
       lookUp(
-        `빈 리포트가 나갔던 ${bad[1]} 의 진짜 매출 합계`,
+        `빈 리포트가 나갔던 ⟦${bad[1]}¦날 중 늦은 날⟧ 의 진짜 매출 합계`,
         'total.txt',
         [total(late[1]!)],
         {

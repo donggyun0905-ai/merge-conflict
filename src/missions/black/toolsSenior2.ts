@@ -139,7 +139,7 @@ ${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'
         '하나는 폴더 이름이 규칙과 다르고, 하나는 폴더는 있는데 메타스토어가 모른다.',
       ),
       {
-        label: `이름이 틀린 폴더를 ${spec(days[oddAt]!)} ⟦로 옮기고, 빠진 날까지 모두 등록하기 (옛 이름의 파티션은 빼기)¦로 바로잡아, 28일이 모두 조회에 나오게 (틀린 이름의 파티션은 안 남게)⟧`,
+        label: `이름이 틀린 폴더를 ⟦${spec(days[oddAt]!)} 로 옮기고, 빠진 날까지 모두 등록하기 (옛 이름의 파티션은 빼기)¦바로잡아, 28일이 모두 조회에 나오게 (틀린 이름의 파티션은 안 남게)⟧`,
         hint: `\`hdfs dfs -mv ${LOC}/${spec(oddDir)} ${LOC}/${spec(days[oddAt]!)}\` 다음 \`${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'\`. 옛 이름은 \`ALTER TABLE ${TABLE} DROP IF EXISTS PARTITION (dt='${oddDir}')\``,
         check: [
           {
@@ -235,7 +235,7 @@ ${BEE} -e 'MSCK REPAIR TABLE ${TABLE}'
         'Trino 도 같은 메타스토어를 본다. 한쪽에서 고치면 다른 쪽도 맞는다.',
       ),
       {
-        label: 'load.sh 가 늘 두 자리 (2026-04-07) 로 폴더를 만들게 고치고, month.sql 과 함께 main 에 커밋',
+        label: 'load.sh 가 늘 두 자리 (2026-01-09 처럼) 로 폴더를 만들게 고치고, month.sql 과 함께 main 에 커밋',
         hint: `\`date +%F\` 는 언제나 YYYY-MM-DD 예요. 고친 뒤 \`git add load.sh month.sql\`, \`git commit -m "fix: 날짜 폴더 이름"\``,
         check: [
           { gitFile: { ref: 'main', file: 'load.sh', contains: ['date +%F'] } },
@@ -432,7 +432,7 @@ print('OK — pick')
         '"있는 것 중 가장 최근" 은 편하지만, 없다는 사실을 감춘다.',
       ),
       {
-        label: `DAG 에 다시 시도 3번 (retries, 30분 간격) 을 넣고 ~/airflow/dags 에 놓은 뒤, ${days[late[0]!]} 을 다시 돌려 실패하는지 보기`,
+        label: `DAG 에 다시 시도 3번 (retries, 30분 간격) 을 넣고 ~/airflow/dags 에 놓은 뒤, ⟦${days[late[0]!]} 을¦1번의 첫 날짜를⟧ 다시 돌려 실패하는지 보기`,
         hint: `default_args 에 \`"retries": 3, "retry_delay": timedelta(minutes=30)\`. \`cp dags/black_partner.py dags/black_partner_work.py ~/airflow/dags/\` 다음 \`airflow tasks clear ${DAG} -s ${days[late[0]!]} -e ${days[late[0]!]} -y\``,
         check: [
           {

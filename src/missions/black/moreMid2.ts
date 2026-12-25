@@ -28,7 +28,7 @@ export const fanOut = job((pick) => {
     const items = 1 + ((i * pick(2, 1, 5, 4) + Math.floor(i / 4)) % 3)
     const pays = i % 5 === 4 ? 0 : 1 + ((i * pick(3, 2, 4, 5)) % 2)
     const amount = 1000 * (3 + ((i * pick(7, 5, 3, 11)) % 9))
-    return { id: 801 + i, day: `2026-03-${two(1 + (i % 3))}`, items, pays, amount }
+    return { id: pick(801, 401, 1201, 601) + i, day: `2026-03-${two(1 + (i % 3))}`, items, pays, amount }
   })
   const paid = orders.filter((o) => o.pays)
   /** What the order's items come to; the payments split it in `pays` parts. */
@@ -516,7 +516,8 @@ def unlock(store, me):
     culture: '한 번 할 일은 한 번만 한다',
     names: ['lock.py', 'crontab.txt', 'black_lap_points'],
     order: '포인트가 늦게 쌓인다는 민원이야. 배치를 1분마다 돌려. 자주 돌면 빨라지잖아.',
-    advice: `한 번에 ${LONG}분이 걸릴 때도 있는데 1분마다 켜면 수십 개가 함께 돌아요. 앞의 것이 아직이면 이번에는 쉬게 해요. 자물쇠는 잡은 채로 죽는 날도 생각해야 해요. 그리고 바로 앞 하나만 보지 말고, 더 전에 시작한 것도 봐요.`,
+    advice:
+      '한 번이 아주 오래 걸리는 날도 있는데 1분마다 켜면 수십 개가 함께 돌아요. 앞의 것이 아직이면 이번에는 쉬게 해요. 자물쇠는 잡은 채로 죽는 날도 생각해야 해요. 그리고 바로 앞 하나만 보지 말고, 더 전에 시작한 것도 봐요.',
     done: [
       '두 번 받은 손님이 양심적으로 연락 줬대. 우리보다 낫네.',
       '이제 배치가 중간에 죽어도 다음 것이 이어받아요. 자물쇠에 끝나는 시각이 있으니까요.',

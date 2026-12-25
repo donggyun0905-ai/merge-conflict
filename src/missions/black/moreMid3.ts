@@ -394,7 +394,8 @@ def can_move(parents, team, to):
     chapter: 'sql-join',
     culture: '돌고 도는 것은 끝이 있는지 먼저 본다',
     names: ['org.py', 'black_org'],
-    order: `조직 개편했더니 조직도가 안 떠. ${lost.join(', ')} 팀을 아무 데나 옮기다 보니까… 서버 재시작하면 되겠지. 사람 수나 빨리 세어 줘.`,
+    order:
+      '조직 개편했더니 조직도가 안 떠. 팀 몇 개를 아무 데나 옮기다 보니까… 서버 재시작하면 되겠지. 사람 수나 빨리 세어 줘.',
     advice:
       '재시작해도 데이터가 그대로라 또 멈춰요. 대표부터 내려오며 만날 수 없는 팀이 있으면, 그 팀들은 고리 안에 있는 거예요. 사람 수도 위에서만 세면 그 팀들이 통째로 빠져요.',
     done: [
@@ -473,10 +474,14 @@ ${BUG}`,
         '끝을 믿고 도는 while 은 데이터 한 줄에 서버가 멈춰요.',
       ),
       {
-        label: `고리 끊기: ${NAMES[loop[0]!]} 팀을 대표 바로 밑으로 (parent = ${id(0)})`,
+        label: `고리 끊기: ⟦${NAMES[loop[0]!]} 팀을¦그 세 팀 중 하나만⟧ 대표 바로 밑으로 (parent = ${id(0)})`,
         hint: `\`UPDATE black_org SET parent = ${id(0)} WHERE name = '${NAMES[loop[0]!]}'\`. 나머지 둘은 그 밑으로 저절로 이어져요.`,
         check: [
-          { sql: `SELECT parent::text FROM black_org WHERE id = ${id(loop[0]!)}`, rows: [[String(id(0))]] },
+          // Any one of the three opens the ring; the other two hang below it.
+          {
+            sql: `SELECT count(*)::text FROM black_org WHERE parent = ${id(0)} AND id IN (${loop.map(id).join(', ')})`,
+            rows: [['1']],
+          },
           { sql: `${FOUND} SELECT count(*)::text FROM down`, rows: [['10']] },
         ],
         solve: [sql(`UPDATE black_org SET parent = ${id(0)} WHERE name = '${NAMES[loop[0]!]}'`)],
@@ -712,6 +717,7 @@ export const oneTrace = job((pick) => {
   const SKEW = pick(7, 12, 5, 9)
   const at = (s: number) => `10:${two(Math.floor(s / 60))}:${two(s % 60)}`
   const slow = pick(21, 24, 18, 27)
+  const RETRY = pick(3, 2, 4, 5)
   const gate: string[] = [],
     shop: string[] = [],
     pay: string[] = []
@@ -723,7 +729,7 @@ export const oneTrace = job((pick) => {
     shop.push(`${at(s + 1)} shop trace=${t} stock ok`)
     shop.push(`${at(s + 2)} shop trace=${t} call pay`)
     pay.push(`${at(s + 3 - SKEW)} pay trace=${t} start`)
-    pay.push(`${at(s + (bad ? slow : 2) + 3 - SKEW)} pay trace=${t} bank ok ${bad ? 'retry=3' : 'retry=0'}`)
+    pay.push(`${at(s + (bad ? slow : 2) + 3 - SKEW)} pay trace=${t} bank ok ${bad ? `retry=${RETRY}` : 'retry=0'}`)
     shop.push(bad ? `${at(s + 12)} shop trace=${t} WARN pay timeout 10s, cancel` : `${at(s + 6)} shop trace=${t} paid`)
     gate.push(`${at(s + (bad ? 13 : 7))} gate trace=${t} ${bad ? 504 : 200}`)
   })
@@ -843,7 +849,7 @@ if __name__ == '__main__':
       lookUp(
         '결제 서버가 그 요청에서 은행을 다시 부른 횟수',
         'retry.txt',
-        [3],
+        [RETRY],
         { sh: [`grep ${BAD} logs/pay.log`] },
         '은행이 느려서 세 번 다시 부르는 동안, 앞의 서버는 이미 떠났어요.',
       ),
@@ -1199,7 +1205,8 @@ def total(price, count, member):
 `
   })
   const words = ['영수증 글꼴', '줄 간격', '로고', '도장', '바닥글', '날짜 모양', '가게 이름', '빈 줄']
-  const SAY = (i: number) => (i === BAD ? 'refactor: 할인 셈 정리' : `style: ${words[i % 8]} ${Math.floor(i / 8) + 1}`)
+  const MADE = pick('refactor: 할인 셈 정리', 'feat: 회원 등급 이름', 'refactor: 함수 줄이기', 'fix: 반올림 한 번만')
+  const SAY = (i: number) => (i === BAD ? MADE : `style: ${words[i % 8]} ${Math.floor(i / 8) + 1}`)
   const price = 10000
   const RIGHT = Math.round((price - price * Number(RATE)) * 3)
   const STEPS = Math.ceil(Math.log2(N - 1))
