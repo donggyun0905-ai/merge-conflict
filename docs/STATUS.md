@@ -1,7 +1,15 @@
 # 지금 상황 (인수인계 문서)
 
 여러 계정이 이어서 작업하기 위한 문서예요. PR 을 머지할 때마다 이 문서도 같이 고쳐요.
-마지막 갱신: 2026-12-25, **Spark 빈 곳 채우기: Spark SQL 과 윈도 함수 교육** (보완점 2번).
+마지막 갱신: 2026-12-25, **Terraform: 클라우드를 코드로** (보완점 3번의 첫째).
+
+- **연습용 Terraform** (`src/terraform/`): `hcl.ts` (HCL 읽기 · fmt), `resources.ts` (S3 버킷 · 공개 차단 · 수명 주기 · 버킷 정책 · IAM 사용자 · 사용자 정책), `engine.ts` (상태 파일 · plan · apply · moved · import · for_each · count · prevent_destroy · ignore_changes · 잠금), `cli.ts` (`terraform …`). 게임의 클라우드 (`src/objstore`) 를 진짜로 바꿔서 `aws` 명령 · 클라우드 콘솔과 서로 보여요.
+- **클라우드 콘솔 `Terraform` 탭** (`TerraformPanel.vue`): init · plan · apply · import · force-unlock. 터미널과 같은 엔진이고, apply 는 바로 앞에서 본 plan 을 그대로 실행해요.
+- **기초 교육 `edu-terraform-basics`** (시니어) → **일반 업무 `terraform-handmade-bucket`** (손으로 만든 버킷을 import 해서 No changes 로 맞춘 다음 하나만 바꾸기, 세 판) → **하드 업무 `black-rename-only`** (count → for_each 로 이름만 바꿨는데 다 지우겠다는 plan: 잠금 풀기 · moved · 손으로 바꾼 것 둘 중 무엇이 맞는지, 네 판). 셋 다 화면 버튼으로 풀어 봤어요 (하드의 마지막 커밋만 터미널 테스트).
+- 교재 "클라우드 · 거버넌스" 장과 레퍼런스 책 `terraform` 항목.
+- 확인 못 한 것: 진짜 Terraform 과 나란히 돌려 비교하지는 못했어요. module · data · 원격 backend · -target 은 없고, 쓰면 없다고 말해요.
+
+그 앞: 2026-12-25, **Spark 빈 곳 채우기: Spark SQL 과 윈도 함수 교육** (보완점 2번).
 
 - **`spark.sql("…")`** (`src/python/pysparkSql.ts`): `createOrReplaceTempView` · `spark.table`, JOIN (ON · USING, left · right · full · semi · anti), 서브쿼리 · WITH · UNION, `IN (SELECT …)`, GROUP BY · HAVING, CASE, 윈도 함수 (row_number · rank · lag · sum OVER, ROWS BETWEEN). 쿼리를 DataFrame 단계로 바꿔 돌려서 Spark UI 의 스테이지가 같아요. 틀리면 Spark 의 오류 이름 (`UNRESOLVED_COLUMN` · `MISSING_AGGREGATION` …) 으로 말해요. 없는 것 (쉼표 조인 · EXISTS · ROLLUP · INTERVAL · 쓰기 문) 은 대신 쓸 방법을 말해요.
 - `F.expr`, `filter("a > 1")`, `selectExpr` 의 식, agg 안의 `F.round(F.avg(…), 1)` · `F.sum(…) / F.count(…)`.

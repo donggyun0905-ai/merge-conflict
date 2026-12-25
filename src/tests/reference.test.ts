@@ -28,7 +28,7 @@ describe('레퍼런스 책 구성', () => {
       ['duck', 10, false],
       ['pipeline', 11, false],
       ['docs', 3, false],
-      ['infra', 10, false],
+      ['infra', 11, false],
     ])
   })
 

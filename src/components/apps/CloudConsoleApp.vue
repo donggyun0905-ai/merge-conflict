@@ -21,17 +21,18 @@ import {
 import type { CloudState, StorageClass } from '../../objstore/engine'
 import { mainWorkspace } from '../../game/workspaces'
 import { logCommand } from '../../terminal/workspace'
+import TerraformPanel from './TerraformPanel.vue'
 
 /**
  * 클라우드 콘솔: what a data engineer opens in the cloud provider's web console. S3 (buckets, objects
  * under a prefix, upload, delete, presigned URL, Block Public Access, the bucket policy, tags and
  * lifecycle rules), IAM (users, their policies, the policy simulator) and the bill (last month by
- * team and by storage class, next month's forecast). Every button runs the same `aws …` line as
+ * team and by storage class, next month's forecast), and Terraform (TerraformPanel.vue). Every button runs the same `aws …` line as
  * the terminal and lands in the command log.
  */
 const props = defineProps<{ active: boolean }>()
 const ws = mainWorkspace
-type Tab = 's3' | 'iam' | 'cost'
+type Tab = 's3' | 'iam' | 'cost' | 'tf'
 type Sub = 'objects' | 'perm' | 'life'
 const tab = ref<Tab>('s3')
 const sub = ref<Sub>('objects')
@@ -51,6 +52,13 @@ const expires = ref(86400)
 
 async function refresh() {
   s.value = await readState(ws.disk)
+}
+
+/** Terraform may have changed the open bucket: its permission and lifecycle forms are read again. */
+async function applied() {
+  await refresh()
+  loadPerm()
+  loadRules()
 }
 
 const quote = (a: string) => (/^[\w./:=~@,*-]+$/.test(a) ? a : `'${a.replace(/'/g, "'\\''")}'`)
@@ -361,6 +369,7 @@ onUnmounted(() => clearInterval(timer))
             ['s3', 'S3'],
             ['iam', 'IAM'],
             ['cost', '비용'],
+            ['tf', 'Terraform'],
           ] as [Tab, string][]"
           :key="id"
           role="tab"
@@ -603,6 +612,8 @@ onUnmounted(() => clearInterval(timer))
         </div>
       </section>
 
+      <TerraformPanel v-else-if="tab === 'tf'" :active="active" @changed="applied" />
+
       <section v-else class="cost">
         <p class="status">
           다음 달 예상 <strong>{{ nextTotal || '-' }} USD</strong>
@@ -652,7 +663,7 @@ onUnmounted(() => clearInterval(timer))
         </div>
       </section>
 
-      <pre v-if="output" class="out" aria-label="명령 결과">{{ output }}</pre>
+      <pre v-if="output && tab !== 'tf'" class="out" aria-label="명령 결과">{{ output }}</pre>
     </div>
   </div>
 </template>

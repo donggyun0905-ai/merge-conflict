@@ -121,6 +121,7 @@ const HELP = `사내 PC 명령어
   logcli query '{job="nginx"} |= " 502 "' [--since=1h]   회사 로그 검색 (Loki · LogQL, logcli labels · series 도)
   amtool check-config · amtool config routes test severity=page   알림을 누구에게 보낼지 (Alertmanager)
   psql · psql -c "SQL" · psql -f 파일.sql   회사 DB 를 터미널에서 (\\dt 표 목록 · \\d 표 구조 · \\q 나가기)
+  terraform init · plan -out=tfplan · apply tfplan · state list · import   클라우드를 코드로 (*.tf 가 있는 폴더에서)
   dbt run · dbt test · dbt build · dbt ls -s source:app.members+ · dbt docs generate   dbt 프로젝트 폴더에서 (리니지: target/lineage.mmd)
   erd check|sql|apply <파일.dbml> · erd import   ERD 검사 · SQL 만들기 · DB 에 적용 · DB 에서 가져오기 (erd help)
   parquet meta|schema|head <파일.parquet>   Parquet 안 보기 (행 그룹 · 열마다 크기 · min/max, 폴더면 파일 목록)
@@ -2063,6 +2064,38 @@ else:
     const r = await runDbt(ws.disk, ws.db, ws.cwd, args)
     for (const l of r.lines) println(io, l)
     if (r.code) status = r.code
+  }
+
+  /** terraform on the cloud account (terraform/cli.ts). `apply` waits for a yes at a prompt of its own. */
+  commands.terraform = async (args, io) => {
+    if (ws.host)
+      return println(
+        io,
+        `bash: terraform: command not found\r\n${color.dim('(terraform 은 내 PC 에 깔려 있어요. exit 로 돌아와서 terraform)')}`,
+      )
+    const { runTerraform } = await import('../terraform/cli')
+    const show = (lines: string[]) => {
+      for (const l of lines) {
+        const paint = /^\s*(\+|-|~|-\/\+) /.exec(l)?.[1]
+        println(io, paint === '+' ? color.green(l) : paint === '~' ? color.yellow(l) : paint ? color.red(l) : l)
+      }
+    }
+    const r = await runTerraform(ws.disk, ws.cwd, args)
+    show(r.lines)
+    if (r.code) status = r.code
+    if (!r.confirm) return
+    if (!toScreen.has(io))
+      return println(io, '(물어볼 곳이 없어요. -auto-approve 를 붙이거나 plan -out 으로 저장한 파일을 apply)')
+    const { confirm } = r
+    openRepl('terraform', {
+      line: async (answer) => {
+        const done = await confirm(answer)
+        show(done.lines)
+        status = done.code
+        return true
+      },
+      prompt: () => '  Enter a value: ',
+    })
   }
 
   /** A Hive / Trino session at a prompt (hive/cli.ts), like psql's: lines go to it until it quits. */

@@ -15,6 +15,7 @@ import { toolsMid1 } from './toolsMid1'
 import { toolsMid2 } from './toolsMid2'
 import { toolsSenior1 } from './toolsSenior1'
 import { toolsSenior2 } from './toolsSenior2'
+import { toolsTerraform } from './toolsTerraform'
 
 /** 하드 100 (docs/HELL100_PLAN.md): every job added to the subsidiary's own work (`blackExtra` in data/campaign.ts). */
 export const moreSpecs: Dealt[] = [
@@ -35,4 +36,5 @@ export const moreSpecs: Dealt[] = [
   ...toolsSenior2,
   ...toolsLead1,
   ...toolsLead2,
+  ...toolsTerraform,
 ]
