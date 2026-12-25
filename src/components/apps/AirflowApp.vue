@@ -24,6 +24,8 @@ const runDate = ref('2026-03-10')
 const fromDate = ref('2026-03-07')
 const toDate = ref('2026-03-09')
 const downstream = ref(true)
+/** Backfill runs the days that already succeeded too (--reset-dagruns). */
+const reset = ref(false)
 
 async function load() {
   busy.value = true
@@ -65,7 +67,20 @@ async function cli(args: string[]) {
 }
 
 const trigger = () => cli(['dags', 'trigger', dagId.value, '-e', runDate.value])
-const backfill = () => cli(['dags', 'backfill', dagId.value, '-s', fromDate.value, '-e', toDate.value])
+const backfill = () =>
+  cli([
+    'dags',
+    'backfill',
+    dagId.value,
+    '-s',
+    fromDate.value,
+    '-e',
+    toDate.value,
+    ...(reset.value ? ['--reset-dagruns'] : []),
+  ])
+/** A date in the header was pressed: the whole run of that day. */
+const day = computed(() => (picked.value && !picked.value.task ? picked.value.ds : ''))
+const clearDay = () => cli(['tasks', 'clear', dagId.value, '-s', day.value, '-e', day.value, '-y'])
 function clear() {
   const p = picked.value
   if (!p) return
@@ -127,6 +142,7 @@ const stateName = (s: string | null | undefined) => (s ? (NAMES[s] ?? s) : '아�
         <span class="sep" />
         <label>백필 <input v-model="fromDate" type="date" aria-label="백필 시작" /></label>
         <label>~ <input v-model="toDate" type="date" aria-label="백필 끝" /></label>
+        <label><input v-model="reset" type="checkbox" /> 성공한 날도 다시</label>
         <button :disabled="busy" @click="backfill">백필 (Backfill)</button>
       </div>
 
@@ -138,7 +154,13 @@ const stateName = (s: string | null | undefined) => (s ? (NAMES[s] ?? s) : '아�
                 <th>작업 \ 날짜</th>
                 <th v-for="ds in dates" :key="ds" class="d">
                   <span :class="['run', runs[ds]?.state]" :title="`${ds} 실행: ${stateName(runs[ds]?.state)}`" />
-                  {{ ds.slice(5) }}
+                  <button
+                    :class="['day', { on: day === ds }]"
+                    :aria-label="`${ds} 실행 ${stateName(runs[ds]?.state)}`"
+                    @click="picked = { ds, task: '' }"
+                  >
+                    {{ ds.slice(5) }}
+                  </button>
                 </th>
               </tr>
             </thead>
@@ -146,7 +168,10 @@ const stateName = (s: string | null | undefined) => (s ? (NAMES[s] ?? s) : '아�
               <tr v-for="t in dag.tasks" :key="t.task_id">
                 <th>
                   {{ t.task_id }}
-                  <small>{{ t.operator }}{{ t.retries ? ` · 재시도 ${t.retries}` : '' }}</small>
+                  <small
+                    >{{ t.operator }}{{ t.retries ? ` · 재시도 ${t.retries}` : ''
+                    }}{{ t.trigger_rule && t.trigger_rule !== 'all_success' ? ` · ${t.trigger_rule}` : '' }}</small
+                  >
                 </th>
                 <td v-for="ds in dates" :key="ds">
                   <button
@@ -167,6 +192,7 @@ const stateName = (s: string | null | undefined) => (s ? (NAMES[s] ?? s) : '아�
             <span><i class="cell success" /> 성공</span>
             <span><i class="cell failed" /> 실패</span>
             <span><i class="cell upstream_failed" /> 앞 작업 실패</span>
+            <span><i class="cell skipped" /> 건너뜀</span>
             <span><i class="cell none" /> 아직 안 함</span>
             <span>위에서 아래 순서로 돌아요 (위 작업이 끝나야 아래 작업).</span>
           </p>
@@ -182,7 +208,14 @@ const stateName = (s: string | null | undefined) => (s ? (NAMES[s] ?? s) : '아�
             </div>
             <pre class="log" aria-label="작업 로그">{{ ti.log || '(로그 없음)' }}</pre>
           </template>
-          <p v-else class="empty">그리드의 칸을 누르면 그 작업의 로그가 보여요.</p>
+          <template v-else-if="day">
+            <h3>{{ day }} 실행</h3>
+            <p class="meta">{{ stateName(runs[day]?.state) }} · 색은 맨 끝 작업들이 정해요</p>
+            <div class="clear">
+              <button :disabled="busy" @click="clearDay">이 날 전체 다시 실행 (Clear)</button>
+            </div>
+          </template>
+          <p v-else class="empty">그리드의 칸을 누르면 그 작업의 로그가, 날짜를 누르면 그날 실행이 보여요.</p>
           <pre v-if="output" class="out" aria-label="명령 결과">{{ output }}</pre>
         </section>
       </div>
@@ -328,6 +361,17 @@ th.d {
   margin: 0 auto 2px;
   border-radius: 3px;
   background: var(--line);
+}
+.day {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 11px;
+}
+.day.on {
+  background: var(--sky-soft);
+  font-weight: 600;
 }
 .run.success {
   background: var(--sky-strong);

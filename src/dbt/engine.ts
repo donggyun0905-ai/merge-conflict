@@ -11,7 +11,9 @@ import type { Disk } from '../terminal/fs'
  * into the schema `analytics` (a failed model skips everything downstream of it), `dbt test` runs
  * the tests as SQL, `dbt ls` answers selections (`+x`, `x+`, `source:app.members+`), and
  * `dbt docs generate` writes target/manifest.json and the lineage as target/lineage.mmd (Mermaid,
- * opened in the 문서 작업실 like any diagram).
+ * opened in the 문서 작업실 like any diagram). An `incremental` model is built whole the first time (or with
+ * --full-refresh); after that only the rows of its SELECT are added, with `{% if is_incremental() %}` and
+ * `{{ this }}` in force, and with a unique_key they replace the rows of the same key.
  */
 
 export const DBT_VERSION = '1.8.7'
@@ -26,7 +28,9 @@ export interface Model {
   sql: string
   refs: string[]
   sources: [string, string][]
-  materialized: 'view' | 'table'
+  materialized: 'view' | 'table' | 'incremental'
+  /** config(unique_key=…): a row that comes again replaces the one already there. */
+  uniqueKey: string[]
 }
 export interface Source {
   name: string
@@ -110,7 +114,15 @@ export async function loadProject(disk: Disk, root: string): Promise<Project> {
     const cfg = CONFIG.exec(sql)?.[1] ?? ''
     const own = /materialized\s*=\s*['"](\w+)['"]/.exec(cfg)?.[1]
     const byFolder = folderConf[folder]?.['+materialized']
-    const materialized = (own ?? byFolder ?? 'view') === 'table' ? 'table' : 'view'
+    const asked = own ?? byFolder ?? 'view'
+    if (!['view', 'table', 'incremental'].includes(asked))
+      throw new DbtError(
+        `Compilation Error in model ${file.slice(file.lastIndexOf('/') + 1, -4)} (${rel})\n  No materialization '${asked}' was found for adapter postgres! (view · table · incremental)`,
+      )
+    const materialized = asked as Model['materialized']
+    const uniqueKey = [...(/unique_key\s*=\s*(\[[^\]]*\]|['"]\w+['"])/.exec(cfg)?.[1]?.matchAll(/\w+/g) ?? [])].map(
+      (k) => k[0],
+    )
     models.push({
       name: file.slice(file.lastIndexOf('/') + 1, -4),
       path: rel,
@@ -119,6 +131,7 @@ export async function loadProject(disk: Disk, root: string): Promise<Project> {
       refs: [...sql.matchAll(REF)].map((m) => m[1]!),
       sources: [...sql.matchAll(SOURCE)].map((m) => [m[1]!, m[2]!] as [string, string]),
       materialized,
+      uniqueKey,
     })
   }
   const sources: Source[] = []
@@ -318,9 +331,19 @@ export function nodeId(p: Project, n: Node): string {
 const q = (s: string) => `"${s.replace(/"/g, '""')}"`
 
 /** Jinja → SQL: refs to analytics.<model>, sources to <schema>.<table>, config() removed. */
-export function compile(p: Project, m: Model): string {
-  return m.sql
-    .replace(CONFIG, '')
+const IF = /\{%-?\s*if\s+is_incremental\(\)\s*-?%\}([\s\S]*?)(?:\{%-?\s*else\s*-?%\}([\s\S]*?))?\{%-?\s*endif\s*-?%\}/g
+const THIS = /\{\{\s*this\s*\}\}/g
+
+/** The SQL that runs. `added`: an incremental model whose table is already there. */
+export function compile(p: Project, m: Model, added = false): string {
+  const sql = m.sql.replace(CONFIG, '').replace(IF, (_, yes: string, no?: string) => (added ? yes : (no ?? '')))
+  const tag = /\{%[\s\S]*?%\}/.exec(sql)?.[0]
+  if (tag)
+    throw new DbtError(
+      `Compilation Error in model ${m.name} (${m.path})\n  이 연습용 dbt 가 모르는 태그예요: ${tag} ({% if is_incremental() %} … {% else %} … {% endif %} 만 알아요)`,
+    )
+  return sql
+    .replace(THIS, `${q(TARGET_SCHEMA)}.${q(m.name)}`)
     .replace(REF, (_, r: string) => `${q(TARGET_SCHEMA)}.${q(r)}`)
     .replace(
       SOURCE,
@@ -363,8 +386,31 @@ async function relations(db: Db) {
   return new Map(rows.map((r) => [r.name, r.kind === 'v' ? 'view' : 'table']))
 }
 
+/**
+ * The rows of an incremental model's SELECT put into the table that is there: with a unique_key the rows of
+ * the same key are deleted first (dbt-postgres' delete+insert), without one they are only added.
+ */
+async function addRows(p: Project, db: Db, m: Model): Promise<number> {
+  const into = `${q(TARGET_SCHEMA)}.${q(m.name)}`
+  const tmp = q(`${m.name}__dbt_tmp`)
+  const cols = await db.query<{ c: string }>(
+    `SELECT column_name AS c FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position`,
+    [TARGET_SCHEMA, m.name],
+  )
+  const list = cols.map((x) => q(x.c)).join(', ')
+  const same = m.uniqueKey.map((k) => `t.${q(k)} = s.${q(k)}`).join(' AND ')
+  await db.exec(
+    `BEGIN; DROP TABLE IF EXISTS ${tmp}; CREATE TEMPORARY TABLE ${tmp} AS ${compile(p, m, true)};
+     ${same ? `DELETE FROM ${into} t USING ${tmp} s WHERE ${same};` : ''}
+     INSERT INTO ${into} (${list}) SELECT ${list} FROM ${tmp}; COMMIT;`,
+  )
+  const [n] = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${tmp}`)
+  await db.exec(`DROP TABLE IF EXISTS ${tmp}`)
+  return n?.n ?? 0
+}
+
 /** dbt run: build the selected models in order; a failure skips its descendants. */
-export async function run(p: Project, db: Db, spec: string[], now = Date.now()): Promise<RunLog> {
+export async function run(p: Project, db: Db, spec: string[], now = Date.now(), fullRefresh = false): Promise<RunLog> {
   const picked = order(
     p,
     select(p, spec)
@@ -397,6 +443,12 @@ export async function run(p: Project, db: Db, spec: string[], now = Date.now()):
     lines.push(`${t}  ${dots(`${n} START sql ${m.materialized} model ${rel}`, '[RUN]')}`)
     try {
       const existing = (await relations(db)).get(m.name)
+      if (m.materialized === 'incremental' && existing === 'table' && !fullRefresh) {
+        const added = await addRows(p, db, m)
+        ok.push(m.name)
+        lines.push(`${t}  ${dots(`${n} OK created sql incremental model ${rel}`, `[INSERT 0 ${added} in 0.05s]`)}`)
+        continue
+      }
       const drop = existing
         ? `DROP ${existing === 'view' ? 'VIEW' : 'TABLE'} IF EXISTS ${q(TARGET_SCHEMA)}.${q(m.name)} CASCADE;`
         : ''
@@ -405,7 +457,7 @@ export async function run(p: Project, db: Db, spec: string[], now = Date.now()):
       )
       ok.push(m.name)
       const [cnt] =
-        m.materialized === 'table'
+        m.materialized !== 'view'
           ? await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${q(TARGET_SCHEMA)}.${q(m.name)}`)
           : []
       lines.push(
@@ -422,10 +474,13 @@ export async function run(p: Project, db: Db, spec: string[], now = Date.now()):
       )
     }
   }
-  const views = picked.filter((m) => m.materialized === 'view').length
+  const made = (['incremental', 'table', 'view'] as const)
+    .map((kind) => ({ kind, n: picked.filter((m) => m.materialized === kind).length }))
+    .filter((x) => x.n)
+    .map((x) => `${x.n} ${x.kind} model${x.n > 1 ? 's' : ''}`)
   lines.push(
     `${t}  `,
-    `${t}  Finished running ${[views && `${views} view model${views > 1 ? 's' : ''}`, total - views && `${total - views} table model${total - views > 1 ? 's' : ''}`].filter(Boolean).join(', ')} in 0 hours 0 minutes and 0.42 seconds (0.42s).`,
+    `${t}  Finished running ${made.join(', ')} in 0 hours 0 minutes and 0.42 seconds (0.42s).`,
     `${t}  `,
   )
   if (failed.length)

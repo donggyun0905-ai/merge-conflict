@@ -64,6 +64,7 @@ const plays = [
   ['station-search-review', reviewWork],
   ['terraform-handmade-bucket', terraformHandmade],
   ['black-rename-only', terraformRename],
+  ['airflow-holiday-branch', airflowHolidays],
   ['screen-team', teamProject],
   ['screen-legal', legalAndLeave],
 ].filter(([id]) => !only.length || only.includes(id))
@@ -908,6 +909,51 @@ async function airflow(t) {
   await a.getByRole('button', { name: '백필 (Backfill)' }).click()
   await t.sleep(6000)
   await t.shot('edu-airflow-basics-grid')
+}
+
+async function airflowHolidays(t) {
+  const { edits, src, broken } = await t.page.evaluate(async () => {
+    const x = await window.__mod('/src/missions/airflowHolidays.ts')
+    const { mainWorkspace } = await window.__mod('/src/game/workspaces.ts')
+    return {
+      edits: x.airflowHolidays.solution.filter((s) => s.edit).map((s) => s.edit),
+      src: await mainWorkspace.disk.readText(x.DAG_FILE),
+      broken: (await mainWorkspace.disk.pfs.readdir('/srv/bank/resend'))[0].slice(0, 10),
+    }
+  })
+  let text = src
+  const put = async (...es) => {
+    for (const e of es) text = text.replace(e.find, () => e.replace)
+    await editFile(t, '~/airflow/dags/bank_recon.py', text)
+    await t.open('airflow')
+    const w = t.win('Airflow')
+    await w.getByLabel('DAG', { exact: true }).selectOption('bank_recon', { timeout: 30000 })
+    return w
+  }
+  const clear = async (w, ds) => {
+    await w.getByRole('button', { name: new RegExp(`^${ds} 실행`) }).click({ timeout: 30000 })
+    await w.getByRole('button', { name: '이 날 전체 다시 실행 (Clear)' }).click()
+    await t.sleep(3500)
+  }
+  let w = await put(edits[0], edits[1])
+  await clear(w, '2026-04-18')
+  await t.shot('airflow-holiday-branch-skip')
+  w = await put(edits[2])
+  await clear(w, '2026-04-18')
+  w = await put(edits[3])
+  await clear(w, '2026-04-18')
+  await clear(w, broken)
+  await t.shot('airflow-holiday-branch-alert')
+  await t.page.evaluate(async (day) => {
+    const { mainWorkspace } = await window.__mod('/src/game/workspaces.ts')
+    const d = mainWorkspace.disk
+    await d.writeText(`/srv/bank/${day}.csv`, await d.readText(`/srv/bank/resend/${day}.csv`))
+  }, broken)
+  await w.getByLabel('백필 시작').fill('2026-04-13')
+  await w.getByLabel('백필 끝').fill('2026-04-19')
+  await w.getByLabel('성공한 날도 다시').check()
+  await w.getByRole('button', { name: '백필 (Backfill)' }).click()
+  await t.sleep(9000)
 }
 
 // ── Docker: the 코드 app for the Dockerfile, the Docker app's build · run buttons ────────

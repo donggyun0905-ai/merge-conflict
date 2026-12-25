@@ -144,6 +144,8 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'iceberg-rollback',
     // 스트리밍 (docs/GAPS_PLAN.md G-6b): a watermark too short for a station that sends late.
     'late-events-watermark',
+    // 쉬는 날 · 실패 알림 (2026-12-25 보완점 3): branch, trigger rules, the follow-up of the settlement batch.
+    'airflow-holiday-branch',
     'rebalance-storm',
   ],
   // Building goes on as a lead (docs/GAPS_PLAN.md G-13): a job of several tools from empty files after each lead job.
@@ -278,6 +280,8 @@ export const blackExtra: Partial<Record<RankId, string[]>> = {
     'black-stale-file',
     'black-ci-lie',
     'black-rename-only',
+    'black-green-tidy',
+    'black-late-rows',
   ],
   lead: [
     'black-sale-capacity',
@@ -374,6 +378,7 @@ export const dataPlatformMissions = [
   'hdfs-datanode-down',
   'cloud-log-lifecycle',
   'terraform-handmade-bucket',
+  'airflow-holiday-branch',
   'cloud-public-bucket',
   'redis-oom-sessions',
   'coupon-redis-lock',
