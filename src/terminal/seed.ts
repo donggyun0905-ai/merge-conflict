@@ -139,6 +139,7 @@ const DISK_ID_FILE = '/etc/dativus/disk-id'
 
 /** Set up the work PC's disk on first run; returns the id that ties a save to it. */
 export async function prepareMainDisk(): Promise<{ diskId: string; fresh: boolean }> {
+  await mkdirp('/tmp')
   if (await exists(DISK_ID_FILE)) {
     return { diskId: (await readText(DISK_ID_FILE)).trim(), fresh: false }
   }

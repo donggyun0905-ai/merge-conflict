@@ -74,18 +74,29 @@ export const fixCode = (
   note,
 })
 
-/** How the lines of a document begin (`뜻:`), said once unless the hint has them already. */
-function startsWith(must: string[], hint: string): string {
+/** How the lines of a document begin (`뜻:`), said once unless the label or the hint has them already. */
+function startsWith(must: string[], said: string): string {
   const heads = must
     .flatMap((m) => (/^\d\. $/.test(m) ? [m.trim()] : m.includes(':') ? [m.slice(0, m.indexOf(':') + 1)] : []))
-    .filter((h) => !hint.includes(h))
+    .filter((h) => !said.includes(h))
   return heads.length ? `줄 첫머리는 ${heads.map((h) => `\`${h}\``).join(' · ')}. ` : ''
 }
 
-/** A document of named lines: every part must be there. */
-export const writeDoc = (label: string, file: string, lines: string[], must: string[], hint: string, note: string) => ({
+/**
+ * A document of named lines: every part must be there. `heads: false` when how a line begins is an answer
+ * itself (which goods, how many seconds).
+ */
+export const writeDoc = (
+  label: string,
+  file: string,
+  lines: string[],
+  must: string[],
+  hint: string,
+  note: string,
+  { heads = true } = {},
+) => ({
   label,
-  hint: `${hint} ${startsWith(must, hint)}\`echo "…" > ${file}\`, 다음 줄부터는 \`>>\``,
+  hint: `${hint} ${heads ? startsWith(must, `${label} ${hint}`) : ''}\`echo "…" > ${file}\`, 다음 줄부터는 \`>>\``,
   check: must.map((contains) => ({ file, contains })),
   solve: write(file, lines),
   note,

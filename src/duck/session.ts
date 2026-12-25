@@ -221,6 +221,16 @@ export class DuckSession {
       for (const [abs, typed] of shown) if (abs !== typed) msg = msg.split(abs).join(typed)
       throw new DuckError(msg.replace(/,? ?USE_TMP_FILE false,? ?/gi, '').replace(/ \(\)/g, ''))
     }
+    // The `filename` column says a path as it was typed: inbox/a.csv, not /home/…/inbox/a.csv.
+    if ([...shown.values()].some((typed) => !/^([/~]|\.\.)/.test(typed))) {
+      const here = `${this.cwd}/`
+      result = {
+        ...result,
+        rows: result.rows.map((row) =>
+          row.map((c) => (c?.startsWith(here) && this.registered.has(c) ? c.slice(here.length) : c)),
+        ),
+      }
+    }
     if (outPath) {
       const bytes = await this.backend.takeFile(outPath)
       await this.disk.pfs.writeFile(outPath, bytes)

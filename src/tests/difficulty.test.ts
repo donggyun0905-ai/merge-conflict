@@ -84,7 +84,10 @@ describe('나눠 주는 힌트', () => {
     expect(part('coupon-redis-lock', 0)).toContain('`r.set(…)`')
     expect(part('lead-tech-debt', 0)).toContain('score 는 `___`')
     expect(part('lead-build-daily-pipeline', 1)).toContain('`with DAG(…)`')
-    expect(part('lead-build-ship-service', 0)).toContain('`COPY`')
+    expect(part('lead-build-ship-service', 0)).toContain('`COPY …`')
+    expect(part('black-big-delete', 3)).toContain('`db.delete(…)`')
+    expect(part('black-mixed-docs', 7)).toContain('`mongosh collMod`')
+    expect(part('black-no-backup', 1)).toContain('`DISTINCT ON`')
     for (const m of missions) for (const s of m.steps) expect(hintTiers(m, s)[1] ?? '', m.id).not.toContain('`…`')
   })
 
@@ -134,6 +137,35 @@ describe('하드 업무를 설명과 힌트만 보고 풀 때', () => {
         for (const c of s.check)
           if ('answer' in c) for (const n of String(c.answer).match(/\d{2,}/g) ?? []) found.add(n)
       })
+    }
+  })
+
+  it('부르는 서버 주소가 설명 · 힌트 · 작업 폴더 어딘가에 있다', async () => {
+    for (const job of blackSpecs) {
+      const m = blackMission(job)
+      const hosts = new Set(JSON.stringify(m.solution).match(/(?<=http:\/\/)[\w.-]+:\d+/g) ?? [])
+      if (!hosts.size) continue
+      const disk = freshDisk()
+      await m.setup(disk)
+      let seen = JSON.stringify([m.story, m.steps.map((s) => [s.label, ...hintTiers(m, s)])])
+      const read = async (dir: string) => {
+        for (const name of await disk.pfs.readdir(dir)) {
+          const path = `${dir}/${name}`
+          if (name === '.git') continue
+          if (await disk.isDir(path)) await read(path)
+          else seen += await disk.readText(path)
+        }
+      }
+      await read('/home')
+      // The shell's own `help` says where Prometheus is.
+      for (const h of hosts) if (h !== 'prometheus:9090') expect(seen, m.id).toContain(h)
+    }
+  })
+
+  it('글의 첫머리가 답이면 힌트가 미리 말하지 않는다', () => {
+    for (const { m, parts } of jobs()) {
+      if (m.id === 'black-lost-stock') expect(parts[5]).not.toContain('첫머리')
+      if (m.id === 'black-one-trace') expect(parts[5]).not.toMatch(/\d+초:/)
     }
   })
 

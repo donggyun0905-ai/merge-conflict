@@ -396,6 +396,7 @@ function consumer(k: Kafka, argv: string[], decodeValue?: (value: string) => str
       '--from-beginning                         처음부터 (안 적으면 지금부터 오는 것만)',
       '--group <String: group id>               이 컨슈머 그룹으로 읽기 (읽은 자리를 기억)',
       '--max-messages <Integer>                 이만큼 읽고 끝내기',
+      '--timeout-ms <Integer>                   이만큼 새 메시지가 없으면 끝내기 (1000 = 1초)',
       '--partition <Integer> · --offset <n>     한 파티션의 그 자리부터',
       '--property print.key=true                키도 보기 (print.partition · print.offset · print.timestamp)',
     ]

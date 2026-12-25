@@ -263,7 +263,7 @@ export const firstPage = job((pick) => {
     culture: '밖에서 받아 온 것은 끝까지 받았는지 세어 본다',
     names: ['pages/', 'all.json', 'fetch.py', 'refund.py'],
     order: '하루 결제가 매일 15건이야. 안정적이지? 주주들이 좋아해. 근데 왜 고객센터는 바쁘지?',
-    advice: `답 안에 next_cursor 가 있으면 다음 쪽이 있다는 뜻이에요. 그걸 넣어 다시 물어요. 결제사가 503 을 주면 잠깐 바쁜 거니 다시 물어 보고요. 두 번 돈 낸 고객은 꼭 돌려줘야 하는데, 두 번 돌려주면 안 돼요.`,
+    advice: `부르는 법은 \`API.md\` 에 있어요. 답 안에 next_cursor 가 있으면 다음 쪽이 있다는 뜻이에요. 그걸 넣어 다시 물어요. 결제사가 503 을 주면 잠깐 바쁜 거니 다시 물어 보고요. 두 번 돈 낸 고객은 꼭 돌려줘야 하는데, 두 번 돌려주면 안 돼요.`,
     done: [
       `하루에 ${n}건이었어? 그럼 나머지 돈은 어디… 아, 결제사가 갖고 있었구나. 착한 친구들이네.`,
       '멱등 키가 있으면 겁내지 않고 다시 보낼 수 있어요. 같은 키는 한 번으로 쳐 주니까요.',
@@ -271,6 +271,18 @@ export const firstPage = job((pick) => {
     files: {
       ...ANSWERS,
       token: `${TOKEN}\n`,
+      'API.md': `# 제휴 결제사 API
+
+주소는 ${URL}. 모든 요청에 머리글 \`Authorization: Bearer <토큰>\` (토큰은 token 파일).
+
+| 하는 일 | 부르는 법 |
+| --- | --- |
+| 하루 결제 | \`GET /payments?day=YYYY-MM-DD\` 한 쪽씩. 다음 쪽은 \`&cursor=<next_cursor>\` |
+| 환불 | \`POST /refunds\` 에 \`{"payment":"<결제 id>","amount":<금액>}\`, 머리글 \`Idempotency-Key\` |
+| 환불 목록 | \`GET /refunds\` |
+
+503 은 잠깐 바쁘다는 뜻.
+`,
       'pages/README.md': '받은 쪽을 1.json, 2.json … 으로 둬요.\n',
       'test_fetch.py': `"""fetch.py 테스트. 실행: python3 test_fetch.py (테스트는 고치지 마세요)"""
 from fetch import all_items

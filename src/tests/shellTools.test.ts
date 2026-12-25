@@ -461,4 +461,11 @@ describe('업무를 풀다가 막혔던 것들', () => {
     expect(await run('n=3; echo "\\$n 은 $n"')).toBe('$n 은 3')
     expect(await run(`awk -F, "NR==2 {print \\$2}" users.csv`)).toBe('kim')
   })
+
+  it('grep -- 뒤는 옵션이 아니다 · /tmp 는 언제나 있다', async () => {
+    await t.ws.disk.writeText(`${HOME}/pay.csv`, 'a,300\na,-300\nb,-i\n')
+    expect(await run('grep -- -300 pay.csv')).toBe('a,-300')
+    expect(await run('grep -c -- - pay.csv')).toBe('2')
+    expect(await run('echo hi > /tmp/a.txt; cat /tmp/a.txt')).toBe('hi')
+  })
 })
