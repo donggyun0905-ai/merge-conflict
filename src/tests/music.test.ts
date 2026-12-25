@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { STEPS_PER_BAR, loopSteps, midi, playStep, stepEvents, stepSeconds, trackIds, tracks } from '../audio/music'
+import { epics } from '../audio/epic'
 import { letterNote, voiceOf, voiced, voices } from '../audio/voice'
 import { scenes } from '../data/scenes'
 import { ending } from '../game/ending'
@@ -70,7 +71,7 @@ describe('브금 악보', () => {
   })
 
   it('긴급 장애는 빠르고 꾸중은 느리다', () => {
-    expect(tracks.incident.bpm).toBeGreaterThan(tracks.morning.bpm)
+    expect(epics.incident.bpm).toBeGreaterThan(tracks.morning.bpm)
     expect(tracks.scold.bpm).toBeLessThan(tracks.overtime.bpm)
   })
 
@@ -78,11 +79,11 @@ describe('브금 악보', () => {
     const fake = new FakeContext()
     playStep(
       { ctx: fake as unknown as BaseAudioContext, out: new FakeNode() as unknown as AudioNode, t: 1 },
-      stepEvents(tracks.incident, 0),
+      stepEvents(tracks.overtime, 0),
       0.2,
     )
-    // Bass, arp and kick on the first step of the incident loop (the hi-hat is on the off-beats).
-    expect(calls.filter((c) => c.kind === 'start').length).toBe(3)
+    // A chord of four, arp, bass and kick on the first step (the hi-hat is on the off-beats).
+    expect(calls.filter((c) => c.kind === 'start').length).toBe(7)
   })
 })
 

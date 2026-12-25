@@ -11,6 +11,7 @@ import { isAttempt, noteTry, stepKey } from './help'
 import { checkDb, checkDisk, snapshotDb } from './accidents'
 import { checkDaily } from './daily'
 import { checkDrill } from './drill'
+import { runMusic } from './player'
 import { checkGolden } from './golden'
 import { checkHard } from './hard'
 import { checkTeam, runBoard } from './team'
@@ -82,6 +83,7 @@ export const mainWorkspace: Workspace = {
   beforeSql: () => snapshotDb(mainWorkspace),
   afterSql: () => checkDb(mainWorkspace),
   onMainPushRejected: () => emit('push.rejected', { branch: 'main' }),
+  music: runMusic,
   board: (args, io) => runBoard(mainWorkspace, args, io),
   boss: (args, io) => runBoss(mainWorkspace, args, io),
 }

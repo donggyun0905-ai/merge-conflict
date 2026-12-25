@@ -20,6 +20,9 @@ export class FakeParam {
   exponentialRampToValueAtTime(value: number, time: number) {
     calls.push({ kind: 'exp', value, time })
   }
+  linearRampToValueAtTime(value: number, time: number) {
+    calls.push({ kind: 'exp', value, time })
+  }
   setTargetAtTime(value: number, time: number) {
     this.last = value
     calls.push({ kind: 'target', value, time })
@@ -29,6 +32,13 @@ export class FakeNode {
   gain = new FakeParam()
   frequency = new FakeParam()
   Q = new FakeParam()
+  delayTime = new FakeParam()
+  threshold = new FakeParam()
+  knee = new FakeParam()
+  ratio = new FakeParam()
+  attack = new FakeParam()
+  release = new FakeParam()
+  loop = false
   type = ''
   buffer: unknown = null
   constructor() {
@@ -57,6 +67,8 @@ export class FakeContext {
   sampleRate = 8000
   destination = new FakeNode()
   createGain = () => new FakeNode()
+  createDelay = () => new FakeNode()
+  createDynamicsCompressor = () => new FakeNode()
   createOscillator = () => new FakeNode()
   createBiquadFilter = () => new FakeNode()
   createBufferSource = () => new FakeNode()

@@ -39,6 +39,7 @@ export type AppId =
   | 'notes'
   | 'pair'
   | 'team'
+  | 'music'
 
 export interface AppMeta {
   id: AppId
@@ -287,6 +288,7 @@ export const apps: AppMeta[] = [
     minRank: 'junior',
   },
   { id: 'notes', name: '개발 노트', glyph: '', icon: 'note', tile: '#ffffff', ink: '#121417', w: 980, h: 620 },
+  { id: 'music', name: '음악', glyph: '', icon: 'music', tile: '#121417', ink: '#8fcdf0', w: 640, h: 640 },
   { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },
   {
     id: 'stock',

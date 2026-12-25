@@ -110,6 +110,7 @@ const HELP = `사내 PC 명령어
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
   dash check|show <대시보드.json>  대시보드 패널 검사 · 값 보기 (패널마다 SQL 실행)
   boss [log|retreat]         보스전: 보스 체력 · 정신력 · 걸린 함정 (지옥회사)
+  music [list|play|pause|next]  음악 앱 (일하면서 들을 곡 고르기)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
   mongosh [DB] --eval "코드"  MongoDB 명령 실행 (예: mongosh shop --eval "db.orders.find()")
@@ -329,6 +330,11 @@ export function createShell(io: TermIO, ws: Workspace) {
       if (!(await ws.boss(args, io))) status = 1
     },
 
+    /** The music app from the terminal (game/player.ts). */
+    async music(args, io) {
+      if (!ws.music) return println(io, 'music: 음악 앱은 회사 PC 에서만 써요')
+      if (!ws.music(args, io)) status = 1
+    },
     /** The team board of the running team project (game/team.ts, the 팀 보드 app runs the same). */
     async board(args, io) {
       if (!ws.board) return println(io, 'board: 팀 보드는 회사 PC 에서만 써요')

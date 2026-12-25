@@ -20,6 +20,7 @@ import RedisApp from '../apps/RedisApp.vue'
 import CloudApp from '../apps/CloudApp.vue'
 import ShopApp from '../apps/ShopApp.vue'
 import StockApp from '../apps/StockApp.vue'
+import MusicApp from '../apps/MusicApp.vue'
 import NotesApp from '../apps/NotesApp.vue'
 import { hasSideBySide } from '../../game/shop'
 import type { RoomId } from '../../data/messages'
@@ -401,6 +402,7 @@ const appDesc: Record<string, string> = {
         <CloudApp v-else-if="win.app === 'cloud'" />
         <ShopApp v-else-if="win.app === 'shop'" />
         <StockApp v-else-if="win.app === 'stock'" />
+        <MusicApp v-else-if="win.app === 'music'" :active="active && !win.minimized" />
         <NotesApp v-else-if="win.app === 'notes'" />
         <PairApp v-else-if="win.app === 'pair'" />
       </AppWindow>
