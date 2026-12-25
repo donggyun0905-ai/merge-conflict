@@ -105,6 +105,12 @@ export const balance = {
     cash: 30_000,
     /** The whole speed bonus from this share of the time left. */
     fullSpeedAt: 0.5,
+    /** With a colleague (대결 · 이어달리기, in turns): days between two, and from the last 골든 타임. */
+    friendDays: 5,
+    friendGap: 2,
+    /** For being first in a 대결, on top of the solved ones. */
+    duelCash: 90_000,
+    friendBond: 3,
     /** The share of a daily problem's mastery each one gives. */
     masteryShare: 0.5,
   },

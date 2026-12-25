@@ -5,21 +5,24 @@ import type { DailyProblem, DailyTemplate } from '../data/daily'
 import { clearDailyData } from '../data/daily/data'
 import { dropDailyTables } from '../data/daily/sql'
 import { goldenById, goldenEvents } from '../data/golden'
+import { duelById, mateById, mates, rivalById, rivals } from '../data/golden/friends'
 import type { GoldenEvent, RushPart, RushProblem, RushTemplate } from '../data/golden'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
 import { difficulty } from '../missions/difficulty'
 import { openBelow } from '../os/windows'
 import { displayPath } from '../terminal/io'
+import { addBond } from './bond'
 import { isContestDay } from './contest'
 import { clearStack, dailyDir, layOut, levelFor, openStacks, problemOf, queueDaily, removeTree } from './daily'
 import { quietMoment } from './discipline'
 import { chapterOfProblem } from './drill'
 import { emit, on } from './events'
 import { golden, rushTempo } from './goldenState'
-import type { GoldenGrade, GoldenItem, GoldenResult } from './goldenState'
+import type { GoldenGrade, GoldenItem, GoldenMode, GoldenResult } from './goldenState'
 import { workingNow } from './leave'
 import { addMastery, masteryOf } from './mastery'
+import type { CoworkerId } from '../data/bond'
 import { onPath } from './path'
 import { isReviewDay } from './review'
 import { sfx } from './sound'
@@ -38,6 +41,9 @@ import { mainWorkspace } from './workspaces'
  */
 const G = balance.golden
 const SLOTS: (RushPart | 'review')[] = ['find', 'damage', 'review', 'review', 'act']
+const DUEL: typeof SLOTS = ['review', 'review', 'review']
+/** 이어달리기: the colleague shows this many first. */
+const SHOWN = 2
 
 const rushById: Record<string, RushTemplate> = Object.fromEntries(
   goldenEvents.flatMap((e) => e.problems.map((p) => [p.id, p])),
@@ -120,12 +126,12 @@ export function pickReviews(rnd: Rand, count: number): DailyTemplate[] {
 }
 
 /** The five problems of one rush, in order. */
-export function pickRush(e: GoldenEvent, seed: number): GoldenItem[] {
+export function pickRush(e: GoldenEvent, seed: number, slots = SLOTS): GoldenItem[] {
   const rnd = new Rand(seed)
   const open = openStacks(store.career.rank)
-  const reviews = pickReviews(rnd, SLOTS.filter((s) => s === 'review').length)
+  const reviews = pickReviews(rnd, slots.filter((s) => s === 'review').length)
   const chosen: { id: string; review: boolean }[] = []
-  for (const slot of SLOTS) {
+  for (const slot of slots) {
     const review = slot === 'review' ? reviews.shift() : undefined
     if (review) {
       chosen.push({ id: review.id, review: true })
@@ -140,7 +146,7 @@ export function pickRush(e: GoldenEvent, seed: number): GoldenItem[] {
   return chosen.map((c, i) => ({ ...c, seed: hashSeed(`${seed}:${i}:${c.id}`), state: 'todo' as const }))
 }
 
-export const goldenEvent = computed(() => goldenById[golden.eventId] ?? null)
+export const goldenEvent = computed(() => goldenById[golden.eventId] ?? duelById[golden.eventId] ?? null)
 export const goldenNow = computed(() => {
   const item = golden.items[golden.at]
   if (!item) return null
@@ -162,15 +168,32 @@ export function goldenResult(solved: number, all: number, leftShare: number, str
   return { grade, base, speed, streak: run, pay: Math.round((base * times) / 1000) * 1000 }
 }
 
+/** A race: what you solved, and more for being first. No multiplying. */
+function duelResult(solved: number, first: boolean) {
+  const base = solved * G.cash
+  const grade: GoldenGrade = first ? 'A' : solved > 1 ? 'B' : 'C'
+  return { grade, base, speed: 0, streak: 0, pay: base + (first ? G.duelCash : 0) }
+}
+
 const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
 
 /** Can one come at this minute? (the day's own minute is decided apart) */
 export function goldenDue(): boolean {
+  return calmDay() && store.career.day - store.golden.lastDay >= G.everyDays
+}
+/** An ordinary working day at the office, with room for one. */
+function calmDay(): boolean {
   const { day, rank } = store.career
   if (onPath('founder') || onPath('black') || inTraining()) return false
   if (rankIndex(rank) < rankIndex('junior')) return false
   if (store.lastIncidentDay === day || isContestDay(day) || isReviewDay(day) || store.review.due) return false
-  return day - store.golden.lastDay >= G.everyDays
+  return true
+}
+/** 대결 or 이어달리기 today? Never close to a 골든 타임 alone, so the two do not pile up. */
+export function friendDue(): boolean {
+  const { day } = store.career
+  const { lastDay, count } = store.golden
+  return count > 0 && day - store.duels.lastDay >= G.friendDays && day - lastDay >= G.friendGap && calmDay()
 }
 /** The minute of the day it comes: a different one each time, the same after a reload. */
 export const goldenMinute = (day: number) => new Rand(hashSeed(`${store.daily.salt}:${day}:golden`)).int(G.from, G.to)
@@ -178,18 +201,64 @@ export const goldenMinute = (day: number) => new Rand(hashSeed(`${store.daily.sa
 export function offerGolden(id = goldenEvents[store.golden.count % goldenEvents.length]!.id): boolean {
   if (golden.phase !== 'idle' || !goldenById[id]) return false
   store.golden.lastDay = store.career.day
-  golden.eventId = id
+  open(id, 'rush', '')
+  return true
+}
+
+/** 대결 and 이어달리기 come in turns, each time with the next colleague. */
+export function offerFriend(mode: GoldenMode = store.duels.count % 2 ? 'relay' : 'duel'): boolean {
+  if (golden.phase !== 'idle') return false
+  const n = store.duels.count++
+  const turn = Math.floor(n / 2)
+  store.duels.lastDay = store.career.day
+  if (mode === 'duel') {
+    const { who } = rivals[turn % rivals.length]!
+    open(`duel:${who}`, 'duel', who)
+  } else
+    open(goldenEvents[(store.golden.count + 2) % goldenEvents.length]!.id, 'relay', mates[turn % mates.length]!.who)
+  return true
+}
+
+function open(id: string, mode: GoldenMode, mate: string) {
+  Object.assign(golden, { eventId: id, mode, mate, rival: [] })
   golden.result = null
   golden.items = []
   golden.phase = 'offer'
   emit('golden.offered', { id })
-  return true
 }
 
 export function passGolden() {
   if (golden.phase !== 'offer') return
   golden.phase = 'idle'
+  if (golden.mode === 'duel') return note(golden.mate as CoworkerId, '다음에 한 판 해요!')
   note('taesik', '이번 건은 저희가 볼게요. 하던 일 계속하세요.')
+}
+
+function itemsFor(e: GoldenEvent, seed: number): GoldenItem[] {
+  if (golden.mode === 'duel') return pickRush(e, seed, DUEL)
+  const items = pickRush(e, seed)
+  return golden.mode === 'relay' ? items.map((i, at) => ({ ...i, shown: at < SHOWN })) : items
+}
+
+/** When the other one has each problem done: about their pace, quicker against a higher rank. */
+export function rivalTimes(seed: number): number[] {
+  const rnd = new Rand(hashSeed(`${seed}:rival`))
+  const pace = rivalById[golden.eventId]?.pace ?? 50
+  const rank = Math.max(0, rankIndex(store.career.rank) - rankIndex('junior'))
+  const each = pace * (1 - 0.06 * rank) * (goldenSeconds() / G.seconds)
+  let at = 0
+  return DUEL.map(() => (at += (each * rnd.int(80, 120)) / 100))
+}
+/** Seconds since the start, and how many the other one has done by now. */
+export const rivalDone = computed(() => golden.rival.filter((s) => s <= golden.total - golden.left).length)
+
+/** 이어달리기: seen how the colleague did it, on to the next. */
+export function watchNext() {
+  const now = goldenNow.value
+  if (golden.phase !== 'run' || !now?.item.shown) return
+  now.item.state = 'solved'
+  golden.gauge = Math.min(99, golden.gauge + 10)
+  next()
 }
 
 /** Where the terminal was before, to go back to. */
@@ -201,7 +270,8 @@ export async function startGolden(seed = hashSeed(`${store.daily.salt}:${store.c
   if (golden.phase !== 'offer' || !e) return
   Object.assign(golden, {
     phase: 'ready',
-    items: pickRush(e, seed),
+    items: itemsFor(e, seed),
+    rival: golden.mode === 'duel' ? rivalTimes(seed) : [],
     at: 0,
     total: goldenSeconds(),
     left: goldenSeconds(),
@@ -213,7 +283,7 @@ export async function startGolden(seed = hashSeed(`${store.daily.salt}:${store.c
     slipped: false,
     lost: { n: 0, seconds: 0 },
   })
-  store.golden.count++
+  if (golden.mode === 'rush') store.golden.count++
   cameFrom = store.cwd
   store.view = 'computer'
   // Below the panel with the clock (GoldenTime.vue).
@@ -258,7 +328,8 @@ export function useGoldenClock(w: typeof wait, run: () => void) {
 
 /** Real seconds go by. */
 export function passSeconds(seconds: number) {
-  if (golden.phase !== 'run') return
+  // Nobody hurries you while a colleague shows how.
+  if (golden.phase !== 'run' || goldenNow.value?.item.shown) return
   const before = Math.ceil(golden.left)
   golden.left = Math.max(0, golden.left - seconds)
   golden.gauge = Math.max(8, golden.gauge - (seconds * 130) / golden.total)
@@ -274,7 +345,15 @@ function takeSeconds(seconds: number) {
 /** Move the terminal to the problem in hand, the way a person would (cd). */
 function goTo() {
   const now = goldenNow.value
-  if (now) void moveTerminal(now.dir)
+  if (!now) return
+  void moveTerminal(now.dir).then(async () => {
+    if (now.item.shown) await showHow(now.problem.hint)
+  })
+}
+/** The colleague's command, typed in the terminal for you to see what it prints. */
+async function showHow(hint: string) {
+  const command = /`([^`]+)`/.exec(hint)?.[1]
+  if (command) await terminalBridge.type?.(command)
 }
 async function moveTerminal(dir: string) {
   await terminalBridge.type?.(`cd ${displayPath(dir)}`)
@@ -286,7 +365,7 @@ let checking = false
 /** After every command at work, and after the answer box. True once the problem in hand is right. */
 export async function checkGolden(): Promise<boolean> {
   const now = goldenNow.value
-  if (golden.phase !== 'run' || !now || checking) return false
+  if (golden.phase !== 'run' || !now || now.item.shown || checking) return false
   checking = true
   const ok = await now.problem.check({ ws: mainWorkspace, dir: now.dir }).catch(() => false)
   checking = false
@@ -346,16 +425,22 @@ function next() {
 export async function finishGolden() {
   if (golden.phase !== 'run') return
   clearInterval(timer)
-  const solved = golden.items.filter((i) => i.state === 'solved').length
-  const all = golden.items.length
-  const r = goldenResult(solved, all, golden.left / golden.total, golden.bestStreak)
+  // What a colleague showed is not yours to be paid for.
+  const mine = golden.items.filter((i) => !i.shown)
+  const solved = mine.filter((i) => i.state === 'solved').length
+  const all = mine.length
+  const duel = golden.mode === 'duel'
+  const won1st = duel && solved === all && golden.total - golden.left < golden.rival[golden.rival.length - 1]!
+  const r = duel ? duelResult(solved, won1st) : goldenResult(solved, all, golden.left / golden.total, golden.bestStreak)
   const missed = golden.items.filter((i) => i.state !== 'solved')
   for (const i of missed) addWeak(templateOf(i.id).chapter ?? chapterOfProblem(i.id), 'golden')
   const best = store.golden.best
-  const record = r.pay > best.pay
+  const record = golden.mode === 'rush' && r.pay > best.pay
   if (record) store.golden.best = { grade: r.grade, pay: r.pay, left: Math.floor(golden.left) }
+  if (won1st) store.duels.wins++
+  if (golden.mode !== 'rush') addBond(golden.mate as CoworkerId, G.friendBond)
   if (solved === all) {
-    store.golden.cleared++
+    if (golden.mode === 'rush') store.golden.cleared++
     golden.gauge = 100
   }
   const result: GoldenResult = {
@@ -363,13 +448,19 @@ export async function finishGolden() {
     solved,
     left: Math.floor(golden.left),
     record,
+    won: duel ? won1st : null,
     missed: missed.map((i) => templateOf(i.id).title),
   }
   golden.result = result
   golden.phase = 'result'
   const title = goldenEvent.value!.title
-  if (r.pay) earn(r.pay, `긴급 대응 수당 · ${title}`)
-  note('taesik', `골든 타임 「${title}」 ${r.grade} 등급 · ${solved}/${all}${r.pay ? ` · +${won(r.pay)}` : ''}`)
+  if (r.pay) earn(r.pay, `${duel ? '한 판 대결' : '긴급 대응 수당'} · ${title}`)
+  if (duel)
+    note(
+      golden.mate as CoworkerId,
+      `${won1st ? '이겼어요' : '졌어요'} · ${solved}/${all}${r.pay ? ` · +${won(r.pay)}` : ''}`,
+    )
+  else note('taesik', `골든 타임 「${title}」 ${r.grade} 등급 · ${solved}/${all}${r.pay ? ` · +${won(r.pay)}` : ''}`)
   emit('golden.finished', { id: golden.eventId, grade: r.grade })
   await moveTerminal(cameFrom || store.cwd)
   await queueDaily(clearRush)
@@ -398,10 +489,12 @@ async function clearRush() {
 export function installGoldenRules() {
   on('clock.tick', ({ minute }) => {
     if (golden.phase !== 'idle' || minute < goldenMinute(store.career.day) || minute > G.to + 30) return
-    if (!goldenDue() || !workingNow(minute) || !quietMoment()) return
+    const friend = !goldenDue() && friendDue()
+    if ((!goldenDue() && !friend) || !workingNow(minute) || !quietMoment()) return
     if (store.boss.id && store.boss.id === store.work.current && store.boss.lostDay === null) return
-    offerGolden()
+    if (friend) offerFriend()
+    else offerGolden()
   })
 }
 
-export { golden, rushTempo }
+export { golden, mateById, rushTempo }
