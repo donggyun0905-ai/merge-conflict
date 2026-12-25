@@ -10,6 +10,7 @@ import type { BondPerson } from '../data/cutscenes/bond'
 import { earn } from './wallet'
 import { offerGolden } from './golden'
 import { startCase } from './side'
+import { startLesson } from './teach'
 import { mainWorkspace } from './workspaces'
 import { failIncident, startIncident } from './incidents'
 import { beginPromotion } from './promotion'
@@ -85,6 +86,9 @@ export { payday as runPayday } from './wallet'
 export function forceGolden() {
   offerGolden()
 }
+
+/** The next lesson for the intern now. */
+export const forceTeach = () => void startLesson(mainWorkspace)
 
 /** The next case of the case book now. */
 export const forceCase = () => void startCase(mainWorkspace)

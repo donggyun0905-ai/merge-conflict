@@ -41,6 +41,7 @@ export type AppId =
   | 'team'
   | 'music'
   | 'case'
+  | 'teach'
 
 export interface AppMeta {
   id: AppId
@@ -299,6 +300,17 @@ export const apps: AppMeta[] = [
     w: 720,
     h: 660,
     minRank: 'junior',
+  },
+  {
+    id: 'teach',
+    name: '멘토링',
+    glyph: '',
+    icon: 'teach',
+    tile: '#8fcdf0',
+    ink: '#121417',
+    w: 760,
+    h: 660,
+    minRank: 'mid',
   },
   { id: 'music', name: '음악', glyph: '', icon: 'music', tile: '#121417', ink: '#8fcdf0', w: 640, h: 640 },
   { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },

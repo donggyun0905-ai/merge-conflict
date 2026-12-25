@@ -120,6 +120,19 @@ export const balance = {
     clueMastery: 1,
     bond: 5,
   },
+  /** 인턴 가르치기 (game/teach.ts): from 미들 on. */
+  teach: {
+    everyDays: 2,
+    /** Days until he tries a similar one alone. */
+    againDays: 3,
+    /** From this score (of 100) he has understood. */
+    understood: 70,
+    cash: 60_000,
+    mastery: 2,
+    bond: 2,
+    /** Condition each Monday for every step he has grown. */
+    help: 4,
+  },
   /** 연차 · 반차 (game/leave.ts, docs/GAPS_PLAN.md G-2e). */
   leave: {
     /** Days off a quarter (a half day counts 0.5). */

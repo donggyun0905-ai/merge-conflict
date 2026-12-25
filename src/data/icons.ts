@@ -38,6 +38,13 @@ export const icons = {
   ],
   lock: ['M5 11h14v10H5z', 'M8 11V8a4 4 0 0 1 8 0v3', 'M12 15v2'],
   megaphone: ['M3 10v4h3l8 4.5v-13L6 10z', 'M17.5 9a4 4 0 0 1 0 6', 'M7 14l1 5h2.5l-1-4.2'],
+  /** One person showing another something on a board. */
+  teach: [
+    'M3 4h18v11H12',
+    'M7 8h9M12 11h4',
+    '●M5.5 10a2.3 2.3 0 1 0 0 4.6a2.3 2.3 0 1 0 0-4.6z',
+    'M1.8 21c0-2.6 1.5-4.2 3.7-4.2s3.7 1.6 3.7 4.2',
+  ],
   /** A case book under a magnifier. */
   case: ['M5 4h9a2 2 0 0 1 2 2v2.5M5 4v16h5M8 8h4M8 12h2', 'M15 11a4 4 0 1 0 0 8a4 4 0 1 0 0-8z', 'M18 18l3 3'],
   music: [
