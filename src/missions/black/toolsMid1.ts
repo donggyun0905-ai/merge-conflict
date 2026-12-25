@@ -384,7 +384,7 @@ print(settings['day'], '지점', len(totals), '곳 저장')
         '기본값이 있으면 DAY 를 빼먹은 날 1월 1일을 정산하고 성공이라고 한다. 시작하자마자 죽는 편이 낫다.',
       ),
       {
-        label: `.dockerignore 만들기: .env, data/, ${DUMP}`,
+        label: `.dockerignore 만들기: ⟦.env, data/, ${DUMP}¦1번에서 찾은 셋을 이미지에서 빼기⟧`,
         hint: `한 줄에 하나씩: \`echo ".env" > .dockerignore\`, 다음 줄부터는 \`>>\``,
         check: LEAKS.map((contains) => ({ file: '.dockerignore', contains })),
         solve: [

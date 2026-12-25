@@ -46,7 +46,7 @@ const kafkaNoDoc = dealt((pick): BlackSpec => {
     skill: 'Kafka',
     chapter: 'event-consumer-lag',
     culture: '장애가 끝나면 런북을 남긴다',
-    names: ['black-pay-dlq', 'RUNBOOK.md'],
+    names: ['black-settle-dlq', 'RUNBOOK.md'],
     order:
       '정산이 어제부터 안 돌아. 만든 사람은 지난달에 나갔고 문서는 없어. 빨리 돌게 해. 메시지 다 지우고 새로 시작하는 건 안 돼. 돈이야.',
     advice:
@@ -101,18 +101,18 @@ const kafkaNoDoc = dealt((pick): BlackSpec => {
         note: `amount 가 숫자가 아니라 "${AMOUNT}" 이에요. 정산 코드가 여기서 죽고, 켜지면 또 여기서 죽어요.`,
       },
       {
-        label: '격리함 토픽 black-pay-dlq 를 만들고 그 메시지를 넣기',
-        hint: `\`kafka-topics.sh ${BS} --create --topic black-pay-dlq --partitions 1\` 다음 \`cat answers/poison.txt | kafka-console-producer.sh ${BS} --topic black-pay-dlq\``,
-        check: [{ kafka: { topic: 'black-pay-dlq', contains: POISON } }],
+        label: '격리함 토픽 black-settle-dlq 를 만들고 그 메시지를 넣기',
+        hint: `\`kafka-topics.sh ${BS} --create --topic black-settle-dlq --partitions 1\` 다음 \`cat answers/poison.txt | kafka-console-producer.sh ${BS} --topic black-settle-dlq\``,
+        check: [{ kafka: { topic: 'black-settle-dlq', contains: POISON } }],
         solve: [
-          sh(`kafka-topics.sh ${BS} --create --topic black-pay-dlq --partitions 1`),
-          sh(`cat answers/poison.txt | kafka-console-producer.sh ${BS} --topic black-pay-dlq`),
+          sh(`kafka-topics.sh ${BS} --create --topic black-settle-dlq --partitions 1`),
+          sh(`cat answers/poison.txt | kafka-console-producer.sh ${BS} --topic black-settle-dlq`),
         ],
         note: `건너뛰기 전에 먼저 옮겨요. 순서가 바뀌면 ${AMOUNT}이 사라져요.`,
       },
       {
-        label: `그룹 black-settle 을 그 파티션에서만 한 칸 앞으로 (${STUCK.offset + 1}), 다른 파티션은 그대로`,
-        hint: `\`${GROUPS} --group black-settle --topic black-pay:${STUCK.partition} --reset-offsets --shift-by 1 --execute\` 로 ${STUCK.partition}번 파티션만 옮겨요. 먼저 \`--dry-run\` 으로 볼 수도 있어요.`,
+        label: `그룹 black-settle 을 그 파티션에서만 한 칸 앞으로⟦ (${STUCK.offset + 1})⟧, 다른 파티션은 그대로`,
+        hint: `\`${GROUPS} --group black-settle --topic black-pay:${STUCK.partition} --reset-offsets --shift-by 1 --execute\` 로 ⟦${STUCK.partition}번¦그⟧ 파티션만 옮겨요. 먼저 \`--dry-run\` 으로 볼 수도 있어요.`,
         check: [
           {
             kafkaGroup: {
@@ -136,7 +136,7 @@ const kafkaNoDoc = dealt((pick): BlackSpec => {
         solve: [
           sh('echo "증상: 랙이 한 파티션에만 쌓인다" > RUNBOOK.md'),
           sh('echo "확인: kafka-consumer-groups.sh --describe --group black-settle" >> RUNBOOK.md'),
-          sh('echo "조치: 막은 메시지를 black-pay-dlq 로 옮기고 한 칸만 건너뛴다" >> RUNBOOK.md'),
+          sh('echo "조치: 막은 메시지를 black-settle-dlq 로 옮기고 한 칸만 건너뛴다" >> RUNBOOK.md'),
           sh('echo "연락처: 정산 담당 (개발1팀)" >> RUNBOOK.md'),
         ],
         note: '증상 · 확인 · 조치 · 연락처. 네 줄이면 다음 장애는 10분이에요.',
@@ -389,7 +389,7 @@ const emptiedConfig = dealt((pick): BlackSpec => {
         note: '뒤에 들어온 결제 알림 커밋도 그대로 살아 있어요.',
       },
       {
-        label: `INCIDENT.md 세 줄을 main 에 커밋: "${REPORT.join('", "')}"`,
+        label: `INCIDENT.md 세 줄을 main 에 커밋: "폐기: ⟦${KEY}¦<새어 나간 키>⟧", "${REPORT.slice(1).join('", "')}"`,
         hint: `\`echo "${REPORT[0]}" > INCIDENT.md\`, 다음 줄은 \`>>\`, 그다음 \`git add INCIDENT.md\` 와 커밋`,
         check: [{ git: { ref: 'main', file: 'INCIDENT.md', equals: REPORT.join('\n') + '\n' } }],
         solve: [
@@ -649,7 +649,7 @@ const redisNoOwner = dealt((pick): BlackSpec => {
         note: '잡기와 수명을 한 명령으로. 둘로 나누면 그 사이에 죽었을 때 또 영원한 잠금이 돼요.',
       },
       {
-        label: `RULES.md 세 줄: "${RULES.join('", "')}"`,
+        label: `RULES.md 세 줄⟦: "${RULES.join('", "')}"¦ ("이름: 수명" 모양). "세션: " 과 "잠금: " 은 앞에서 붙인 수명 (분) 그대로, "임시 파일: " 은 1시간. 잠금 줄 끝에는 ", 꼭 수명과 함께"⟧`,
         hint: `\`echo "${RULES[0]}" > RULES.md\` 다음 줄은 \`>>\``,
         check: [{ lines: { file: 'RULES.md', equals: RULES } }],
         solve: RULES.map((l, i) => sh(`echo "${l}" ${i ? '>>' : '>'} RULES.md`)),
@@ -899,12 +899,12 @@ const cutServers = dealt((pick): BlackSpec => {
   const COST: [string, string, number, number, string][] = [
     ['order-api', '서비스', pick(420, 460, 390, 440), 61, 'live'],
     ['order-db', '서비스', 510, 44, 'live'],
-    ['old-test', '서비스', pick(180, 210, 220, 470), 1, 'idle'],
-    ['event-2024', '마케팅', pick(260, 230, 310, 240), 0, 'idle'],
+    [pick('old-test', 'beta-form', 'old-coupon', 'test-queue'), '서비스', pick(180, 210, 220, 470), 1, 'idle'],
+    [pick('event-2024', 'spring-sale', 'quiz-2023', 'gift-page'), '마케팅', pick(260, 230, 310, 240), 0, 'idle'],
     ['standby-db', '서비스', 390, 2, 'standby'],
-    ['spark-lab', '데이터', pick(310, 480, 290, 330), 3, 'idle'],
+    [pick('spark-lab', 'model-try', 'old-etl', 'notebook-2'), '데이터', pick(310, 480, 290, 330), 3, 'idle'],
     ['spark-batch', '데이터', 640, 72, 'live'],
-    ['demo-2023', '마케팅', pick(170, 150, 190, 160), 1, 'idle'],
+    [pick('demo-2023', 'fair-demo', 'old-banner', 'expo-2024'), '마케팅', pick(170, 150, 190, 160), 1, 'idle'],
   ]
   const COST_TOTAL = COST.reduce((s, c) => s + c[2], 0)
   const IDLE = COST.filter((c) => c[4] === 'idle')

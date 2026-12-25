@@ -407,7 +407,7 @@ print('OK — limit')
     skill: 'Python',
     chapter: 'python-rate-limit',
     culture: '트래픽이 몰리면 막기 전에 누가 왜 부르는지 본다',
-    names: ['page.py', 'limit.py', 'black:blocked', `black:limit:${PARTNER}`],
+    names: ['page.py', 'limit.py', 'black:blocked'],
     order:
       '새벽 3시마다 API 가 죽어. 디도스야, 디도스. 로그 보니까 전부 같은 IP 길래 그거 막았어. 근데 이제 앱도 안 열린대. 서버 두 대 더 사 놨으니까 붙이고 끝내.',
     advice:

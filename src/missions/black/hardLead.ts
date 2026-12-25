@@ -768,7 +768,7 @@ print('OK — deps')
         note: '그래프를 따라가는 문제예요. 회사의 모듈도, 배우는 순서도 결국 화살표예요.',
       },
       {
-        label: '환율이 멈추면 같이 멈추는 모듈 → answers/impact.txt',
+        label: '⟦환율이¦2번에서 찾은 모듈이⟧ 멈추면 같이 멈추는 모듈 → answers/impact.txt',
         hint: '`python3 deps.py stopped 환율 > answers/impact.txt`',
         check: [{ lines: { file: 'answers/impact.txt', equals: STOPPED } }],
         solve: [sh('python3 deps.py stopped 환율 > answers/impact.txt'), sh('cat answers/impact.txt')],

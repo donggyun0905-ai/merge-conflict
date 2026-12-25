@@ -362,7 +362,7 @@ ${BUG}`,
         note: '상태 옆에 "몇 번째 것인지" 가 있어야 다음에 온 것이 새것인지 알 수 있어요.',
       },
       {
-        label: `옛 이벤트가 또 와도 안 덮이는지: 주문 ${ids[0]} 에 (ver 1, '주문') 을 "ver 가 더 클 때만" 넣는 문장으로 넣어 보기 → 바뀐 줄 수를 answers/changed.txt`,
+        label: `옛 이벤트가 또 와도 안 덮이는지: ⟦주문 ${ids[0]}¦번호가 가장 작은 주문⟧에 (ver 1, '주문') 을 "ver 가 더 클 때만" 넣는 문장으로 넣어 보기 → 바뀐 줄 수를 answers/changed.txt`,
         hint: `\`INSERT INTO black_shuf_state (order_id, state, ver) VALUES (${ids[0]}, '주문', 1) ON CONFLICT (order_id) DO UPDATE SET state = excluded.state, ver = excluded.ver WHERE excluded.ver > black_shuf_state.ver RETURNING order_id\` 의 결과 줄 수예요.`,
         check: [
           { answer: '0', file: 'answers/changed.txt' },
