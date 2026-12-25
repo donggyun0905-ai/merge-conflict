@@ -18,6 +18,7 @@ import {
   runPayday,
   setAffinity,
   setCondition,
+  forceCase,
   forceGolden,
   forceIncident,
   failIncident,
@@ -316,6 +317,7 @@ async function doDeleteSlot(slot: SlotId) {
           <button :disabled="!!store.incident" @click="forceIncident(incidentPick)">발생</button>
           <button :disabled="!store.incident" @click="failIncident()">시간 초과</button>
           <button :disabled="!!store.incident" @click="forceGolden()">골든 타임</button>
+          <button :disabled="!!store.side.id" @click="forceCase()">사건 수첩</button>
         </div>
       </div>
 

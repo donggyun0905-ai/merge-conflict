@@ -67,6 +67,8 @@ export interface Workspace {
   host?: { name: string; base: Disk }
   /** The team board (`board` command, game/team.ts), on the work PC only. */
   board?(args: string[], io: TermIO): Promise<boolean>
+  /** The case book (`case` command, game/side.ts), on the work PC only. */
+  case?(args: string[], io: TermIO): Promise<boolean>
   /** The music app's player (`music` command, game/player.ts), on the work PC only. */
   music?(args: string[], io: TermIO): boolean
   /** The boss fight (`boss` command, game/boss.ts), on the work PC only. */

@@ -134,6 +134,8 @@ export function installFxRules() {
       [steps ? `${steps}단계 모두 완료` : '', after].filter(Boolean).join('  ·  '),
     )
   })
+  on('side.clue', ({ title }) => showDone('단서를 찾았어요', title))
+  on('side.closed', ({ title }) => showDone('사건 해결', title))
   on('daily.solved', ({ templateId }) => showDone('오늘의 문제 통과', dailyById[templateId]?.title ?? '오늘의 문제'))
   on('hard.cleared', ({ id }) => showDone('하드 업무 완료', hardById[id]?.title ?? '하드 업무'))
   on('money.changed', ({ amount }) => {

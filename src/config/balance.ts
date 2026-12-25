@@ -108,6 +108,18 @@ export const balance = {
     /** The share of a daily problem's mastery each one gives. */
     masteryShare: 0.5,
   },
+  /** 사건 수첩 (game/side.ts): a mystery beside the job, one clue a day. */
+  side: {
+    fromDay: 8,
+    /** Days off between two cases. */
+    restDays: 3,
+    clueCash: 20_000,
+    /** For naming the cause: at the first try, and after a wrong one. */
+    solvedCash: 200_000,
+    laterCash: 100_000,
+    clueMastery: 1,
+    bond: 5,
+  },
   /** 연차 · 반차 (game/leave.ts, docs/GAPS_PLAN.md G-2e). */
   leave: {
     /** Days off a quarter (a half day counts 0.5). */

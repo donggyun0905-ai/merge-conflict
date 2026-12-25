@@ -85,11 +85,11 @@ export interface Table {
   rows: Cell[][]
 }
 const literal = (v: Cell) => (typeof v === 'string' ? `'${v}'` : String(v))
-const createTable = (t: Table) =>
+export const createTable = (t: Table) =>
   `CREATE TABLE ${t.name} (${t.columns}); INSERT INTO ${t.name} VALUES ${t.rows
     .map((row) => `(${row.map(literal).join(', ')})`)
     .join(', ')};`
-const shape = (t: Table) =>
+export const shape = (t: Table) =>
   `${t.name}(${t.columns
     .split(',')
     .map((c) => c.trim().split(' ')[0])

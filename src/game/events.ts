@@ -56,6 +56,10 @@ export interface GameEvents {
   'incident.started': { incidentId: string }
   'incident.resolved': { incidentId: string }
   'incident.failed': { incidentId: string; missionId?: string }
+  /** 사건 수첩 (game/side.ts): a clue found, a wrong cause named, the case closed. */
+  'side.clue': { id: string; title: string }
+  'side.wrong': { id: string }
+  'side.closed': { id: string; title: string }
   /** 골든 타임 (game/golden.ts): offered, one problem solved, over. */
   'golden.offered': { id: string }
   'golden.solved': { problemId: string; streak: number }

@@ -13,6 +13,7 @@ import { checkDaily } from './daily'
 import { checkDrill } from './drill'
 import { runMusic } from './player'
 import { checkGolden } from './golden'
+import { checkSide, runCase } from './side'
 import { checkHard } from './hard'
 import { checkTeam, runBoard } from './team'
 import { countCommand } from './record'
@@ -72,6 +73,7 @@ export const mainWorkspace: Workspace = {
     await checkWork()
     await checkIncident()
     await checkDaily(mainWorkspace)
+    await checkSide(mainWorkspace)
     await checkDrill(mainWorkspace)
     await checkHard(mainWorkspace)
     await checkTeam(mainWorkspace)
@@ -84,6 +86,7 @@ export const mainWorkspace: Workspace = {
   afterSql: () => checkDb(mainWorkspace),
   onMainPushRejected: () => emit('push.rejected', { branch: 'main' }),
   music: runMusic,
+  case: (args, io) => runCase(mainWorkspace, args, io),
   board: (args, io) => runBoard(mainWorkspace, args, io),
   boss: (args, io) => runBoss(mainWorkspace, args, io),
 }

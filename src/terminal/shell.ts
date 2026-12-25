@@ -110,6 +110,7 @@ const HELP = `사내 PC 명령어
   mmdc -i <그림.mmd> -o <그림.svg>  Mermaid 흐름도 · 구조도 · 시퀀스를 그림 파일로 (문법 검사도)
   dash check|show <대시보드.json>  대시보드 패널 검사 · 값 보기 (패널마다 SQL 실행)
   boss [log|retreat]         보스전: 보스 체력 · 정신력 · 걸린 함정 (지옥회사)
+  case [answer|hint|accuse]  사건 수첩 (며칠에 걸쳐 쫓는 수수께끼)
   music [list|play|pause|next]  음악 앱 (일하면서 들을 곡 고르기)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
@@ -330,6 +331,11 @@ export function createShell(io: TermIO, ws: Workspace) {
       if (!(await ws.boss(args, io))) status = 1
     },
 
+    /** The case book from the terminal (game/side.ts). */
+    async case(args, io) {
+      if (!ws.case) return println(io, 'case: 사건 수첩은 회사 PC 에서만 써요')
+      if (!(await ws.case(args, io))) status = 1
+    },
     /** The music app from the terminal (game/player.ts). */
     async music(args, io) {
       if (!ws.music) return println(io, 'music: 음악 앱은 회사 PC 에서만 써요')
@@ -491,7 +497,7 @@ export function createShell(io: TermIO, ws: Workspace) {
       const words = [...args.filter((a) => !/^-[a-zA-Z]+$/.test(a)), ...plain]
       if (!given && words.length) listed.push(words.shift()!)
       const named = words
-      if (!given && !listed.length) return println(io, 'usage: grep [-i -n -c -v -o -w -l -r -E -F] <글자> [파일]')
+      if (!given && !listed.length) return println(io, 'usage: grep [-i -n -c -v -o -w -l -L -r -E -F] <글자> [파일]')
       const has = (f: string) => flags.includes(f)
       if (has('q')) {
         // -q: print nothing; the exit status says whether a line matched.
@@ -548,8 +554,9 @@ export function createShell(io: TermIO, ws: Workspace) {
           .filter(({ l }) => re.test(l) !== has('v'))
           .slice(0, most)
         const prefix = label && f ? `${color.cyan(f)}:` : ''
-        if (has('l')) {
-          if (hits.length && f) println(io, color.cyan(f))
+        // -l: the files with a hit. -L: the files without one.
+        if (has('l') || has('L')) {
+          if (!!hits.length === has('l') && f) println(io, color.cyan(f))
           continue
         }
         if (has('c')) {
