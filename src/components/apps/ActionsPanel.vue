@@ -150,6 +150,7 @@ h4 {
 }
 .badge {
   display: inline-block;
+  align-self: flex-start;
   padding: 0 6px;
   border-radius: 4px;
   font-size: 11px;

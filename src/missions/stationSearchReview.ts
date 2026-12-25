@@ -134,7 +134,7 @@ export const stationSearchReview: MissionDef = {
       id: 'test',
       label: '박지훈: test/StationRepositoryTest.java 에 searchByName 테스트',
       hint: '`mkdir -p test` 다음 `code test/StationRepositoryTest.java` 에 `@Test` 가 붙은 메서드 하나 (searchByName 을 부르고 결과를 assertEquals). `git add test` 를 잊지 말아요 (새 파일은 `-a` 로 안 들어가요).',
-      gui: '코드 앱 위 칸에 `~/commute-app/test/StationRepositoryTest.java` 를 써서 새 파일 → 저장 → 소스 제어 앱에서 그 파일을 스테이지 → 커밋 · push.',
+      gui: '코드 앱 위 칸에 `~/commute-app/test/StationRepositoryTest.java` 를 쓰고 엔터 → `폴더 만들고 열기` → 써서 저장 → 소스 제어 앱에서 그 파일을 스테이지 → 커밋 · push.',
       check: async (ws) => hasTest(await pushed(ws, TEST_FILE)),
       async stuck(ws) {
         const local = await ws.disk.readText(`${REPO_DIR}/${TEST_FILE}`).catch(() => null)

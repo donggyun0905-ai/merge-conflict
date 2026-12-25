@@ -196,7 +196,7 @@ export const api502LogSearch: MissionDef = dealtMission(() => ({
       id: 'report',
       label: `보고서 ${REPORT}: 언제 · 무엇이 · 왜`,
       hint: `세 줄이면 돼요: 언제 (${from()} ~ ${till()}), 어디서 무엇이 (db-01 PostgreSQL 이 "too many clients" 로 거절 → API 오류 → nginx 502), 왜 (batch-01 의 station_report 새 버전이 연결 ${workers()}개).`,
-      gui: `에디터에서 \`${REPORT}\` 를 만들어 써요.`,
+      gui: `**코드** 앱에서 \`${REPORT}\` 를 만들어 써요.`,
       check: async (ws) => {
         const t = await ws.disk.readText(REPORT).catch(() => '')
         return (

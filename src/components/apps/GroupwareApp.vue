@@ -30,6 +30,7 @@ import {
 import type { AccessKind, GroupwareState, LeaveHalf, LegalResult } from '../../groupware/groupware'
 import { LEGAL_PASS, legalCourses } from '../../data/legalTraining'
 import type { LegalCourse } from '../../data/legalTraining'
+import { rankName } from '../../game/career'
 import { store } from '../../game/store'
 import { dateLabel, dateOfDay, isoOf } from '../../data/calendar'
 import { balance } from '../../config/balance'
@@ -86,6 +87,8 @@ async function done(r: { ok: boolean; message: string }) {
   msg.value = { ok: r.ok, text: r.message }
   await load()
   await ws.afterChange()
+  // The game answers after it has looked (the 팀장 signs a day off then): show the answer.
+  await load()
 }
 
 async function doLogin() {
@@ -109,8 +112,9 @@ async function tick(item: string, on: boolean) {
 }
 async function readItem(item: string) {
   open.value = open.value === item ? null : item
-  // Opening an item is reading it: tick it, as the terminal's `gw pledge read` does.
-  if (open.value) await tick(item, true)
+  // An item clicked is read: tick it, as the terminal's `gw pledge read` does. Closing counts too: the first
+  // one is open from the start, and a click on it used to close it and leave it unread.
+  await tick(item, true)
 }
 const doSign = async () => done(await signPledge(ws.disk))
 async function doVpn() {
@@ -219,7 +223,7 @@ const readCount = computed(() => s.value?.pledgeChecked.length ?? 0)
       <aside>
         <p class="me">
           <b>{{ ACCOUNT_ID }}</b>
-          <small>인턴 · 서비스개발팀</small>
+          <small>{{ rankName }} · 서비스개발팀</small>
         </p>
         <button :class="{ on: tab === 'account' }" @click="tab = 'account'">
           내 계정 <span class="state">{{ s.passwordHash ? '완료' : '할 일' }}</span>

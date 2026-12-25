@@ -75,11 +75,14 @@ watch(
 /** Open a file by path, from the terminal's folder; a new name makes an empty file (like `code 새파일`). */
 const openName = ref('')
 const openError = ref('')
+/** The folder a new file's path names and that is not there: offered to be made (a typo should not make one). */
+const missingFolder = ref('')
 async function openByName() {
   const name = openName.value.trim()
   if (!name) return
   const path = resolvePath(name, ws.cwd)
   openError.value = ''
+  missingFolder.value = ''
   if (await ws.disk.isDir(path)) {
     openError.value = '폴더예요. 파일 이름까지 써요.'
     return
@@ -88,13 +91,24 @@ async function openByName() {
     const parent = path.slice(0, path.lastIndexOf('/')) || '/'
     if (!(await ws.disk.isDir(parent))) {
       openError.value = `${displayPath(parent)} 폴더가 없어요.`
+      missingFolder.value = parent
       return
     }
     await ws.disk.writeText(path, '')
+    // Shown before the game looks at the disk (that can take a second): text typed meanwhile must not
+    // land in the file that was open before.
+    openName.value = ''
+    ws.openFile(path)
     await ws.afterChange()
+    return
   }
   openName.value = ''
   ws.openFile(path)
+}
+
+async function makeFolder() {
+  await ws.disk.mkdirp(missingFolder.value)
+  await openByName()
 }
 
 async function save() {
@@ -132,7 +146,10 @@ function onKeydown(e: KeyboardEvent) {
       </form>
       <button :disabled="!dirty" @click="save">저장 (Ctrl+S)</button>
     </div>
-    <p v-if="openError" class="err">{{ openError }}</p>
+    <p v-if="openError" class="err">
+      {{ openError }}
+      <button v-if="missingFolder" class="reread" @click="makeFolder">폴더 만들고 열기</button>
+    </p>
     <p v-if="changedOnDisk" class="err">
       터미널에서 이 파일이 바뀌었어요 (브랜치 이동 등). 저장하면 지금 글로 덮어써요.
       <button class="reread" @click="followDisk(true)">바뀐 파일 다시 읽기</button>
@@ -145,7 +162,10 @@ function onKeydown(e: KeyboardEvent) {
       <input v-model="openName" aria-label="열 파일" placeholder="~/git-practice/hello.txt" spellcheck="false" />
       <button :disabled="!openName.trim()">열기 · 새 파일</button>
     </form>
-    <p v-if="openError" class="err">{{ openError }}</p>
+    <p v-if="openError" class="err">
+      {{ openError }}
+      <button v-if="missingFolder" class="reread" @click="makeFolder">폴더 만들고 열기</button>
+    </p>
     <p>
       파일 경로를 쓰면 열고, 없는 이름이면 빈 파일을 만들어요 (터미널 폴더 기준). 터미널에서는
       <code>code &lt;파일&gt;</code>.

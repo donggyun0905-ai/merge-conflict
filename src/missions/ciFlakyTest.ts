@@ -359,7 +359,7 @@ export const ciFlakyTest: MissionDef = {
       id: 'fix',
       label: `${SETTINGS_TEST} 가 바꾼 경계를 되돌리게 고치고, 같은 시드로 통과`,
       hint: `\`test_custom_normal_boundary\` 가 공용 \`grades.BOUNDARIES\` 를 75 로 바꾸고 그대로 둬서, 그 뒤에 도는 \`test_normal\` (78 은 보통) 이 깨져요. \`monkeypatch.setitem(grades.BOUNDARIES, 'normal', 75)\` 는 테스트가 끝나면 값을 되돌려요. 고친 뒤 \`pytest -v -p randomly --randomly-seed=${RED_SEED}\`.`,
-      gui: `**에디터**에서 \`~/dust-grade/${SETTINGS_TEST}\` 를 열어 고치고, 터미널에서 같은 시드로 다시.`,
+      gui: `**코드** 앱에서 \`~/dust-grade/${SETTINGS_TEST}\` 를 열어 고치고, 터미널에서 같은 시드로 다시.`,
       check: fixedHere,
       async stuck(ws) {
         const files = await current(ws.disk)

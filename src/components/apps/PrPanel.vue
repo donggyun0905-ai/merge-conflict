@@ -104,7 +104,9 @@ function create() {
           <b>{{ c.from }}</b> · {{ c.file ? `${c.file}${c.line ? `:${c.line}` : ''}` : '커밋 메시지' }}
           <span v-if="c.resolved" class="badge">해결됨</span>
         </div>
-        <pre v-if="c.file && c.line" class="code">{{ c.line }}  {{ codeLines[`${c.file}:${c.line}`] }}</pre>
+        <!-- After a fix the line can be gone (a shorter file): a bare number says nothing. -->
+        <pre v-if="c.file && c.line && codeLines[`${c.file}:${c.line}`]?.trim()" class="code"
+          >{{ c.line }}  {{ codeLines[`${c.file}:${c.line}`] }}</pre>
         <p class="text">{{ c.text }}</p>
       </div>
       <h4>체크 (CI)</h4>
@@ -194,6 +196,7 @@ h4 {
 }
 .badge {
   display: inline-block;
+  align-self: flex-start;
   padding: 0 6px;
   border-radius: 4px;
   font-size: 11px;

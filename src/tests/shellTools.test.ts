@@ -483,6 +483,11 @@ describe('업무를 풀다가 막혔던 것들', () => {
     expect(await run(`awk -F, "NR==2 {print \\$2}" users.csv`)).toBe('kim')
   })
 
+  it('! 명령: 거꾸로 (CI 의 "없어야 통과")', async () => {
+    expect(await run("! grep -E '=$' names.txt; echo $?")).toBe('0')
+    expect(await run('! grep -q kim names.txt || echo found')).toBe('found')
+  })
+
   it('grep -- 뒤는 옵션이 아니다 · /tmp 는 언제나 있다', async () => {
     await t.ws.disk.writeText(`${HOME}/pay.csv`, 'a,300\na,-300\nb,-i\n')
     expect(await run('grep -- -300 pay.csv')).toBe('a,-300')

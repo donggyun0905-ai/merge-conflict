@@ -144,7 +144,7 @@ export const ciTraining: MissionDef = {
       id: 'read',
       label: '워크플로 파일 .github/workflows/ci.yml 읽기',
       hint: '`cd ~/ci-practice` 다음 `cat .github/workflows/ci.yml`. on 은 언제 도는지, jobs 아래 steps 의 run 줄이 서버에서 실행돼요.',
-      gui: '**Git** 앱에서 `~/ci-practice` 를 열고, 파일 목록의 `.github/workflows/ci.yml` 을 눌러 에디터에서 봐요.',
+      gui: '**코드** 앱의 파일 칸에 `~/ci-practice/.github/workflows/ci.yml` 을 써서 열어 봐요.',
       check: async (ws) =>
         ranCommand(ws, ['shell'], /ci\.yml/) || !!ws.openFilePath?.endsWith(`${CI_REPO}/${CI_WORKFLOW}`),
     },
@@ -152,21 +152,21 @@ export const ciTraining: MissionDef = {
       id: 'red',
       label: `${RED_BRANCH} 브랜치를 push 해서 CI 실패 보기`,
       hint: `\`git switch ${RED_BRANCH}\` 다음 \`git push origin ${RED_BRANCH}\`. push 하면 remote: CI ... 실패 가 떠요.`,
-      gui: `Git 앱 브랜치 목록에서 \`${RED_BRANCH}\` 로 바꾸고 \`Push\`. 그다음 \`Actions\` 탭을 봐요.`,
+      gui: `**소스 제어** 앱 \`저장소\` 탭에서 \`~/ci-practice\` 를 열고, \`브랜치\` 탭에서 \`${RED_BRANCH}\` 의 \`이동\` → \`push\`. 그다음 \`Actions\` 탭을 봐요.`,
       check: wentRed,
     },
     {
       id: 'log',
       label: '실패한 단계의 로그 읽기',
       hint: '`gh run view --log-failed` (번호를 빼면 가장 최근 실행). 어느 줄에서 멈췄는지 봐요.',
-      gui: 'Git 앱 `Actions` 탭에서 빨간 실행을 고르면 실패한 단계의 로그가 펼쳐져요.',
+      gui: '**소스 제어** 앱 `Actions` 탭에서 빨간 실행을 고르면 실패한 단계의 로그가 펼쳐져요.',
       check: readLog,
     },
     {
       id: 'fix',
       label: '고쳐서 다시 push, 초록불 만들기',
       hint: `실패한 grep 은 \`grade.normal.max=80\` 을 찾았어요. \`code ${SETTINGS}\` 로 75 를 80 으로 고치고 \`git commit -am "fix: 보통 기준을 환경부 기준 80으로"\`, \`git push origin ${RED_BRANCH}\`.`,
-      gui: `Git 앱에서 \`${SETTINGS}\` 를 열어 75 를 80 으로 고치고, 커밋 메시지를 쓰고 \`Commit\`, \`Push\`.`,
+      gui: `**코드** 앱에서 \`~/ci-practice/${SETTINGS}\` 를 열어 75 를 80 으로 고치고 저장 → **소스 제어** 앱 \`변경 사항\` 탭에서 \`올리기\`, 메시지를 쓰고 커밋 → \`브랜치\` 탭에서 \`push\`.`,
       check: wentGreen,
       stuck: async (ws) =>
         (await wentRed(ws)) && !(await readLog(ws))
@@ -177,7 +177,7 @@ export const ciTraining: MissionDef = {
       id: 'lint',
       label: '워크플로에 린트 잡 (lint) 을 더하고 통과시키기',
       hint: `\`code ${CI_WORKFLOW}\` 로 jobs 아래에 \`lint:\` 잡을 하나 더해요. 예) 빈 값이 있으면 실패: \`grep -n '=$' ${SETTINGS} && exit 1\`. 커밋하고 push 하면 두 잡이 같이 돌아요.`,
-      gui: `Git 앱에서 \`${CI_WORKFLOW}\` 를 열어 \`lint:\` 잡을 더하고 \`Commit\`, \`Push\`. \`Actions\` 탭에 잡이 두 개 보이면 돼요.`,
+      gui: `**코드** 앱에서 \`~/ci-practice/${CI_WORKFLOW}\` 를 열어 \`lint:\` 잡을 더하고 저장 → **소스 제어** 앱에서 같은 순서로 커밋, \`push\`. \`Actions\` 탭에 잡이 두 개 보이면 돼요.`,
       check: linted,
     },
   ],

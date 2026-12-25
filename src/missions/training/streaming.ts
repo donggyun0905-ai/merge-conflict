@@ -92,7 +92,7 @@ export const streamingTraining: MissionDef = {
       id: 'window',
       label: '10분 창 · 정류장별로 세기 (outputMode complete)',
       hint: '`code ~/edu-stream/dust.py` 에서 `counts = events.groupBy(F.window("ts", "10 minutes"), "station").count()` 를 만들고 `counts.writeStream.outputMode("complete")…` 로 바꿔요. 마지막 배치에 08:40 창의 mapo 3건이 보여요.',
-      gui: '에디터 앱에서 `~/edu-stream/dust.py` 를 고치고 터미널에서 `spark-submit dust.py`.',
+      gui: '**코드** 앱에서 `~/edu-stream/dust.py` 를 고치고 터미널에서 `spark-submit dust.py`.',
       check: async (ws) => any(ws, (r) => windowed(r) && r.mode === 'complete' && r.batches.length > 0),
       stuck: async (ws) =>
         (await any(ws, (r) => r.agg && r.window !== 600))
@@ -103,7 +103,7 @@ export const streamingTraining: MissionDef = {
       id: 'watermark',
       label: '워터마크 10분 + append: 늦게 온 08:4x 3건이 버려지는 것 보기',
       hint: '집계 전에 `events = events.withWatermark("ts", "10 minutes")`, 그리고 `outputMode("append")`. 끝에 `print(sum(p["stateOperators"][0]["numRowsDroppedByWatermark"] for p in q.recentProgress))` 를 넣으면 3 이 나와요.',
-      gui: '에디터 앱에서 dust.py 에 withWatermark 를 넣고 append 로 바꿔 터미널에서 다시 돌려요.',
+      gui: '**코드** 앱에서 dust.py 에 withWatermark 를 넣고 append 로 바꿔 터미널에서 다시 돌려요.',
       check: async (ws) => any(ws, (r) => windowed(r) && !!r.watermark && r.mode === 'append' && droppedIn(r) > 0),
       stuck: async (ws) => {
         if (await any(ws, (r) => windowed(r) && !r.watermark && r.mode === 'append'))
@@ -117,7 +117,7 @@ export const streamingTraining: MissionDef = {
       id: 'sink',
       label: '끝난 창을 CSV 로 쓰기 (checkpointLocation 과 함께)',
       hint: '창 열을 풀어서 `counts.select(F.col("window.start").alias("start"), "station", "count")` → `.writeStream.outputMode("append").format("csv").option("header", True).option("path", "out").option("checkpointLocation", "chk")`. `ls out chk/offsets chk/commits` 로 확인해요.',
-      gui: '에디터 앱에서 sink 를 csv 로 바꾸고 터미널에서 돌린 뒤 `ls ~/edu-stream/out`.',
+      gui: '**코드** 앱에서 sink 를 csv 로 바꾸고 터미널에서 돌린 뒤 `ls ~/edu-stream/out`.',
       check: async (ws) =>
         (await any(ws, (r) => windowed(r) && csvRun(r) && !!r.watermark)) &&
         (await ws.disk.exists(`${CHK}/commits/0`)) &&

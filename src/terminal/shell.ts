@@ -2590,7 +2590,10 @@ else:
         status = 0
         continue
       }
-      status = await pipeline(text, out)
+      // `! 명령`: the other way round (`! grep …` holds when nothing is found, the usual CI check).
+      const not = /^!\s+(?=\S)/.exec(text)
+      status = await pipeline(not ? text.slice(not[0].length) : text, out)
+      if (not) status = status === 0 ? 1 : 0
     }
   }
 

@@ -123,6 +123,8 @@ const brokerBytes = (b: number) =>
 function readsFor(p: Page): string {
   if (p.at === 'dashboard' || p.at === 'brokers') return 'kafka-topics.sh --version' // the version it shows
   if (p.at === 'topics') return `kafka-topics.sh ${B} --list`
+  if (p.at === 'topic' && p.tab === 'messages')
+    return `kafka-console-consumer.sh ${B} --topic ${p.name} --from-beginning --max-messages 50`
   if (p.at === 'topic') return `kafka-topics.sh ${B} --describe --topic ${p.name}`
   if (p.at === 'groups') return `kafka-consumer-groups.sh ${B} --list`
   if (p.at === 'schemas') return 'curl -s http://schema-registry:8081/subjects'

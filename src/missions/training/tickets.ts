@@ -127,7 +127,7 @@ export const ticketTraining: MissionDef = {
       id: 'commit',
       label: `README 오타를 고쳐 티켓 키가 든 커밋으로 남기기`,
       hint: `\`cd ~/ticket-practice\`, \`code README.md\` 로 "등굽" 을 "등급" 으로 고치고 \`git commit -am "fix: ${PRACTICE_KEY} README 오타 수정"\`.`,
-      gui: `Git 앱에서 \`~/ticket-practice\` 를 열고 README.md 의 "등굽" 을 "등급" 으로 고친 뒤, 커밋 메시지에 \`${PRACTICE_KEY}\` 를 넣어 \`Commit\`.`,
+      gui: `**코드** 앱에서 \`~/ticket-practice/README.md\` 의 "등굽" 을 "등급" 으로 고쳐 저장한 뒤, **소스 제어** 앱에서 그 저장소를 열고 \`변경 사항\` 탭 → \`올리기\` → 메시지에 \`${PRACTICE_KEY}\` 를 넣어 커밋.`,
       check: committedWithKey,
       stuck: async (ws) => {
         const mine = await myCommits(ws)

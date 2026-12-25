@@ -87,7 +87,7 @@ export const alertsTraining: MissionDef = {
       id: 'rule',
       label: '디스크 알림 DiskAlmostFull 을 더하고 promtool 로 검사',
       hint: `\`code ${FILE}\` (또는 vim) 에서 rules 아래에 \`- alert: DiskAlmostFull\`, \`expr: node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.2\`, \`for: 5m\`, \`labels: {severity: page}\`. 들여쓰기는 HighLoad 와 같게. 저장 → \`promtool check rules ${FILE}\` 가 \`SUCCESS: 2 rules found\`.`,
-      gui: `에디터 앱에서 \`${FILE}\` 를 고치고, 문서 작업실 \`알림\` 탭 \`규칙 검사\`.`,
+      gui: `**코드** 앱에서 \`${FILE}\` 를 고치고, 문서 작업실 \`알림\` 탭 \`규칙 검사\`.`,
       check: async (ws) => {
         if (!(await diskRuleOk(ws, await onDisk(ws)))) return false
         // Checked after the last save.
@@ -117,7 +117,7 @@ export const alertsTraining: MissionDef = {
       id: 'for',
       label: 'HighLoad 에 for: 5m 을 붙여 깜빡임 없애기 (다시 읽기까지)',
       hint: 'HighLoad 는 `for` 가 없어 batch-01 이 5분마다 1분씩 튈 때마다 울려요 (알림 탭에 "지난 1시간 12번"). `for: 5m` 을 expr 아래에 더하고 → check → reload. 울린 횟수가 0 이 돼요.',
-      gui: '에디터에서 고치고 알림 탭 `규칙 검사` → `규칙 다시 읽기`.',
+      gui: '**코드** 앱에서 고치고 알림 탭 `규칙 검사` → `규칙 다시 읽기`.',
       check: async (ws) => quiet(ws, await loaded(ws)),
       stuck: async (ws) => {
         const file = (await onDisk(ws)).find((r) => r.alert === 'HighLoad')
@@ -133,7 +133,7 @@ export const alertsTraining: MissionDef = {
       id: 'route',
       label: 'severity=page 는 oncall-pager 로 가게 Alertmanager 경로 더하기',
       hint: `\`code ${AM_CONF}\` 의 \`routes: []\` 를 \`routes:\` 아래 \`- matchers: ['severity="page"']\` · \`receiver: oncall-pager\` 로. \`amtool check-config ${AM_CONF}\` → \`amtool config routes test severity=page\` 가 oncall-pager, \`severity=warning\` 은 team-alerts.`,
-      gui: '에디터 앱에서 alertmanager.yml 을 고치고 터미널에서 amtool 두 줄. 알림 탭의 "→ 받는 곳" 도 바뀌어요.',
+      gui: '**코드** 앱에서 alertmanager.yml 을 고치고 터미널에서 amtool 두 줄. 알림 탭의 "→ 받는 곳" 도 바뀌어요.',
       check: async (ws) => {
         try {
           const c = parseAm(await readAm(ws.disk))

@@ -90,7 +90,7 @@ export const metricsTraining: MissionDef = {
       id: 'p95',
       label: '/api/bus 응답 시간 p95 를 구해 ~/edu-metrics/p95.txt 에 (초)',
       hint: `\`promtool query instant ${PROM} 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route="/api/bus"}[5m])))'\`. sum by 에 \`le\` 를 꼭 남겨요. 나온 값을 \`echo 0.4 > ~/edu-metrics/p95.txt\` 처럼 (소수 둘째 자리까지면 돼요).`,
-      gui: '탐색 탭에서 같은 식을 실행하고, 값을 에디터나 터미널로 `~/edu-metrics/p95.txt` 에 써요.',
+      gui: '탐색 탭에서 같은 식을 실행하고, 값을 **코드** 앱이나 터미널로 `~/edu-metrics/p95.txt` 에 써요.',
       check: async (ws) => {
         const hit = (await queries(ws)).some(
           (q) => q.ok && q.results > 0 && p95Re.test(q.expr) && /\/api\/bus/.test(q.expr),
