@@ -1,7 +1,15 @@
 # 지금 상황 (인수인계 문서)
 
 여러 계정이 이어서 작업하기 위한 문서예요. PR 을 머지할 때마다 이 문서도 같이 고쳐요.
-마지막 갱신: 2026-12-25, **덜 눌러 본 앱을 화면에서 눌러 보고 고치기** (사용자 요청 "좋아 1번부터 차근차근"). `tools/video/training.mjs` 가 그동안 화면으로 안 해 본 교육 13개 (그룹웨어 · 권한 신청 · 배포 승인 · 이슈 트래커 · CI · ssh · 네트워크 · vim · psql · 지표 · 알림 · CDC) 와 PR 리뷰 업무, 팀 프로젝트 (포털 카드 → 데모), 의무교육 · 연차를 버튼으로 끝까지 해요.
+마지막 갱신: 2026-12-25, **Spark 빈 곳 채우기: Spark SQL 과 윈도 함수 교육** (보완점 2번).
+
+- **`spark.sql("…")`** (`src/python/pysparkSql.ts`): `createOrReplaceTempView` · `spark.table`, JOIN (ON · USING, left · right · full · semi · anti), 서브쿼리 · WITH · UNION, `IN (SELECT …)`, GROUP BY · HAVING, CASE, 윈도 함수 (row_number · rank · lag · sum OVER, ROWS BETWEEN). 쿼리를 DataFrame 단계로 바꿔 돌려서 Spark UI 의 스테이지가 같아요. 틀리면 Spark 의 오류 이름 (`UNRESOLVED_COLUMN` · `MISSING_AGGREGATION` …) 으로 말해요. 없는 것 (쉼표 조인 · EXISTS · ROLLUP · INTERVAL · 쓰기 문) 은 대신 쓸 방법을 말해요.
+- `F.expr`, `filter("a > 1")`, `selectExpr` 의 식, agg 안의 `F.round(F.avg(…), 1)` · `F.sum(…) / F.count(…)`.
+- **고친 것**: `F.sum(F.col("열"))` 이 오류로 멈추던 것, `~isin(…)` 이 NULL 줄을 남기던 것, `orderBy` 의 NULL 자리 (오름차순이면 맨 앞).
+- **기초 교육 `edu-spark-sql`** (미들, `csv-to-parquet` 앞): 노선별 묶기 → 사용자마다 최근 하나 (row_number) → 어제와의 차이 (lag). 터미널과 Python 앱 노트북 둘 다로 끝까지 했어요. 교재 "Spark 잡" 장에도 SQL 이야기를 더했어요.
+- 확인 못 한 것: 진짜 Spark 와 나란히 돌려 비교하지는 못했어요 (여기에는 JVM Spark 가 없어요). 날짜는 글자로 다뤄요 (`to_date` 는 앞 10글자).
+
+그 앞: 2026-12-25, **덜 눌러 본 앱을 화면에서 눌러 보고 고치기** (사용자 요청 "좋아 1번부터 차근차근"). `tools/video/training.mjs` 가 그동안 화면으로 안 해 본 교육 13개 (그룹웨어 · 권한 신청 · 배포 승인 · 이슈 트래커 · CI · ssh · 네트워크 · vim · psql · 지표 · 알림 · CDC) 와 PR 리뷰 업무, 팀 프로젝트 (포털 카드 → 데모), 의무교육 · 연차를 버튼으로 끝까지 해요.
 
 - **없는 앱 이름을 말하던 힌트** 26곳: "Git 앱" → **소스 제어**, "에디터" → **코드**, 없는 버튼 (`Commit` · `Push` · "파일 목록"). `src/tests/guiNames.test.ts` 가 봐요.
 - **그대로 하면 틀리던 힌트**: vim 교육의 `x` 다섯 번 → `i` 는 `rootINFO=` 가 돼요 (커서가 `=` 위로 가서). `a` 로 고쳤어요.

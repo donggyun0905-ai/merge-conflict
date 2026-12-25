@@ -40,6 +40,7 @@ import { redisTypesTraining } from './training/redisTypes'
 import { mongoAggregateTraining } from './training/mongoAggregate'
 import { duckWindowTraining } from './training/duckWindow'
 import { sparkTraining } from './training/spark'
+import { sparkSqlTraining } from './training/sparkSql'
 import { parquetTraining } from './training/parquet'
 import { dwStarTraining } from './training/dwStar'
 import { airflowTraining } from './training/airflow'
@@ -235,6 +236,7 @@ const written: MissionDef[] = [
   martBackfill,
   pipelineDesignDoc,
   sparkTraining,
+  sparkSqlTraining,
   parquetTraining,
   sparkJoin,
   sparkSlowJoin,

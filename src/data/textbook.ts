@@ -2222,6 +2222,24 @@ daily.write.mode("overwrite").csv("out/daily", header=True)  # 액션: 여기서
           {
             warn: '`spark.sql.autoBroadcastJoinThreshold = -1` 처럼 설정을 끌 때는 이유를 주석으로 남기고, 데이터 크기가 바뀌면 다시 봐요.',
           },
+          {
+            p: '**SQL 로도 물어요.** DataFrame 에 이름을 붙이면 (`createOrReplaceTempView`) `spark.sql("…")` 에서 표처럼 써요. 이름만 붙일 뿐 데이터를 복사하지 않고, 앱이 끝나면 사라져요. SQL 과 DataFrame 코드는 **같은 계획**이 되니 속도는 같아요. 읽기 쉬운 쪽을 골라요.',
+          },
+          {
+            code: `clicks.createOrReplaceTempView("clicks")
+latest = spark.sql("""
+  SELECT user_id, page, ts
+  FROM (
+    SELECT *, row_number() OVER (PARTITION BY user_id ORDER BY ts DESC) AS rn
+    FROM clicks
+  )
+  WHERE rn = 1          -- 사용자마다 가장 최근 한 줄
+""")
+clicks.filter("page = '/pay' AND user_id > 100")   # 조건만 SQL 로 써도 돼요`,
+          },
+          {
+            p: '윈도 함수는 `PARTITION BY` 의 키로 **셔플**하고 정렬해요 (Spark UI 의 `Sort → Window`). `PARTITION BY` 없이 `OVER (ORDER BY day)` 만 쓰면 모든 줄이 **태스크 하나**로 모여요. 하루 한 줄짜리 집계 위에서는 괜찮지만, 원본 표에 그대로 쓰면 그 태스크가 메모리로 죽어요.',
+          },
           { anim: 'spark-jobs' },
         ],
         check: {

@@ -31,6 +31,7 @@ const plays = [
   ['edu-kafka-basics', kafka],
   ['edu-kafka-offsets', kafkaOffsets],
   ['edu-spark-basics', spark],
+  ['edu-spark-sql', sparkSql],
   ['edu-dw-star', dwStar],
   ['edu-airflow-basics', airflow],
   ['edu-docker-basics', dockerBasics],
@@ -801,6 +802,43 @@ async function spark(t) {
   await t.open('spark')
   await t.sleep(1500)
   await t.shot('edu-spark-basics-ui')
+}
+
+async function sparkSql(t) {
+  await t.open('python')
+  const w = t.win('Python')
+  await w.getByRole('tab', { name: '노트북' }).click()
+  await t.sleep(500)
+  const done = await t.page.evaluate(async () => {
+    const m = await window.__mod('/src/missions/training/sparkSql.ts')
+    return [
+      ['by_line.py', [[m.LINE_TODO, m.LINE_DONE]]],
+      [
+        'latest.py',
+        [
+          [m.LATEST_TODO, m.LATEST_DONE],
+          ['-- TODO: 번호가 1 인 줄만', 'WHERE rn = 1'],
+        ],
+      ],
+      ['daily.py', [[m.DAILY_TODO, m.DAILY_DONE]]],
+    ]
+  })
+  for (const [file, edits] of done) {
+    await w.locator('#py-file').fill(`~/edu-spark-sql/${file}`)
+    await w.getByRole('button', { name: '열기' }).click()
+    await t.sleep(500)
+    const cell = w.locator('[data-py-cell] textarea').first()
+    let text = await cell.inputValue()
+    for (const [a, b] of edits) text = text.replace(a, () => b)
+    await cell.fill(text)
+    await w.getByRole('button', { name: '.py 로 저장' }).click()
+    await w.getByRole('button', { name: '모두 실행' }).click()
+    await t.sleep(9000)
+    await t.shot(`edu-spark-sql-${file}`)
+  }
+  await t.open('spark')
+  await t.sleep(1500)
+  await t.shot('edu-spark-sql-ui')
 }
 
 // ── 데이터 모델링: the 분석 SQL notebook ─────────────────────────────────────────────

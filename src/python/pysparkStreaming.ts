@@ -638,7 +638,7 @@ class StreamingQuery:
             acc = state.get(sk)
             acc = [_dec(a) for a in acc] if acc is not None else [e._agg[0]() for e in exprs]
             for i, e in enumerate(exprs):
-                acc[i] = e._agg[1](acc[i], e._eval(r))
+                acc[i] = e._agg[1](acc[i], e._fn(r))
             state[sk] = [_enc(a) for a in acc]
             changed.add(sk)
         new_wm = wm
