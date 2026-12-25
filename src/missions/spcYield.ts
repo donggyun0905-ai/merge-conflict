@@ -77,7 +77,9 @@ const isBad = (where: [string, string][]) =>
   where.some(([k, v]) => k === 'chamber' && v === badChamber())
 
 async function charted(ws: Workspace) {
-  return (await readState(ws.disk)).runs.some((r) => r.file === LOTS && isBad(r.where) && VARS.includes(r.col))
+  return (await readState(ws.disk)).runs.some(
+    (r) => r.file === LOTS && isBad(r.where) && [...VARS, 'defects'].includes(r.col),
+  )
 }
 
 function parseReport(text: string) {

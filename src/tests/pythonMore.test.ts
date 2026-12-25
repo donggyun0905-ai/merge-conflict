@@ -52,6 +52,15 @@ describe('python3 옵션 · pytest · pip', { timeout: 120_000 }, () => {
     expect(await run('python3 -m')).toContain('Argument expected')
   })
 
+  it('/tmp 의 파일도 보이고, 거기에 쓴 것도 남는다', async () => {
+    const { run, disk } = await setup()
+    await disk.mkdirp('/tmp')
+    await disk.writeText('/tmp/in.txt', '3\n4\n')
+    await disk.writeText('/tmp/sum.py', "open('/tmp/out.txt', 'w').write(str(sum(map(int, open('/tmp/in.txt')))))\n")
+    await run('python3 /tmp/sum.py')
+    expect(await disk.readText('/tmp/out.txt')).toBe('7')
+  })
+
   it('python3 -m unittest 가 테스트를 찾아 돌린다', async () => {
     const { run, disk } = await setup()
     await disk.writeText(`${HOME}/py/calc.py`, CALC)

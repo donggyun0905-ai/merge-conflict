@@ -1,3 +1,4 @@
+import { awkFormat } from './awk'
 import { color, humanSize, println, resolvePath } from './io'
 import type { TermIO } from './io'
 import {
@@ -362,6 +363,23 @@ export function linuxCommands(ctx: LinuxContext): Record<string, Command> {
     if (lines) println(io, lines.map((l) => [...l].reverse().join('')).join('\n'))
   }
 
+  async function tac(args: string[], io: TermIO, stdin: string | null) {
+    const lines = await ctx.input('tac', args, stdin, io)
+    if (lines) println(io, lines.reverse().join('\n'))
+  }
+
+  /** printf 형식 값…: \n · \t in the format count, and the format goes round until the values are used up. */
+  function printf(args: string[], io: TermIO) {
+    const [format, ...values] = args
+    if (format === undefined) return println(io, 'printf: 사용법: printf 형식 [값…]')
+    const turned = format.replace(/\\([nrt\\])/g, (_, c: string) => ({ n: '\n', r: '\r', t: '\t' })[c] ?? '\\')
+    const takes = turned.replace(/%%/g, '').match(/%[-0+ ]*\d*(?:\.\d+)?[a-zA-Z]/g)?.length ?? 0
+    let out = ''
+    do out += awkFormat(turned, values.splice(0, takes))
+    while (takes && values.length)
+    io.write(out.replace(/\r?\n/g, '\r\n'))
+  }
+
   function seq(args: string[], io: TermIO) {
     const { values, rest } = options(args, 's')
     const nums = rest.map(Number)
@@ -400,6 +418,8 @@ export function linuxCommands(ctx: LinuxContext): Record<string, Command> {
     chmod: (a, io) => chmod(a, io),
     nl,
     rev,
+    tac,
+    printf,
     seq,
     basename: (a, io) => {
       if (!a[0]) return println(io, 'basename: 경로를 입력하세요')

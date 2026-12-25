@@ -91,6 +91,13 @@ describe('나눠 주는 힌트', () => {
     for (const m of missions) for (const s of m.steps) expect(hintTiers(m, s)[1] ?? '', m.id).not.toContain('`…`')
   })
 
+  it('terraform · amtool 도 명령으로 알아보고 값을 가린다', () => {
+    const last = (id: string, i: number) => hintTiers(missionById[id]!, missionById[id]!.steps[i]!).at(-1)!
+    expect(last('terraform-handmade-bucket', 0)).toContain('`terraform import`')
+    expect(last('terraform-handmade-bucket', 0)).not.toContain('import aws_s3_bucket')
+    expect(last('terraform-handmade-bucket', 2)).toContain('`terraform apply tfplan`')
+  })
+
   it('리드 · CTO 는 둘까지만', () => {
     for (const rank of ['리드', 'CTO'])
       for (const { m, parts } of steps(rank)) expect(parts.length, m.id).toBeLessThan(3)

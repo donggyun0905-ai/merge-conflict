@@ -92,7 +92,7 @@ def __mc_run(argv, stdin_text):
     before = set(sys.modules)
     # Folders come and go between runs (they are mirrored again each time): nothing remembered about them holds.
     path = list(sys.path)
-    for p in [p for p in sys.path_importer_cache if not p.startswith('/') or p.startswith(('/home', '/srv', '/var'))]:
+    for p in [p for p in sys.path_importer_cache if not p.startswith('/') or p.startswith(('/home', '/srv', '/var', '/tmp'))]:
         del sys.path_importer_cache[p]
     inline = sys.argv[0] == '-c'
     module = sys.argv[0] == '-m'
@@ -202,7 +202,7 @@ def __mc_cell(code, reset):
 `
 
 /** Folders mirrored from the game's disk (everything else in Python's file system is its own). */
-const ROOT_DIRS = ['/home', '/srv', '/var']
+const ROOT_DIRS = ['/home', '/srv', '/var', '/tmp']
 /** Folders earlier runs added (containers): cleared before every run like the others. */
 const extraRoots = new Set<string>()
 /** Python's own folders (and the shims') are never a run's folder: they would be wiped. */

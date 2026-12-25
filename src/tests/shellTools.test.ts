@@ -493,4 +493,12 @@ describe('업무를 풀다가 막혔던 것들', () => {
     expect(await run('grep -c -- - pay.csv')).toBe('2')
     expect(await run('echo hi > /tmp/a.txt; cat /tmp/a.txt')).toBe('hi')
   })
+
+  it('tac 은 거꾸로, printf 는 형식대로 (값이 남으면 되풀이)', async () => {
+    await t.ws.disk.writeText(`${HOME}/abc.txt`, 'a\nb\nc\n')
+    expect(await run('tac abc.txt')).toBe('c\nb\na')
+    expect(await run("printf '%s=%d\\n' a 1 b 2")).toBe('a=1\nb=2')
+    expect(await run("printf '%05.1f%%\\n' 3.14159")).toBe('003.1%')
+    expect(await run("printf 'x\\ty\\n' > t.txt; cat t.txt | cut -f2")).toBe('y')
+  })
 })

@@ -158,8 +158,7 @@ async function resultSaved(ws: Workspace) {
 export const hivePartitionScan: MissionDef = dealtMission(() => ({
   id: 'hive-partition-scan',
   title: `${month().name} MAU 하나에 1년치를 읽는다`,
-  summary:
-    'Hive 표 access_logs (1년치, 날짜 파티션) 위의 아침 리포트 둘이 이상하다. 월간 쿼리는 dt 에 함수를 씌워 364일을 다 읽고, 어제 오류 수는 새 파티션이 등록되지 않아 0 이다. 2월만 읽게 고치고, 어제 파티션을 등록하고, 오류 수를 csv 로 남긴다.',
+  summary: `Hive 표 access_logs (1년치, 날짜 파티션) 위의 아침 리포트 둘이 이상하다. 월간 쿼리는 dt 에 함수를 씌워 364일을 다 읽고, 어제 오류 수는 새 파티션이 등록되지 않아 0 이다. ${month().name}만 읽게 고치고, 어제 파티션을 등록하고, 오류 수를 csv 로 남긴다.`,
   rank: '미들',
   skill: 'Hive · Trino · SQL',
   service: 'Dativus',

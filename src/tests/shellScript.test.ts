@@ -153,3 +153,9 @@ describe('문법 읽기', () => {
     expect(parseScript('echo "if; then" && echo for')).toHaveLength(2)
   })
 })
+
+describe('$( ) 안에서 난 오류', () => {
+  it('화면에만 보이고 값에는 섞이지 않는다', async () => {
+    expect(await run('N=$(nosuchtool); echo "[$N]"')).toMatch(/nosuchtool.*\n\[\]$/s)
+  })
+})

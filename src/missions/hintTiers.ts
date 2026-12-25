@@ -23,7 +23,7 @@ const lastPart = (m: MissionDef): Shown => {
 }
 
 const SHELL =
-  /^(\.\/|~\/bin\/|\S+=\S* )?(beeline|yarn|parquet|bash|sh|nc|dig|ping|ip|ss|netstat|less|more|vim|vi|nano|stat|file|date|sudo|tree|code|cd|ls|cat|git|gh|echo|mkdir|grep|zgrep|curl|python3?|pytest|psql|systemctl|journalctl|gw|vpn|ssh|scp|ssh-keygen|ssh-copy-id|cp|mv|rm|touch|chmod|head|tail|wc|sort|uniq|awk|sed|cut|find|du|df|ps|kill|docker|kubectl|hdfs|spark-submit|airflow|redis-cli|mongosh|kafka-[a-z-]+(\.sh)?|duckdb|aws|logcli|promtool|jq|doccheck|mmdc|erd|dbt|hive|trino|crontab|tar|gzip|zcat|diff|tee|xargs|env|export|hostname|spc|ticket|board|boss)(?=\s|$)/
+  /^(\.\/|~\/bin\/|\S+=\S* )?(beeline|yarn|parquet|bash|sh|nc|dig|ping|ip|ss|netstat|less|more|vim|vi|nano|stat|file|date|sudo|tree|code|cd|ls|cat|git|gh|echo|mkdir|grep|zgrep|curl|python3?|pytest|psql|systemctl|journalctl|gw|vpn|ssh|scp|ssh-keygen|ssh-copy-id|cp|mv|rm|touch|chmod|head|tail|wc|sort|uniq|awk|sed|cut|find|du|df|ps|kill|docker|kubectl|hdfs|spark-submit|airflow|redis-cli|mongosh|kafka-[a-z-]+(\.sh)?|duckdb|aws|logcli|promtool|amtool|terraform|jq|doccheck|mmdc|erd|dbt|hive|trino|crontab|tar|gzip|zcat|diff|tee|xargs|env|export|hostname|spc|ticket|board|boss)(?=\s|$)/
 const SQL =
   /^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|BEGIN|COMMIT|ROLLBACK|EXPLAIN|GRANT|REVOKE|COPY|MSCK|MERGE)\b/i
 /** `db.orders.find(…)`; `db.sleep(5)` is a method of the player's own Python. */
@@ -47,7 +47,7 @@ const harmless = (c: string) =>
     (/^(cd|ls|cat|less|head|tail|code|pwd|tree|mkdir|crontab -[le]|date|exit|board|boss)\b/.test(c) ||
       /^pytest( -\w+)* \S*$/.test(c) ||
       /^git (add|status|log|diff|commit|push|pull|switch|show)\b/.test(c) ||
-      /^(gh run list|gh pr list|kubectl( -n \S+)? get \w+)$/.test(c)))
+      /^(gh run list|gh pr list|terraform (init|plan|state list)|kubectl( -n \S+)? get \w+)$/.test(c)))
 
 /** Splits at | && ; and →, outside quotes. */
 function stages(line: string): { text: string; sep: string }[] {
@@ -87,6 +87,8 @@ const VERBS: Record<string, number> = {
   airflow: 2,
   gw: 2,
   promtool: 2,
+  amtool: 3,
+  terraform: 2,
   dbt: 1,
   systemctl: 1,
   logcli: 1,
