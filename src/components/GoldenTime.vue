@@ -10,6 +10,7 @@ import {
   goldenNow,
   goldenSeconds,
   hintGolden,
+  hintSeconds,
   mateById,
   passGolden,
   rivalDone,
@@ -34,6 +35,10 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 const left = computed(() => clock(Math.ceil(golden.left)))
 /** calm · hurry (the last minute) · last (the last half). */
 const pace = computed(() => (golden.left <= 30 ? 'last' : golden.left <= 60 ? 'hurry' : 'calm'))
+/** 지옥의 2분: red, and with a price. */
+const hell = computed(() => golden.hell)
+const H = G.hell
+const best = computed(() => (hell.value ? store.hellRush.best : store.golden.best))
 const running = computed(() => golden.phase === 'run')
 
 const duel = computed(() => golden.mode === 'duel')
@@ -44,9 +49,15 @@ const mate = computed(() => (golden.mode === 'relay' ? (mateById[golden.mate] ??
 /** The first problem of your own, right after theirs. */
 const handed = computed(() => mate.value && golden.items[golden.at - 1]?.shown && !golden.items[golden.at]?.shown)
 const kicker = computed(() =>
-  duel.value ? '한 판 대결' : mate.value ? `긴급 · ${mateName.value} 님과 이어달리기` : '긴급 · 골든 타임',
+  hell.value
+    ? '지옥의 2분'
+    : duel.value
+      ? '한 판 대결'
+      : mate.value
+        ? `긴급 · ${mateName.value} 님과 이어달리기`
+        : '긴급 · 골든 타임',
 )
-const most = computed(() => (duel.value ? 3 * G.cash + G.duelCash : mate.value ? 3 * G.cash * 3 : goldenMost))
+const most = computed(() => (duel.value ? 3 * G.cash + G.duelCash : mate.value ? 3 * G.cash * 3 : goldenMost()))
 
 const typed = ref('')
 const box = ref<HTMLInputElement | null>(null)
@@ -78,6 +89,7 @@ const TITLES = {
   B: '급한 불은 껐어요',
   C: '여기까지!',
 }
+const HELL_TITLES = { S: '살아남았어요!', A: '모두 해결!', B: '겨우 버텼어요', C: '불타 버렸어요' }
 const times = computed(() => {
   const r = golden.result
   return r ? 1 + r.speed + r.streak : 1
@@ -85,7 +97,13 @@ const times = computed(() => {
 </script>
 
 <template>
-  <div v-if="golden.phase === 'offer' && goldenEvent" class="cover" role="dialog" aria-label="골든 타임">
+  <div
+    v-if="golden.phase === 'offer' && goldenEvent"
+    class="cover"
+    :class="{ hell }"
+    role="dialog"
+    aria-label="골든 타임"
+  >
     <section class="call" :class="{ calm: duel }">
       <PersonAvatar v-if="mateId" :id="mateId" :size="64" />
       <p class="kicker" :class="{ calm: duel }"><GameIcon v-if="!duel" name="alert" /> {{ kicker }}</p>
@@ -97,7 +115,7 @@ const times = computed(() => {
         </li>
         <li>
           <b>{{ duel ? '3문제' : mate ? '2 + 3문제' : '5문제' }}</b><span>{{
-            duel ? '복습 문제' : mate ? '보고, 이어받기' : '명령 한 번 크기'
+            duel ? '복습 문제' : mate ? '보고, 이어받기' : hell ? '두 번 생각할 크기' : '명령 한 번 크기'
           }}</span>
         </li>
         <li>
@@ -105,26 +123,32 @@ const times = computed(() => {
         </li>
       </ul>
       <p class="fine">
-        게임 시간은 멈춰요. {{ duel ? '져도' : '못 풀어도' }} 잃는 건 없어요.
-        <template v-if="golden.mode === 'rush' && store.golden.best.grade">
-          최고 기록 {{ store.golden.best.grade }} · {{ won(store.golden.best.pay) }}
+        <template v-if="hell">
+          <b>{{ H.pass }}문제를 못 풀면</b> 감봉 {{ won(H.fail.won) }} · 컨디션 -{{ H.fail.condition }} ·
+          {{ mateName }} 호감도 -{{ H.fail.affinity }}. 거절하면 호감도 -{{ H.refuse }}.
+        </template>
+        <template v-else>게임 시간은 멈춰요. {{ duel ? '져도' : '못 풀어도' }} 잃는 건 없어요.</template>
+        <template v-if="golden.mode === 'rush' && best.grade">
+          최고 기록 {{ best.grade }} · {{ won(best.pay) }}
         </template>
         <template v-if="duel && store.duels.wins"> 지금까지 {{ store.duels.wins }}번 이겼어요. </template>
       </p>
       <div class="buttons">
-        <button class="ghost" @click="passGolden">오늘은 넘기기</button>
-        <button class="go" @click="startGolden()">{{ duel ? '좋아요, 해요' : '바로 갈게요' }}</button>
+        <button class="ghost" @click="passGolden">{{ hell ? '못 하겠습니다' : '오늘은 넘기기' }}</button>
+        <button class="go" @click="startGolden()">
+          {{ duel ? '좋아요, 해요' : hell ? '2분이면 됩니다' : '바로 갈게요' }}
+        </button>
       </div>
     </section>
   </div>
 
-  <div v-else-if="golden.phase === 'ready'" class="cover" role="status">
+  <div v-else-if="golden.phase === 'ready'" class="cover" :class="{ hell }" role="status">
     <span :key="golden.countdown" class="count">{{ golden.countdown || '시작!' }}</span>
   </div>
 
   <template v-else-if="running && goldenNow && goldenEvent">
-    <div class="edge" :class="pace" aria-hidden="true" />
-    <section class="panel" :class="pace" aria-label="골든 타임">
+    <div class="edge" :class="[pace, { hell }]" aria-hidden="true" />
+    <section class="panel" :class="[pace, { hell }]" aria-label="골든 타임">
       <span v-if="flash" :key="flash" class="wash" aria-hidden="true" />
       <div class="time" role="timer">
         <strong>{{ left }}</strong>
@@ -194,7 +218,7 @@ const times = computed(() => {
           <button v-if="goldenNow.problem.ask" class="go" type="submit">확인</button>
           <span v-else class="auto">터미널에서 고치면 바로 통과돼요</span>
           <button type="button" class="ghost" :disabled="golden.hint" @click="hintGolden">
-            힌트 -{{ G.hintSeconds }}초
+            힌트 -{{ hintSeconds() }}초
           </button>
           <button type="button" class="ghost" @click="skipGolden">건너뛰기</button>
         </form>
@@ -202,18 +226,31 @@ const times = computed(() => {
     </section>
   </template>
 
-  <div v-else-if="golden.phase === 'result' && golden.result && goldenEvent" class="cover" role="dialog">
+  <div
+    v-else-if="golden.phase === 'result' && golden.result && goldenEvent"
+    class="cover"
+    :class="{ hell }"
+    role="dialog"
+  >
     <section class="card">
       <PersonAvatar v-if="duel && mateId" :id="mateId" :size="72" />
       <span v-else class="grade" :class="golden.result.grade">{{ golden.result.grade }}</span>
-      <h2>{{ duel ? (golden.result.won ? '이겼어요!' : '아깝게 졌어요') : TITLES[golden.result.grade] }}</h2>
+      <h2>
+        {{
+          duel
+            ? golden.result.won
+              ? '이겼어요!'
+              : '아깝게 졌어요'
+            : (hell ? HELL_TITLES : TITLES)[golden.result.grade]
+        }}
+      </h2>
       <p class="say">
         {{
           duel
             ? golden.result.won
               ? goldenEvent.saved
               : goldenEvent.lost
-            : golden.result.missed.length
+            : (hell ? golden.result.cost : golden.result.missed.length)
               ? goldenEvent.lost
               : mate
                 ? `${goldenEvent.saved} ${mateName}: ${mate.end}`
@@ -240,12 +277,20 @@ const times = computed(() => {
           <dt>먼저 끝냄</dt>
           <dd>+{{ won(G.duelCash) }}</dd>
         </div>
+        <div v-if="golden.result.cost" class="cost">
+          <dt>실패의 대가</dt>
+          <dd>
+            -{{ won(golden.result.cost.won) }} · 컨디션 -{{ golden.result.cost.condition }} · 호감도 -{{
+              golden.result.cost.affinity
+            }}
+          </dd>
+        </div>
         <div class="sum">
           <dt>{{ duel ? '받은 돈' : `긴급 대응 수당 ×${times.toFixed(1)}` }}</dt>
           <dd>{{ won(golden.result.pay) }}</dd>
         </div>
       </dl>
-      <p v-if="golden.result.record && golden.result.pay" class="best">최고 기록이에요</p>
+      <p v-if="golden.result.record && golden.result.pay && !golden.result.cost" class="best">최고 기록이에요</p>
       <p v-if="golden.result.missed.length" class="fine">
         약한 곳에 적어 둘게요: {{ golden.result.missed.join(' · ') }}
       </p>
@@ -255,6 +300,43 @@ const times = computed(() => {
 </template>
 
 <style scoped>
+/* 지옥의 2분: the red of 지옥회사 (style.css) in place of the light card and the sky blue. */
+.cover.hell {
+  background: radial-gradient(
+    90% 80% at 50% 110%,
+    var(--hell-deep),
+    color-mix(in srgb, var(--hell-night) 92%, transparent)
+  );
+}
+.hell .call,
+.hell .card {
+  --sky: var(--hell);
+  border-top-color: var(--hell);
+  background: var(--hell-night);
+  color: var(--hell-ink);
+}
+.hell .kicker,
+.cost dd {
+  color: #ff5c7c;
+}
+.hell .terms,
+.hell .sum {
+  border-color: var(--hell-deep);
+}
+.hell .fine,
+.hell .terms span,
+.hell dt {
+  color: var(--hell-dim);
+}
+.hell button.go {
+  background: var(--hell);
+  color: #fff;
+}
+.hell button.ghost {
+  border-color: #7d2a3d;
+  background: transparent;
+  color: var(--hell-ink);
+}
 .cover {
   position: absolute;
   inset: 0;
@@ -751,5 +833,55 @@ dd {
   .wash {
     display: none;
   }
+}
+
+.hell .best {
+  background: var(--hell-deep);
+}
+.panel.hell {
+  --sky: var(--hell);
+  --devil: #ff1f4b;
+  background: var(--hell-night);
+  color: var(--hell-ink);
+  box-shadow:
+    0 0 0 1px var(--hell),
+    0 14px 50px rgba(211, 18, 63, 0.45);
+}
+.panel.hell .time,
+.panel.hell .solved,
+.panel.hell .answer .go {
+  color: #fff;
+}
+.panel.hell .hint {
+  color: #ff8fa3;
+}
+.panel.hell .dots li:not(.now, .solved),
+.panel.hell .bar,
+.panel.hell .answer input,
+.panel.hell .work :deep(.rt-code) {
+  background: var(--hell-deep);
+  color: var(--hell-ink);
+}
+.panel.hell .answer input {
+  border-color: #7d2a3d;
+}
+.panel.hell .answer input::placeholder,
+.panel.hell h3 small,
+.panel.hell .auto {
+  color: var(--hell-dim);
+}
+.edge.hell {
+  box-shadow: inset 0 0 70px 8px rgba(211, 18, 63, 0.55);
+}
+.edge.hell.last {
+  box-shadow: inset 0 0 130px 22px rgba(211, 18, 63, 0.85);
+}
+.hell .grade {
+  background: var(--hell-deep);
+  color: #fff;
+}
+.hell .grade.S,
+.hell .grade.A {
+  background: var(--hell);
 }
 </style>

@@ -9,7 +9,8 @@ import { BOND_LEVELS } from '../data/cutscenes/bond'
 import type { BondPerson } from '../data/cutscenes/bond'
 import { earn } from './wallet'
 import { endFork, startFork } from './ways'
-import { offerFriend, offerGolden } from './golden'
+import { onPath } from './path'
+import { offerFriend, offerGolden, offerHell } from './golden'
 import { startCase } from './side'
 import { startLesson } from './teach'
 import { mainWorkspace } from './workspaces'
@@ -85,7 +86,8 @@ export { payday as runPayday } from './wallet'
 /** Start an emergency now, even if it already happened. */
 /** 골든 타임 now, whatever the day. */
 export function forceGolden() {
-  offerGolden()
+  if (onPath('black')) offerHell()
+  else offerGolden()
 }
 
 /** The next lesson for the intern now. */

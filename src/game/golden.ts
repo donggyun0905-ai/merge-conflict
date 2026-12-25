@@ -4,7 +4,7 @@ import { ANSWER, DAILY_DIR, Rand, dailyById, dailyPool, hashSeed } from '../data
 import type { DailyProblem, DailyTemplate } from '../data/daily'
 import { clearDailyData } from '../data/daily/data'
 import { dropDailyTables } from '../data/daily/sql'
-import { goldenById, goldenEvents } from '../data/golden'
+import { goldenById, goldenEvents, hellEvents } from '../data/golden'
 import { duelById, mateById, mates, rivalById, rivals } from '../data/golden/friends'
 import type { GoldenEvent, RushPart, RushProblem, RushTemplate } from '../data/golden'
 import { ranks } from '../data/ranks'
@@ -13,6 +13,7 @@ import { difficulty } from '../missions/difficulty'
 import { openBelow } from '../os/windows'
 import { displayPath } from '../terminal/io'
 import { addBond } from './bond'
+import { adjustCondition } from './condition'
 import { isContestDay } from './contest'
 import { clearStack, dailyDir, layOut, levelFor, openStacks, problemOf, queueDaily, removeTree } from './daily'
 import { quietMoment } from './discipline'
@@ -26,9 +27,9 @@ import type { CoworkerId } from '../data/bond'
 import { onPath } from './path'
 import { isReviewDay } from './review'
 import { sfx } from './sound'
-import { note, store } from './store'
+import { adjustAffinity, note, store } from './store'
 import { terminalBridge } from './terminalBridge'
-import { earn, won } from './wallet'
+import { earn, spend, won } from './wallet'
 import { addWeak, easeWeak } from './weak'
 import { inTraining } from './work'
 import { mainWorkspace } from './workspaces'
@@ -38,6 +39,7 @@ import { mainWorkspace } from './workspaces'
  * Two of the five are problems the player has met before (복습). They are judged like the 오늘의 문제: the
  * terminal and the answer box write the same answer.txt. Nothing is lost by failing; what was left goes to
  * 약한 곳. It comes about once a week from 주니어 on, at a quiet moment, and can be passed over.
+ * In 지옥회사 it is 지옥의 2분 instead: harder problems, less time, and failing or refusing has a price.
  */
 const G = balance.golden
 const SLOTS: (RushPart | 'review')[] = ['find', 'damage', 'review', 'review', 'act']
@@ -46,7 +48,7 @@ const DUEL: typeof SLOTS = ['review', 'review', 'review']
 const SHOWN = 2
 
 const rushById: Record<string, RushTemplate> = Object.fromEntries(
-  goldenEvents.flatMap((e) => e.problems.map((p) => [p.id, p])),
+  [...goldenEvents, ...hellEvents].flatMap((e) => e.problems.map((p) => [p.id, p])),
 )
 const templateOf = (id: string): RushTemplate | DailyTemplate => (rushById[id] ?? dailyById[id])!
 const made = new Map<string, RushProblem>()
@@ -115,7 +117,10 @@ export function pickReviews(rnd: Rand, count: number): DailyTemplate[] {
     ),
   )
   const rank = (t: DailyTemplate) =>
-    (store.daily.last[t.id] !== undefined ? 100 : 0) + (store.weak[chapterOfProblem(t.id) ?? '']?.points ?? 0)
+    // 지옥의 2분 asks the hardest ones the player can be given.
+    (golden.hell ? t.level * 1000 : 0) +
+    (store.daily.last[t.id] !== undefined ? 100 : 0) +
+    (store.weak[chapterOfProblem(t.id) ?? '']?.points ?? 0)
   const out: DailyTemplate[] = []
   for (const t of pool.sort((a, b) => rank(b) - rank(a))) {
     if (out.length === count) break
@@ -154,12 +159,15 @@ export const goldenNow = computed(() => {
   return { item, template, problem: problemFor(item), dir: dailyDir(template) }
 })
 
-export const goldenSeconds = () => (difficulty.now === 'easy' ? G.easySeconds : G.seconds)
-export const goldenMost = SLOTS.length * G.cash * 3
+/** The numbers of the rush in hand: 지옥의 2분 has its own. */
+const rules = () => (golden.hell ? G.hell : G)
+export const goldenSeconds = () => (difficulty.now === 'easy' ? rules().easySeconds : rules().seconds)
+export const hintSeconds = () => rules().hintSeconds
+export const goldenMost = () => SLOTS.length * rules().cash * 3
 
 /** What a finished rush pays: each solved problem, times speed and streak once all of them are done. */
 export function goldenResult(solved: number, all: number, leftShare: number, streak: number) {
-  const base = solved * G.cash
+  const base = solved * rules().cash
   const whole = solved === all && all > 0
   const speed = whole ? Math.min(1, leftShare / G.fullSpeedAt) : 0
   const run = whole && all > 1 ? Math.max(0, streak - 1) / (all - 1) : 0
@@ -180,6 +188,20 @@ const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
 /** Can one come at this minute? (the day's own minute is decided apart) */
 export function goldenDue(): boolean {
   return calmDay() && store.career.day - store.golden.lastDay >= G.everyDays
+}
+/** 지옥의 2분 today? Emergencies come every day there, so one of those does not keep it away. */
+export function hellDue(): boolean {
+  const { day, rank } = store.career
+  return (
+    onPath('black') &&
+    !inTraining() &&
+    rankIndex(rank) >= rankIndex('junior') &&
+    day >= G.hell.everyDays &&
+    day - store.hellRush.lastDay >= G.hell.everyDays &&
+    !isContestDay(day) &&
+    !isReviewDay(day) &&
+    !store.review.due
+  )
 }
 /** An ordinary working day at the office, with room for one. */
 function calmDay(): boolean {
@@ -205,6 +227,14 @@ export function offerGolden(id = goldenEvents[store.golden.count % goldenEvents.
   return true
 }
 
+/** 마도진's call: the events of 지옥회사 in turn. */
+export function offerHell(id = hellEvents[store.hellRush.count % hellEvents.length]!.id): boolean {
+  if (golden.phase !== 'idle' || !hellEvents.some((e) => e.id === id)) return false
+  store.hellRush.lastDay = store.career.day
+  open(id, 'rush', 'devil', true)
+  return true
+}
+
 /** 대결 and 이어달리기 come in turns, each time with the next colleague. */
 export function offerFriend(mode: GoldenMode = store.duels.count % 2 ? 'relay' : 'duel'): boolean {
   if (golden.phase !== 'idle') return false
@@ -219,8 +249,8 @@ export function offerFriend(mode: GoldenMode = store.duels.count % 2 ? 'relay' :
   return true
 }
 
-function open(id: string, mode: GoldenMode, mate: string) {
-  Object.assign(golden, { eventId: id, mode, mate, rival: [] })
+function open(id: string, mode: GoldenMode, mate: string, hell = false) {
+  Object.assign(golden, { eventId: id, mode, mate, hell, rival: [] })
   golden.result = null
   golden.items = []
   golden.phase = 'offer'
@@ -230,6 +260,10 @@ function open(id: string, mode: GoldenMode, mate: string) {
 export function passGolden() {
   if (golden.phase !== 'offer') return
   golden.phase = 'idle'
+  if (golden.hell) {
+    adjustAffinity('devil', -G.hell.refuse)
+    return note('devil', '못 하겠다고요? 기억해 둘게요.')
+  }
   if (golden.mode === 'duel') return note(golden.mate as CoworkerId, '다음에 한 판 해요!')
   note('taesik', '이번 건은 저희가 볼게요. 하던 일 계속하세요.')
 }
@@ -261,6 +295,9 @@ export function watchNext() {
   next()
 }
 
+/** Where this rush is counted. */
+const book = () => (golden.hell ? store.hellRush : store.golden)
+
 /** Where the terminal was before, to go back to. */
 let cameFrom = ''
 let timer: ReturnType<typeof setInterval> | undefined
@@ -283,7 +320,7 @@ export async function startGolden(seed = hashSeed(`${store.daily.salt}:${store.c
     slipped: false,
     lost: { n: 0, seconds: 0 },
   })
-  if (golden.mode === 'rush') store.golden.count++
+  if (golden.mode === 'rush') book().count++
   cameFrom = store.cwd
   store.view = 'computer'
   // Below the panel with the clock (GoldenTime.vue).
@@ -393,7 +430,7 @@ export async function answerGolden(text: string): Promise<boolean> {
     golden.streak = 0
     golden.slipped = true
     emit('golden.wrong', {})
-    takeSeconds(G.wrongSeconds)
+    takeSeconds(rules().wrongSeconds)
   }
   return ok
 }
@@ -403,7 +440,7 @@ export function hintGolden() {
   golden.hint = true
   golden.slipped = true
   golden.streak = 0
-  takeSeconds(G.hintSeconds)
+  takeSeconds(rules().hintSeconds)
 }
 
 export function skipGolden() {
@@ -434,20 +471,22 @@ export async function finishGolden() {
   const r = duel ? duelResult(solved, won1st) : goldenResult(solved, all, golden.left / golden.total, golden.bestStreak)
   const missed = golden.items.filter((i) => i.state !== 'solved')
   for (const i of missed) addWeak(templateOf(i.id).chapter ?? chapterOfProblem(i.id), 'golden')
-  const best = store.golden.best
+  const best = book().best
   const record = golden.mode === 'rush' && r.pay > best.pay
-  if (record) store.golden.best = { grade: r.grade, pay: r.pay, left: Math.floor(golden.left) }
+  if (record) book().best = { grade: r.grade, pay: r.pay, left: Math.floor(golden.left) }
   if (won1st) store.duels.wins++
   if (golden.mode !== 'rush') addBond(golden.mate as CoworkerId, G.friendBond)
   if (solved === all) {
-    if (golden.mode === 'rush') store.golden.cleared++
+    if (golden.mode === 'rush') book().cleared++
     golden.gauge = 100
   }
+  const cost = golden.hell ? hellEnd(solved, solved === all) : null
   const result: GoldenResult = {
     ...r,
     solved,
     left: Math.floor(golden.left),
     record,
+    cost,
     won: duel ? won1st : null,
     missed: missed.map((i) => templateOf(i.id).title),
   }
@@ -460,7 +499,11 @@ export async function finishGolden() {
       golden.mate as CoworkerId,
       `${won1st ? '이겼어요' : '졌어요'} · ${solved}/${all}${r.pay ? ` · +${won(r.pay)}` : ''}`,
     )
-  else note('taesik', `골든 타임 「${title}」 ${r.grade} 등급 · ${solved}/${all}${r.pay ? ` · +${won(r.pay)}` : ''}`)
+  else
+    note(
+      golden.hell ? 'devil' : 'taesik',
+      `${golden.hell ? '지옥의 2분' : '골든 타임'} 「${title}」 ${r.grade} 등급 · ${solved}/${all}${r.pay ? ` · +${won(r.pay)}` : ''}`,
+    )
   emit('golden.finished', { id: golden.eventId, grade: r.grade })
   await moveTerminal(cameFrom || store.cwd)
   await queueDaily(clearRush)
@@ -470,6 +513,19 @@ export async function finishGolden() {
 export function closeGolden() {
   if (golden.phase !== 'result') return
   golden.phase = 'idle'
+}
+
+/** What 지옥의 2분 leaves behind: 마도진 a little pleased, or a price (never more money than there is). */
+function hellEnd(solved: number, whole: boolean): GoldenResult['cost'] {
+  if (whole) adjustAffinity('devil', G.hell.cleared)
+  if (solved >= G.hell.pass) return null
+  const { fail } = G.hell
+  const cost = { ...fail, won: Math.min(fail.won, Math.max(0, store.wallet.cash)) }
+  store.hellRush.failed++
+  if (cost.won) spend(cost.won, '감봉 · 지옥의 2분')
+  adjustCondition(-fail.condition)
+  adjustAffinity('devil', -fail.affinity)
+  return cost
 }
 
 /** The events' own folders, tables and keys. */
@@ -489,10 +545,12 @@ async function clearRush() {
 export function installGoldenRules() {
   on('clock.tick', ({ minute }) => {
     if (golden.phase !== 'idle' || minute < goldenMinute(store.career.day) || minute > G.to + 30) return
-    const friend = !goldenDue() && friendDue()
-    if ((!goldenDue() && !friend) || !workingNow(minute) || !quietMoment()) return
+    const hell = hellDue()
+    const friend = !hell && !goldenDue() && friendDue()
+    if ((!hell && !goldenDue() && !friend) || !workingNow(minute) || !quietMoment()) return
     if (store.boss.id && store.boss.id === store.work.current && store.boss.lostDay === null) return
-    if (friend) offerFriend()
+    if (hell) offerHell()
+    else if (friend) offerFriend()
     else offerGolden()
   })
 }

@@ -42,7 +42,7 @@ interface About {
   id: string
   title: string
   part: RushPart
-  level?: 1 | 2
+  level?: 1 | 2 | 3
   chapter?: string
 }
 const base = (a: About, stack: StackId, chapter: string) => ({

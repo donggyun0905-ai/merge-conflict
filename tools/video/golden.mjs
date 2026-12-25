@@ -1,4 +1,5 @@
 // 골든 타임 (EVENT=key-leak … for another event than the first): the call, 3-2-1, five problems in the terminal and the answer box, the card at the end.
+// EVENT=hell-night · hell-pay · hell-taken is 지옥의 2분 (지옥회사); with FAIL=1 the time runs out after one problem.
 // The clock is moved on twice (to 1:02 and 0:16) so the video shows the last minute without waiting for it.
 // Playwright films no sound: the game's own music and effects are rendered from what happened and put under it.
 import { execFileSync } from 'node:child_process'
@@ -11,7 +12,9 @@ let sound = null
 let start = 0
 
 const event = process.env.EVENT
-const name = event ? `golden-${event}` : 'golden'
+const hell = !!event?.startsWith('hell-')
+const fail = !!process.env.FAIL
+const name = (event ? `golden-${event}` : 'golden') + (fail ? '-fail' : '')
 
 await record(name, async ({ page, sleep, shot, startedAt }) => {
   const g = (fn, arg) =>
@@ -45,7 +48,10 @@ await record(name, async ({ page, sleep, shot, startedAt }) => {
     store.career.rank = 'mid'
     store.flags.dbAccess = true
     store.mastery.level = { linux: 40, git: 40, sql: 40 }
-    m.offerGolden(id || undefined)
+    if (id?.startsWith('hell-')) {
+      store.path.id = 'black'
+      m.offerHell(id)
+    } else m.offerGolden(id || undefined)
   }, event)
   await page.evaluate(async () => {
     const { on } = await window.__mod('/src/game/events.ts')
@@ -72,7 +78,7 @@ await record(name, async ({ page, sleep, shot, startedAt }) => {
   await sleep(700)
   await shot('offer')
   await sleep(2600)
-  await page.getByRole('button', { name: '바로 갈게요' }).click()
+  await page.getByRole('button', { name: hell ? '2분이면 됩니다' : '바로 갈게요' }).click()
   mark('ready')
   await sleep(1200)
   await shot('ready')
@@ -80,7 +86,7 @@ await record(name, async ({ page, sleep, shot, startedAt }) => {
   mark('run')
   const log = []
   let last = -1
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < (fail ? 1 : 5); i++) {
     await sleep(1100)
     let p = await now()
     // The check after a command can take a moment on a busy machine.
@@ -147,6 +153,12 @@ await record(name, async ({ page, sleep, shot, startedAt }) => {
       await shot('last')
     }
   }
+  if (fail) {
+    await sleep(1500)
+    await g((m) => (m.golden.left = 9))
+    await sleep(4000)
+    await shot('last')
+  }
   await page.locator('.card .grade').waitFor()
   await sleep(800)
   mark('result')
@@ -155,7 +167,8 @@ await record(name, async ({ page, sleep, shot, startedAt }) => {
   start = (t0 - startedAt) / 1000
   const playedFor = (Date.now() - t0) / 1000
   sound = await page.evaluate(async (seconds) => {
-    const { playStep, stepEvents, stepSeconds, tracks } = await window.__mod('/src/audio/music.ts')
+    const { loopedStep, playNote, songChain, songEvents, songStepSeconds } = await window.__mod('/src/audio/songs.ts')
+    const { epics } = await window.__mod('/src/audio/epic.ts')
     const { recipes } = await window.__mod('/src/audio/recipes.ts')
     const { soundSettings } = await window.__mod('/src/game/sound.ts')
     const heard = window.__heard
@@ -170,11 +183,12 @@ await record(name, async ({ page, sleep, shot, startedAt }) => {
     const music = bus(soundSettings.music)
     const sfx = bus(soundSettings.sfx)
     music.gain.setTargetAtTime(0, heard.end, 0.3)
+    const { input } = songChain(ctx, epics.rush, music)
     let t = 0.05
     for (let step = 0; t < heard.end + 1; step++) {
       const x = heard.tempo.filter((c) => c.at <= t).at(-1)?.x ?? 1
-      const sec = stepSeconds(tracks.rush) / x
-      playStep({ ctx, out: music, t }, stepEvents(tracks.rush, step), sec)
+      const sec = songStepSeconds(epics.rush) / x
+      for (const e of songEvents(epics.rush, loopedStep(epics.rush, step))) playNote({ ctx, out: input, t }, e, sec)
       t += sec
     }
     for (const s of heard.sfx) recipes[s.name]({ ctx, out: sfx, t: s.at + 0.02 })
