@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { mainWorkspace } from '../../game/workspaces'
 import { displayPath } from '../../terminal/io'
+import { terminalBridge } from '../../game/terminalBridge'
 import { shellWord } from '../../terminal/gitView'
 import type { Workspace } from '../../terminal/workspace'
 import TerminalPane from '../TerminalPane.vue'
@@ -94,6 +95,18 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => clearInterval(timer))
+
+// The work terminal lets the game type into it (골든 타임).
+if (ws === mainWorkspace) {
+  const bridge = async (cmd: string) => {
+    await term.value?.type(cmd)
+    await read()
+  }
+  onMounted(() => (terminalBridge.type = bridge))
+  onBeforeUnmount(() => {
+    if (terminalBridge.type === bridge) terminalBridge.type = null
+  })
+}
 
 defineExpose({ type })
 </script>

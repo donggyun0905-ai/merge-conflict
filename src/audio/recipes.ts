@@ -19,6 +19,7 @@ export const sfxNames = [
   'star',
   'money',
   'alarm',
+  'tick',
   'door',
   'footsteps',
   'desk-slam',
@@ -269,6 +270,11 @@ export const recipes: Record<SfxName, (s: Synth) => void> = {
       tone(s, { freq: 1046, dur: 0.16, gain: 0.12, type: 'triangle', at: i * 0.38 })
       tone(s, { freq: 1318, dur: 0.16, gain: 0.12, type: 'triangle', at: i * 0.38 + 0.17 })
     }
+  },
+  // One second of the last ten: a dry clock tick.
+  tick: (s) => {
+    strike(s, { freq: 1250, ratios: [1, 2.4], dur: 0.05, gain: 0.16, spread: 0 })
+    strike(s, { freq: 180, ratios: [1], dur: 0.08, gain: 0.14, spread: 0 })
   },
   // A door: the latch, the swing, the soft close against the frame (in the room).
   door: (s) => {

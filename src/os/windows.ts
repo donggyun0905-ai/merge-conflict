@@ -384,6 +384,18 @@ export function openApp(app: AppId) {
   })
 }
 
+/** Bring an app to the front in the space left below `top` (a panel drawn over the desktop). */
+export function openBelow(app: AppId, top: number) {
+  openApp(app)
+  const win = findWin(app)!
+  const { w: bw, h: bh } = desktop.bounds
+  win.maximized = false
+  win.w = Math.min(980, bw - 40)
+  win.h = Math.max(220, bh - top - 16)
+  win.x = Math.round((bw - win.w) / 2)
+  win.y = Math.min(top, bh - 60)
+}
+
 export function closeApp(app: AppId) {
   desktop.windows = desktop.windows.filter((w) => w.app !== app)
 }

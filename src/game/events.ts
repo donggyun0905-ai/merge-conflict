@@ -56,6 +56,11 @@ export interface GameEvents {
   'incident.started': { incidentId: string }
   'incident.resolved': { incidentId: string }
   'incident.failed': { incidentId: string; missionId?: string }
+  /** 골든 타임 (game/golden.ts): offered, one problem solved, over. */
+  'golden.offered': { id: string }
+  'golden.solved': { problemId: string; streak: number }
+  'golden.wrong': Record<string, never>
+  'golden.finished': { id: string; grade: string }
   'review.finished': { grade: string; raise: number }
   'promotion.started': { to: string }
   'career.promoted': { from: string; to: string }

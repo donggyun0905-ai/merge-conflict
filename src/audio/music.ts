@@ -14,6 +14,7 @@ export const trackIds = [
   'overtime',
   'home',
   'incident',
+  'rush',
   'scold',
   'promotion',
   'ending',
@@ -117,6 +118,16 @@ export const tracks: Record<TrackId, Track> = {
     bass: { wave: 'sawtooth', gain: 0.06, pattern: [1, 1, 1, 1, 1, 1, 1, 1] },
     kick: [0, 2, 4, 6],
     hat: [1, 3, 5, 7],
+  },
+  // 골든 타임: driving and tight. The scheduler plays it faster as the time runs out (game/music.ts).
+  rush: {
+    name: '골든 타임',
+    bpm: 144,
+    chords: [chord('D3 F3 A3'), chord('Bb2 D3 F3'), chord('G2 Bb2 D3'), chord('A2 C#3 E3')],
+    arp: { wave: 'sawtooth', gain: 0.022, pattern: [0, 0, 1, 0, 2, 0, 1, 2] },
+    bass: { wave: 'sawtooth', gain: 0.07, pattern: [1, 0, 1, 1, 0, 1, 1, 1] },
+    kick: [0, 2, 4, 6],
+    hat: [1, 3, 5, 6, 7],
   },
   // Called to the 실장's office: low and heavy.
   scold: {

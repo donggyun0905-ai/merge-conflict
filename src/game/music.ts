@@ -4,6 +4,7 @@ import { playStep, stepEvents, stepSeconds, tracks } from '../audio/music'
 import type { TrackId } from '../audio/music'
 import { ending } from './ending'
 import { on } from './events'
+import { golden, rushTempo } from './goldenState'
 import { stage } from './scene'
 import { busLevel, busNode, duckMusic, whenUnlocked } from './sound'
 import { store } from './store'
@@ -27,6 +28,7 @@ export function musicFor(now = Date.now()): TrackId | null {
   if (store.title) return 'title'
   if (stage.scene?.music) return stage.scene.music
   if (music.cue && music.cue.until > now) return music.cue.id
+  if (golden.phase === 'offer' || golden.phase === 'ready' || golden.phase === 'run') return 'rush'
   if (store.incident) return 'incident'
   if (store.view === 'home' || store.home.at) return 'home'
   if (store.clock < 12 * 60) return 'morning'
@@ -73,7 +75,7 @@ export function scheduleMusic() {
   const a = busNode('music')
   if (!playing || !a || a.ctx.state !== 'running') return
   const t = tracks[playing.id]
-  const sec = stepSeconds(t)
+  const sec = stepSeconds(t) / (playing.id === 'rush' ? rushTempo() : 1)
   const now = a.ctx.currentTime
   // After the tab was in the background, pick up from now instead of rushing to catch up.
   if (playing.next < now - 0.1) playing.next = now + 0.05

@@ -118,7 +118,7 @@ export const dailyStreak = computed(() => {
 
 const mentorOf = (t: DailyTemplate): StaffId => stackMentor[t.stack] ?? 'angel'
 
-async function removeTree(disk: Disk, path: string) {
+export async function removeTree(disk: Disk, path: string) {
   if (!(await disk.exists(path))) return
   if (!(await disk.isDir(path))) return disk.pfs.unlink(path)
   for (const name of await disk.pfs.readdir(path)) await removeTree(disk, `${path}/${name}`)
