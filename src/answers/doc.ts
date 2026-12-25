@@ -96,22 +96,23 @@ export function inline(s: string): string {
     .map((part, i) => {
       if (i % 2) return `<code>${esc(part.slice(1, -1))}</code>`
       return esc(part)
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
         .replace(/\[([^\]]+)\]\((#[^)\s]+)\)/g, '<a href="$2">$1</a>')
     })
     .join('')
 }
 
+/** Short tags (`<b>`, no `</li>`): the page has to fit in one D1 row (ADMIN_LIMITS.docBytes). */
 function htmlBlocks(blocks: Block[]): string {
   return blocks
     .map((b) => {
       if ('h' in b) return `<h${b.h} id="${esc(b.id ?? anchor(b.text))}">${inline(b.text)}</h${b.h}>`
       if ('p' in b) return `<p>${inline(b.p).replace(/\n/g, '<br>')}</p>`
       if ('quote' in b) return `<blockquote>${inline(b.quote).replace(/\n/g, '<br>')}</blockquote>`
-      if ('code' in b) return `<pre><code>${esc(b.code.replace(/\n+$/, ''))}</code></pre>`
+      if ('code' in b) return `<pre>${esc(b.code.replace(/\n+$/, ''))}</pre>`
       if ('list' in b) {
         const tag = b.ordered ? 'ol' : 'ul'
-        const items = b.list.map((it) => `<li>${inline(itemText(it))}${htmlBlocks(itemBlocks(it))}</li>`)
+        const items = b.list.map((it) => `<li>${inline(itemText(it))}${htmlBlocks(itemBlocks(it))}`)
         return `<${tag}>\n${items.join('\n')}\n</${tag}>`
       }
       if ('table' in b) {
@@ -131,7 +132,7 @@ h1{font-size:28px;border-bottom:4px solid var(--ink);padding-bottom:8px}
 h2{font-size:22px;margin-top:48px;padding:6px 12px;background:var(--ink);color:#fff;border-radius:6px}
 h3{font-size:17px;margin-top:36px;padding-left:10px;border-left:5px solid var(--sky2)}
 a{color:#0a6fb5}code{background:var(--sky);padding:1px 5px;border-radius:4px;font-size:13.5px}
-pre{line-height:1.5;background:#0b0b0b;color:#e8f4fd;padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{background:none;color:inherit;padding:0}
+pre{line-height:1.5;background:#0b0b0b;color:#e8f4fd;padding:12px 14px;border-radius:8px;overflow-x:auto}
 table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid var(--sky2);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--sky)}
 blockquote{margin:0;padding:8px 14px;background:#fff;border-left:4px solid var(--sky2);color:var(--sub)}
 details{background:#fff;border:1px solid var(--sky2);border-radius:6px;padding:6px 12px;margin:8px 0}summary{cursor:pointer;font-weight:600}`

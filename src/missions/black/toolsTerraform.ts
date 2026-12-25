@@ -138,16 +138,27 @@ moved {
       p.changes.some((c) => c.type === 'aws_s3_bucket' && c.key === t && c.before?.bucket === nameOf(t)),
     )
   const moved = async (ws: Workspace) => (await intact(ws)) && quiet(await planNow(ws.disk, DIR))
+  const kept = async (ws: Workspace) =>
+    readConfig(await sources(ws.disk, DIR)).resources.some((r) => r.type === 'aws_s3_bucket' && r.prevent)
+  /** The code holds the days the audit asked for, and the buckets can't be destroyed: nothing applied yet. */
+  const written = async (ws: Workspace) => {
+    const p = await planNow(ws.disk, DIR)
+    return (
+      quiet(p) &&
+      (await intact(ws)) &&
+      p!.changes.every((c) => c.type !== 'aws_s3_bucket_lifecycle_configuration' || c.action === 'noop') &&
+      (await kept(ws))
+    )
+  }
   const settled = async (ws: Workspace) => {
     const p = await planNow(ws.disk, DIR)
     if (!p || hasWork(p) || !quiet(p) || !(await intact(ws))) return false
     const s = await readCloud(ws.disk)
     const rule = s.buckets[nameOf(LOG)]!.lifecycle?.find((r) => (r.Filter?.Prefix ?? r.Prefix) === 'audit/')
-    const c = readConfig(await sources(ws.disk, DIR))
     return (
       rule?.Expiration?.Days === realDays &&
       teams.every((t) => Object.values(s.buckets[nameOf(t)]!.pab ?? { x: false }).every(Boolean)) &&
-      c.resources.some((r) => r.type === 'aws_s3_bucket' && r.prevent)
+      (await kept(ws))
     )
   }
 
@@ -259,17 +270,22 @@ moved {
         note: 'moved 는 코드에 남아서 다른 사람의 plan 에서도 똑같이 옮겨진다. 번호를 잘못 맞추면 이름이 달라 forces replacement 가 뜬다.',
       },
       {
-        label: 'plan 에 남은 차이 둘을 OPS.md 대로 맞춰 apply (버킷에는 prevent_destroy), 마지막 plan 은 No changes',
-        hint: `보관 기간은 손으로 바꾼 ${realDays}일이 맞으니 코드를 고치고, 공개 차단은 코드가 맞으니 그대로 둬요. 버킷 블록에 \`lifecycle { prevent_destroy = true }\`. \`terraform plan\` 에 보관 기간 줄이 없어진 것을 보고 \`terraform apply\`.`,
-        check: [{ state: settled }],
+        label: `손으로 바꾼 것 가운데 ⟦맞는 것 (보관 ${realDays}일) 을¦남겨야 할 것을⟧ 코드에 옮기고, 버킷에 prevent_destroy 달기 (plan 에 보관 기간 줄이 없게)`,
+        hint: `\`terraform plan\` 의 \`~\` 줄 둘을 OPS.md 와 견줘요. 보관 기간은 손으로 바꾼 ${realDays}일이 맞으니 main.tf 를 고치고, 공개 차단은 코드가 맞으니 코드를 그대로 둬요. 버킷 블록에 \`lifecycle { prevent_destroy = true }\`. 아직 apply 하지 않아요.`,
+        check: [{ state: written }],
         solve: [
           edit('main.tf', `days = ${codeDays}`, `days = ${realDays}`),
           edit('main.tf', TAGS, `${TAGS.slice(0, -2)}\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n`),
           sh('terraform plan -out=tfplan'),
-          sh('terraform apply tfplan'),
-          sh('terraform plan'),
         ],
         note: `코드를 안 고치고 apply 했으면 ${codeDays}일이 넘은 감사 기록이 그 자리에서 지워졌다. 차이가 보이면 어느 쪽이 맞는지부터 정한다.`,
+      },
+      {
+        label: 'apply 하고 (0 to destroy), 마지막 plan 은 No changes',
+        hint: '`terraform plan -out=tfplan` 이 `0 to add, 1 to change, 0 to destroy` 이고 바뀌는 것이 공개 차단뿐인지 보고 `terraform apply tfplan` → `terraform plan`.',
+        check: [{ state: settled }],
+        solve: [sh('terraform apply tfplan'), sh('terraform plan')],
+        note: '반나절만 열기로 한 버킷이 이제야 닫혔다. 손으로 연 것은 손이 기억하지 못한다.',
       },
       saveWork(
         ['main.tf'],

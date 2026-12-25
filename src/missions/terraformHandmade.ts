@@ -178,9 +178,31 @@ async function taken(ws: Workspace) {
   })
   return new Set((state ? held(state) : []).filter((h) => h.inst.attributes.id === EXCHANGE).map((h) => h.type))
 }
+/** The same value with its keys in order, to compare as text. */
+const sorted = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(sorted)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.entries(v)
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .map(([k, x]) => [k, sorted(x)]),
+        )
+      : v
+/** No changes; or only the one asked for in step 3 (the inbox days), written down and not applied yet. */
 const settledPlan = async (ws: Workspace) => {
   const p = await planNow(ws.disk, TF_DIR)
-  return !!p && !hasWork(p)
+  if (!p) return false
+  if (!hasWork(p)) return true
+  const { inbox, asked } = facts()
+  const left = p.changes.filter((c) => c.action !== 'noop')
+  const as = (v: unknown) => JSON.stringify(v).replaceAll(`"days":${asked}}`, `"days":${inbox}}`)
+  return (
+    left.length === 1 &&
+    left[0]!.action === 'update' &&
+    left[0]!.type === 'aws_s3_bucket_lifecycle_configuration' &&
+    as(sorted(left[0]!.before)) === as(sorted(left[0]!.after))
+  )
 }
 const imported = async (ws: Workspace) => (await taken(ws)).has('aws_s3_bucket') && !(await broken(ws))
 const written = async (ws: Workspace) => {
@@ -198,7 +220,12 @@ const kept = async (ws: Workspace) => {
 }
 const days = async (ws: Workspace) =>
   (await real(ws))?.lifecycle?.find((r) => (r.Filter?.Prefix ?? r.Prefix) === 'inbox/')?.Expiration?.Days
-const changed = async (ws: Workspace) => (await written(ws)) && (await days(ws)) === facts().asked && (await kept(ws))
+const appliedNow = async (ws: Workspace) => {
+  const p = await planNow(ws.disk, TF_DIR)
+  return !!p && !hasWork(p)
+}
+const changed = async (ws: Workspace) =>
+  (await written(ws)) && (await appliedNow(ws)) && (await days(ws)) === facts().asked && (await kept(ws))
 
 const IMPORT = (type: string) => `terraform import ${type}.exchange ${EXCHANGE}`
 const TAB = `**클라우드 콘솔** \`Terraform\` 탭 (폴더 \`~/infra-exchange\`)`
