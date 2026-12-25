@@ -5,7 +5,7 @@ import { execute } from './execute'
 import type { PyFile, PyResult } from './execute'
 
 /** What Python can see of the disk: the home folder and the server's folders, without Git internals. */
-const MOUNTS = [HOME, '/srv', '/var/log']
+const MOUNTS = [HOME, '/srv', '/var/log', '/tmp']
 const MAX_FILE = 1_000_000
 
 async function collect(disk: Disk, dir: string, out: PyFile[], dirs: string[]) {

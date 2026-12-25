@@ -2468,6 +2468,9 @@ else:
       .join('')
   }
 
+  /** How deep in `$( … )`: errors there go to the screen, not into the value. */
+  let inside = 0
+
   /** What the running script was called with: its name ($0), then $1 … (null at the prompt). */
   let scriptArgs: string[] | null = null
 
@@ -2505,7 +2508,12 @@ else:
         const j = closing(line, i + 2)
         const inner = line.slice(i + 2, j - 1)
         let captured = ''
-        await pipeline(await substitute(inner), { write: (t) => (captured += t), clear: () => {} })
+        inside++
+        try {
+          await pipeline(await substitute(inner), { write: (t) => (captured += t), clear: () => {} })
+        } finally {
+          inside--
+        }
         out += literal(plainText(captured).replace(/\r/g, '').trim().replace(/\n+/g, ' '), quote === '"')
         i = j - 1
         continue
@@ -2967,6 +2975,7 @@ else:
     if (!stages[0]?.length && given !== null && redirect) stages[0] = parseLine('cat').stages[0] ?? []
     if (!stages[0]?.length) return 0
     await cdc()
+    const err = inside ? screen : io
     let failed = false
     /** The status the last command set itself (curl -f: 22), so `$?` shows the real number. */
     let code = 0
@@ -2980,7 +2989,7 @@ else:
       const glued = name.match(/^cd(\.\.?|~|\/)(.*)$/)
       if (glued && !commands[name]) {
         const dir = glued[1]! + glued[2]!
-        println(io, color.dim(`(진짜 터미널에서는 cd 뒤에 띄어 써요: cd ${dir})`))
+        println(err, color.dim(`(진짜 터미널에서는 cd 뒤에 띄어 써요: cd ${dir})`))
         args = [dir, ...args]
         name = 'cd'
       }
@@ -2991,7 +3000,7 @@ else:
         args.splice(from, 2)
         const path = resolvePath(file, ws.cwd)
         if (!file || !(await exists(path)) || (await isDir(path))) {
-          println(io, `bash: ${file ?? ''}: 그런 파일이나 디렉터리가 없습니다`)
+          println(err, `bash: ${file ?? ''}: 그런 파일이나 디렉터리가 없습니다`)
           return 1
         }
         stdin = await readText(path)
@@ -3014,12 +3023,12 @@ else:
         failed = !(await runScript(name, out, true, args))
         code = failed ? status : 0
       } else if (!cmd) {
-        println(io, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
+        println(err, `${name}: 명령을 찾을 수 없습니다. 'help'를 입력해 보세요.`)
         if (/^(case|function)$/.test(name))
-          println(io, color.dim('(이 터미널은 case 와 함수를 몰라요. if … elif … else … fi 로 써요)'))
+          println(err, color.dim('(이 터미널은 case 와 함수를 몰라요. if … elif … else … fi 로 써요)'))
         // A script in this folder: the shell only looks in PATH, so it wants ./ in front.
         if (/\.(sh|bash)$/.test(name) && (await exists(resolvePath(name, ws.cwd))))
-          println(io, color.dim(`(지금 폴더의 스크립트는 앞에 ./ 를 붙여 실행해요: ./${name})`))
+          println(err, color.dim(`(지금 폴더의 스크립트는 앞에 ./ 를 붙여 실행해요: ./${name})`))
         failed = true
         code = 127
       } else {
@@ -3031,7 +3040,7 @@ else:
           code = status
         } catch (e) {
           if (!(e instanceof ToolError)) throw e
-          println(io, `${name}: ${e.message}`)
+          println(err, `${name}: ${e.message}`)
           failed = true
         }
       }
@@ -3042,11 +3051,11 @@ else:
       /* thrown away */
     } else if (redirect) {
       const path = resolvePath(redirect.file, ws.cwd)
-      if (!redirect.file) println(io, 'bash: 구문 오류: 파일 이름이 없습니다')
-      else if (await isDir(path)) println(io, `bash: ${redirect.file}: 디렉터리입니다`)
+      if (!redirect.file) println(err, 'bash: 구문 오류: 파일 이름이 없습니다')
+      else if (await isDir(path)) println(err, `bash: ${redirect.file}: 디렉터리입니다`)
       else if (!(await isDir(path.slice(0, path.lastIndexOf('/')) || '/'))) {
         // The folder is not there (answers/ before mkdir): bash says so and writes nothing.
-        println(io, `bash: ${redirect.file}: 그런 파일이나 디렉터리가 없습니다`)
+        println(err, `bash: ${redirect.file}: 그런 파일이나 디렉터리가 없습니다`)
         failed = true
       } else {
         const before = redirect.append && (await exists(path)) ? await readText(path) : ''

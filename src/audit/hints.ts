@@ -7,7 +7,7 @@ import type { MissionDef } from '../missions/types'
 
 /** Starts of a terminal command as hints write them. */
 export const CMD =
-  /^(\.\/[\w.-]+|uname|beeline|yarn|parquet|bash|sh|nc|dig|ping|ip|ss|netstat|less|more|vim|vi|nano|stat|file|date|sleep|sudo|tree|code|cd|ls|cat|git|gh|echo|mkdir|grep|curl|python3?|pytest|psql|systemctl|journalctl|gw|vpn|ssh|scp|ssh-keygen|ssh-copy-id|cp|mv|rm|touch|chmod|head|tail|wc|sort|uniq|awk|sed|cut|find|du|df|ps|kill|docker|kubectl|hdfs|spark-submit|airflow|redis-cli|mongosh|kafka-[a-z-]+(\.sh)?|duckdb|aws|logcli|promtool|jq|doccheck|mmdc|erd|dbt|hive|trino|crontab|tar|gzip|zcat|sha256sum|diff|tee|xargs|env|export|pwd|whoami|hostname|spc|ticket|exit)\b/
+  /^(\.\/[\w.-]+|uname|beeline|yarn|parquet|bash|sh|nc|dig|ping|ip|ss|netstat|less|more|vim|vi|nano|stat|file|date|sleep|sudo|tree|code|cd|ls|cat|git|gh|echo|mkdir|grep|curl|python3?|pytest|psql|systemctl|journalctl|gw|vpn|ssh|scp|ssh-keygen|ssh-copy-id|cp|mv|rm|touch|chmod|head|tail|wc|sort|uniq|awk|sed|cut|find|du|df|ps|kill|docker|kubectl|hdfs|spark-submit|airflow|redis-cli|mongosh|kafka-[a-z-]+(\.sh)?|duckdb|aws|logcli|promtool|amtool|terraform|jq|doccheck|mmdc|erd|dbt|hive|trino|crontab|tar|gzip|zcat|sha256sum|diff|tee|xargs|env|export|pwd|whoami|hostname|spc|ticket|exit)\b/
 export const SQL =
   /^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|BEGIN|COMMIT|ROLLBACK|EXPLAIN|GRANT|REVOKE|COPY)\b/i
 /** Commands that open a session the next lines are typed into. */
