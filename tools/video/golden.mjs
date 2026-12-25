@@ -1,4 +1,4 @@
-// 골든 타임: the call, 3-2-1, five problems in the terminal and the answer box, the card at the end.
+// 골든 타임 (EVENT=key-leak … for another event than the first): the call, 3-2-1, five problems in the terminal and the answer box, the card at the end.
 // The clock is moved on twice (to 1:02 and 0:16) so the video shows the last minute without waiting for it.
 // Playwright films no sound: the game's own music and effects are rendered from what happened and put under it.
 import { execFileSync } from 'node:child_process'
@@ -10,7 +10,10 @@ import { OUT, record } from './lib.mjs'
 let sound = null
 let start = 0
 
-await record('golden', async ({ page, sleep, shot, startedAt }) => {
+const event = process.env.EVENT
+const name = event ? `golden-${event}` : 'golden'
+
+await record(name, async ({ page, sleep, shot, startedAt }) => {
   const g = (fn, arg) =>
     page.evaluate(
       async ({ fn, arg }) => {
@@ -38,12 +41,12 @@ await record('golden', async ({ page, sleep, shot, startedAt }) => {
         }
       )
     })
-  await g((m, store) => {
+  await g((m, store, id) => {
     store.career.rank = 'mid'
     store.flags.dbAccess = true
     store.mastery.level = { linux: 40, git: 40, sql: 40 }
-    m.offerGolden()
-  })
+    m.offerGolden(id || undefined)
+  }, event)
   await page.evaluate(async () => {
     const { on } = await window.__mod('/src/game/events.ts')
     const { golden, rushTempo } = await window.__mod('/src/game/goldenState.ts')
@@ -96,22 +99,32 @@ await record('golden', async ({ page, sleep, shot, startedAt }) => {
     await page.keyboard.type(box ? step.replace(/ > answer\.txt$/, '') : step, { delay: 32 })
     await sleep(250)
     await page.keyboard.press('Enter')
+    // A problem that shows a line first: its answer is in the second step (echo … > answer.txt).
+    const second = p.solve[1]?.sh
+    if (second && !box) {
+      await sleep(700)
+      await page.keyboard.type(second, { delay: 32 })
+      await page.keyboard.press('Enter')
+    }
     if (box) {
       await sleep(1300)
-      const answer = await page.evaluate(
-        async (cmd) => {
-          const { mainWorkspace } = await window.__mod('/src/game/workspaces.ts')
-          const { plainText } = await window.__mod('/src/terminal/io.ts')
-          const { createShell } = await window.__mod('/src/terminal/shell.ts')
-          let out = ''
-          await createShell(
-            { write: (s) => (out += s), clear() {} },
-            { ...mainWorkspace, cwd: mainWorkspace.cwd, onCommand() {}, afterChange: async () => {} },
-          ).run(cmd)
-          return plainText(out).trim()
-        },
-        step.replace(/ > answer\.txt$/, ''),
-      )
+      const shown = /^echo (.*) > answer\.txt$/.exec(second ?? '')?.[1]
+      const answer =
+        shown ??
+        (await page.evaluate(
+          async (cmd) => {
+            const { mainWorkspace } = await window.__mod('/src/game/workspaces.ts')
+            const { plainText } = await window.__mod('/src/terminal/io.ts')
+            const { createShell } = await window.__mod('/src/terminal/shell.ts')
+            let out = ''
+            await createShell(
+              { write: (s) => (out += s), clear() {} },
+              { ...mainWorkspace, cwd: mainWorkspace.cwd, onCommand() {}, afterChange: async () => {} },
+            ).run(cmd)
+            return plainText(out).trim()
+          },
+          step.replace(/ > answer\.txt$/, ''),
+        ))
       if (p.at === 0) {
         await page.getByLabel('답', { exact: true }).fill('아마 5개?')
         await page.keyboard.press('Enter')
@@ -177,9 +190,9 @@ await record('golden', async ({ page, sleep, shot, startedAt }) => {
 // Cut to the moment of the call and put the sound under it.
 if (sound && !process.env.NO_VIDEO) {
   const ffmpeg = process.env.FFMPEG ?? 'ffmpeg'
-  const mp4 = path.join(OUT, 'golden.mp4')
-  const silent = path.join(OUT, 'golden-silent.mp4')
-  const pcm = path.join(OUT, 'golden.pcm')
+  const mp4 = path.join(OUT, `${name}.mp4`)
+  const silent = path.join(OUT, `${name}-silent.mp4`)
+  const pcm = path.join(OUT, `${name}.pcm`)
   fs.renameSync(mp4, silent)
   fs.writeFileSync(pcm, Buffer.from(sound, 'base64'))
   const input = ['-ss', start.toFixed(2), '-i', silent, '-f', 's16le', '-ar', '44100', '-ac', '1', '-i', pcm]

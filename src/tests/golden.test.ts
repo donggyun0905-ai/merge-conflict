@@ -79,10 +79,12 @@ describe('골든 타임 문제', () => {
       }
   })
 
-  for (const t of event.problems)
-    it(`${t.title}: 풀기 전엔 아니고, 힌트의 명령으로 풀린다`, async () => {
-      const w = testWorkspace(freshDisk())
-      for (const seed of [1, 2, 3, 4, 5, 6]) {
+  /** One PC for them all: starting a database takes longer than the problems. */
+  let pc: ReturnType<typeof testWorkspace> | undefined
+  for (const t of goldenEvents.flatMap((e) => e.problems))
+    it(`${t.title} (${t.id}): 풀기 전엔 아니고, 힌트의 명령으로 풀린다`, async () => {
+      const w = (pc ??= testWorkspace(freshDisk()))
+      for (const seed of [1, 2, 3, 4]) {
         const p = t.make(new Rand(seed))
         await layOut(w.ws, t, p)
         const c = { ws: w.ws, dir: dailyDir(t) }
@@ -103,6 +105,50 @@ describe('골든 타임 문제', () => {
         }
       }
     }, 60_000)
+
+  it('사건마다 칸이 두 가지 넘게 있고, 주니어도 다섯 문제를 받는다', () => {
+    store.career.rank = 'junior'
+    for (const e of goldenEvents) {
+      for (const part of ['find', 'damage', 'act'] as const) {
+        const own = e.problems.filter((p) => p.part === part)
+        expect(own.length, `${e.id} ${part}`).toBeGreaterThanOrEqual(3)
+        expect(own.filter((p) => ['linux', 'git', 'sql'].includes(p.stack)).length).toBeGreaterThanOrEqual(2)
+      }
+      for (let seed = 1; seed <= 10; seed++) expect(pickRush(e, seed)).toHaveLength(5)
+    }
+  })
+
+  it('한 사건의 문제끼리는 한 PC 에 같이 깔려도 부딪히지 않는다', async () => {
+    const w = testWorkspace(freshDisk())
+    for (const e of goldenEvents) {
+      for (const t of e.problems) await layOut(w.ws, t, t.make(new Rand(9)))
+      for (const t of e.problems) {
+        const p = t.make(new Rand(9))
+        const c = { ws: w.ws, dir: dailyDir(t) }
+        w.ws.cwd = c.dir
+        for (const s of p.solve as { sh: string }[]) await w.shell.run(s.sh)
+        expect(await p.check(c), `${t.id}\n${plainText(w.output.slice(-3).join(''))}`).toBe(true)
+      }
+    }
+  }, 60_000)
+
+  it('가장 많은 것을 묻는 문제는 여러 시드에서 답이 하나다', () => {
+    const top = (id: string, file: string, column: number) => {
+      const t = goldenEvents.flatMap((e) => e.problems).find((p) => p.id === id)!
+      for (let seed = 1; seed <= 200; seed++) {
+        const p = t.make(new Rand(seed))
+        const counts: Record<string, number> = {}
+        for (const l of p.files![file]!.trim().split('\n')) {
+          const v = l.split(' ')[column]!
+          counts[v] = (counts[v] ?? 0) + 1
+        }
+        const [a, b] = Object.entries(counts).sort((x, y) => y[1] - x[1])
+        expect(a![1], `${id} seed ${seed}`).toBeGreaterThan(b![1])
+      }
+    }
+    top('rush-crowd-bot', 'access.log', 1)
+    top('rush-crowd-page', 'access.log', 2)
+  })
 
   it('로그의 답은 여러 시드에서 하나로 정해진다', () => {
     const card = event.problems.find((p) => p.id === 'rush-pay-card')!
