@@ -26,16 +26,19 @@ const SHELL =
   /^(\.\/|~\/bin\/|\S+=\S* )?(beeline|yarn|parquet|bash|sh|nc|dig|ping|ip|ss|netstat|less|more|vim|vi|nano|stat|file|date|sudo|tree|code|cd|ls|cat|git|gh|echo|mkdir|grep|zgrep|curl|python3?|pytest|psql|systemctl|journalctl|gw|vpn|ssh|scp|ssh-keygen|ssh-copy-id|cp|mv|rm|touch|chmod|head|tail|wc|sort|uniq|awk|sed|cut|find|du|df|ps|kill|docker|kubectl|hdfs|spark-submit|airflow|redis-cli|mongosh|kafka-[a-z-]+(\.sh)?|duckdb|aws|logcli|promtool|jq|doccheck|mmdc|erd|dbt|hive|trino|crontab|tar|gzip|zcat|diff|tee|xargs|env|export|hostname|spc|ticket|board|boss)(?=\s|$)/
 const SQL =
   /^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|BEGIN|COMMIT|ROLLBACK|EXPLAIN|GRANT|REVOKE|COPY|MSCK|MERGE)\b/i
-const MONGO = /^db\.\w+/
+/** `db.orders.find(…)`; `db.sleep(5)` is a method of the player's own Python. */
+const MONGO = /^db\.(\w+\.\w+|runCommand|getSiblingDB|version)\(/
 
 /** The SQL words that carry the idea of a query, in the order they come. */
 const SQL_WORDS =
-  /\b(CREATE (?:OR REPLACE )?(?:UNIQUE )?(?:TABLE|VIEW|INDEX|MATERIALIZED VIEW)|ALTER TABLE|INSERT INTO|INSERT OVERWRITE|ON CONFLICT|DO NOTHING|DO UPDATE|UPDATE|DELETE FROM|DISTINCT ON|SELECT DISTINCT|SELECT|FROM|LEFT JOIN|FULL JOIN|JOIN|(?<!IF )NOT EXISTS|(?<!IF |IF NOT |NOT )EXISTS|WHERE|GROUP BY|HAVING|ORDER BY|PARTITION BY|OVER|LIMIT|UNION ALL|UNION|WITH RECURSIVE|WITH|MERGE INTO|MSCK REPAIR TABLE|CREATE (?:OR REPLACE )?FUNCTION|CREATE (?:OR REPLACE )?TRIGGER|DROP TRIGGER|DROP VIEW|DROP TABLE|DROP INDEX|DETACH PARTITION|ATTACH PARTITION|TRUNCATE|CREATE EXTERNAL TABLE|SHOW PARTITIONS|DROP COLUMN|EXPLAIN|ROW_NUMBER|RANK|LAG|LEAD|COUNT|SUM|MIN|MAX|AVG|COALESCE|NULLIF|FOR UPDATE|SKIP LOCKED|RETURNING|FOR VERSION AS OF|DROP CONSTRAINT|ADD CONSTRAINT|DROP PARTITION|CASE)\b/gi
+  /\b(CREATE (?:OR REPLACE )?(?:UNIQUE )?(?:TABLE|VIEW|INDEX|MATERIALIZED VIEW)|ALTER TABLE|INSERT INTO|INSERT OVERWRITE|ON CONFLICT|DO NOTHING|DO UPDATE|UPDATE|DELETE FROM|DISTINCT ON|SELECT DISTINCT(?! ON)|SELECT|FROM|LEFT JOIN|FULL JOIN|JOIN|NOT IN|(?<!IF )NOT EXISTS|(?<!IF |IF NOT |NOT )EXISTS|WHERE|GROUP BY|HAVING|ORDER BY|PARTITION BY|OVER|LIMIT|UNION ALL|UNION|WITH RECURSIVE|WITH|MERGE INTO|MSCK REPAIR TABLE|CREATE (?:OR REPLACE )?FUNCTION|CREATE (?:OR REPLACE )?TRIGGER|DROP TRIGGER|DROP VIEW|DROP TABLE|DROP INDEX|DETACH PARTITION|ATTACH PARTITION|TRUNCATE|CREATE EXTERNAL TABLE|SHOW PARTITIONS|DROP COLUMN|EXPLAIN|ROW_NUMBER|RANK|LAG|LEAD|COUNT|SUM|MIN|MAX|AVG|COALESCE|NULLIF|FOR UPDATE|SKIP LOCKED|RETURNING|FOR VERSION AS OF|DROP CONSTRAINT|ADD CONSTRAINT|DROP PARTITION|CASE)\b/gi
 /** What shapes a query, without the words every query has. */
 const SQL_KEY = /^(SELECT|FROM|WHERE|COUNT|SUM|MIN|MAX|AVG|OVER|LIMIT)$/i
 
 /** `df = pd.read_csv(…)` and `with DAG(…)` are Python, whatever `df` is in a shell and WITH in SQL. */
-const isCode = (c: string) => !/^(\w+ = |with \w+[(:])/.test(c) && (SHELL.test(c) || SQL.test(c) || MONGO.test(c))
+const isCode = (c: string) =>
+  !/^(\w+ = |with \w+[(:]|COPY (?:--from=\S+ )?[^\s('"]+ \S+$)/.test(c) &&
+  (SHELL.test(c) || SQL.test(c) || MONGO.test(c))
 /** Reading a file, moving about, running a test, saving work: nothing worked out is given away. */
 const harmless = (c: string) =>
   /^python3 [\w./-]+\.py\b[^|;&]*$/.test(c) ||
@@ -103,7 +106,10 @@ function verb(stage: string): string {
   // What these two do is the word inside: `redis-cli SET`, `mongosh createIndex`.
   if (cmd === 'redis-cli')
     return [cmd, ...w.slice(1).filter((x) => /^(--)?[A-Za-z]{2,}$/.test(x))].slice(0, 2).join(' ')
-  if (cmd === 'mongosh') return [cmd, ...(/\bdb\.\w+\.(\w+)\(/.exec(stage)?.slice(1) ?? [])].join(' ')
+  if (cmd === 'mongosh') {
+    const does = /\bdb\.\w+\.(\w+)\(/.exec(stage)?.[1] ?? /\b(collMod)\b/.exec(stage)?.[1]
+    return does ? `${cmd} ${does}` : cmd
+  }
   const want = VERBS[cmd] ?? 0
   const rest: string[] = []
   for (let i = 1; i < w.length && rest.length < want; i++) {
@@ -136,11 +142,13 @@ const inner = (line: string) => /(?:-c|-e|--execute|--eval)\s+(["'])([\s\S]*?)\1
 /** The command with its values taken out: `awk … FILE | sort -rn | head -1`. */
 function outline(code: string, keepFlags: boolean): string {
   if (SQL.test(code)) return sqlOutline(code)
-  if (MONGO.test(code)) return (code.match(/^db\.\w+(\.\w+\()?/)?.[0] ?? 'db.…(') + '…)'
+  if (MONGO.test(code)) return (code.match(/^db\.\w+(\.\w+)?\(/)?.[0] ?? 'db.…(') + '…)'
   return stages(code)
     .map(({ text, sep }) => {
       const to = /(>{1,2})\s*(\S+)\s*$/.exec(text)
-      const w = words(to ? text.slice(0, to.index) : text)
+      const asked = to ? text.slice(0, to.index) : text
+      // What runs inside the container has flags of its own: `docker run --rm app:1.0 ls -a`.
+      const w = words(/^\s*docker run\b/.test(asked) ? asked.replace(/^(.*\s[a-z][\w./-]*:[\w.-]+)\s.*$/, '$1') : asked)
       const head = verb(text)
       const query = inner(text)
       const flags = keepFlags ? w.slice(1).filter(isFlag).map(flagName) : []
@@ -200,6 +208,8 @@ const DOES: Record<string, string> = {
   'GROUP BY': '같은 것끼리 묶기',
   HAVING: '묶은 뒤에 거르기',
   'NOT EXISTS': '상대편에 없는 것만',
+  'NOT IN': '목록에 없는 것만',
+  'mongosh collMod': '모음에 규칙 걸기',
   EXISTS: '상대편에 있는 것만',
   JOIN: '짝이 있는 줄만 잇기',
   'LEFT JOIN': '짝이 없어도 왼쪽은 남기기',
@@ -274,7 +284,7 @@ function whereToLook(m: MissionDef, step: MissionStep, hint: string): string {
         if (!label.includes(t[1]!) && /_|\w\w\./.test(t[1]!)) tables.add(t[1]!)
     for (const s of stages(c)) {
       const [cmd = ''] = words(s.text.trim())
-      if (SHELL.test(cmd) && !/^(cd|echo|cat|code|mkdir|exit|python3|git)$/.test(cmd))
+      if (SHELL.test(cmd) && !/^(cd|echo|cat|code|mkdir|exit|python3|git)$/.test(cmd) && s.text.trim() !== 'rm')
         tools.add(cmd.replace(/\.sh$/, ''))
     }
   }
@@ -328,6 +338,7 @@ export function hintTiers(m: MissionDef, step: MissionStep): string[] {
     .replace(/[\s.,:→]/g, '').length
   const how = reword(own ?? hint, (c) => {
     if (keep(c)) return /^echo\b/.test(c) ? outline(c, false) : asked(c)
+    if (/^COPY /.test(c) && !isCode(c) && !own) return 'COPY …'
     if (!isCode(c)) return givesAway(c) && !own && prose > 20 ? named(c) : c
     const tools = toolsIn(c)
     // Mongo's find is not the shell's.

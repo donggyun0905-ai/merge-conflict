@@ -442,7 +442,10 @@ export function createShell(io: TermIO, ws: Workspace) {
       // -A N · -B N · -C N: lines after, before, on both sides of a hit.
       let after = 0
       let before = 0
-      const args = typed.filter((a, i) => {
+      // After `--` nothing is an option: `grep -- -300 file`.
+      const dashes = typed.indexOf('--')
+      const plain = dashes < 0 ? [] : typed.slice(dashes + 1)
+      const args = (dashes < 0 ? typed : typed.slice(0, dashes)).filter((a, i) => {
         const [, flag, inline] = /^-([mABC])(\d*)$/.exec(a) ?? []
         if (!flag) return !(i > 0 && /^-[mABC]$/.test(typed[i - 1]!))
         const n = Number(inline || typed[i + 1])
@@ -467,7 +470,7 @@ export function createShell(io: TermIO, ws: Workspace) {
       }
       if (Number.isNaN(most)) return println(io, 'grep: -m 뒤에는 숫자를 적어요 (예: grep -m 1 글자 파일)')
       const flags = args.filter((a) => /^-[a-zA-Z]+$/.test(a)).join('')
-      const [pattern, ...named] = args.filter((a) => !/^-[a-zA-Z]+$/.test(a))
+      const [pattern, ...named] = [...args.filter((a) => !/^-[a-zA-Z]+$/.test(a)), ...plain]
       if (pattern === undefined) return println(io, 'usage: grep [-i -n -c -v -o -w -l -r] <글자> [파일]')
       const has = (f: string) => flags.includes(f)
       if (has('q')) {
@@ -2514,6 +2517,8 @@ else:
 
   /** A line with && · || · ; , each part a pipeline (the prompt and every line of a script). */
   async function runChain(line: string, out: TermIO) {
+    // Every Linux computer has /tmp; disks saved before it was there get it when it is first named.
+    if (line.includes('/tmp')) await ws.disk.mkdirp('/tmp')
     const again = LOOP.exec(line.trim())
     if (again) return loop(again[1]!, again[2]!, again[3]!, again[4]!, out)
     for (const part of chain(line.trim())) {

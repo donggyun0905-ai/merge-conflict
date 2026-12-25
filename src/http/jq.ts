@@ -661,6 +661,9 @@ function call(name: string, args: Node[], v: Json): Json[] {
       const arr = each(v)
       return [arr.reduce<Json>((a, b) => arith('+', a, b), null)]
     }
+    case 'IN':
+      arity(1)
+      return [run(arg(0), v).some((x) => equal(x, v))]
     case 'any':
       return [each(v).some((x) => (args.length ? run(arg(0), x).some(truthy) : truthy(x)))]
     case 'all':

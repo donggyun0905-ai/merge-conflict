@@ -38,6 +38,7 @@ describe('연습용 jq', () => {
     expect(jq(['-R', '.'], 'a\nb\n', noFiles).out).toBe('"a"\n"b"')
     expect(jq(['-R', '-s', '.'], 'a\nb\n', noFiles).out).toBe('"a\\nb\\n"')
     expect(jq(['.arrivals | length'], data, noFiles).out).toBe('3')
+    expect(jq(['-c', '.arrivals | map(.route | IN("7770", "1007"))'], data, noFiles).out).toBe('[true,false,true]')
     expect(jq(['-c', 'keys'], data, noFiles).out).toBe('["arrivals","station"]')
     expect(jq(['.arrivals[-1].minutes'], data, noFiles).out).toBe('15')
     expect(jq(['.nope'], data, noFiles).out).toBe('null')

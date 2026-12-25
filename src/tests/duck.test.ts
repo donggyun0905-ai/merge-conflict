@@ -202,6 +202,12 @@ describe('DuckDB 분석 SQL (진짜 엔진)', () => {
     expect((await duckBackend()).version).toBe(s.version)
   })
 
+  it('filename 칸은 친 경로 그대로 (실제 duckdb 처럼 폴더가 앞에 안 붙는다)', async () => {
+    await t.ws.disk.writeText(`${HOME}/one.csv`, 'n\n1\n')
+    const sql = "SELECT filename FROM read_csv('one*.csv', filename = true)"
+    expect((await s.exec(sql))[0]!.result.rows).toEqual([['one.csv']])
+  })
+
   it('터미널 duckdb: -c · 출력 모드 · 파이프 · 안내', async () => {
     const term = async (line: string) => {
       const from = t.output.length
