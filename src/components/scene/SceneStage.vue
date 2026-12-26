@@ -228,6 +228,10 @@ onUnmounted(() => {
         <p class="hint" :class="{ ready: done }">클릭 · Enter</p>
       </template>
       <div v-else-if="stage.choices" ref="choicesEl" class="choices" @click.stop>
+        <p v-if="stage.limit" class="limit" :class="{ last: stage.limit.left <= 10 }" role="timer">
+          <span><i :style="{ width: `${(stage.limit.left / stage.limit.total) * 100}%` }" /></span>
+          <b>{{ Math.ceil(stage.limit.left) }}초</b>
+        </p>
         <button v-for="(c, i) in stage.choices" :key="c.id" @click="choose(i)">
           <kbd>{{ i + 1 }}</kbd> {{ c.label }}
         </button>
@@ -483,6 +487,32 @@ onUnmounted(() => {
   display: grid;
   gap: 8px;
   cursor: default;
+}
+.limit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.limit span {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(127, 127, 127, 0.3);
+}
+.limit i {
+  display: block;
+  height: 100%;
+  background: var(--sky-strong);
+}
+.hell .limit i,
+.limit.last i {
+  background: var(--devil);
+}
+.limit.last b {
+  color: var(--devil);
 }
 .choices button {
   display: flex;

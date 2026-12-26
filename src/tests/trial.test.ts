@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { balance } from '../config/balance'
 import { cutsceneById } from '../data/cutscenes'
 import { TRIAL, trialById, trialCases } from '../data/hellTrials'
 import { afterCut } from '../game/cutscene'
 import { choose, advance, playScene, stage } from '../game/scene'
 import { initialProgress, store } from '../game/store'
-import { callTrial, installTrialRules, nextTrial, trialDue } from '../game/trial'
+import { callTrial, installTrialRules, knownTrial, nextTrial, trialDue } from '../game/trial'
 import { examDb, tryQuery } from '../sql/db'
 
 const T = balance.trial
@@ -75,11 +75,58 @@ describe('재판', () => {
     for (let i = 0; i < 200 && stage.scene; i++) {
       await Promise.resolve()
       if (stage.choices) {
-        expect(stage.board?.code).toBeTruthy()
+        if (stage.choices[0]!.id !== 'level:normal') expect(stage.board?.code).toBeTruthy()
         choose(0)
       } else advance()
     }
-    expect((await done).picked).toEqual(['guilty:or-and', 'guilty:self-join'])
+    expect((await done).picked).toEqual(['level:normal', 'guilty:or-and', 'guilty:self-join'])
     expect(stage.board).toBeNull()
+  })
+
+  it('어렵게: 시간 안에 판결하지 못하면 오판이고, 수당은 더 많다', async () => {
+    vi.useFakeTimers()
+    const done = playScene(cutsceneById[TRIAL]!('or-and,self-join'), { delay: async () => {} })
+    for (let i = 0; i < 400 && stage.scene; i++) {
+      await Promise.resolve()
+      if (stage.choices?.[0]!.id === 'level:normal') choose(1)
+      else if (stage.choices?.[0]!.id === 'guilty:or-and') choose(0)
+      else if (stage.choices) {
+        expect(stage.limit).toBeTruthy()
+        vi.advanceTimersByTime(T.hardSeconds * 1000 + 200)
+      } else advance()
+    }
+    vi.useRealTimers()
+    const { picked } = await done
+    // self-join is innocent: saying nothing is not the same as saying so.
+    expect(picked).toEqual(['level:hard', 'guilty:or-and', 'late:self-join'])
+    expect(stage.limit).toBeNull()
+    const cash = store.wallet.cash
+    judge(picked)
+    expect(store.trials.seen['self-join']!.right).toBe(false)
+    expect(store.wallet.cash - cash).toBe(T.cash * balance.level.hard.pay)
+  })
+
+  it('두 번 연속 많이 틀리면 익숙한 분야로 할지 묻기만 한다', () => {
+    const wrong = () => judge(['level:normal', ...nextTrial().map((x) => say(x.id, false))])
+    const called = () => {
+      callTrial()
+      return (store.discipline.queue.at(-1) as { arg: string }).arg.split('|')
+    }
+    wrong()
+    expect(called()).toHaveLength(1)
+    wrong()
+    store.mastery.level.git = 90
+    const [usual, known] = called()
+    expect(usual).toBe(
+      nextTrial()
+        .map((c) => c.id)
+        .join(','),
+    )
+    expect(known!.split(',')).toEqual(knownTrial().map((c) => c.id))
+    expect(knownTrial()[0]!.stack).toBe('git')
+    const first = cutsceneById[TRIAL]!(`${usual}|${known}`).steps.flatMap((s) => ('choose' in s ? [s.choose] : []))
+    expect(first[0]!.map((c) => c.id)).toEqual(['level:normal', 'level:hard', 'level:extra'])
+    judge(nextTrial().map((x) => say(x.id, true)))
+    expect(called()).toHaveLength(1)
   })
 })

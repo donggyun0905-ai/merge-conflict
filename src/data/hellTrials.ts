@@ -1,3 +1,4 @@
+import { balance } from '../config/balance'
 import type { CoworkerId } from './bond'
 import type { SceneDef, SceneStep } from '../game/scene'
 import type { CutsceneEntry } from './cutscenes/index'
@@ -456,10 +457,47 @@ export const trialById: Record<string, TrialCase> = Object.fromEntries(trialCase
 export const TRIAL = 'hell-trial'
 export const TRIAL_SIZE = 3
 
-/** `arg`: the ids of the cases, by comma. */
+const casesOf = (ids = '') => ids.split(',').flatMap((id) => trialById[id] ?? [])
+
+/** The cases one after another. `hard`: no plea, and only so many seconds for each ruling. */
+function hearing(cases: TrialCase[], hard = false): SceneStep[] {
+  return cases.flatMap((c, i): SceneStep[] => {
+    const ruling = (right: boolean, late = false): SceneStep[] => [
+      { sound: right ? 'success' : 'error' },
+      ...(right ? [] : [{ effect: 'shake' as const }]),
+      {
+        say: 'cto',
+        text: `${right ? '옳은 판결.' : late ? '시간 끝. 판결을 못 했으니 오판.' : '오판.'} ${c.guilty ? '유죄' : '무죄'}다. ${c.because}`,
+      },
+      { board: '' },
+      { exit: c.who, to: 'left' },
+    ]
+    return [
+      { enter: c.who, at: 'left', from: 'left' },
+      { board: c.code, title: `${i + 1}/${cases.length} · ${c.title}`, note: `하려던 일: ${c.meant}` },
+      ...(hard ? [] : [{ say: c.who, text: c.plea }]),
+      {
+        choose: [
+          { id: `guilty:${c.id}`, label: '유죄. 하려던 일과 다르게 돈다', then: ruling(c.guilty) },
+          { id: `innocent:${c.id}`, label: '무죄. 하려던 대로 돈다', then: ruling(!c.guilty) },
+        ],
+        ...(hard && {
+          seconds: balance.trial.hardSeconds,
+          late: { id: `late:${c.id}`, label: '', then: ruling(false, true) },
+        }),
+      },
+    ]
+  })
+}
+
+/**
+ * `arg`: the ids of the cases, by comma; after a `|` the ones from the player's best subjects, offered
+ * when the last trials went badly (game/level.ts).
+ */
 function trialScene(arg?: string): SceneDef {
-  const called = (arg ?? '').split(',').flatMap((id) => trialById[id] ?? [])
-  const cases = called.length ? called : trialCases.slice(0, TRIAL_SIZE)
+  const [usual, known] = (arg ?? '').split('|').map(casesOf)
+  const cases = usual?.length ? usual : trialCases.slice(0, TRIAL_SIZE)
+  const { hardSeconds } = balance.trial
   const steps: SceneStep[] = [
     { place: 'meetingRoom' },
     { enter: 'player', at: 'center' },
@@ -468,28 +506,24 @@ function trialScene(arg?: string): SceneDef {
       say: 'cto',
       text: `오늘 부를 코드는 ${cases.length}건. 읽고, 유죄인지 무죄인지 말해요. 느낌으로 판결하면 장부에 적습니다.`,
     },
+    ...(known?.length
+      ? [{ say: 'cto' as const, text: '지난 두 번은 오판이 많았죠. 원하면 손에 익은 분야의 코드로 부를게요.' }]
+      : []),
+    {
+      choose: [
+        { id: 'level:normal', label: '보통으로. 변명까지 듣고 천천히 판결할게요', then: hearing(cases) },
+        {
+          id: 'level:hard',
+          label: `어렵게. 변명 없이 한 건에 ${hardSeconds}초, 수당 ${balance.level.hard.pay}배`,
+          then: hearing(cases, true),
+        },
+        ...(known?.length
+          ? [{ id: 'level:extra', label: '손에 익은 분야로 불러 주세요. 수당은 같아요', then: hearing(known) }]
+          : []),
+      ],
+    },
+    { say: 'cto', text: '폐정. 판결은 장부에 남습니다. 틀린 것은 다시 부를 거예요.' },
   ]
-  cases.forEach((c, i) => {
-    const ruling = (right: boolean): SceneStep[] => [
-      { sound: right ? 'success' : 'error' },
-      ...(right ? [] : [{ effect: 'shake' as const }]),
-      { say: 'cto', text: `${right ? '옳은 판결.' : '오판.'} ${c.guilty ? '유죄' : '무죄'}다. ${c.because}` },
-      { board: '' },
-      { exit: c.who, to: 'left' },
-    ]
-    steps.push(
-      { enter: c.who, at: 'left', from: 'left' },
-      { board: c.code, title: `${i + 1}/${cases.length} · ${c.title}`, note: `하려던 일: ${c.meant}` },
-      { say: c.who, text: c.plea },
-      {
-        choose: [
-          { id: `guilty:${c.id}`, label: '유죄. 하려던 일과 다르게 돈다', then: ruling(c.guilty) },
-          { id: `innocent:${c.id}`, label: '무죄. 하려던 대로 돈다', then: ruling(!c.guilty) },
-        ],
-      },
-    )
-  })
-  steps.push({ say: 'cto', text: '폐정. 판결은 장부에 남습니다. 틀린 것은 다시 부를 거예요.' })
   return { id: TRIAL, title: '염라현의 재판', steps }
 }
 

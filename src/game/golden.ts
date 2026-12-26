@@ -22,6 +22,8 @@ import { emit, on } from './events'
 import { golden, rushTempo } from './goldenState'
 import type { GoldenGrade, GoldenItem, GoldenMode, GoldenResult } from './goldenState'
 import { workingNow } from './leave'
+import { askExtra, countLevel, levelPay } from './level'
+import type { EventKind, EventLevel } from './level'
 import { addMastery, masteryOf } from './mastery'
 import type { CoworkerId } from '../data/bond'
 import { onPath } from './path'
@@ -161,13 +163,34 @@ export const goldenNow = computed(() => {
 
 /** The numbers of the rush in hand: 지옥의 2분 has its own. */
 const rules = () => (golden.hell ? G.hell : G)
-export const goldenSeconds = () => (difficulty.now === 'easy' ? rules().easySeconds : rules().seconds)
+const usualSeconds = () => (difficulty.now === 'easy' ? rules().easySeconds : rules().seconds)
+/** 어렵게 is the same for everyone, whatever the 난이도 of the hints. */
+export function goldenSeconds(level: EventLevel = golden.level): number {
+  if (level === 'normal') return usualSeconds()
+  const { hard, extra } = balance.level
+  const seconds = level === 'hard' ? rules().seconds * hard.time : usualSeconds() * extra.time
+  return Math.round(seconds / 10) * 10
+}
+/** Which failures in a row count for the rush in hand. */
+const kind = (): EventKind => (golden.hell ? 'hell' : golden.mode === 'duel' ? 'duel' : 'rush')
+export const extraOffered = computed(() => askExtra(kind()))
+export function pickLevel(level: EventLevel) {
+  if (golden.phase !== 'offer' || (level === 'extra' && !extraOffered.value)) return
+  golden.level = level
+}
+/** For each solved problem, and for being first. */
+export const goldenCash = () => rules().cash * levelPay(golden.level)
+/** The time left as a share of the usual time: more seconds do not make a rush pay more. */
+function leftShare(): number {
+  const usual = golden.level === 'extra' ? usualSeconds() : golden.total
+  return Math.max(0, usual - (golden.total - golden.left)) / usual
+}
 export const hintSeconds = () => rules().hintSeconds
-export const goldenMost = () => SLOTS.length * rules().cash * 3
+export const goldenMost = () => SLOTS.length * goldenCash() * 3
 
 /** What a finished rush pays: each solved problem, times speed and streak once all of them are done. */
 export function goldenResult(solved: number, all: number, leftShare: number, streak: number) {
-  const base = solved * rules().cash
+  const base = solved * goldenCash()
   const whole = solved === all && all > 0
   const speed = whole ? Math.min(1, leftShare / G.fullSpeedAt) : 0
   const run = whole && all > 1 ? Math.max(0, streak - 1) / (all - 1) : 0
@@ -178,11 +201,11 @@ export function goldenResult(solved: number, all: number, leftShare: number, str
 
 /** 영혼 내기: a race for money both ways (지옥회사). */
 export const betting = computed(() => !!rivalById[golden.eventId]?.bet)
-export const duelPrize = () => (betting.value ? G.hell.betCash : G.duelCash)
+export const duelPrize = () => (betting.value ? G.hell.betCash : G.duelCash) * levelPay(golden.level)
 
 /** A race: what you solved, and more for being first. No multiplying. */
 function duelResult(solved: number, first: boolean, prize: number) {
-  const base = solved * G.cash
+  const base = solved * goldenCash()
   const grade: GoldenGrade = first ? 'A' : solved > 1 ? 'B' : 'C'
   return { grade, base, speed: 0, streak: 0, pay: base + (first ? prize : 0) }
 }
@@ -264,7 +287,7 @@ export function offerFriend(mode: GoldenMode = store.duels.count % 2 ? 'relay' :
 }
 
 function open(id: string, mode: GoldenMode, mate: string, hell = false) {
-  Object.assign(golden, { eventId: id, mode, mate, hell, rival: [] })
+  Object.assign(golden, { eventId: id, mode, mate, hell, rival: [], level: 'normal' })
   golden.result = null
   golden.items = []
   golden.phase = 'offer'
@@ -482,9 +505,7 @@ export async function finishGolden() {
   const all = mine.length
   const duel = golden.mode === 'duel'
   const won1st = duel && solved === all && golden.total - golden.left < golden.rival[golden.rival.length - 1]!
-  const r = duel
-    ? duelResult(solved, won1st, duelPrize())
-    : goldenResult(solved, all, golden.left / golden.total, golden.bestStreak)
+  const r = duel ? duelResult(solved, won1st, duelPrize()) : goldenResult(solved, all, leftShare(), golden.bestStreak)
   const missed = golden.items.filter((i) => i.state !== 'solved')
   for (const i of missed) addWeak(templateOf(i.id).chapter ?? chapterOfProblem(i.id), 'golden')
   const best = book().best
@@ -497,6 +518,7 @@ export async function finishGolden() {
     golden.gauge = 100
   }
   const cost = golden.hell ? hellEnd(solved, solved === all) : null
+  countLevel(kind(), golden.level, golden.hell ? !!cost : duel ? !won1st : r.grade === 'C')
   const stake = betting.value && !won1st ? Math.min(G.hell.bet, Math.max(0, store.wallet.cash)) : 0
   if (stake) spend(stake, '영혼 내기 · 잃은 판돈')
   const result: GoldenResult = {

@@ -61,7 +61,8 @@ export type SceneStep =
    * name …), without it; `direction`: a note for the actor (src/audio/voiceLines.ts).
    */
   | { say: ActorId; text: string; mood?: Mood; voice?: string; direction?: string }
-  | { choose: SceneChoice[] }
+  /** `seconds`: real ones to choose in; then `late` is taken for the player. */
+  | { choose: SceneChoice[]; seconds?: number; late?: SceneChoice }
   /** Code held up for everyone to read, until the next one ('' takes it down). */
   | { board: string; title?: string; note?: string }
   | { effect: 'shake' | 'flash' }
@@ -117,6 +118,8 @@ export const stage = reactive({
   board: null as { code: string; title: string; note: string } | null,
   /** Choices on screen (wait for `choose`). */
   choices: null as SceneChoice[] | null,
+  /** The seconds left to choose in, if the choice has a limit. */
+  limit: null as { left: number; total: number } | null,
   /** The latest effect; `n` changes every time so the same effect can play twice. */
   effect: null as { kind: 'shake' | 'flash'; n: number } | null,
   /** Sounds asked for, newest last (the sound engine plays them; kept for tests). */
@@ -196,6 +199,31 @@ async function walk(id: ActorId, to: Spot) {
 /** Wait for the player: `advance` for a line, `choose` for choices. */
 const waitForPlayer = () => new Promise<number | undefined>((resolve) => (waiting = resolve))
 
+/** What `waiting` hears when the time to choose is up. */
+const LATE = -1
+/** Real seconds fall while the choices are up (not while the page is hidden). */
+function countDown(seconds: number): () => void {
+  const limit = (stage.limit = { left: seconds, total: seconds })
+  let last = Date.now()
+  const timer = setInterval(() => {
+    const now = Date.now()
+    const before = Math.ceil(limit.left)
+    if (typeof document === 'undefined' || !document.hidden) limit.left = Math.max(0, limit.left - (now - last) / 1000)
+    last = now
+    stage.limit = { ...limit }
+    const after = Math.ceil(limit.left)
+    if (after < before && after <= 5 && after > 0) stage.sounds.push('tick')
+    if (limit.left > 0 || !waiting) return
+    const w = waiting
+    waiting = null
+    w(LATE)
+  }, 100)
+  return () => {
+    clearInterval(timer)
+    stage.limit = null
+  }
+}
+
 async function runStep(step: SceneStep, queue: SceneStep[]) {
   if ('place' in step) {
     stage.place = step.place
@@ -242,8 +270,10 @@ async function runStep(step: SceneStep, queue: SceneStep[]) {
     if (step.is !== 'none') await pause(TIMING.gestureHold)
   } else if ('choose' in step) {
     stage.choices = step.choose
+    const stop = step.seconds && step.late && !options.replay ? countDown(step.seconds) : null
     const i = (await waitForPlayer()) ?? 0
-    const choice = step.choose[i] ?? step.choose[0]!
+    stop?.()
+    const choice = (i === LATE ? step.late : step.choose[i]) ?? step.choose[0]!
     stage.choices = null
     picked.push(choice.id)
     queue.unshift(...choice.then)
@@ -282,6 +312,7 @@ export async function playScene(def: SceneDef, opts: PlayOptions = {}): Promise<
       line: null,
       board: null,
       choices: null,
+      limit: null,
       effect: null,
       sounds: [],
       skipping: false,

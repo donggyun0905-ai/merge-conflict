@@ -90,6 +90,11 @@ export const balance = {
   /**
    * 골든 타임 (game/golden.ts): a rush of short problems against real seconds, from 주니어 on.
    */
+  /**
+   * How hard a short event is (game/level.ts), chosen as it starts. `hard`: this share of the seconds, for
+   * this many times the money. After `ask` failures in a row the game asks whether to give more time.
+   */
+  level: { hard: { time: 0.7, pay: 1.5 }, extra: { time: 1.4 }, ask: 2 },
   golden: {
     everyDays: 5,
     /** The game minutes it may come between. */
@@ -165,7 +170,16 @@ export const balance = {
     help: 4,
   },
   /** 염라현의 재판 (game/trial.ts, 지옥회사): on days when nothing else comes, from this minute on. */
-  trial: { fromDay: 12, everyDays: 2, at: 14 * 60, cash: 20_000, allCash: 40_000, affinity: 2, mastery: 1 },
+  trial: {
+    fromDay: 12,
+    everyDays: 2,
+    at: 14 * 60,
+    cash: 20_000,
+    allCash: 40_000,
+    affinity: 2,
+    mastery: 1,
+    hardSeconds: 35,
+  },
   /** 갈림길 (game/ways.ts): a choice between two good ways, and how it went some days later. */
   forks: { fromDay: 10, everyDays: 7, hellEveryDays: 10, endDays: 3, cash: 40_000, bond: 2 },
   /** 연차 · 반차 (game/leave.ts, docs/GAPS_PLAN.md G-2e). */
