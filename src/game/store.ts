@@ -495,6 +495,8 @@ export function initialProgress() {
       open: null as { id: string; pick: string; day: number } | null,
       taken: {} as Record<string, string>,
     },
+    /** 염라현의 재판 (game/trial.ts): the last day one came, how many, and how each case was judged last. */
+    trials: { lastDay: 0, count: 0, seen: {} as Record<string, { day: number; right: boolean }> },
     /** 대결 · 이어달리기 (game/golden.ts): the last day one came, how many so far, and the races won. */
     duels: { lastDay: 0, count: 0, wins: 0 },
     /**

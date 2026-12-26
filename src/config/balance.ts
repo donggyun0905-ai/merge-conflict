@@ -164,6 +164,8 @@ export const balance = {
     /** Condition each Monday for every step he has grown. */
     help: 4,
   },
+  /** 염라현의 재판 (game/trial.ts, 지옥회사): on days when nothing else comes, from this minute on. */
+  trial: { fromDay: 12, everyDays: 2, at: 14 * 60, cash: 20_000, allCash: 40_000, affinity: 2, mastery: 1 },
   /** 갈림길 (game/ways.ts): a choice between two good ways, and how it went some days later. */
   forks: { fromDay: 10, everyDays: 7, hellEveryDays: 10, endDays: 3, cash: 40_000, bond: 2 },
   /** 연차 · 반차 (game/leave.ts, docs/GAPS_PLAN.md G-2e). */
