@@ -6,7 +6,7 @@ import { Rand, hashSeed } from '../data/daily/rand'
 import { dropDailyTables } from '../data/daily/sql'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
-import { sideCaseById, sideCases } from '../data/side'
+import { hellCases, sideCaseById, sideCases } from '../data/side'
 import type { CaseWorld, Clue } from '../data/side'
 import { staffById } from '../data/staff'
 import { HOME } from '../terminal/fs'
@@ -19,7 +19,7 @@ import { emit, on } from './events'
 import { addMastery } from './mastery'
 import { createNote, updateNote } from './notes'
 import { onPath } from './path'
-import { note, say, store } from './store'
+import { adjustAffinity, note, say, store } from './store'
 import { earn, won } from './wallet'
 
 /**
@@ -54,11 +54,13 @@ export const clueNow = computed<{ at: number; clue: Clue; dir: string } | null>(
 export const readyToName = computed(() => !!sideWorld.value && store.side.solved >= sideWorld.value.clues.length)
 
 const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
-const away = () => onPath('founder') || onPath('black')
+const hell = () => onPath('black')
+/** The cases of the company the player is at. */
+export const casesHere = () => (hell() ? hellCases : sideCases)
 
 export function nextCase() {
   const closed = new Set(store.side.closed.map((c) => c.id))
-  return sideCases.find((c) => !closed.has(c.id) && rankIndex(store.career.rank) >= rankIndex(c.rank)) ?? null
+  return casesHere().find((c) => !closed.has(c.id) && rankIndex(store.career.rank) >= rankIndex(c.rank)) ?? null
 }
 
 /** Take the next case: its first clue opens at once. */
@@ -149,16 +151,18 @@ export async function accuse(ws: Workspace, at: number): Promise<boolean> {
   if (s.no) {
     store.side.wrong.push(at)
     emit('side.wrong', { id: c.id })
+    if (hell()) adjustAffinity('devil', -S.hell.wrong)
     return false
   }
   const clean = !store.side.wrong.length
-  const cash = clean ? S.solvedCash : S.laterCash
+  const pay = hell() ? S.hell : S
+  const cash = clean ? pay.solvedCash : pay.laterCash
   const { clues } = sideWorld.value!
   store.side.closed.push({ id: c.id, day: store.career.day, clean })
   Object.assign(store.side, { id: '', opened: 0, solved: 0, wrong: [] })
   earn(cash, `사건 해결 · ${c.title}`)
   addBond(c.from, S.bond)
-  say(c.from, `맞아요. ${c.truth}\n고마워요. 혼자였으면 아직도 헤맸을 거예요.`)
+  say(c.from, hell() ? c.truth : `맞아요. ${c.truth}\n고마워요. 혼자였으면 아직도 헤맸을 거예요.`)
   note(c.from, `사건 해결 · ${c.title} · +${won(cash)}`)
   const n = createNote('blank')
   if (typeof n !== 'string')
@@ -186,10 +190,10 @@ export async function accuse(ws: Workspace, at: number): Promise<boolean> {
 
 /** Each morning: the next clue of the case in hand, or a new case after some days off. */
 export function sideMorning(day: number, ws: Workspace): Promise<void> {
-  if (away()) return Promise.resolve()
+  if (onPath('founder')) return Promise.resolve()
   if (store.side.id) return clueNow.value ? layClue(ws) : openClue(ws)
   const last = store.side.closed[store.side.closed.length - 1]
-  const due = day >= S.fromDay && (!last || day - last.day > S.restDays)
+  const due = day >= S.fromDay && (!last || day - last.day > (hell() ? S.hell.restDays : S.restDays))
   if (!due || rankIndex(store.career.rank) < rankIndex('junior') || !store.flags.dbAccess) return Promise.resolve()
   return startCase(ws)
 }

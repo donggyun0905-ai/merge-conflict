@@ -1,5 +1,5 @@
 import { balance } from '../config/balance'
-import { forkById, forkEnd, forkScene, forks } from '../data/ways'
+import { forkById, forkEnd, forkScene, forks, hellForks } from '../data/ways'
 import type { Fork, Way } from '../data/ways'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -22,8 +22,11 @@ import { earn, won } from './wallet'
 const F = balance.forks
 const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
 
+/** The forks of the company the player is at. */
+export const forksHere = () => (onPath('black') ? hellForks : forks)
+
 export const nextFork = (): Fork | null =>
-  forks.find((f) => !store.forks.taken[f.id] && rankIndex(store.career.rank) >= rankIndex(f.rank)) ?? null
+  forksHere().find((f) => !store.forks.taken[f.id] && rankIndex(store.career.rank) >= rankIndex(f.rank)) ?? null
 
 const queued = (id: string) => store.discipline.queue.some((c) => c.type === 'cut' && c.id === id)
 
@@ -89,7 +92,7 @@ function ended(f: Fork, r: SceneResult) {
 }
 
 export function forkMorning(day: number) {
-  if (onPath('founder') || onPath('black')) return
+  if (onPath('founder')) return
   const o = store.forks.open
   if (o) {
     const way = forkById[o.id]?.ways.find((w) => w.id === o.pick)
@@ -97,13 +100,13 @@ export function forkMorning(day: number) {
     if (day >= o.day + F.endDays) endFork()
     return
   }
-  if (day < F.fromDay || day - store.forks.lastDay < F.everyDays) return
+  if (day < F.fromDay || day - store.forks.lastDay < (onPath('black') ? F.hellEveryDays : F.everyDays)) return
   if (rankIndex(store.career.rank) < rankIndex('junior') || isReviewDay(day) || isContestDay(day)) return
   startFork()
 }
 
 export function installWaysRules() {
-  for (const f of forks) {
+  for (const f of [...forks, ...hellForks]) {
     afterCut[forkScene(f.id)] = (r) => chosen(f, r)
     afterCut[forkEnd(f.id)] = (r) => ended(f, r)
   }

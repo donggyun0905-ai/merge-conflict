@@ -36,6 +36,8 @@ export interface GoldenResult {
   cost: { won: number; condition: number; affinity: number } | null
   /** 대결: who was first (null when nobody raced). */
   won: boolean | null
+  /** 영혼 내기 lost: the money that went. */
+  stake: number
 }
 
 export const golden = reactive({

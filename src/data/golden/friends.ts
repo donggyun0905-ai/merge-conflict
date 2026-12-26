@@ -15,6 +15,8 @@ export interface Rival {
   /** What they say when you were first, and when they were. */
   lost: string
   won: string
+  /** 영혼 내기 (지옥회사): losing costs the stake (balance.golden.hell.bet). */
+  bet?: true
 }
 
 export const rivals: Rival[] = [
@@ -41,11 +43,53 @@ export const rivals: Rival[] = [
   },
 ]
 
-export const rivalById: Record<string, Rival> = Object.fromEntries(rivals.map((r) => [`duel:${r.who}`, r]))
+/** 영혼 내기: the demons of 지옥회사, faster, and for money both ways. Their voices are blackCast.ts'. */
+export const hellRivals: Rival[] = [
+  {
+    who: 'sungho',
+    pace: 40,
+    call: '우리 때는 말이야, 피라미드 하나 놓고 내기를 했어요. 요즘은 돈으로 하지. 세 문제, 먼저 푸는 쪽이 가져가요.',
+    lost: '…천 년 만에 졌군. 내 석판이 느린 거지, 내가 느린 게 아니에요. 가져가요.',
+    won: '내 말 들어서 손해 본 왕조는 없다니까. 판돈은 무덤에 같이 넣어 둘게요.',
+    bet: true,
+  },
+  {
+    who: 'jaehyun',
+    pace: 36,
+    call: '셋이서 심심해. 첫째는 내기하재. 둘째는 네가 진대. 나는 네 편. 세 문제, 어때.',
+    lost: '첫째가 울어. 둘째도 울어. 나만 웃어. 돈은 네 거야. 다음엔 셋이 한 문제씩 나눠 풀 거야.',
+    won: '셋이 이겼어. 머리가 셋이면 반칙이라고? 규정에 없어.',
+    bet: true,
+  },
+  {
+    who: 'yuna',
+    pace: 32,
+    call: '손이 느리다는 소문이 있던데요. 얼어서 그런가 봐요. 세 문제, 먼저 끝내는 쪽이 판돈을 가져가요.',
+    lost: '…조금 녹았네요, 제가. 인정할게요. 이 패배는 얼려서 제 방에 걸어 둘게요.',
+    won: '예상대로예요. 어디서 멈칫했는지 얼려 뒀으니까 보고 가요. 그건 공짜예요.',
+    bet: true,
+  },
+  {
+    who: 'haneul',
+    pace: 34,
+    call: '실장님이 그러시던데, 제가 더 빠르대요. 저는 그런 말 안 했어요. 세 문제로 확인해 볼까요? 돈도 걸고요.',
+    lost: '어머. 이건 소문내지 말아 주세요. 돈은 드릴게요. 꼬리 하나 값이에요.',
+    won: '벌써 끝났어요? 저는 커피도 마셨는데. 이 얘기는… 음, 네 분한테만 할게요.',
+    bet: true,
+  },
+]
+export const duelId = (r: Rival) => `duel:${r.bet ? 'hell-' : ''}${r.who}`
 
-export const duelEvents: GoldenEvent[] = rivals.map((r) => ({
-  id: `duel:${r.who}`,
-  title: `${staffById[r.who].name}의 도전장`,
+export const rivalById: Record<string, Rival> = Object.fromEntries(
+  [...rivals, ...hellRivals].map((r) => [duelId(r), r]),
+)
+
+export const duelEvents: GoldenEvent[] = [...rivals, ...hellRivals].map((r) => ({
+  id: duelId(r),
+  // Read when shown: the names there are the demons'.
+  get title() {
+    return `${staffById[r.who].name}의 ${r.bet ? '영혼 내기' : '도전장'}`
+  },
   call: r.call,
   gauge: '',
   saved: r.lost,

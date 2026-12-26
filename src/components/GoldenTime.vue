@@ -3,7 +3,9 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { balance } from '../config/balance'
 import {
   answerGolden,
+  betting,
   closeGolden,
+  duelPrize,
   golden,
   goldenEvent,
   goldenMost,
@@ -23,6 +25,7 @@ import { won } from '../game/wallet'
 import GameIcon from './GameIcon.vue'
 import PersonAvatar from './PersonAvatar.vue'
 import RichText from './RichText.vue'
+import { cast } from '../data/blackCast'
 import { staffById } from '../data/staff'
 import type { StaffId } from '../data/staff'
 
@@ -38,6 +41,8 @@ const pace = computed(() => (golden.left <= 30 ? 'last' : golden.left <= 60 ? 'h
 /** 지옥의 2분: red, and with a price. */
 const hell = computed(() => golden.hell)
 const H = G.hell
+/** Red for anything at 지옥회사. */
+const red = computed(() => hell.value || cast.black)
 const best = computed(() => (hell.value ? store.hellRush.best : store.golden.best))
 const running = computed(() => golden.phase === 'run')
 
@@ -52,12 +57,14 @@ const kicker = computed(() =>
   hell.value
     ? '지옥의 2분'
     : duel.value
-      ? '한 판 대결'
+      ? betting.value
+        ? '영혼 내기'
+        : '한 판 대결'
       : mate.value
         ? `긴급 · ${mateName.value} 님과 이어달리기`
         : '긴급 · 골든 타임',
 )
-const most = computed(() => (duel.value ? 3 * G.cash + G.duelCash : mate.value ? 3 * G.cash * 3 : goldenMost()))
+const most = computed(() => (duel.value ? 3 * G.cash + duelPrize() : mate.value ? 3 * G.cash * 3 : goldenMost()))
 
 const typed = ref('')
 const box = ref<HTMLInputElement | null>(null)
@@ -100,7 +107,7 @@ const times = computed(() => {
   <div
     v-if="golden.phase === 'offer' && goldenEvent"
     class="cover"
-    :class="{ hell }"
+    :class="{ hell: red }"
     role="dialog"
     aria-label="골든 타임"
   >
@@ -127,6 +134,9 @@ const times = computed(() => {
           <b>{{ H.pass }}문제를 못 풀면</b> 감봉 {{ won(H.fail.won) }} · 컨디션 -{{ H.fail.condition }} ·
           {{ mateName }} 호감도 -{{ H.fail.affinity }}. 거절하면 호감도 -{{ H.refuse }}.
         </template>
+        <template v-else-if="betting">
+          게임 시간은 멈춰요. <b>지면</b> 판돈 {{ won(H.bet) }}을 잃어요. 거절은 공짜예요.
+        </template>
         <template v-else>게임 시간은 멈춰요. {{ duel ? '져도' : '못 풀어도' }} 잃는 건 없어요.</template>
         <template v-if="golden.mode === 'rush' && best.grade">
           최고 기록 {{ best.grade }} · {{ won(best.pay) }}
@@ -142,13 +152,13 @@ const times = computed(() => {
     </section>
   </div>
 
-  <div v-else-if="golden.phase === 'ready'" class="cover" :class="{ hell }" role="status">
+  <div v-else-if="golden.phase === 'ready'" class="cover" :class="{ hell: red }" role="status">
     <span :key="golden.countdown" class="count">{{ golden.countdown || '시작!' }}</span>
   </div>
 
   <template v-else-if="running && goldenNow && goldenEvent">
-    <div class="edge" :class="[pace, { hell }]" aria-hidden="true" />
-    <section class="panel" :class="[pace, { hell }]" aria-label="골든 타임">
+    <div class="edge" :class="[pace, { hell: red }]" aria-hidden="true" />
+    <section class="panel" :class="[pace, { hell: red }]" aria-label="골든 타임">
       <span v-if="flash" :key="flash" class="wash" aria-hidden="true" />
       <div class="time" role="timer">
         <strong>{{ left }}</strong>
@@ -229,7 +239,7 @@ const times = computed(() => {
   <div
     v-else-if="golden.phase === 'result' && golden.result && goldenEvent"
     class="cover"
-    :class="{ hell }"
+    :class="{ hell: red }"
     role="dialog"
   >
     <section class="card">
@@ -275,7 +285,11 @@ const times = computed(() => {
         </div>
         <div v-if="golden.result.won">
           <dt>먼저 끝냄</dt>
-          <dd>+{{ won(G.duelCash) }}</dd>
+          <dd>+{{ won(duelPrize()) }}</dd>
+        </div>
+        <div v-if="golden.result.stake" class="cost">
+          <dt>잃은 판돈</dt>
+          <dd>-{{ won(golden.result.stake) }}</dd>
         </div>
         <div v-if="golden.result.cost" class="cost">
           <dt>실패의 대가</dt>
@@ -316,6 +330,7 @@ const times = computed(() => {
   color: var(--hell-ink);
 }
 .hell .kicker,
+.hell .kicker.calm,
 .cost dd {
   color: #ff5c7c;
 }
