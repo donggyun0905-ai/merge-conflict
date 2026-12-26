@@ -62,6 +62,8 @@ export type SceneStep =
    */
   | { say: ActorId; text: string; mood?: Mood; voice?: string; direction?: string }
   | { choose: SceneChoice[] }
+  /** Code held up for everyone to read, until the next one ('' takes it down). */
+  | { board: string; title?: string; note?: string }
   | { effect: 'shake' | 'flash' }
   | { sound: string }
   | { wait: number }
@@ -111,6 +113,8 @@ export const stage = reactive({
   /** The line being said (waits for `advance`). */
   /** `voice`: the words of its recorded clip, if it may have one (not on the 블랙기업 path's rewritten lines). */
   line: null as { who: ActorId; text: string; voice?: string } | null,
+  /** The code held up (a `board` step). */
+  board: null as { code: string; title: string; note: string } | null,
   /** Choices on screen (wait for `choose`). */
   choices: null as SceneChoice[] | null,
   /** The latest effect; `n` changes every time so the same effect can play twice. */
@@ -243,6 +247,8 @@ async function runStep(step: SceneStep, queue: SceneStep[]) {
     stage.choices = null
     picked.push(choice.id)
     queue.unshift(...choice.then)
+  } else if ('board' in step) {
+    stage.board = step.board ? { code: step.board, title: step.title ?? '', note: step.note ?? '' } : null
   } else if ('effect' in step) {
     if (options.replay) return
     stage.effect = { kind: step.effect, n: (stage.effect?.n ?? 0) + 1 }
@@ -274,6 +280,7 @@ export async function playScene(def: SceneDef, opts: PlayOptions = {}): Promise<
       replay: options.replay,
       still: false,
       line: null,
+      board: null,
       choices: null,
       effect: null,
       sounds: [],
@@ -287,6 +294,7 @@ export async function playScene(def: SceneDef, opts: PlayOptions = {}): Promise<
     stage.scene = null
     stage.actors = {}
     stage.art = null
+    stage.board = null
     stage.replay = false
     stage.still = false
     stage.skipping = false

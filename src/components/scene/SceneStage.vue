@@ -7,6 +7,7 @@ import { playerLook } from '../../game/look'
 import { advance, choose, prefersReducedMotion, skipScene, stage } from '../../game/scene'
 import { spriteUrl } from '../../game/sceneArt'
 import { hellFace, hellSprite } from '../../game/hellArt'
+import CodeText from '../CodeText.vue'
 import HellFace from '../HellFace.vue'
 import { cast } from '../../data/blackCast'
 import type { ActorId, Spot } from '../../game/scene'
@@ -188,6 +189,13 @@ onUnmounted(() => {
         />
       </div>
     </div>
+
+    <figure v-if="stage.board" class="board" @click.stop>
+      <figcaption>
+        <b>{{ stage.board.title }}</b> {{ stage.board.note }}
+      </figcaption>
+      <pre><CodeText :code="stage.board.code" /></pre>
+    </figure>
 
     <div v-if="flashing" class="flash" :class="{ soft: reduced }" aria-hidden="true" />
 
@@ -371,6 +379,46 @@ onUnmounted(() => {
   to {
     opacity: 0;
   }
+}
+.board {
+  position: absolute;
+  z-index: 2;
+  top: 64px;
+  left: 50%;
+  width: min(640px, calc(100% - 32px));
+  max-height: calc(100% - 270px);
+  margin: 0;
+  overflow: auto;
+  translate: -50% 0;
+  border: 1px solid var(--sky-strong);
+  border-radius: 12px;
+  background: #121417;
+  color: #e8edf2;
+  box-shadow: 0 18px 50px rgba(14, 18, 23, 0.45);
+  user-select: text;
+}
+.board figcaption {
+  padding: 11px 16px 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  color: #c9d1d9;
+  font-size: 13.5px;
+}
+.board figcaption b {
+  display: block;
+  color: #fff;
+  font-size: 15px;
+}
+.board pre {
+  margin: 0;
+  padding: 13px 16px 15px;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.hell .board {
+  border-color: var(--hell);
+  background: var(--hell-night);
 }
 .skip {
   position: absolute;
