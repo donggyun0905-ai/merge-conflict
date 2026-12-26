@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { balance } from '../config/balance'
 import { DAILY_DIR, Rand, dailyById, dailyPool } from '../data/daily'
 import type { DailyStep } from '../data/daily'
@@ -22,6 +22,9 @@ import {
   offerHell,
   passGolden,
   passSeconds,
+  pickLevel,
+  extraOffered,
+  goldenSeconds,
   pickRush,
   rivalDone,
   rushTempo,
@@ -29,6 +32,7 @@ import {
   skipGolden,
   startGolden,
   friendDue,
+  finishGolden,
   useGoldenClock,
   watchNext,
 } from '../game/golden'
@@ -268,6 +272,49 @@ describe('골든 타임 진행', () => {
     expect(goldenResult(3, 5, 0, 3)).toMatchObject({ grade: 'B', pay: 90_000 })
     expect(goldenResult(0, 5, 0, 0)).toMatchObject({ grade: 'C', pay: 0 })
   })
+
+  it('어렵게는 본인이 고르고, 시간이 짧은 만큼 더 받는다', async () => {
+    offerGolden(event.id)
+    const most = goldenMost()
+    pickLevel('extra')
+    expect(golden.level).toBe('normal')
+    pickLevel('hard')
+    expect(goldenMost()).toBe(most * balance.level.hard.pay)
+    await startGolden(1)
+    expect(golden.total).toBe(130)
+    expect(goldenResult(5, 5, 0.6, 5).pay).toBe(675_000)
+    // Failing at 어렵게 is not a reason to ask.
+    passSeconds(999)
+    await vi.waitFor(() => expect(golden.phase).toBe('result'))
+    expect(store.slump.rush).toBe(0)
+    closeGolden()
+    offerGolden(event.id)
+    expect(golden.level).toBe('normal')
+  }, 30_000)
+
+  it('두 번 연속 실패하면 시간을 더 줄지 묻고, 받아도 돈은 보통과 같다', async () => {
+    for (let i = 0; i < 2; i++) {
+      offerGolden(event.id)
+      expect(extraOffered.value).toBe(false)
+      await startGolden(1)
+      passSeconds(999)
+      await vi.waitFor(() => expect(golden.phase).toBe('result'))
+      closeGolden()
+    }
+    offerGolden(event.id)
+    expect(extraOffered.value).toBe(true)
+    // Only asked: nothing changes until it is taken.
+    expect(goldenSeconds()).toBe(G.seconds)
+    pickLevel('extra')
+    await startGolden(1)
+    expect(golden.total).toBe(250)
+    for (const i of golden.items) i.state = 'solved'
+    passSeconds(G.seconds)
+    await finishGolden()
+    expect(golden.result).toMatchObject({ solved: 5, speed: 0 })
+    expect(store.slump.rush).toBe(0)
+    closeGolden()
+  }, 30_000)
 
   it('음악은 1분, 30초가 남을 때 빨라진다', () => {
     golden.phase = 'run'

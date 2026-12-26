@@ -489,6 +489,8 @@ export function initialProgress() {
     golden: { lastDay: 0, count: 0, cleared: 0, best: { grade: '', pay: 0, left: 0 } },
     /** 지옥의 2분 (game/golden.ts): the 골든 타임 of 지옥회사, counted apart. */
     hellRush: { lastDay: 0, count: 0, cleared: 0, failed: 0, best: { grade: '', pay: 0, left: 0 } },
+    /** Failures in a row of each short event (game/level.ts). */
+    slump: { rush: 0, hell: 0, duel: 0, trial: 0 },
     /** 갈림길 (game/ways.ts): the last day one came, the one still going on, and the ways taken. */
     forks: {
       lastDay: 0,

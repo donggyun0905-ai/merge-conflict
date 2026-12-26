@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import type { EventLevel } from './level'
 
 /**
  * What is on screen of a 골든 타임 (game/golden.ts runs it). Kept apart and free of imports, so the clock,
@@ -46,6 +47,8 @@ export const golden = reactive({
   mode: 'rush' as GoldenMode,
   /** 지옥의 2분: the hard one of 지옥회사 (balance.golden.hell). */
   hell: false,
+  /** Picked on the card that asks: as usual, 어렵게, or with more time. */
+  level: 'normal' as EventLevel,
   /** The colleague in it. */
   mate: '',
   /** 대결: the seconds after which the other one has each problem done. */

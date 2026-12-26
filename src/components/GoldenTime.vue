@@ -6,7 +6,9 @@ import {
   betting,
   closeGolden,
   duelPrize,
+  extraOffered,
   golden,
+  goldenCash,
   goldenEvent,
   goldenMost,
   goldenNow,
@@ -15,6 +17,7 @@ import {
   hintSeconds,
   mateById,
   passGolden,
+  pickLevel,
   rivalDone,
   skipGolden,
   startGolden,
@@ -35,6 +38,7 @@ import type { StaffId } from '../data/staff'
  */
 const G = balance.golden
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const spoken = (s: number) => `${Math.floor(s / 60)}분${s % 60 ? ` ${s % 60}초` : ''}`
 const left = computed(() => clock(Math.ceil(golden.left)))
 /** calm · hurry (the last minute) · last (the last half). */
 const pace = computed(() => (golden.left <= 30 ? 'last' : golden.left <= 60 ? 'hurry' : 'calm'))
@@ -64,7 +68,14 @@ const kicker = computed(() =>
         ? `긴급 · ${mateName.value} 님과 이어달리기`
         : '긴급 · 골든 타임',
 )
-const most = computed(() => (duel.value ? 3 * G.cash + duelPrize() : mate.value ? 3 * G.cash * 3 : goldenMost()))
+const most = computed(() =>
+  duel.value ? 3 * goldenCash() + duelPrize() : mate.value ? 3 * goldenCash() * 3 : goldenMost(),
+)
+
+const LEVELS = [
+  { id: 'normal', name: '보통' },
+  { id: 'hard', name: '어렵게' },
+] as const
 
 const typed = ref('')
 const box = ref<HTMLInputElement | null>(null)
@@ -116,6 +127,11 @@ const times = computed(() => {
       <p class="kicker" :class="{ calm: duel }"><GameIcon v-if="!duel" name="alert" /> {{ kicker }}</p>
       <h2>{{ goldenEvent.title }}</h2>
       <p class="say">{{ mate ? mate.call : goldenEvent.call }}</p>
+      <div class="levels" role="group" aria-label="난이도">
+        <button v-for="l in LEVELS" :key="l.id" :aria-pressed="golden.level === l.id" @click="pickLevel(l.id)">
+          {{ l.name }}
+        </button>
+      </div>
       <ul class="terms">
         <li>
           <b>{{ clock(goldenSeconds()) }}</b><span>실제 시간</span>
@@ -129,6 +145,16 @@ const times = computed(() => {
           <b>{{ won(most) }}</b><span>{{ duel ? '이기면' : '최대 수당' }}</span>
         </li>
       </ul>
+      <p v-if="extraOffered" class="more">
+        두 번 연속 아쉬웠어요. 시간을 조금 더 드릴까요? 받는 돈은 보통과 같아요.
+        <button
+          class="ghost"
+          :aria-pressed="golden.level === 'extra'"
+          @click="pickLevel(golden.level === 'extra' ? 'normal' : 'extra')"
+        >
+          {{ golden.level === 'extra' ? '원래 시간으로' : `네, ${spoken(goldenSeconds('extra'))}로 할게요` }}
+        </button>
+      </p>
       <p class="fine">
         <template v-if="hell">
           <b>{{ H.pass }}문제를 못 풀면</b> 감봉 {{ won(H.fail.won) }} · 컨디션 -{{ H.fail.condition }} ·
@@ -146,7 +172,9 @@ const times = computed(() => {
       <div class="buttons">
         <button class="ghost" @click="passGolden">{{ hell ? '못 하겠습니다' : '오늘은 넘기기' }}</button>
         <button class="go" @click="startGolden()">
-          {{ duel ? '좋아요, 해요' : hell ? '2분이면 됩니다' : '바로 갈게요' }}
+          {{
+            duel ? '좋아요, 해요' : hell ? (golden.level === 'normal' ? '2분이면 됩니다' : '하겠습니다') : '바로 갈게요'
+          }}
         </button>
       </div>
     </section>
@@ -269,7 +297,7 @@ const times = computed(() => {
       </p>
       <dl>
         <div>
-          <dt>푼 문제</dt>
+          <dt>푼 문제{{ golden.level === 'hard' ? ` (어렵게 ×${balance.level.hard.pay})` : '' }}</dt>
           <dd>
             {{ golden.result.solved }} / {{ golden.items.filter((i) => !i.shown).length }} ·
             {{ won(golden.result.base) }}
@@ -455,6 +483,32 @@ h2 {
   color: #5b6670;
   font-size: 13px;
   line-height: 1.5;
+}
+.levels {
+  display: flex;
+  border: 1px solid #c9d2da;
+  border-radius: 9px;
+}
+.levels button {
+  padding: 7px 22px;
+  background: none;
+  color: inherit;
+}
+.levels button[aria-pressed='true'] {
+  background: var(--sky);
+}
+.more {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.hell .levels {
+  border-color: #7d2a3d;
+}
+.hell .levels button[aria-pressed='true'] {
+  color: #fff;
 }
 .buttons {
   display: flex;
