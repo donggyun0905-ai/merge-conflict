@@ -42,6 +42,7 @@ export type AppId =
   | 'music'
   | 'case'
   | 'teach'
+  | 'stuck'
 
 export interface AppMeta {
   id: AppId
@@ -312,6 +313,7 @@ export const apps: AppMeta[] = [
     h: 660,
     minRank: 'mid',
   },
+  { id: 'stuck', name: '막힌 곳', glyph: '', icon: 'pin', tile: '#e4f2fb', ink: '#121417', w: 760, h: 680 },
   { id: 'music', name: '음악', glyph: '', icon: 'music', tile: '#121417', ink: '#8fcdf0', w: 640, h: 640 },
   { id: 'shop', name: '다티몰', glyph: '', icon: 'bag', tile: '#e4f2fb', ink: '#121417', w: 820, h: 580 },
   {

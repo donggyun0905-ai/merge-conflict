@@ -56,6 +56,11 @@ export const playLog = reactive({
   since: null as number | null,
 })
 
+/** Without a key or the mouse for this long the player has walked away: the time after it does not count. */
+export const IDLE_MS = 5 * 60_000
+/** The last key or mouse move (null: none seen yet, nothing is taken off). */
+let touched: number | null = null
+
 let now = () => Date.now()
 /** For tests: a clock to use instead of the real one. */
 export function useClock(clock: () => number) {
@@ -80,7 +85,8 @@ function settle() {
   const at = playLog.open
   if (at === null || playLog.since === null) return
   const t = now()
-  playLog.steps[at]!.ms += Math.max(0, t - playLog.since)
+  const until = touched === null ? t : Math.min(t, Math.max(touched, playLog.since) + IDLE_MS)
+  playLog.steps[at]!.ms += Math.max(0, until - playLog.since)
   playLog.since = t
 }
 
@@ -134,6 +140,13 @@ function bump(missionId: string, field: 'hints' | 'stuck' | 'fails') {
 /** A save was loaded (or work is open and nothing is timed): start timing where it stands. */
 export function resumePlaytest() {
   if (playLog.open === null) openNext()
+}
+
+/** A key or the mouse: whoever plays is here. */
+export function touch() {
+  // Settled first, so a long absence is cut off before the clock runs on.
+  if (touched !== null && now() - touched > IDLE_MS) settle()
+  touched = now()
 }
 
 /** The page was hidden or shown again: time away does not count. */
@@ -191,5 +204,8 @@ export function installPlaytestRules() {
   on('mission.tried', ({ missionId }) => bump(missionId, 'fails'))
   on('mission.hinted', ({ missionId }) => bump(missionId, 'hints'))
   on('mission.stuck', ({ missionId }) => bump(missionId, 'stuck'))
+  if (typeof document !== 'undefined')
+    for (const e of ['keydown', 'pointerdown', 'pointermove', 'wheel'])
+      document.addEventListener(e, touch, { capture: true, passive: true })
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => setVisible(!document.hidden))
 }

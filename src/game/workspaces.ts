@@ -14,6 +14,7 @@ import { checkDrill } from './drill'
 import { runMusic } from './player'
 import { checkGolden } from './golden'
 import { checkSide, runCase } from './side'
+import { runStuck } from './stuckSpots'
 import { runTeach } from './teach'
 import { checkHard } from './hard'
 import { checkTeam, runBoard } from './team'
@@ -87,6 +88,7 @@ export const mainWorkspace: Workspace = {
   afterSql: () => checkDb(mainWorkspace),
   onMainPushRejected: () => emit('push.rejected', { branch: 'main' }),
   music: runMusic,
+  stuck: runStuck,
   teach: (args, io) => runTeach(mainWorkspace, args, io),
   case: (args, io) => runCase(mainWorkspace, args, io),
   board: (args, io) => runBoard(mainWorkspace, args, io),
