@@ -288,7 +288,7 @@ const written: MissionDef[] = [
   dbtTraining,
   icebergTraining,
   rebalanceStorm,
-  // 시니어에서 리드로 이어지는 중간 크기 업무 (G-14)
+  // 시니어에서 리드로 이어지는 중간 크기 업무 (G-16)
   ...seniorBuilds,
   leadReview,
   sprintPlan,
@@ -324,7 +324,7 @@ const written: MissionDef[] = [
   ...comebackMissions,
 ]
 
-// 리드 · CTO 문서 업무에는 문서를 쓰기 전에 직접 확인할 것들이 더 있어요 (deeper/).
+// 리드 · CTO 문서 업무와 미들 뒤쪽 업무에는 기록에서 직접 확인할 것들이 더 있어요 (deeper/).
 export const missions: MissionDef[] = written.map(withQuestions)
 
 // 난이도 (difficulty.ts): labels and summaries written for both read as the one in play.

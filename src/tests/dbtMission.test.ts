@@ -24,7 +24,8 @@ async function ready(def: typeof job, cwd: string) {
 describe('dbt 교육 · 리니지 업무 (G-6d-2)', { timeout: 120_000 }, () => {
   it('자리: 교육이 업무 앞, 업무는 미들 순번 · 데이터 플랫폼 일, 가르치는 사람은 김하늘', () => {
     expect(missionById[dbtTraining.id]).toBe(dbtTraining)
-    expect(missionById[job.id]).toBe(job)
+    // With its questions put in (missions/deeper), so not the very same object.
+    expect(missionById[job.id]).toMatchObject({ title: job.title, rank: job.rank })
     expect(trainingBefore[job.id]).toEqual(['edu-dbt-basics'])
     expect(rankTrack.mid).toContain(job.id)
     expect(dataPlatformMissions).toContain(job.id)

@@ -22,7 +22,7 @@ import {
 import { BS, TODO, heredoc } from './leadBuild1'
 
 /**
- * 시니어 뒤쪽의 다리 업무 여섯 (docs/GAPS_PLAN.md G-14): 시니어's jobs were as small as 주니어's and a 리드's twice
+ * 시니어 뒤쪽의 다리 업무 여섯 (docs/GAPS_PLAN.md G-16): 시니어's jobs were as small as 주니어's and a 리드's twice
  * as large at once. These grow from one to the other: two tools joined, a function or two from empty, and a
  * result someone else has to rely on. In the shape of the black kit, handed out at 본사.
  */

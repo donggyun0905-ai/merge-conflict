@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { rankTrack } from '../data/campaign'
 import { missionById, missions } from '../missions'
 import { isTraining } from '../missions/onboarding'
 import { effort } from '../missions/effort'
@@ -6,7 +7,7 @@ import { DEALS, deal } from '../missions/black/deal'
 import { TARGET_PERCENT } from '../missions/ctoCloudCost'
 import { TCO } from '../missions/ctoBuyBuild'
 import { PACKS } from '../missions/deeper'
-import { saysFact } from '../missions/deeper/kit'
+import { median, saysFact } from '../missions/deeper/kit'
 import { difficulty } from '../missions/difficulty'
 import { runSql } from '../sql/console'
 import { plainText } from '../terminal/io'
@@ -80,7 +81,7 @@ it('리드 · CTO 문서 업무는 시니어 업무의 가운데보다 손이 �
     .filter((m) => m.rank === '시니어' && !m.path && !isTraining(m.id))
     .map(effort)
     .sort((a, b) => a - b)
-  for (const id of Object.keys(PACKS))
+  for (const id of Object.keys(PACKS).filter((x) => missionById[x]!.rank !== '미들'))
     expect(effort(missionById[id]!), id).toBeGreaterThan(senior[Math.floor(senior.length * 0.75)]!)
 })
 
@@ -129,4 +130,10 @@ describe('확인 단계의 판정', () => {
     expect(await def.steps.find((s) => s.id === 'driver')!.check(ws)).toBe(false)
     expect(await disk.readText(`${ws.cwd}/okr/inquiries.csv`)).toContain('week,inquiries')
   })
+})
+
+it('미들의 뒤쪽 절반은 앞쪽보다 손이 많이 간다', () => {
+  const sizes = rankTrack.mid!.filter((id) => !isTraining(id)).map((id) => effort(missionById[id]!))
+  const half = sizes.length >> 1
+  expect(median(sizes.slice(half))).toBeGreaterThan(median(sizes.slice(0, half)) * 1.4)
 })

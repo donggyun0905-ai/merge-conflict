@@ -2,6 +2,7 @@ import type { MissionDef } from '../types'
 import { adrPack, buyBuildPack, cloudPack, ismsPack, noticePack, roadmapPack, sloPack } from './cto'
 import { deeper } from './kit'
 import type { Pack } from './kit'
+import { dockerPack, hdfsPack, lineagePack, sparkPack } from './mid'
 import {
   appraisalPack,
   debtPack,
@@ -16,8 +17,12 @@ import {
   sprintPack,
 } from './lead'
 
-/** The questions put into each 리드 · CTO document job, by mission id. */
+/** The questions put into the later 미들 jobs and each 리드 · CTO document job, by mission id. */
 export const PACKS: Record<string, Pack> = {
+  'mart-lineage-impact': lineagePack,
+  'spark-broadcast-join': sparkPack,
+  'docker-batch-image': dockerPack,
+  'hdfs-small-files': hdfsPack,
   'lead-sprint-plan': sprintPack,
   'lead-incident-command': incidentPack,
   'lead-dora-metrics': doraPack,

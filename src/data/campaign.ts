@@ -145,7 +145,7 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'schema-evolution',
     // CDC (docs/GAPS_PLAN.md G-6c): the nightly full dump replaced by Debezium on the members table.
     'cdc-replace-batch',
-    // From here each job is a little larger than the one before, up to a 리드's (docs/GAPS_PLAN.md G-14).
+    // From here each job is a little larger than the one before, up to a 리드's (docs/GAPS_PLAN.md G-16).
     // Terraform (2026-12-25 보완점 3): a bucket made by hand brought under code, unchanged.
     'terraform-handmade-bucket',
     // 쉬는 날 · 실패 알림 (2026-12-25 보완점 3): branch, trigger rules, the follow-up of the settlement batch.
@@ -345,7 +345,7 @@ export function withReview(own: string[], review: string[]): string[] {
 }
 
 /**
- * 판마다 섞기 (docs/GAPS_PLAN.md G-15, 2026-12-26 사용자 결정): pairs of a rank's work of about the same size. A new
+ * 판마다 섞기 (docs/GAPS_PLAN.md G-17, 2026-12-26 사용자 결정): pairs of a rank's work of about the same size. A new
  * game at 본사 hands out one of each pair, and the other can be taken in the 기록실. No 기초 교육 is in a pair, nor
  * work that an emergency builds on (data/incidents.ts `after`).
  */
