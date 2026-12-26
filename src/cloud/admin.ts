@@ -21,9 +21,27 @@ export const ADMIN_LIMITS = {
   /** Wrong logins per address in a window before it has to wait. */
   failMax: 5,
   failWindowSec: 15 * 60,
-  /** Largest page accepted, in bytes. D1 keeps up to 2 MB a row. */
-  docBytes: 1_900_000,
+  /** Largest page accepted, in bytes. */
+  docBytes: 6_000_000,
+  /** D1 keeps up to 2 MB a row: a longer page goes into several, of this many characters (3 bytes each at most). */
+  partChars: 600_000,
 }
+
+/** A page cut into rows, never in the middle of a character. */
+export function partsOf(html: string, size = ADMIN_LIMITS.partChars): string[] {
+  const parts: string[] = []
+  for (let from = 0; from < html.length;) {
+    let to = Math.min(from + size, html.length)
+    const last = html.charCodeAt(to - 1)
+    if (to < html.length && to - from > 1 && last >= 0xd800 && last < 0xdc00) to--
+    parts.push(html.slice(from, to))
+    from = to
+  }
+  return parts
+}
+
+/** The row of a page's part: the first keeps the page's own id, as before there were parts. */
+const partId = (i: number) => (i ? `${DOC_ID}:${i}` : DOC_ID)
 
 const DOC_ID = 'answers'
 
@@ -200,7 +218,7 @@ export async function handleAdmin(request: Request, env: AdminEnv): Promise<Resp
     if (!sameOrigin(request)) return send('', 403)
     if (!env.DB) return send(uploadForm('D1 이 연결돼 있지 않아 저장할 수 없어요 (Bindings 의 DB).'), 503)
     if ((Number(request.headers.get('content-length')) || 0) > ADMIN_LIMITS.docBytes + 10_000)
-      return send(uploadForm('파일이 너무 커요 (1.9MB 까지).'), 413)
+      return send(uploadForm('파일이 너무 커요 (6MB 까지).'), 413)
     let html = ''
     try {
       const file = (await request.formData()).get('file')
@@ -209,19 +227,31 @@ export async function handleAdmin(request: Request, env: AdminEnv): Promise<Resp
       return send(uploadForm('파일을 읽지 못했어요.'), 400)
     }
     if (!html.trim() || new TextEncoder().encode(html).length > ADMIN_LIMITS.docBytes)
-      return send(uploadForm('비어 있거나 너무 큰 파일이에요 (1.9MB 까지).'), 400)
-    await env.DB.prepare(
-      'INSERT INTO admin_docs (id, html, updated_at) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET html = excluded.html, updated_at = excluded.updated_at',
-    )
-      .bind(DOC_ID, html, now)
-      .run()
+      return send(uploadForm('비어 있거나 너무 큰 파일이에요 (6MB 까지).'), 400)
+    const parts = partsOf(html)
+    for (const [n, part] of parts.entries())
+      await env.DB.prepare(
+        'INSERT INTO admin_docs (id, html, updated_at) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET html = excluded.html, updated_at = excluded.updated_at',
+      )
+        .bind(partId(n), part, now)
+        .run()
+    // What a longer page before this one leaves behind.
+    for (let n = parts.length; await readPart(env.DB, n); n++)
+      await env.DB.prepare('DELETE FROM admin_docs WHERE id = ?').bind(partId(n)).run()
     return new Response(null, { status: 303, headers: { location: '/admin', ...ADMIN_HEADERS } })
   }
 
   if (path !== '/admin' || request.method !== 'GET') return send(shell('없음', '<h1>없는 페이지예요</h1>'), 404)
-  const row = env.DB
-    ? await env.DB.prepare('SELECT html FROM admin_docs WHERE id = ?').bind(DOC_ID).first<{ html: string }>()
-    : null
-  if (!row) return send(uploadForm('아직 올린 답지가 없어요.'))
-  return send(row.html)
+  let page = ''
+  for (let n = 0; env.DB; n++) {
+    const part = await readPart(env.DB, n)
+    if (!part) break
+    page += part
+  }
+  return send(page || uploadForm('아직 올린 답지가 없어요.'))
+}
+
+async function readPart(db: D1Like, n: number): Promise<string | null> {
+  const row = await db.prepare('SELECT html FROM admin_docs WHERE id = ?').bind(partId(n)).first<{ html: string }>()
+  return row?.html ?? null
 }
