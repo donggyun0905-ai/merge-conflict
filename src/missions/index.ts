@@ -324,7 +324,7 @@ const written: MissionDef[] = [
   ...comebackMissions,
 ]
 
-// 리드 · CTO 문서 업무와 미들 뒤쪽 업무에는 기록에서 직접 확인할 것들이 더 있어요 (deeper/).
+// 리드 · CTO 문서 업무와 미들 뒤쪽 · 시니어 앞쪽 업무에는 기록에서 직접 확인할 것들이 더 있어요 (deeper/).
 export const missions: MissionDef[] = written.map(withQuestions)
 
 // 난이도 (difficulty.ts): labels and summaries written for both read as the one in play.

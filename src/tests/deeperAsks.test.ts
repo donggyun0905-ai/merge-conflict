@@ -81,7 +81,9 @@ it('리드 · CTO 문서 업무는 시니어 업무의 가운데보다 손이 �
     .filter((m) => m.rank === '시니어' && !m.path && !isTraining(m.id))
     .map(effort)
     .sort((a, b) => a - b)
-  for (const id of Object.keys(PACKS).filter((x) => missionById[x]!.rank !== '미들'))
+  for (const id of Object.keys(PACKS).filter(
+    (x) => missionById[x]!.rank !== '미들' && missionById[x]!.rank !== '시니어',
+  ))
     expect(effort(missionById[id]!), id).toBeGreaterThan(senior[Math.floor(senior.length * 0.75)]!)
 })
 
@@ -136,4 +138,11 @@ it('미들의 뒤쪽 절반은 앞쪽보다 손이 많이 간다', () => {
   const sizes = rankTrack.mid!.filter((id) => !isTraining(id)).map((id) => effort(missionById[id]!))
   const half = sizes.length >> 1
   expect(median(sizes.slice(half))).toBeGreaterThan(median(sizes.slice(0, half)) * 1.4)
+})
+
+it('시니어의 앞쪽 절반이 미들의 뒤쪽 절반보다 가볍지 않다 (진급하면 쉬워지지 않게)', () => {
+  const sizes = (rank: 'mid' | 'senior') =>
+    rankTrack[rank]!.filter((id) => !isTraining(id)).map((id) => effort(missionById[id]!))
+  const [mid, senior] = [sizes('mid'), sizes('senior')]
+  expect(median(senior.slice(0, senior.length >> 1))).toBeGreaterThan(median(mid.slice(mid.length >> 1)) * 0.98)
 })
