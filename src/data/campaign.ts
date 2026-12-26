@@ -134,21 +134,28 @@ export const rankTrack: Partial<Record<RankId, string[]>> = {
     'k8s-cronjob-deploy',
     'spc-yield-rootcause',
     'cloud-log-lifecycle',
-    // Terraform (2026-12-25 보완점 3): a bucket made by hand brought under code, unchanged.
-    'terraform-handmade-bucket',
     'coupon-redis-lock',
     'payment-exactly-once',
-    // 스키마 관리 (docs/GAPS_PLAN.md G-11d): a field added to an Avro topic old consumers still read.
-    'schema-evolution',
-    // CDC (docs/GAPS_PLAN.md G-6c): the nightly full dump replaced by Debezium on the members table.
-    'cdc-replace-batch',
+    'rebalance-storm',
     // Iceberg (docs/GAPS_PLAN.md G-6e-2): a doubled load rolled back to the snapshot before it.
     'iceberg-rollback',
     // 스트리밍 (docs/GAPS_PLAN.md G-6b): a watermark too short for a station that sends late.
     'late-events-watermark',
+    // 스키마 관리 (docs/GAPS_PLAN.md G-11d): a field added to an Avro topic old consumers still read.
+    'schema-evolution',
+    // CDC (docs/GAPS_PLAN.md G-6c): the nightly full dump replaced by Debezium on the members table.
+    'cdc-replace-batch',
+    // From here each job is a little larger than the one before, up to a 리드's (docs/GAPS_PLAN.md G-14).
+    // Terraform (2026-12-25 보완점 3): a bucket made by hand brought under code, unchanged.
+    'terraform-handmade-bucket',
     // 쉬는 날 · 실패 알림 (2026-12-25 보완점 3): branch, trigger rules, the follow-up of the settlement batch.
     'airflow-holiday-branch',
-    'rebalance-storm',
+    'senior-fan-out',
+    'senior-reconcile',
+    'senior-sessions',
+    'senior-incremental',
+    'senior-dead-letter',
+    'senior-weekly-retention',
   ],
   // Building goes on as a lead (docs/GAPS_PLAN.md G-13): a job of several tools from empty files after each lead job.
   lead: [
@@ -389,6 +396,12 @@ export const dataPlatformMissions = [
   'cdc-replace-batch',
   'iceberg-rollback',
   'rebalance-storm',
+  'senior-reconcile',
+  'senior-incremental',
+  'senior-dead-letter',
+  'senior-sessions',
+  'senior-fan-out',
+  'senior-weekly-retention',
   'kafka-disk-retention',
   'lead-realtime-dashboard',
 ]

@@ -151,6 +151,7 @@ import { bossMissions } from './boss'
 import { blackExit } from './blackExit'
 import { followUps } from './followUps'
 import { leadBuilds } from './leadBuilds'
+import { seniorBuilds } from './seniorBuilds'
 import { withQuestions } from './deeper'
 import type { MissionDef } from './types'
 
@@ -287,6 +288,8 @@ const written: MissionDef[] = [
   dbtTraining,
   icebergTraining,
   rebalanceStorm,
+  // 시니어에서 리드로 이어지는 중간 크기 업무 (G-14)
+  ...seniorBuilds,
   leadReview,
   sprintPlan,
   incidentCommand,
