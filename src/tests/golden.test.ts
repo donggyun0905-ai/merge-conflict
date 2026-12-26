@@ -348,6 +348,31 @@ describe('동료와 함께', () => {
     expect(golden.result).toMatchObject({ grade: 'S', solved: 3, won: null, missed: [] })
   }, 60_000)
 
+  it('영혼 내기 (지옥회사): 이기면 더 받고, 지면 판돈을 잃는다', async () => {
+    store.path.id = 'black'
+    store.career.day = 30
+    expect(friendDue()).toBe(false)
+    Object.assign(store.hellRush, { count: 1, lastDay: 30 })
+    expect(friendDue()).toBe(false)
+    store.hellRush.lastDay = 29
+    expect(friendDue()).toBe(true)
+    expect(goldenDue()).toBe(false)
+    offerFriend()
+    await startGolden(3)
+    passSeconds(5)
+    while (golden.phase === 'run') await solveNow()
+    expect(golden.result).toMatchObject({ won: true, pay: 3 * G.cash + G.hell.betCash, stake: 0 })
+    golden.phase = 'idle'
+    offerFriend()
+    expect(golden.mode).toBe('duel')
+    await startGolden(4)
+    const cash = store.wallet.cash
+    passSeconds(1000)
+    await new Promise((r) => setTimeout(r, 50))
+    expect(golden.result).toMatchObject({ won: false, solved: 0, stake: G.hell.bet })
+    expect(store.wallet.cash).toBe(cash - G.hell.bet)
+  }, 60_000)
+
   it('골든 타임을 한 번 겪은 뒤, 서로 떨어진 날에 번갈아 온다', () => {
     store.career.day = 30
     expect(friendDue()).toBe(false)

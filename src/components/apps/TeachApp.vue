@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { lessonById, lessons } from '../../data/teach'
+import { cast } from '../../data/blackCast'
+import { lessonById } from '../../data/teach'
 import { chapterById } from '../../data/textbook'
 import { openChapter } from '../../game/textbook'
 import {
@@ -10,12 +11,13 @@ import {
   explain,
   fileOf,
   fixedText,
-  growLevel,
-  growth,
+  growthName,
   judge,
   layLesson,
   lesson,
+  lessonsHere,
   pointAt,
+  pupil,
   showFix,
   toGrow,
   tryNow,
@@ -43,7 +45,7 @@ const stages = ['find', 'fix', 'why'] as const
 const stageName = { find: '틀린 줄 짚기', fix: '고치기', why: '까닭 설명하기' }
 const taught = computed(() =>
   Object.entries(store.teach.taught)
-    .filter(([id]) => lessonById[id])
+    .filter(([id]) => lessonsHere().includes(lessonById[id]!))
     .map(([id, t]) => ({ ...t, title: lessonById[id]!.title })),
 )
 
@@ -110,14 +112,14 @@ function answer(good: boolean) {
 </script>
 
 <template>
-  <div class="teach">
+  <div class="teach" :class="{ hell: cast.black }">
     <header>
       <PersonAvatar id="seojun" :size="52" />
       <div>
-        <h1>이서준 인턴</h1>
+        <h1>{{ cast.black ? '도하빈 사원' : '이서준 인턴' }}</h1>
         <p>
-          {{ growth[growLevel] }} · 혼자 해낸 것 {{ aloneCount }}개<template v-if="toGrow">
-            · {{ toGrow }}개 더 해내면 자라요</template
+          {{ growthName }} · 혼자 해낸 것 {{ aloneCount }}개<template v-if="toGrow">
+            · {{ toGrow }}개 더 해내면 {{ cast.black ? '뿔이 작아져요' : '자라요' }}</template
           >
         </p>
       </div>
@@ -201,7 +203,7 @@ function answer(good: boolean) {
           <li v-for="t in told.left" :key="t">{{ t }}</li>
         </ul>
       </template>
-      <p>며칠 뒤 서준이 비슷한 것을 혼자 해 와요. 잘 알아들었을수록 제대로 해 와요.</p>
+      <p>며칠 뒤 {{ pupil() }}이 비슷한 것을 혼자 해 와요. 잘 알아들었을수록 제대로 해 와요.</p>
     </main>
 
     <main v-else-if="judged">
@@ -212,7 +214,7 @@ function answer(good: boolean) {
 
     <main v-else-if="tryNow">
       <p class="bubble">{{ tryNow.lesson.again.ask }}</p>
-      <h2>서준이 혼자 쓴 코드예요. 이대로 돌려도 될까요?</h2>
+      <h2>{{ pupil() }}이 혼자 쓴 코드예요. 이대로 돌려도 될까요?</h2>
       <pre>{{ tryNow.code }}</pre>
       <div class="row">
         <button class="main" @click="answer(true)">돌려도 돼요</button>
@@ -224,15 +226,15 @@ function answer(good: boolean) {
       <h2>지금은 물어볼 것이 없대요</h2>
       <p>
         {{
-          taught.length >= lessons.length
-            ? '서준에게 가르칠 것을 다 가르쳤어요.'
-            : '며칠에 한 번, 서준이 막힌 코드를 들고 와요.'
+          taught.length >= lessonsHere().length
+            ? `${pupil()}에게 가르칠 것을 다 가르쳤어요.`
+            : `며칠에 한 번, ${pupil()}이 막힌 코드를 들고 와요.`
         }}
       </p>
     </main>
 
     <section v-if="!lesson && taught.length" class="shelf">
-      <h3>가르친 것 {{ taught.length }}/{{ lessons.length }}</h3>
+      <h3>가르친 것 {{ taught.length }}/{{ lessonsHere().length }}</h3>
       <ul>
         <li v-for="t in taught" :key="t.title">
           {{ t.title }} <small>{{ t.alone ? '혼자 해냄' : `이해 ${t.score}` }}</small>

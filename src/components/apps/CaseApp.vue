@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { sideCaseById, sideCases } from '../../data/side'
+import { sideCaseById } from '../../data/side'
+import { cast } from '../../data/blackCast'
 import { staffById, staffLabel } from '../../data/staff'
 import { chapterById } from '../../data/textbook'
-import { accuse, answerSide, clueNow, layClue, readyToName, sideCase, sideWorld } from '../../game/side'
+import { accuse, answerSide, casesHere, clueNow, layClue, readyToName, sideCase, sideWorld } from '../../game/side'
 import { store } from '../../game/store'
 import { openChapter } from '../../game/textbook'
 import { mainWorkspace } from '../../game/workspaces'
@@ -28,7 +29,7 @@ const ahead = computed(() => {
 const closed = computed(() =>
   store.side.closed
     .map((c) => ({ ...c, def: sideCaseById[c.id]! }))
-    .filter((c) => c.def)
+    .filter((c) => casesHere().includes(c.def))
     .reverse(),
 )
 
@@ -72,7 +73,7 @@ async function name() {
 </script>
 
 <template>
-  <div class="book">
+  <div class="book" :class="{ hell: cast.black }">
     <template v-if="sideCase">
       <header>
         <p class="kicker">쫓는 중 · {{ staffLabel(sideCase.from) }}</p>
@@ -153,14 +154,14 @@ async function name() {
         <h1>지금 쫓는 사건이 없어요</h1>
         <p class="intro">
           {{
-            closed.length === sideCases.length
+            closed.length === casesHere().length
               ? '사건을 모두 해결했어요.'
               : '주니어가 되고 DB 를 쓸 수 있으면 동료들이 이상한 일을 들고 와요. 하루에 단서 하나씩, 미뤄도 사라지지 않아요.'
           }}
         </p>
       </header>
       <section v-if="closed.length" class="shelf">
-        <h2>해결한 사건 {{ closed.length }}/{{ sideCases.length }}</h2>
+        <h2>해결한 사건 {{ closed.length }}/{{ casesHere().length }}</h2>
         <details v-for="c in closed" :key="c.id">
           <summary>
             {{ c.def.title }} <small>Day {{ c.day }}{{ c.clean ? ' · 한 번에 맞힘' : '' }}</small>
@@ -216,6 +217,27 @@ header .habit {
 }
 header .habit b {
   color: #8fcdf0;
+}
+.hell header {
+  background: var(--hell-night);
+}
+.hell .intro {
+  color: var(--hell-dim);
+}
+.hell .kicker,
+.hell header .habit b {
+  color: #ff8296;
+}
+.hell .got .no {
+  border-color: var(--hell);
+  background: var(--hell);
+}
+.hell .trail .got:not(:last-child)::before {
+  background: var(--hell);
+}
+.hell .name label.on {
+  border-color: var(--hell);
+  background: color-mix(in srgb, var(--hell) 10%, var(--surface));
 }
 .trail {
   margin: 0;

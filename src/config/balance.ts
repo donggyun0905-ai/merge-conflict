@@ -120,6 +120,10 @@ export const balance = {
       fail: { won: 100_000, condition: 10, affinity: 5 },
       refuse: 3,
       cleared: 3,
+      /** 영혼 내기: days between two, what being first adds, and what losing costs. */
+      betDays: 4,
+      betCash: 150_000,
+      bet: 50_000,
     },
     /** With a colleague (대결 · 이어달리기, in turns): days between two, and from the last 골든 타임. */
     friendDays: 5,
@@ -134,17 +138,22 @@ export const balance = {
   side: {
     fromDay: 8,
     /** Days off between two cases. */
-    restDays: 3,
+    restDays: 5,
     clueCash: 20_000,
     /** For naming the cause: at the first try, and after a wrong one. */
     solvedCash: 200_000,
     laterCash: 100_000,
     clueMastery: 1,
     bond: 5,
+    /** 지옥회사's own cases: paid better, and naming the wrong cause costs the director's affinity. */
+    /** Fewer of them than the head office's, so further apart. */
+    hell: { restDays: 7, solvedCash: 350_000, laterCash: 120_000, wrong: 3 },
   },
   /** 인턴 가르치기 (game/teach.ts): from 미들 on. */
   teach: {
-    everyDays: 2,
+    everyDays: 4,
+    /** 도하빈 at 지옥회사 has fewer to ask, and harder ones. */
+    hellEveryDays: 7,
     /** Days until he tries a similar one alone. */
     againDays: 3,
     /** From this score (of 100) he has understood. */
@@ -156,7 +165,7 @@ export const balance = {
     help: 4,
   },
   /** 갈림길 (game/ways.ts): a choice between two good ways, and how it went some days later. */
-  forks: { fromDay: 10, everyDays: 6, endDays: 3, cash: 40_000, bond: 2 },
+  forks: { fromDay: 10, everyDays: 7, hellEveryDays: 10, endDays: 3, cash: 40_000, bond: 2 },
   /** 연차 · 반차 (game/leave.ts, docs/GAPS_PLAN.md G-2e). */
   leave: {
     /** Days off a quarter (a half day counts 0.5). */

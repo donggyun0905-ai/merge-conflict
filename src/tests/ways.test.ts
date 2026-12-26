@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
 import { cutsceneById } from '../data/cutscenes'
-import { forkEnd, forkScene, forks } from '../data/ways'
+import { forkEnd, forkScene, forks, hellForks } from '../data/ways'
 import { afterCut } from '../game/cutscene'
 import { forkMorning, installWaysRules, nextFork } from '../game/ways'
 import type { SceneStep } from '../game/scene'
@@ -21,7 +21,7 @@ const take = (id: string, picked: string[]) => {
 }
 
 describe('갈림길의 글', () => {
-  it.each(forks.map((f) => [f.title, f] as const))(
+  it.each([...forks, ...hellForks].map((f) => [f.title, f] as const))(
     '%s: 두 길 모두 까닭 · 소식 · 결과 · 값이 있고, 끝에서 같은 것을 묻는다',
     (_, f) => {
       const [a, b] = f.ways
@@ -76,6 +76,18 @@ describe('갈림길의 규칙', () => {
     })
     expect(bodies[0]).toBe(bodies[1])
     for (const w of forks[0]!.ways) expect(bodies[0]).toContain(w.fits)
+  })
+
+  it('지옥회사에는 그곳의 갈림길만 온다', () => {
+    store.career.rank = 'lead'
+    store.path.id = 'black'
+    for (const f of hellForks) {
+      expect(nextFork()).toBe(f)
+      store.forks.taken[f.id] = f.ways[0].id
+    }
+    expect(nextFork()).toBeNull()
+    store.path.id = 'cto'
+    expect(forks).toContain(nextFork())
   })
 
   it('인턴에게는 오지 않고, 직급에 맞는 것이 하나씩 온다', () => {

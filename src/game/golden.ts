@@ -5,7 +5,7 @@ import type { DailyProblem, DailyTemplate } from '../data/daily'
 import { clearDailyData } from '../data/daily/data'
 import { dropDailyTables } from '../data/daily/sql'
 import { goldenById, goldenEvents, hellEvents } from '../data/golden'
-import { duelById, mateById, mates, rivalById, rivals } from '../data/golden/friends'
+import { duelById, duelId, hellRivals, mateById, mates, rivalById, rivals } from '../data/golden/friends'
 import type { GoldenEvent, RushPart, RushProblem, RushTemplate } from '../data/golden'
 import { ranks } from '../data/ranks'
 import type { RankId } from '../data/ranks'
@@ -176,18 +176,22 @@ export function goldenResult(solved: number, all: number, leftShare: number, str
   return { grade, base, speed, streak: run, pay: Math.round((base * times) / 1000) * 1000 }
 }
 
+/** 영혼 내기: a race for money both ways (지옥회사). */
+export const betting = computed(() => !!rivalById[golden.eventId]?.bet)
+export const duelPrize = () => (betting.value ? G.hell.betCash : G.duelCash)
+
 /** A race: what you solved, and more for being first. No multiplying. */
-function duelResult(solved: number, first: boolean) {
+function duelResult(solved: number, first: boolean, prize: number) {
   const base = solved * G.cash
   const grade: GoldenGrade = first ? 'A' : solved > 1 ? 'B' : 'C'
-  return { grade, base, speed: 0, streak: 0, pay: base + (first ? G.duelCash : 0) }
+  return { grade, base, speed: 0, streak: 0, pay: base + (first ? prize : 0) }
 }
 
 const rankIndex = (r: RankId) => ranks.findIndex((x) => x.id === r)
 
 /** Can one come at this minute? (the day's own minute is decided apart) */
 export function goldenDue(): boolean {
-  return calmDay() && store.career.day - store.golden.lastDay >= G.everyDays
+  return !onPath('black') && calmDay() && store.career.day - store.golden.lastDay >= G.everyDays
 }
 /** 지옥의 2분 today? Emergencies come every day there, so one of those does not keep it away. */
 export function hellDue(): boolean {
@@ -206,7 +210,7 @@ export function hellDue(): boolean {
 /** An ordinary working day at the office, with room for one. */
 function calmDay(): boolean {
   const { day, rank } = store.career
-  if (onPath('founder') || onPath('black') || inTraining()) return false
+  if (onPath('founder') || inTraining()) return false
   if (rankIndex(rank) < rankIndex('junior')) return false
   if (store.lastIncidentDay === day || isContestDay(day) || isReviewDay(day) || store.review.due) return false
   return true
@@ -214,6 +218,11 @@ function calmDay(): boolean {
 /** 대결 or 이어달리기 today? Never close to a 골든 타임 alone, so the two do not pile up. */
 export function friendDue(): boolean {
   const { day } = store.career
+  // 영혼 내기: on a day without a 지옥의 2분, and only after the first of those.
+  if (onPath('black')) {
+    const { lastDay, count } = store.hellRush
+    return count > 0 && day > lastDay && day - store.duels.lastDay >= G.hell.betDays && calmDay()
+  }
   const { lastDay, count } = store.golden
   return count > 0 && day - store.duels.lastDay >= G.friendDays && day - lastDay >= G.friendGap && calmDay()
 }
@@ -241,9 +250,14 @@ export function offerFriend(mode: GoldenMode = store.duels.count % 2 ? 'relay' :
   const n = store.duels.count++
   const turn = Math.floor(n / 2)
   store.duels.lastDay = store.career.day
+  if (onPath('black')) {
+    const r = hellRivals[n % hellRivals.length]!
+    open(duelId(r), 'duel', r.who)
+    return true
+  }
   if (mode === 'duel') {
-    const { who } = rivals[turn % rivals.length]!
-    open(`duel:${who}`, 'duel', who)
+    const r = rivals[turn % rivals.length]!
+    open(duelId(r), 'duel', r.who)
   } else
     open(goldenEvents[(store.golden.count + 2) % goldenEvents.length]!.id, 'relay', mates[turn % mates.length]!.who)
   return true
@@ -262,7 +276,7 @@ export function passGolden() {
   golden.phase = 'idle'
   if (golden.hell) {
     adjustAffinity('devil', -G.hell.refuse)
-    return note('devil', '못 하겠다고요? 기억해 둘게요.')
+    return note('devil', '못 하겠다고? 기억해 둘게.')
   }
   if (golden.mode === 'duel') return note(golden.mate as CoworkerId, '다음에 한 판 해요!')
   note('taesik', '이번 건은 저희가 볼게요. 하던 일 계속하세요.')
@@ -468,7 +482,9 @@ export async function finishGolden() {
   const all = mine.length
   const duel = golden.mode === 'duel'
   const won1st = duel && solved === all && golden.total - golden.left < golden.rival[golden.rival.length - 1]!
-  const r = duel ? duelResult(solved, won1st) : goldenResult(solved, all, golden.left / golden.total, golden.bestStreak)
+  const r = duel
+    ? duelResult(solved, won1st, duelPrize())
+    : goldenResult(solved, all, golden.left / golden.total, golden.bestStreak)
   const missed = golden.items.filter((i) => i.state !== 'solved')
   for (const i of missed) addWeak(templateOf(i.id).chapter ?? chapterOfProblem(i.id), 'golden')
   const best = book().best
@@ -481,6 +497,8 @@ export async function finishGolden() {
     golden.gauge = 100
   }
   const cost = golden.hell ? hellEnd(solved, solved === all) : null
+  const stake = betting.value && !won1st ? Math.min(G.hell.bet, Math.max(0, store.wallet.cash)) : 0
+  if (stake) spend(stake, '영혼 내기 · 잃은 판돈')
   const result: GoldenResult = {
     ...r,
     solved,
@@ -488,12 +506,13 @@ export async function finishGolden() {
     record,
     cost,
     won: duel ? won1st : null,
+    stake,
     missed: missed.map((i) => templateOf(i.id).title),
   }
   golden.result = result
   golden.phase = 'result'
   const title = goldenEvent.value!.title
-  if (r.pay) earn(r.pay, `${duel ? '한 판 대결' : '긴급 대응 수당'} · ${title}`)
+  if (r.pay) earn(r.pay, `${betting.value ? '영혼 내기' : duel ? '한 판 대결' : '긴급 대응 수당'} · ${title}`)
   if (duel)
     note(
       golden.mate as CoworkerId,

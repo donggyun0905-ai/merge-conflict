@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
-import { lessonById, lessons } from '../data/teach'
+import { hellLessons, lessonById, lessons } from '../data/teach'
 import { chapterById } from '../data/textbook'
 import {
   aloneCount,
@@ -10,6 +10,7 @@ import {
   fileOf,
   fixedText,
   growLevel,
+  growthName,
   judge,
   lesson,
   pointAt,
@@ -88,6 +89,72 @@ const others: Record<string, { ok: string[]; no: string[] }> = {
     no: ["UPDATE teach_members SET name = '김서준' WHERE id = 2;", 'DELETE FROM teach_members;'],
   },
   null: { ok: [], no: ["SELECT id, name FROM teach_members WHERE team = '' ORDER BY id;"] },
+  between: {
+    ok: ["SELECT sum(amount) FROM teach_sales WHERE date_trunc('month', sold_at) = '2026-09-01'"],
+    no: ["SELECT sum(amount) FROM teach_sales WHERE sold_at BETWEEN '2026-09-01' AND '2026-10-01'"],
+  },
+  'loop-remove': {
+    ok: ["rows = ['a', '']\nrows = [r for r in rows if r != '']", 'for row in rows[:]:\n    rows.remove(row)'],
+    no: ["for row in rows:\n    if row == '':\n        rows.remove(row)"],
+  },
+  'join-double': {
+    ok: [
+      'SELECT sum(amount) total FROM teach_bills b WHERE EXISTS (SELECT 1 FROM teach_items i WHERE i.bill_id = b.id)',
+    ],
+    no: ['SELECT sum(b.amount) FROM teach_bills b LEFT JOIN teach_items i ON i.bill_id = b.id'],
+  },
+  'docker-cache': {
+    ok: ['FROM node:22\nWORKDIR /app\nCOPY package*.json ./\nRUN npm install\nCOPY . .\nCMD ["node"]'],
+    no: ['FROM node:22\nCOPY . .\nCOPY package.json ./\nRUN npm ci'],
+  },
+  'hell-left-where': {
+    ok: [
+      "SELECT name, (SELECT count(*) FROM teach_h_nights n WHERE n.person_id = p.id AND kind = '야근') FROM teach_h_people p ORDER BY id",
+    ],
+    no: [
+      "SELECT p.name, count(n.person_id) FROM teach_h_people p LEFT JOIN teach_h_nights n ON n.person_id = p.id WHERE n.kind = '야근' OR n.kind IS NULL GROUP BY p.id, p.name ORDER BY p.id",
+    ],
+  },
+  'hell-pipefail': { ok: ['set -euo pipefail\npg_dump a | gzip > b'], no: ['set -eu\npg_dump a | gzip > b'] },
+  'hell-avg-avg': { ok: [], no: ['SELECT round(avg(avg_hours * people), 1) FROM teach_h_teams'] },
+  'hell-kafka-key': {
+    ok: ["producer.send('contracts', event, key=str(event['person_id']).encode())"],
+    no: ["producer.send('contracts', value=event)\nproducer.flush()"],
+  },
+  'hell-latest': {
+    ok: [
+      'SELECT person, state FROM (SELECT *, row_number() OVER (PARTITION BY person ORDER BY at DESC) n FROM teach_h_states) x WHERE n = 1 ORDER BY person',
+    ],
+    no: ['SELECT person, max(state) FROM teach_h_states GROUP BY person ORDER BY person'],
+  },
+  'hell-overwrite': {
+    ok: [
+      "spark.conf.set('spark.sql.sources.partitionOverwriteMode', 'dynamic')\ndf.write.mode('overwrite').parquet('x')",
+    ],
+    no: ["df.write.mode('append').partitionBy('day').parquet('x')"],
+  },
+  'hell-running': {
+    ok: ['SELECT id, sum(amount) OVER (ORDER BY day, id ROWS UNBOUNDED PRECEDING) FROM teach_h_fines ORDER BY id'],
+    no: ['SELECT id, sum(amount) OVER (PARTITION BY day ORDER BY id) FROM teach_h_fines ORDER BY id'],
+  },
+  'hell-utc': { ok: ["datetime.now(tz=ZoneInfo('Asia/Seoul')).date()"], no: ['datetime.utcnow().date()'] },
+  'hell-lock': { ok: [], no: ["if r.get('lock:pay') == me:\n    r.delete('lock:pay')"] },
+  'dag-now': { ok: ['def load_sales(ds=None):\n    day = ds'], no: ['    day = date.today()'] },
+  'not-in-null': {
+    ok: [
+      'SELECT name FROM teach_people WHERE id NOT IN (SELECT person_id FROM teach_blocked WHERE person_id IS NOT NULL) ORDER BY id',
+    ],
+    no: ['SELECT name FROM teach_people WHERE id IN (SELECT person_id FROM teach_blocked)'],
+  },
+  'retry-storm': { ok: ['time.sleep(attempt * 2)'], no: ['time.sleep(0)', 'time.sleep(1)'] },
+  'commit-early': {
+    ok: ['for m in consumer:\n    order = json.loads(m.value)\n    db.insert(order)\n    consumer.commit()'],
+    no: ['for m in consumer:\n    consumer.commit()\n    db.insert(order)'],
+  },
+  'collect-all': {
+    ok: ["events.select(F.sum('amount')).show()"],
+    no: ['rows = events.toPandas()\nprint(rows.amount.sum())'],
+  },
   integer: {
     ok: ["SELECT round(100.0 * count(*) FILTER (WHERE status = 'canceled') / count(*), 1) FROM teach_orders;"],
     no: [],
@@ -95,16 +162,19 @@ const others: Record<string, { ok: string[]; no: string[] }> = {
 }
 
 describe('가르칠 것', () => {
-  it.each(lessons.map((l) => [l.title, l] as const))('%s: 틀린 코드는 걸리고 고친 코드는 통과한다', async (_, l) => {
-    if (l.chapter) expect(chapterById[l.chapter], l.chapter).toBeTruthy()
-    expect(l.code[l.bad]).toBeTruthy()
-    expect(l.cards.filter((c) => c.ok).length).toBeGreaterThanOrEqual(2)
-    for (const c of l.cards) expect(!!c.back).toBe(!c.ok)
-    expect((await worksNow(l, l.code.join('\n'))).ok).toBe(false)
-    expect(await worksNow(l, fixedText(l))).toEqual({ ok: true, error: '' })
-    for (const t of others[l.id]?.ok ?? []) expect((await worksNow(l, t)).ok, t).toBe(true)
-    for (const t of others[l.id]?.no ?? []) expect((await worksNow(l, t)).ok, t).toBe(false)
-  })
+  it.each([...lessons, ...hellLessons].map((l) => [l.title, l] as const))(
+    '%s: 틀린 코드는 걸리고 고친 코드는 통과한다',
+    async (_, l) => {
+      if (l.chapter) expect(chapterById[l.chapter], l.chapter).toBeTruthy()
+      expect(l.code[l.bad]).toBeTruthy()
+      expect(l.cards.filter((c) => c.ok).length).toBeGreaterThanOrEqual(2)
+      for (const c of l.cards) expect(!!c.back).toBe(!c.ok)
+      expect((await worksNow(l, l.code.join('\n'))).ok).toBe(false)
+      expect(await worksNow(l, fixedText(l))).toEqual({ ok: true, error: '' })
+      for (const t of others[l.id]?.ok ?? []) expect((await worksNow(l, t)).ok, t).toBe(true)
+      for (const t of others[l.id]?.no ?? []) expect((await worksNow(l, t)).ok, t).toBe(false)
+    },
+  )
 })
 
 describe('가르치기', () => {
@@ -122,8 +192,10 @@ describe('가르치기', () => {
     await teachMorning(30, ws)
     await fix()
     expect(explain(right())).toMatchObject({ score: 100, understood: true, back: [], left: [] })
-    store.career.day = 32
-    await teachMorning(32, ws)
+    // He has shown the first one alone meanwhile: that comes before a new lesson.
+    store.teach.taught[lessons[0]!.id]!.alone = true
+    store.career.day = 30 + T.everyDays
+    await teachMorning(store.career.day, ws)
     const l = lesson.value!
     expect(pointAt(l.bad === 0 ? 1 : 0)).toBe(false)
     pointAt(l.bad)
@@ -164,6 +236,16 @@ describe('가르치기', () => {
     }
     expect(share(100)).toBeGreaterThan(0.7)
     expect(share(30)).toBeLessThan(0.35)
+  })
+
+  it('지옥회사에서는 도하빈이 그곳의 것을 들고 오고, 배울수록 뿔이 작아진다', async () => {
+    store.path.id = 'black'
+    await teachMorning(30, ws)
+    expect(hellLessons).toContain(lesson.value)
+    await fix()
+    explain(right())
+    for (const l of hellLessons) store.teach.taught[l.id] = { score: 90, again: 1, alone: true }
+    expect(growthName.value).toBe('사람으로 돌아온 신입')
   })
 
   it('자란 인턴은 월요일 아침 일을 덜어 준다', async () => {

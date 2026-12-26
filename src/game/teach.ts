@@ -1,8 +1,9 @@
+import { staffById } from '../data/staff'
 import { computed } from 'vue'
 import { balance } from '../config/balance'
 import { Rand, hashSeed } from '../data/daily/rand'
 import { ranks } from '../data/ranks'
-import { lessonById, lessons } from '../data/teach'
+import { lessonById, hellLessons, lessons } from '../data/teach'
 import type { Card, Lesson } from '../data/teach'
 import { examDb, tryQuery } from '../sql/db'
 import type { Db } from '../sql/db'
@@ -36,13 +37,23 @@ export const cardsOf = (l: Lesson): Card[] => new Rand(seedOf(l.id)).shuffle(l.c
 
 // ── How far he has come ──
 
-export const growth = ['처음 배우는 인턴', '혼자 고쳐 보는 인턴', '믿고 맡기는 인턴', '사수가 될 인턴'] as const
-const growAt = [0, 3, 7, 11]
+const inHell = () => onPath('black')
+/** The lessons of the company the player is at: 이서준's, or 도하빈's (his horns shrink as he learns). */
+export const lessonsHere = () => (inHell() ? hellLessons : lessons)
+export const growthName = computed(
+  () =>
+    (inHell()
+      ? ['뿔이 자라는 신입', '뿔이 멈춘 신입', '뿔이 작아진 신입', '사람으로 돌아온 신입']
+      : ['처음 배우는 인턴', '혼자 고쳐 보는 인턴', '믿고 맡기는 인턴', '사수가 될 인턴'])[growLevel.value]!,
+)
+const growAt = computed(() => (inHell() ? [0, 2, 5, 9] : [0, 3, 8, 15]))
+/** "서준": how he is called in `teach` and the app. */
+export const pupil = () => staffById.seojun.name.slice(1)
 export const aloneCount = computed(() => Object.values(store.teach.taught).filter((t) => t.alone).length)
-export const growLevel = computed(() => growAt.filter((n) => aloneCount.value >= n).length - 1)
+export const growLevel = computed(() => growAt.value.filter((n) => aloneCount.value >= n).length - 1)
 /** How many more he has to get right alone to grow, null at the end. */
 export const toGrow = computed(() => {
-  const next = growAt[growLevel.value + 1]
+  const next = growAt.value[growLevel.value + 1]
   return next === undefined ? null : next - aloneCount.value
 })
 
@@ -55,7 +66,7 @@ export interface Try {
 }
 /** Something he wrote alone, waiting to be looked at. */
 export const tryNow = computed<Try | null>(() => {
-  for (const l of lessons) {
+  for (const l of lessonsHere()) {
     const t = store.teach.taught[l.id]
     if (!t || t.alone || t.again > store.career.day) continue
     // The better he understood, the likelier it is right; never certain, so the code has to be read.
@@ -90,7 +101,10 @@ export function judge(saysGood: boolean): boolean {
     t.good ? '아싸!! 이제 이건 혼자 할 수 있어요!' : `아 맞다!! ${t.lesson.again.because} 이제 진짜 안 까먹어요!`,
   )
   if (growLevel.value > before) {
-    note('seojun', `이서준 인턴이 자랐어요 · ${growth[growLevel.value]}`)
+    note(
+      'seojun',
+      inHell() ? `도하빈의 뿔이 조금 작아졌어요 · ${growthName.value}` : `이서준 인턴이 자랐어요 · ${growthName.value}`,
+    )
     emit('teach.grown', { level: growLevel.value })
   }
   return true
@@ -98,7 +112,7 @@ export function judge(saysGood: boolean): boolean {
 
 // ── A lesson ──
 
-export const nextLesson = () => lessons.find((l) => !store.teach.taught[l.id]) ?? null
+export const nextLesson = () => lessonsHere().find((l) => !store.teach.taught[l.id]) ?? null
 
 export async function startLesson(ws: Workspace) {
   const l = nextLesson()
@@ -224,16 +238,26 @@ const helped = [
   '문의 온 것 중에 제가 답할 수 있는 건 다 답했어요. 헷갈리는 두 개만 남겨 뒀어요!',
 ]
 
+const hellHelped = [
+  '',
+  '어제 새벽 알림은 제가 봤어요. 별것 아니라서 안 깨웠어요. 뿔이 하나도 안 아파요!',
+  '실장님이 시키신 표 옮기기, 제가 해 뒀어요. 아침 드시고 오세요. 거울 보니까 뿔이 작아졌어요!',
+  '밤새 온 것 중에 제가 끝낼 수 있는 건 다 끝냈어요. 오늘은 막차 말고 해 지기 전에 가요, 우리.',
+]
+
 export async function teachMorning(day: number, ws: Workspace) {
-  if (onPath('founder') || onPath('black')) return
+  if (onPath('founder')) return
   if (ranks.findIndex((r) => r.id === store.career.rank) < ranks.findIndex((r) => r.id === 'mid')) return
   if (growLevel.value > 0 && day % 5 === 1) {
     adjustCondition(growLevel.value * T.help)
-    say('seojun', `동기님 커피 드시고 천천히 오세요. ${helped[growLevel.value]}`)
+    say(
+      'seojun',
+      inHell() ? hellHelped[growLevel.value]! : `동기님 커피 드시고 천천히 오세요. ${helped[growLevel.value]}`,
+    )
   }
   if (store.teach.id) return layLesson(ws)
   if (tryNow.value) return say('seojun', `${tryNow.value.lesson.again.ask}\n(멘토링에 올려 뒀어요)`)
-  if (day - store.teach.lastDay >= T.everyDays) await startLesson(ws)
+  if (day - store.teach.lastDay >= (inHell() ? T.hellEveryDays : T.everyDays)) await startLesson(ws)
 }
 
 export function installTeachRules(ws: () => Workspace) {
@@ -243,7 +267,7 @@ export function installTeachRules(ws: () => Workspace) {
 // ── teach ──
 
 const HELP = `사용법: teach [명령]
-  teach             서준이 가져온 코드와 지금 할 일
+  teach             후배가 가져온 코드와 지금 할 일
   teach line <번호> 틀린 줄 짚기
   teach check       ~/teach 의 파일을 고친 뒤 확인하기
   teach hint        힌트 보기
@@ -267,18 +291,18 @@ export async function runTeach(ws: Workspace, args: string[], io: TermIO): Promi
   if (!l) {
     if (sub) return out('teach: 지금 가르칠 것이 없어요')
     if (alone)
-      return out(`서준: ${alone.lesson.again.ask}\n\n${alone.code}\n\n맞으면 teach ok, 틀렸으면 teach no`, true)
-    return out(`지금 가르칠 것이 없어요. ${growth[growLevel.value]}, 혼자 해낸 것 ${aloneCount.value}개.`, true)
+      return out(`${pupil()}: ${alone.lesson.again.ask}\n\n${alone.code}\n\n맞으면 teach ok, 틀렸으면 teach no`, true)
+    return out(`지금 가르칠 것이 없어요. ${growthName.value}, 혼자 해낸 것 ${aloneCount.value}개.`, true)
   }
   const { stage } = store.teach
   switch (sub) {
     case undefined:
       if (stage === 'why') {
-        println(io, `서준: ${l.why}\n`)
+        println(io, `${pupil()}: ${l.why}\n`)
         cardsOf(l).forEach((c, i) => println(io, `  ${i + 1}. ${c.text}`))
         return out('\n설명이 되는 문장을 모두 고르세요: teach why 1 3 …', true)
       }
-      println(io, `서준: ${l.ask}\n`)
+      println(io, `${pupil()}: ${l.ask}\n`)
       l.code.forEach((line, i) => println(io, `${color.dim(String(i + 1).padStart(3))}  ${line}`))
       return out(
         stage === 'find' ? '\n틀린 줄은 어디일까요? teach line 번호' : `\n~/teach/${l.file} 을 고친 뒤 teach check`,
@@ -295,14 +319,14 @@ export async function runTeach(ws: Workspace, args: string[], io: TermIO): Promi
       if (stage !== 'fix') return out(stage === 'find' ? 'teach: 틀린 줄부터 짚어 봐요' : 'teach: 이미 고쳤어요')
       const r = await checkFix(ws)
       return r.ok
-        ? out(`고쳤어요!\n서준: ${l.why}\n(teach 로 문장 보기)`, true)
+        ? out(`고쳤어요!\n${pupil()}: ${l.why}\n(teach 로 문장 보기)`, true)
         : out(r.error || '아직 원하는 대로 되지 않아요.')
     }
     case 'why': {
       if (stage !== 'why') return out('teach: 먼저 코드를 고쳐 봐요')
       const told = explain(rest.map((n) => Number(n) - 1))
       if (!told) return out('teach: 문장 번호를 적어 주세요 (예: teach why 1 3 4)')
-      told.back.forEach((b) => println(io, `서준: ${b}`))
+      told.back.forEach((b) => println(io, `${pupil()}: ${b}`))
       told.left.forEach((t) => println(io, `빠뜨린 말: ${t}`))
       return out(`이해한 정도 ${told.score}`, true)
     }

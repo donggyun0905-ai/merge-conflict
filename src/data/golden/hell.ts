@@ -5,7 +5,7 @@ import type { Rand } from '../daily/rand'
 
 /**
  * 지옥의 2분: the 골든 타임 of 지옥회사 (game/golden.ts). The same kind of rush, but each problem takes two
- * thoughts instead of one: a sum per key, a condition on a group, the second newest commit. 마도진 calls,
+ * thoughts instead of one: a sum per key, a condition on a group, the second newest commit. 야근희 calls,
  * and failing costs something.
  */
 const PEOPLE = ['강하린', '남도윤', '류세아', '문지호', '배서윤', '송이안', '오하준', '유나경', '임태오', '차은성']
@@ -299,33 +299,33 @@ const taken: RushTemplate[] = [
   }),
 ]
 
-/** In the order they come, over and over. `call`, `saved` and `lost` are the director's words (polite there, and no kinder for it). */
+/** In the order they come, over and over. `call`, `saved` and `lost` are 야근희's words. */
 export const hellEvents: GoldenEvent[] = [
   {
     id: 'hell-night',
     title: '새벽에 몰래 나간 배포',
-    call: '새벽 3시에 누가 말도 없이 배포했네요. 서버가 쓰러지는 중이에요. 2분 드릴게요. 누가 했는지는 나중에 물을게요.',
+    call: '새벽 3시에 누가 말도 없이 배포했네? 서버가 쓰러지는 중이야. 2분 줄게. 누가 했는지는 나중에 물을 거야.',
     gauge: '살아 있는 서버',
-    saved: '2분 안에 되네요? 그럼 다음부턴 늘 2분이면 되겠어요.',
-    lost: '서버도 못 지키고 시간도 못 지켰네요. 시말서는 오늘 안에 받을게요.',
+    saved: '2분 안에 되네? 그럼 다음부턴 늘 2분이면 되겠다.',
+    lost: '서버도 못 지키고 시간도 못 지켰네. 시말서는 오늘 안에.',
     problems: night,
   },
   {
     id: 'hell-pay',
     title: '월급이 두 번 나갔습니다',
-    call: '월급이 두 번 나갔대요. 우리 회사가 돈을 더 주다니, 있을 수 없는 일이죠. 2분 안에 되돌려 주세요.',
+    call: '월급이 두 번 나갔대. 우리 회사가 돈을 더 주다니, 있을 수 없는 일이지. 2분 안에 되돌려.',
     gauge: '통장 잔액',
-    saved: '한 푼도 안 샜네요. 이 솜씨로 야근 수당도 좀 줄여 볼까요?',
-    lost: '새 나간 만큼은 누구 월급에서 빠질까요? 맞혀 보세요.',
+    saved: '한 푼도 안 샜네. 그 솜씨로 야근 수당도 좀 줄여 볼까?',
+    lost: '새 나간 만큼은 누구 월급에서 빠질까? 맞혀 봐.',
     problems: payTwice,
   },
   {
     id: 'hell-taken',
     title: '고객 명단이 새고 있습니다',
-    call: '고객 명단이 밖으로 나가고 있어요. 기자가 전화하기 전에 끝내 주세요. 2분이에요.',
+    call: '고객 명단이 밖으로 나가고 있어. 기자가 전화하기 전에 끝내. 2분이야.',
     gauge: '남은 고객 명단',
-    saved: '막았네요. 고객에게 알리는 건 법대로 하세요. 그건 저도 못 줄여요.',
-    lost: '명단이 다 나갔네요. 신고서는 직접 쓰세요. 이름도 본인 이름으로요.',
+    saved: '막았네. 고객한테 알리는 건 법대로 해. 그건 나도 못 줄여.',
+    lost: '명단이 다 나갔어. 신고서는 네가 쓰고, 이름도 네 이름으로 써.',
     problems: taken,
   },
 ]

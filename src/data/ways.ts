@@ -1,5 +1,7 @@
 import type { SceneDef, SceneStep } from '../game/scene'
 import type { RankId } from './ranks'
+import { hellForks } from './waysHell'
+import { lateForks } from './waysLate'
 import type { BondPerson } from './cutscenes/bond'
 import type { CutsceneEntry } from './cutscenes/index'
 
@@ -37,7 +39,8 @@ export interface Fork {
   habit: string
 }
 
-export const forks: Fork[] = [
+/** 주니어 to 시니어; the later ones are in waysLate.ts. */
+const firstForks: Fork[] = [
   {
     id: 'friday',
     title: '금요일 오후 다섯 시의 배포',
@@ -335,16 +338,40 @@ export const forks: Fork[] = [
   },
 ]
 
-export const forkById: Record<string, Fork> = Object.fromEntries(forks.map((f) => [f.id, f]))
+/** In the order they come: the first one the rank allows. */
+const later = (...ids: string[]) => ids.map((id) => lateForks.find((f) => f.id === id)!)
+export const forks: Fork[] = [
+  ...firstForks.slice(0, 5),
+  ...later('alert'),
+  ...firstForks.slice(5, 6),
+  ...later('deadline', 'backfill', 'split'),
+  ...firstForks.slice(6, 7),
+  ...later('who-does', 'soft-delete', 'tell-when', 'scale'),
+  ...firstForks.slice(7),
+]
+
+export { hellForks }
+const everyFork = [...forks, ...hellForks]
+export const forkById: Record<string, Fork> = Object.fromEntries(everyFork.map((f) => [f.id, f]))
 export const forkScene = (id: string) => `fork-${id}`
 export const forkEnd = (id: string) => `fork-${id}-after`
+
+const inHell = (f: Fork) => hellForks.includes(f)
+const yes = (f: Fork, { who }: Way) =>
+  who === 'devil' ? '좋아. 그렇게 가자.' : inHell(f) ? '그럼 그쪽으로. 적어 둬요.' : '좋아요. 그렇게 해 봐요.'
+const quiz = (f: Fork, { who }: Way) =>
+  who === 'devil'
+    ? '하나 묻자. 이럴 땐 어느 쪽이야?'
+    : inHell(f)
+      ? '하나 물을게요. 이럴 땐 어느 쪽이에요?'
+      : '그럼 이럴 땐 어느 쪽이 맞을까요?'
 
 function askScene(f: Fork): SceneDef {
   const [a, b] = f.ways
   const pick = (w: Way): { id: string; label: string; then: SceneStep[] } => ({
     id: w.id,
     label: w.label,
-    then: [{ say: w.who, text: w.who === 'devil' ? '좋아. 그렇게 가자.' : '좋아요. 그렇게 해 봐요.', mood: 'smile' }],
+    then: [{ say: w.who, text: yes(f, w), mood: 'smile' }],
   })
   return {
     id: forkScene(f.id),
@@ -375,10 +402,7 @@ function endScene(f: Fork, picked?: string): SceneDef {
       { enter: not.who, at: 'right', from: 'right' },
       { say: took.who, text: took.after },
       { say: not.who, text: not.other },
-      {
-        say: took.who,
-        text: took.who === 'devil' ? '하나 묻자. 이럴 땐 어느 쪽이야?' : '그럼 이럴 땐 어느 쪽이 맞을까요?',
-      },
+      { say: took.who, text: quiz(f, took) },
       { say: took.who, text: ask },
       {
         choose: f.ways.map((w, i) => ({
@@ -391,7 +415,7 @@ function endScene(f: Fork, picked?: string): SceneDef {
   }
 }
 
-export const forkCutscenes: CutsceneEntry[] = forks.flatMap((f) => {
+export const forkCutscenes: CutsceneEntry[] = everyFork.flatMap((f) => {
   const people = f.ways.map((w) => w.who)
   return [
     {

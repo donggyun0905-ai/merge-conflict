@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { balance } from '../config/balance'
 import { Rand } from '../data/daily'
-import { sideCases } from '../data/side'
+import { hellCases, sideCases } from '../data/side'
 import { chapterById } from '../data/textbook'
 import {
   accuse,
+  casesHere,
+  nextCase,
   answerSide,
   checkSide,
   clueNow,
@@ -49,7 +51,7 @@ async function solveAll() {
 describe('사건 수첩의 사건', () => {
   it('원인은 하나이고, 나머지에는 아닌 까닭이 있고, 위키 장이 있다', () => {
     const tables = new Set<string>()
-    for (const c of sideCases)
+    for (const c of [...sideCases, ...hellCases])
       for (let seed = 1; seed <= 20; seed++) {
         const w = c.make(new Rand(seed))
         expect(
@@ -68,13 +70,17 @@ describe('사건 수첩의 사건', () => {
       }
   })
 
-  it.each(sideCases.map((c) => [c.title, c] as const))(
+  it.each([...sideCases, ...hellCases].map((c) => [c.title, c] as const))(
     '%s: 힌트의 명령으로 모든 단서가 풀린다',
     async (_, c) => {
       for (const salt of [3, 11, 29]) {
         Object.assign(store.side, initialProgress().side)
         store.daily.salt = salt
-        store.side.closed = sideCases.filter((x) => x !== c).map((x) => ({ id: x.id, day: 1, clean: true }))
+        store.career.rank = c.rank
+        store.path.id = hellCases.includes(c) ? 'black' : 'cto'
+        store.side.closed = casesHere()
+          .filter((x) => x !== c)
+          .map((x) => ({ id: x.id, day: 1, clean: true }))
         await startCase(ws)
         expect(sideCase.value).toBe(c)
         while (!readyToName.value) {
@@ -128,6 +134,19 @@ describe('사건 수첩 규칙', () => {
     expect(store.side.id).toBe('')
     await sideMorning(day + balance.side.restDays + 1, ws)
     expect(store.side.id).toBe(sideCases[1]!.id)
+  })
+
+  it('지옥회사에는 그곳의 사건이 오고, 잘못 짚으면 실장의 호감도가 깎인다', async () => {
+    store.path.id = 'black'
+    store.affinity.devil = 50
+    await solveAll()
+    expect(hellCases).toContain(sideCase.value)
+    const right = cause()
+    await accuse(ws, right === 0 ? 1 : 0)
+    expect(store.affinity.devil).toBe(50 - balance.side.hell.wrong)
+    expect(await accuse(ws, right)).toBe(true)
+    store.path.id = 'cto'
+    expect(sideCases).toContain(nextCase())
   })
 
   it('인턴에게는 오지 않는다', async () => {

@@ -1,3 +1,5 @@
+import { dataLessons } from './data'
+import { hellLessons } from './hell'
 import { pythonLessons } from './python'
 import { sqlLessons } from './sql'
 import { toolLessons } from './tools'
@@ -24,5 +26,7 @@ export const lessons: Lesson[] = [
   integer,
   rmVar,
   injection,
+  ...dataLessons,
 ]
-export const lessonById: Record<string, Lesson> = Object.fromEntries(lessons.map((l) => [l.id, l]))
+export { hellLessons }
+export const lessonById: Record<string, Lesson> = Object.fromEntries([...lessons, ...hellLessons].map((l) => [l.id, l]))
