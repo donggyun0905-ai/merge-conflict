@@ -62,6 +62,9 @@ beforeEach(() => {
     visit: null,
     banner: null,
     incident: null,
+    // Talk moves the clock by a random few minutes. An emergency begun in one test would open in the next one
+    // (it is prepared first), and the hint asked there would be about that.
+    lastIncidentDay: 9999,
     view: 'office',
     paused: false,
     examOpen: false,
