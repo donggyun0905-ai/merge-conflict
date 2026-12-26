@@ -9,6 +9,8 @@ export interface PromotionContext {
   done: (missionId: string) => boolean
   /** The subsidiary's own work this slot is given at a rank (a new game draws it). */
   own: (rank: RankId) => string[]
+  /** Work of the usual career this game does not hand out: not asked for. */
+  held: (missionId: string) => boolean
   /** Sum of best practice stars in the archive. */
   stars: number
   affinity: Record<BossId, number>
@@ -23,6 +25,9 @@ export interface PromotionContext {
   /** Capstone contests entered. */
   capstones: number
 }
+
+/** A rank's usual work, all that this game hands out of it. */
+const allDone = (c: PromotionContext, rank: RankId) => (rankTrack[rank] ?? []).every((id) => c.held(id) || c.done(id))
 
 export interface Requirement {
   label: string
@@ -169,7 +174,7 @@ export const promotions: PromotionDef[] = [
     requirements: [
       {
         label: '주니어 업무 모두 완료',
-        met: (c) => (rankTrack.junior ?? []).every((id) => c.done(id)),
+        met: (c) => allDone(c, 'junior'),
       },
       { label: '긴급 장애 2건 이상 해결', met: (c) => c.incidentsResolved >= 2 },
       { label: '교과서 10장 이상 익힘', met: (c) => c.learned >= 10 },
@@ -249,7 +254,7 @@ promotions.push({
   requirements: [
     {
       label: '미들 업무 모두 완료',
-      met: (c) => (rankTrack.mid ?? []).every((id) => c.done(id)),
+      met: (c) => allDone(c, 'mid'),
     },
     { label: '긴급 장애 4건 이상 해결', met: (c) => c.incidentsResolved >= 4 },
     {
@@ -340,7 +345,7 @@ promotions.push({
   requirements: [
     {
       label: '시니어 업무 모두 완료',
-      met: (c) => (rankTrack.senior ?? []).every((id) => c.done(id)),
+      met: (c) => allDone(c, 'senior'),
     },
     { label: '긴급 장애 6건 이상 해결', met: (c) => c.incidentsResolved >= 6 },
     { label: '교과서 24장 이상 익힘', met: (c) => c.learned >= 24 },
@@ -431,7 +436,7 @@ promotions.push({
   requirements: [
     {
       label: '리드 업무 모두 완료',
-      met: (c) => (rankTrack.lead ?? []).every((id) => c.done(id)),
+      met: (c) => allDone(c, 'lead'),
     },
     { label: '긴급 장애 8건 이상 해결', met: (c) => c.incidentsResolved >= 8 },
     { label: '교과서 28장 이상 익힘', met: (c) => c.learned >= 28 },

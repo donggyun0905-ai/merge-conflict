@@ -146,6 +146,8 @@ export function initialProgress() {
       /** Dealt as a new game at 본사: a transfer keeps the numbers. */
       dealt: false,
       drawn: {} as Partial<Record<RankId, string[]>>,
+      /** Work of the usual career this game does not hand out (`swapPairs`); a save from before has none. */
+      held: [] as string[],
     },
     /**
      * 보스전 (game/boss.ts): the fight going on (its mission), 정신력 left, the traps fallen for, the day
