@@ -40,7 +40,8 @@ async function ready() {
 
 describe('업무 spark-slow-join (G-11b-2)', { timeout: 120_000 }, () => {
   it('시니어 순번 · 데이터 플랫폼 일, 정답 데이터', () => {
-    expect(missionById[job.id]).toBe(job)
+    // With its questions put in (missions/deeper), so not the very same object.
+    expect(missionById[job.id]).toMatchObject({ title: job.title, rank: job.rank })
     expect(rankTrack.senior).toContain(job.id)
     expect(dataPlatformMissions).toContain(job.id)
     expect(expected().byDay.size).toBe(7)
