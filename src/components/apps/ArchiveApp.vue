@@ -59,8 +59,9 @@ const skill = toRef(archiveView, 'skill')
 /** A 경력직 slot was never given the 기초 교육: it can take any of it here (optional). */
 const hasTraining = computed(() => !props.gallery && careerHire())
 const training = (id: string) => !props.gallery && optionalTraining(id)
-/** A new game draws only some of the hard work: the rest, up to the slot's rank, can be taken here. */
+/** A new game hands out only some of the work: the rest, up to the slot's rank, can be taken here. */
 const undrawn = (id: string) => !props.gallery && undrawnWork(id)
+const hasUndrawn = computed(() => !props.gallery && (onBlack() || missions.some((m) => undrawn(m.id))))
 const openHere = (id: string) => training(id) || undrawn(id)
 const tagsOf = (m: MissionDef) => m.skill.split(' · ')
 /** Every tool on its own (a mission's `SQL · ERD` is under both), the most used first. */
@@ -74,7 +75,7 @@ const moreSkills = ref(false)
 const skills = computed(() => [
   '전체',
   ...(hasTraining.value ? [TRAINING_FILTER] : []),
-  ...(!props.gallery && onBlack() ? [UNDRAWN_FILTER] : []),
+  ...(hasUndrawn.value ? [UNDRAWN_FILTER] : []),
   ...(moreSkills.value ? allSkills : allSkills.slice(0, FEW)),
 ])
 const onlySeen = ref(false)

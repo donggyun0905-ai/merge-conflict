@@ -8,7 +8,7 @@ import { rankById } from '../data/ranks'
 import { emit, on } from './events'
 import { note, post, say, store } from './store'
 import { onPath } from './path'
-import { careerHire, onBlack, optionalTraining, ownWork, rankFloor } from './black'
+import { careerHire, heldBack, onBlack, optionalTraining, ownWork, rankFloor } from './black'
 import { won } from './wallet'
 import { staffLabel } from '../data/staff'
 import { assign } from './work'
@@ -37,6 +37,7 @@ export function promotionContext(): PromotionContext {
     // A 경력직 slot passes the 기초 교육 among a rank's work without taking it.
     done: (id) => !!store.records[id] || optionalTraining(id),
     own: ownWork,
+    held: heldBack,
     stars,
     affinity: store.affinity,
     lastGrade: store.review.history.at(-1)?.grade ?? null,

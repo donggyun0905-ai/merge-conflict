@@ -345,6 +345,48 @@ export function withReview(own: string[], review: string[]): string[] {
 }
 
 /**
+ * 판마다 섞기 (docs/GAPS_PLAN.md G-15, 2026-12-26 사용자 결정): pairs of a rank's work of about the same size. A new
+ * game at 본사 hands out one of each pair, and the other can be taken in the 기록실. No 기초 교육 is in a pair, nor
+ * work that an emergency builds on (data/incidents.ts `after`).
+ */
+export const swapPairs: Partial<Record<RankId, [string, string][]>> = {
+  junior: [
+    ['vip-upgrade-reporters', 'signup-dedupe'],
+    ['cache-ttl-stale', 'mongo-chat-index'],
+  ],
+  mid: [
+    ['log-archive-cron', 'file-gate-script'],
+    ['batch-skew-salting', 'spark-broadcast-join'],
+    ['mart-backfill-idempotent', 'csv-to-parquet'],
+    ['mart-lineage-impact', 'hive-partition-scan'],
+  ],
+  senior: [
+    ['alert-noise', 'api-502-logsearch'],
+    ['support-agent-graph', 'analytics-masked-view'],
+    ['coupon-redis-lock', 'payment-exactly-once'],
+    ['late-events-watermark', 'schema-evolution'],
+    ['senior-fan-out', 'senior-sessions'],
+    ['senior-reconcile', 'senior-incremental'],
+  ],
+  // Side by side in the track, so that the management jobs and the builds still take turns.
+  lead: [
+    ['lead-build-live-sales', 'lead-build-daily-pipeline'],
+    ['lead-build-star-dbt', 'lead-build-ship-service'],
+    ['lead-build-ranking', 'lead-build-member-history'],
+    ['lead-build-quality-gate', 'lead-build-coupon-once'],
+  ],
+}
+
+/** The 기초 교육 handed out before a job: its own, and that of the one held back for it, so none is missed. */
+export function trainingFor(id: string, held: (id: string) => boolean): string[] {
+  const other = Object.values(swapPairs)
+    .flat()
+    .find((p) => p.includes(id))
+    ?.find((x) => x !== id)
+  return [...new Set([...(trainingBefore[id] ?? []), ...((other && held(other) && trainingBefore[other]) || [])])]
+}
+
+/**
  * Work moved down a rank (G-9b): a save already past that rank still gets it, first, in its own track.
  * A save that did it at the lower rank has its record, so it is skipped.
  */

@@ -1,12 +1,14 @@
-import { campaign, carryOverMorning, planFor, quietDay, trainingBefore } from '../data/campaign'
+import { campaign, carryOverMorning, planFor, quietDay, trainingFor } from '../data/campaign'
 import {
   blackAssignLine,
   careerHire,
   EXIT_MISSION,
   exitInterviewDue,
+  heldBack,
   installBlackRules,
   optionalTraining,
   trackOf,
+  undrawnWork,
 } from './black'
 import { installFounderRules, onFounder } from './founder'
 import type { BossId, Line } from '../data/messages'
@@ -195,7 +197,8 @@ export function nextTrackMission(): string | null {
 
 /**
  * Something worth doing on a morning with no new work, from where this player stands: the weakest
- * wiki chapter, a 하드 업무 open to them, a finished job with few stars. At most one of each.
+ * wiki chapter, a 하드 업무 open to them, a finished job with few stars,
+ * a job this game does not hand out. At most one of each.
  */
 export function quietIdeas(): string[] {
   const weak = weakSpots.value[0]
@@ -203,10 +206,12 @@ export function quietIdeas(): string[] {
   const [low] = Object.entries(store.records)
     .filter(([id, r]) => missionById[id] && r.stars < 2 && !isTraining(id))
     .sort(([, a], [, b]) => a.stars - b.stars)
+  const other = Object.keys(missionById).find((id) => undrawnWork(id) && !store.records[id])
   return [
     ...(weak ? [`· 약한 곳 다시 보기: 위키 「${weak.chapter.title}」 (${weak.why})`] : []),
     ...(hard ? [`· 하드 업무: 「${hard.mission.title}」 (포털 게시판, 상금 ${won(hard.mission.prize)})`] : []),
     ...(low ? [`· 복습: 기록실에서 「${missionById[low[0]]!.title}」 별 2개 이상 받기`] : []),
+    ...(other ? [`· 이번 판에 안 나온 업무: 기록실에서 「${missionById[other]!.title}」 풀어 보기`] : []),
   ]
 }
 
@@ -280,7 +285,7 @@ function installCampaignRules() {
     const track = nextTrackMission()
     if (track) {
       // A first job with a new tool comes after its 기초 교육 (skipped if already done).
-      for (const id of trainingBefore[track] ?? []) if (!store.records[id] && !careerHire()) assign(id)
+      for (const id of trainingFor(track, heldBack)) if (!store.records[id] && !careerHire()) assign(id)
       assign(track)
     } else (quietMorning() ?? plan.morning).forEach(post)
   })

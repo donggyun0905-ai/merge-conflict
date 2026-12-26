@@ -4,7 +4,7 @@ import { campaign } from '../data/campaign'
 import { blackRequirements, promotionFrom } from '../data/promotions'
 import type { PromotionContext } from '../data/promotions'
 import type { RankId } from '../data/ranks'
-import { onBlack, startBlack } from '../game/black'
+import { heldBack, onBlack, startBlack } from '../game/black'
 import { nextTrackMission, quietMorning } from '../game/rules'
 import { chapterById } from '../data/textbook'
 import { missionById } from '../missions'
@@ -25,6 +25,7 @@ function career(): Record<string, number> {
     const c: PromotionContext = {
       day,
       own: () => [],
+      held: heldBack,
       done: (id) => !!store.records[id],
       stars: 99,
       affinity: { angel: 100, devil: 100 },

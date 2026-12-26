@@ -20,6 +20,7 @@ import {
   blackTrackUpTo,
   movedDown,
   rankTrack,
+  swapPairs,
   withReview,
   workBefore,
 } from '../data/campaign'
@@ -183,6 +184,45 @@ export function dealUsual(random: () => number = Math.random) {
   store.black.dealt = true
 }
 
+const HELD_KEY = 'merge-conflict-held'
+
+/** Which work this browser's games were given or not, kept under `key`: how many times each. */
+function readTimes(key: string): Record<string, number> {
+  try {
+    return (JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, number> | null) ?? {}
+  } catch {
+    // Nothing kept, or not readable: every job counts as new.
+    return {}
+  }
+}
+
+function keepTimes(key: string, times: Record<string, number>) {
+  try {
+    localStorage.setItem(key, JSON.stringify(times))
+  } catch {
+    // Not kept: the next game draws without knowing.
+  }
+}
+
+/**
+ * 판마다 섞기 for a new game at 본사: of each pair in `swapPairs`, the one this browser's games were held back
+ * more often is given now, so two games in a row see both.
+ */
+export function holdUsual(random: () => number = Math.random) {
+  const times = readTimes(HELD_KEY)
+  store.black.held = Object.values(swapPairs)
+    .flat()
+    .map(([a, b]) => {
+      const more = (times[a] ?? 0) - (times[b] ?? 0)
+      return more > 0 || (more === 0 && random() < 0.5) ? b : a
+    })
+  for (const id of store.black.held) times[id] = (times[id] ?? 0) + 1
+  keepTimes(HELD_KEY, times)
+}
+
+/** Work of the usual career this game does not hand out: nothing waits for it. */
+export const heldBack = (id: string) => !onBlack() && !!store.black?.held?.includes(id)
+
 const DRAWN_KEY = 'merge-conflict-hell-drawn'
 
 /**
@@ -190,12 +230,7 @@ const DRAWN_KEY = 'merge-conflict-hell-drawn'
  * before the 하드 100. Those the games in this browser were given least are picked first, so a few games see them all.
  */
 export function drawWork(random: () => number = Math.random) {
-  let times: Record<string, number> = {}
-  try {
-    times = (JSON.parse(localStorage.getItem(DRAWN_KEY) ?? '{}') as Record<string, number> | null) ?? {}
-  } catch {
-    // Nothing kept, or not readable: every job counts as new.
-  }
+  const times = readTimes(DRAWN_KEY)
   const drawn: Partial<Record<RankId, string[]>> = {}
   for (const { id: rank } of ranks) {
     const count = blackTrack[rank]?.length
@@ -210,21 +245,18 @@ export function drawWork(random: () => number = Math.random) {
     drawn[rank].sort((a, b) => effort(missionById[a]!) - effort(missionById[b]!))
   }
   store.black.drawn = drawn
-  try {
-    localStorage.setItem(DRAWN_KEY, JSON.stringify(times))
-  } catch {
-    // Not kept: the next game draws without knowing.
-  }
+  keepTimes(DRAWN_KEY, times)
 }
 
 /** The subsidiary's own work this slot is given at a rank (a save from before the draw: the first list). */
 export const ownWork = (rank: RankId): string[] => store.black?.drawn?.[rank] ?? blackTrack[rank] ?? []
 
-/** Work of the subsidiary this slot was not given, up to its rank: it can be taken in the 기록실. */
+/** Work this slot was not given, up to its rank: it can be taken in the 기록실. */
 export const undrawnWork = (id: string) =>
-  onBlack() &&
-  !blackWork('cto').includes(id) &&
-  (blackTrackUpTo(store.career.rank, B().startRank, blackPool).includes(id) || missedHalfBoss(id))
+  onBlack()
+    ? !blackWork('cto').includes(id) &&
+      (blackTrackUpTo(store.career.rank, B().startRank, blackPool).includes(id) || missedHalfBoss(id))
+    : heldBack(id) && ranks.slice(0, rankIndex(store.career.rank) + 1).some((r) => rankTrack[r.id]?.includes(id))
 
 /** A 중간 보스 of a rank this slot had passed before there was one: it can still be fought in the 기록실. */
 const missedHalfBoss = (id: string) => {
@@ -268,6 +300,7 @@ export const skippedByCareer = (id: string) =>
  */
 export const neverGiven = (id: string) =>
   skippedByCareer(id) ||
+  heldBack(id) ||
   (onBlack() &&
     Object.keys(blackReview).some(
       (r) => rankTrack[r as RankId]!.includes(id) && !blackReview[r as RankId]!.includes(id),
@@ -275,7 +308,7 @@ export const neverGiven = (id: string) =>
 
 /** A rank's work in the order it is handed out here: at the subsidiary its own, with some review. */
 export function trackOf(rank: RankId): string[] {
-  const usual = [...(movedDown[rank] ?? []), ...(rankTrack[rank] ?? [])]
+  const usual = [...(movedDown[rank] ?? []), ...(rankTrack[rank] ?? [])].filter((id) => !heldBack(id))
   if (!onBlack()) return usual
   const review = blackReview[rank]
   if (!review) return [...blackWork(rank), ...usual]

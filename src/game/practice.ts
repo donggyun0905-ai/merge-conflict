@@ -31,8 +31,8 @@ export interface PracticeResult {
 
 /** The 기록실's skill filter, shared so the portal can open it on the 기초 교육. */
 export const TRAINING_FILTER = '기초 교육'
-/** … and on the hard work this game did not draw. */
-export const UNDRAWN_FILTER = '안 나온 하드 업무'
+/** … and on the work this game does not hand out. */
+export const UNDRAWN_FILTER = '안 나온 업무'
 export const archiveView = reactive({ skill: '전체' })
 
 /** One replay of a finished mission on the throwaway practice disk. */
@@ -118,7 +118,7 @@ function finish(def: MissionDef) {
     return
   }
   if (flawless) wonFlawless(def.id)
-  // A 경력직 slot's 기초 교육, and 하드 업무 a game did not draw, are taken here: the first run is what puts it in the records.
+  // A 경력직 slot's 기초 교육, and work a game does not hand out, are taken here: the first run is what puts it in the records.
   if (!store.records[def.id] && optionalWork(def.id))
     store.records[def.id] = {
       doneAt: `Day ${store.career.day} ${stamp()}`,
