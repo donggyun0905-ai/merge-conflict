@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rankTrack } from '../data/campaign'
+import { missionById } from '../missions'
+import { effort } from '../missions/effort'
 import { doraMetrics, expected, reportOk } from '../missions/doraMetrics'
 import { VIEW, maskedView } from '../missions/maskedView'
 import { expectedReport } from '../missions/rateLimiter'
@@ -25,15 +27,21 @@ describe('시니어 · 리드 순번 업무', () => {
       'k8s-cronjob-deploy',
       'spc-yield-rootcause',
       'cloud-log-lifecycle',
-      'terraform-handmade-bucket',
       'coupon-redis-lock',
       'payment-exactly-once',
-      'schema-evolution',
-      'cdc-replace-batch',
+      'rebalance-storm',
       'iceberg-rollback',
       'late-events-watermark',
+      'schema-evolution',
+      'cdc-replace-batch',
+      'terraform-handmade-bucket',
       'airflow-holiday-branch',
-      'rebalance-storm',
+      'senior-fan-out',
+      'senior-reconcile',
+      'senior-sessions',
+      'senior-incremental',
+      'senior-dead-letter',
+      'senior-weekly-retention',
     ])
     expect(rankTrack.lead).toEqual([
       'lead-sprint-plan',
@@ -57,6 +65,16 @@ describe('시니어 · 리드 순번 업무', () => {
       'lead-realtime-dashboard',
       'lead-build-late-data',
     ])
+  })
+})
+
+describe('시니어에서 리드로', () => {
+  const size = (id: string) => effort(missionById[id]!)
+  it('시니어의 마지막 여덟은 갈수록 커져서, 리드의 첫 업무가 갑자기 크지 않다', () => {
+    const last = rankTrack.senior!.slice(-8).map(size)
+    expect(last).toEqual([...last].sort((a, b) => a - b))
+    const lead = rankTrack.lead!.slice(0, 4).map(size)
+    expect(lead.reduce((a, b) => a + b) / lead.length / last.at(-1)!).toBeLessThan(1.1)
   })
 })
 

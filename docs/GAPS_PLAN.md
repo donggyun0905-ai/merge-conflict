@@ -188,6 +188,19 @@ G-10a 는 다른 항목과 겹치지 않아서 언제든 먼저 해도 돼요. �
 | `lead-build-slo-alert`      | Prometheus · Alertmanager · Python | SLO, 실패 예산, 번 레이트            |
 | `lead-build-late-data`      | Hive · HDFS · Trino · Python       | 늦게 온 자료, 하루 단위 덮어쓰기     |
 
+## G-14. 시니어에서 리드로 이어지는 업무 (2026-12-26)
+
+업무의 크기 (`src/missions/effort.ts`) 를 직급별로 재 보니 주니어 480, 미들 469, 시니어 526 으로 거의 같다가 리드에서 1,165 로 두 배가 넘게 뛰었어요. 시니어 뒤쪽에 갈수록 커지는 업무 6개 (`src/missions/seniorBuilds.ts`) 를 넣고, 마지막 여덟 개를 크기 순으로 놓았어요 (897 → 1,428). 리드의 업무처럼 판마다 숫자가 달라요 (4가지).
+
+| 업무                      | 도구             | 면접에서 말할 것                     |
+| ------------------------- | ---------------- | ------------------------------------ |
+| `senior-fan-out`          | dbt · SQL        | JOIN 이 줄을 불릴 때, 왜 안 울렸나   |
+| `senior-reconcile`        | DuckDB · Python  | 대사, 설명 안 된 금액 0원            |
+| `senior-sessions`         | SQL 윈도 함수    | 세션 묶기, 단계별 이탈               |
+| `senior-incremental`      | Python · SQL     | 증분 적재, 북마크, 같은 시각의 두 건 |
+| `senior-dead-letter`      | Kafka · Python   | DLQ, 재처리                          |
+| `senior-weekly-retention` | Airflow · Python | 코호트 잔존율, 끝나지 않은 주        |
+
 ## 12. 순서 표
 
 같은 줄의 "먼저" 가 끝나야 시작해요. 상태는 PR 마다 고쳐요.

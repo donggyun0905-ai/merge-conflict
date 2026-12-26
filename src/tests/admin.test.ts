@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { ADMIN_LIMITS, handleAdmin, readBasic, resetAdminFails, sameSecret } from '../cloud/admin'
+import { ADMIN_LIMITS, handleAdmin, partsOf, readBasic, resetAdminFails, sameSecret } from '../cloud/admin'
 import type { AdminEnv } from '../cloud/admin'
 import { GUARD_LIMITS, guard } from '../cloud/guard'
 import type { D1Like, D1Stmt } from '../cloud/server'
@@ -78,6 +78,19 @@ describe('/admin 답지', { timeout: 30_000 }, () => {
     const res = await handleAdmin(req('/admin/', { auth: good }), env)
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('<h1>비밀 답지</h1>')
+  })
+
+  it('한 줄 (2MB) 보다 큰 답지도 나눠 두었다가 그대로 보여 주고, 짧은 것으로 바꾸면 뒤가 남지 않는다', async () => {
+    const show = async () => (await handleAdmin(req('/admin', { auth: good }), env)).text()
+    const big = `<h1>큰 답지</h1>${'가나다라마 😀 '.repeat(120_000)}`
+    expect((await handleAdmin(upload(big, good), env)).status).toBe(303)
+    expect((await show()) === big).toBe(true)
+    await handleAdmin(upload('<h1>짧은 답지</h1>', good), env)
+    expect(await show()).toBe('<h1>짧은 답지</h1>')
+  })
+
+  it('글자 가운데를 자르지 않는다', () => {
+    expect(partsOf('가😀나', 2)).toEqual(['가', '😀', '나'])
   })
 
   it('모든 응답에 스크립트를 막는 CSP · 캐시 금지 · 검색 제외', async () => {

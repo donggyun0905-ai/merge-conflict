@@ -1040,7 +1040,15 @@ const realtime = perGame((n) => {
     if (bus < batch) missed++
     events.push([`E-${pad(i + 1, 3)}`, stamp('2026-12-01', at), stamp('2026-12-01', bus)])
   })
+  // What a consumer of 5,000 a second is behind by, second after second.
+  let behind = 0
+  let backlog = 0
+  for (const [, count] of seconds) {
+    behind = Math.max(0, behind + count - 5000)
+    backlog = Math.max(backlog, behind)
+  }
   return {
+    backlog: `${backlog}`,
     seconds: table('ts,events', seconds),
     events: table('event,occurred,bus_leaves', events),
     burst: `${seconds[from]![0]} ${long}`,
@@ -1065,6 +1073,20 @@ export const realtimePack: Pack = {
       trap: '1초라도 5,000 이하로 내려가면 거기서 끊겨요.',
       title: '최대가 얼마나 이어지나',
       text: '한순간 튀는 게 아니라 수십 초 이어져요. 평균에 맞춰 컨슈머를 두면 그동안 계속 밀려요.',
+    },
+    {
+      id: 'backlog',
+      label: '컨슈머가 초당 5,000건씩 처리한다면, 가장 많이 밀렸을 때 몇 건이 쌓이는지',
+      file: 'backlog.txt',
+      form: '숫자 하나',
+      answer: () => [realtime().backlog],
+      run: duck(
+        "WITH a AS (SELECT ts, sum(events - 5000) OVER (ORDER BY ts) AS s FROM 'load-test.csv'), b AS (SELECT s - least(0, min(s) OVER (ORDER BY ts)) AS behind FROM a) SELECT max(behind) AS backlog FROM b",
+      ),
+      how: '초마다 `events - 5000` 만큼 늘거나 줄어요. 처음부터 더한 값 (누적 합) 에서, 그때까지의 가장 작은 값을 빼면 그 순간 밀린 건수예요.',
+      trap: '밀린 건수는 0 아래로 내려가지 않아요. 한가할 때 미리 처리해 둘 수는 없으니까요.',
+      title: '얼마나 쌓이나',
+      text: '컨슈머 랙이 이만큼까지 올라갔다가 한가해지면 줄어요. 이 숫자를 처리 속도로 나누면 알림이 몇 초 늦는지 나와요.',
     },
     {
       id: 'missed',
