@@ -20,6 +20,7 @@ import RedisApp from '../apps/RedisApp.vue'
 import CloudApp from '../apps/CloudApp.vue'
 import ShopApp from '../apps/ShopApp.vue'
 import StockApp from '../apps/StockApp.vue'
+import StuckApp from '../apps/StuckApp.vue'
 import MusicApp from '../apps/MusicApp.vue'
 import TeachApp from '../apps/TeachApp.vue'
 import CaseApp from '../apps/CaseApp.vue'
@@ -327,6 +328,7 @@ const appDesc: Record<string, string> = {
   redis: '캐시 서버의 키 둘러보기 · redis-cli',
   mongo: '문서 DB 컬렉션 둘러보기 · mongosh',
   duck: '파일째 SQL 로 분석하기 (DuckDB)',
+  stuck: '처음 풀 때 오래 걸리거나 도움이 많이 필요했던 단계',
   pair: '내 프로젝트에 대해 AI 에게 묻기 · AI 키 설정',
   console: 'S3 버킷 · IAM 권한 · 비용 (aws 명령과 같은 엔진)',
 }
@@ -406,6 +408,7 @@ const appDesc: Record<string, string> = {
         <StockApp v-else-if="win.app === 'stock'" />
         <TeachApp v-else-if="win.app === 'teach'" />
         <CaseApp v-else-if="win.app === 'case'" />
+        <StuckApp v-else-if="win.app === 'stuck'" />
         <MusicApp v-else-if="win.app === 'music'" :active="active && !win.minimized" />
         <NotesApp v-else-if="win.app === 'notes'" />
         <PairApp v-else-if="win.app === 'pair'" />

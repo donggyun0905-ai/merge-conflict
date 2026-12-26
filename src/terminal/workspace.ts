@@ -71,6 +71,8 @@ export interface Workspace {
   teach?(args: string[], io: TermIO): Promise<boolean>
   /** The case book (`case` command, game/side.ts), on the work PC only. */
   case?(args: string[], io: TermIO): Promise<boolean>
+  /** Where the player got stuck (`stuck` command, game/stuckSpots.ts), on the work PC only. */
+  stuck?(args: string[], io: TermIO): boolean
   /** The music app's player (`music` command, game/player.ts), on the work PC only. */
   music?(args: string[], io: TermIO): boolean
   /** The boss fight (`boss` command, game/boss.ts), on the work PC only. */

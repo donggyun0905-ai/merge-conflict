@@ -112,6 +112,7 @@ const HELP = `사내 PC 명령어
   boss [log|retreat]         보스전: 보스 체력 · 정신력 · 걸린 함정 (지옥회사)
   teach [line|check|why]   멘토링 (인턴의 코드를 봐 주기, 미들부터)
   case [answer|hint|accuse]  사건 수첩 (며칠에 걸쳐 쫓는 수수께끼)
+  stuck [all]                막힌 곳 (처음 풀 때 오래 걸린 단계)
   music [list|play|pause|next]  음악 앱 (일하면서 들을 곡 고르기)
   board [take|pr|merge <카드>]  팀 프로젝트 보드 (카드 가져오기 · PR · 머지)
   redis-cli <명령...>   Redis 명령 한 줄 (redis-cli --scan --pattern 'user:*' 도 가능)
@@ -341,6 +342,11 @@ export function createShell(io: TermIO, ws: Workspace) {
     async case(args, io) {
       if (!ws.case) return println(io, 'case: 사건 수첩은 회사 PC 에서만 써요')
       if (!(await ws.case(args, io))) status = 1
+    },
+    /** Where the player got stuck (game/stuckSpots.ts). */
+    async stuck(args, io) {
+      if (!ws.stuck) return println(io, 'stuck: 막힌 곳은 회사 PC 에서만 봐요')
+      if (!ws.stuck(args, io)) status = 1
     },
     /** The music app from the terminal (game/player.ts). */
     async music(args, io) {
