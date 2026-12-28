@@ -96,7 +96,8 @@ export function inline(s: string): string {
   const text = s.replace(/`([^`]+)`/g, (_, code: string) => `\u0000${codes.push(code) - 1}\u0000`)
   return (
     esc(text)
-      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      // Three in a row (a masked name) is no mark.
+      .replace(/(?<!\*)\*\*(?!\*)(.+?)(?<!\*)\*\*(?!\*)/g, '<b>$1</b>')
       .replace(/\[([^\]]+)\]\((#[^)\s]+)\)/g, '<a href="$2">$1</a>')
       // eslint-disable-next-line no-control-regex
       .replace(/\u0000(\d+)\u0000/g, (_, n: string) => `<code>${esc(codes[Number(n)]!)}</code>`)
