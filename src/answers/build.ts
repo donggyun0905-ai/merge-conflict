@@ -5,7 +5,9 @@
  * so the result is not kept in it (2026-12-20 사용자 결정): `npm run answers` writes it outside, and
  * the owner uploads the HTML at /admin/upload.
  */
-import { blackTrack, campaign, rankTrack, trainingBefore } from '../data/campaign'
+import { bossByMission } from '../data/bosses'
+import { blackPool, blackTrack, campaign, rankTrack, swapPairs, trainingBefore } from '../data/campaign'
+import { blackCast } from '../data/blackCast'
 import { capstoneThemes } from '../data/capstone'
 import { companies } from '../data/companies'
 import { contestProblems, levelName } from '../data/contest'
@@ -13,7 +15,6 @@ import { contestPy } from '../data/contestPy'
 import { examQuestions } from '../data/exam'
 import { companyMissions, hardMissions } from '../data/hard'
 import type { HardMission } from '../data/hard'
-import type { BankStep } from '../data/bank/types'
 import { incidents } from '../data/incidents'
 import type { IncidentDef } from '../data/incidents'
 import { bosses } from '../data/messages'
@@ -24,8 +25,10 @@ import { chapters } from '../data/textbook'
 import { missionById, missions } from '../missions'
 import type { MissionDef } from '../missions'
 import type { MissionStep, SolutionStep } from '../missions/types'
+import { differences, toldOf } from './deals'
 import { anchor, toHtml, toMarkdown } from './doc'
 import type { Block, Item } from './doc'
+import { diffOf, hellExtras, joined, stepBlock, usualExtras } from './extras'
 
 export const TITLE = 'Merge Conflict 답지'
 const RANKS: RankId[] = ['intern', 'junior', 'mid', 'senior', 'lead', 'cto']
@@ -45,31 +48,95 @@ function withFork(m: MissionDef): { steps: MissionStep[]; solution: SolutionStep
   return { steps, solution }
 }
 
-function solutionItem(s: SolutionStep): Item {
+function solutionBlocks(s: SolutionStep): Block[] {
   const blocks: Block[] = []
   if (s.waitMinutes) blocks.push({ p: `게임 시간으로 ${s.waitMinutes}분쯤 기다려요 (그동안 cron 이 돌아요).` })
   if (s.commands?.length) blocks.push({ code: s.commands.join('\n'), lang: 'bash' })
   if (s.sql?.length) blocks.push({ code: s.sql.join('\n'), lang: 'sql' })
   if (s.edit) {
     blocks.push({ p: `편집기에서 \`${s.edit.file}\` 를 고치고 Ctrl+S:` })
-    const diff = [...s.edit.find.split('\n').map((l) => `- ${l}`), ...s.edit.replace.split('\n').map((l) => `+ ${l}`)]
-    blocks.push({ code: diff.join('\n'), lang: 'diff' })
+    blocks.push({ code: diffOf(s.edit.find, s.edit.replace), lang: 'diff' })
   }
-  return { text: `**${s.title}**: ${s.text}`, blocks }
+  return blocks
+}
+const told = (s: SolutionStep) => (s.text ? `**${s.title}**: ${s.text}` : `**${s.title}**`)
+const solutionItem = (s: SolutionStep): Item => ({ text: told(s), blocks: solutionBlocks(s) })
+
+/** The other job of its pair (판마다 섞기): a game at 본사 hands out one of the two. */
+const pairOf = (id: string): string | undefined =>
+  Object.values(swapPairs)
+    .flat()
+    .find((p) => p.includes(id))
+    ?.find((x) => x !== id)
+
+/** What is different in the other three deals. */
+function dealBlocks(m: MissionDef): Block[] {
+  const others = differences(toldOf(m, withFork))
+  if (!others.length) return []
+  const out: Block[] = [
+    {
+      p: '**판마다 달라요.** 위의 답은 1번 판 것이에요. 업무 글이나 완료 조건의 숫자 · 이름이 다르면 아래에서 내 판을 찾으세요.',
+    },
+  ]
+  for (const d of others) {
+    if (d.same !== undefined) {
+      out.push({ p: `${d.deal + 1}번 판은 ${d.same + 1}번 판과 같아요.` })
+      continue
+    }
+    const tell: Item[] = [
+      ...d.sentences.map((s) => `업무 글: ${s}`),
+      ...d.labels.map(([i, label]) => `완료 조건 ${i + 1}: ${label}`),
+      ...d.hints.map(([i, hint]) => `힌트 ${i + 1}: ${hint}`),
+    ]
+    out.push({
+      details: `${d.deal + 1}번 판의 답 (다른 곳만)`,
+      blocks: [
+        ...(tell.length ? [{ list: tell }] : []),
+        {
+          list: d.solution.map(([i, s]) => ({ text: `풀이 ${i + 1}. ${told(s)}`, blocks: solutionBlocks(s) })),
+        },
+      ],
+    })
+  }
+  return out
 }
 
-function missionBlocks(m: MissionDef, heading: string): Block[] {
+/** 내 판 찾기: jobs whose own text already differs in all four, so the player can see which game is theirs. */
+function whichDeal(ids: string[], count: number): string[][] {
+  const rows: string[][] = []
+  for (const id of ids) {
+    const m = missionById[id]
+    if (!m || rows.length === count) continue
+    const all = toldOf(m, withFork)
+    const others = differences(all)
+    const at = all[0]!.steps.findIndex((_, i) => new Set(all.map((t) => t.steps[i]?.label)).size === all.length)
+    const one = others[0]?.sentences.length === 1 && others.every((d) => d.sentences.length === 1)
+    if (one && new Set(others.map((d) => d.sentences[0])).size === others.length) {
+      const first = differences([all[1]!, all[0]!])[0]!.sentences[0]!
+      rows.push([m.title, first, ...others.map((d) => d.sentences[0]!)])
+    } else if (at >= 0) rows.push([m.title, ...all.map((t) => t.steps[at]!.label)])
+  }
+  return rows
+}
+
+/** Someone's name as the job's own office has it. */
+function senderName(m: MissionDef, hell: boolean): string {
+  const demon = hell ? blackCast[m.from] : undefined
+  const who = demon ?? bosses[m.from]
+  return who ? `${who.name} ${who.title}` : m.from
+}
+
+function missionBlocks(m: MissionDef, heading: string, hell = false): Block[] {
   const { steps, solution } = withFork(m)
-  const meta = [
-    `\`${m.id}\``,
-    rankById[m.rank as RankId]?.name ?? m.rank,
-    m.skill,
-    m.service,
-    bosses[m.from] ? `${bosses[m.from].name} ${bosses[m.from].title}` : m.from,
-  ]
+  const pair = pairOf(m.id)
+  const meta = [`\`${m.id}\``, rankById[m.rank as RankId]?.name ?? m.rank, m.skill, m.service, senderName(m, hell)]
   if (m.tool === 'sql') meta.push('**SQL 콘솔에서 진행**')
   const out: Block[] = [{ h: 3, text: heading }, { p: meta.join(' · ') }, { quote: m.summary }]
   if (m.names?.length) out.push({ p: `**이름은 정확히:** ${m.names.map((n) => `\`${n}\``).join(', ')}` })
+  if (pair)
+    out.push({
+      p: `**둘 중 하나:** 한 판에는 이 업무와 "${missionById[pair]!.title}" 중 하나만 나와요. 안 나온 것은 업무 기록실에서 풀 수 있어요.`,
+    })
   if (m.fork)
     out.push({
       p: `**두 상사의 길:** 한결 길은 테스트 단계가 하나 더 있어요. 마도진 길은 빨리 끝나지만 ${Math.round(m.fork.chance * 100)}% 확률로 며칠 뒤 \`${m.fork.followUp}\` 업무로 돌아와요.`,
@@ -80,6 +147,7 @@ function missionBlocks(m: MissionDef, heading: string): Block[] {
     details: '단계별 힌트',
     blocks: [{ list: steps.map((s) => `**${s.label}**: ${s.hint}${s.gui ? ` (화면으로: ${s.gui})` : ''}`) }],
   })
+  out.push(...dealBlocks(m))
   return out
 }
 
@@ -104,13 +172,6 @@ const bare = (title: string) => title.replace(/^(\[(긴급|진급 과제)\]\s*|(
 const incidentHeading = (i: IncidentDef) =>
   `[긴급 · Day ${i.minDay}~ · ${clock(i.startAt)} 발생 · ${i.limitMinutes}분 안에] ${bare(missionById[i.missionId]?.title ?? i.id)}`
 
-function bankStepBlock(s: BankStep): Block {
-  if ('sh' in s) return { code: s.sh, lang: 'bash' }
-  if ('sql' in s) return { code: s.sql, lang: 'sql' }
-  const diff = [...s.edit.find.split('\n').map((l) => `- ${l}`), ...s.edit.replace.split('\n').map((l) => `+ ${l}`)]
-  return { code: `# ${s.edit.file}\n${diff.join('\n')}`, lang: 'diff' }
-}
-
 function hardBlocks(h: HardMission, heading: string): Block[] {
   return [
     { h: 3, text: heading },
@@ -118,13 +179,7 @@ function hardBlocks(h: HardMission, heading: string): Block[] {
     {
       list: h.steps.map((s) => ({
         text: s.label + (s.tip ? ` (도움말: ${s.tip})` : ''),
-        blocks: s.solve.map(bankStepBlock).reduce<Block[]>((acc, b) => {
-          const last = acc.at(-1)
-          if (last && 'code' in last && 'code' in b && last.lang === b.lang && b.lang !== 'diff')
-            acc[acc.length - 1] = { code: `${last.code}\n${b.code}`, lang: b.lang }
-          else acc.push(b)
-          return acc
-        }, []),
+        blocks: joined(s.solve.map(stepBlock)),
       })),
       ordered: true,
     },
@@ -144,7 +199,18 @@ export function buildAnswers(): Block[] {
       '**새 업무는 항상 `git switch main` 다음 새 브랜치에서.** 어제 브랜치 위에서 따면 "브랜치" 단계가 안 넘어가요.',
       '편집기는 `code 파일` 로 열고 **Ctrl+S** 로 저장해야 반영돼요.',
       '`>` 는 셸 리다이렉트예요.',
+      '**판마다 숫자가 달라요.** 새 게임을 시작하거나 지옥회사로 옮길 때 네 판 중 하나가 정해지고, 그 뒤로는 모든 업무가 같은 판이에요. 풀이는 1번 판 것이고, 다른 판은 업무마다 끝에 접어 둔 "N번 판의 답" 에 다른 곳만 있어요. 이 기능이 생기기 전에 시작한 게임은 1번 판이에요. 내 판은 아래 표로 찾으세요.',
+      '짝이 있는 업무는 한 판에 둘 중 하나만 나와요 (업무마다 적어 뒀어요). 나머지는 업무 기록실에서 풀 수 있어요.',
       '기초 교육은 그 도구를 처음 쓰는 업무 바로 앞에 나와요. 이 답지도 그 순서예요.',
+    ],
+  })
+
+  doc.push({ p: '**내 판 찾기** (업무 글이나 완료 조건을 견줘 보세요)' })
+  doc.push({
+    table: [
+      ['업무', '1번 판', '2번 판', '3번 판', '4번 판'],
+      ...whichDeal([...campaign.flatMap((d) => d.missions), ...RANKS.slice(1).flatMap((r) => rankTrack[r] ?? [])], 4),
+      ...whichDeal(RANKS.slice(2).flatMap(blackPool), 6).map(([title, ...rest]) => [`(하드) ${title}`, ...rest]),
     ],
   })
 
@@ -158,7 +224,18 @@ export function buildAnswers(): Block[] {
   for (const r of RANKS.slice(1)) byRank.set(r, withTraining(rankTrack[r] ?? [], seen))
   const promoMissions = new Set(promotions.map((p) => p.missionId))
   const incidentMissions = new Set(incidents.map((i) => i.missionId))
-  const black = new Set(Object.values(blackTrack).flat())
+  const black = new Set([...RANKS.flatMap(blackPool), ...Object.keys(bossByMission)])
+  const usualIncidents = incidents.filter((i) => !i.hell)
+  const incidentBlocks = (i: IncidentDef, hell = false): Block[] => {
+    const m = missionById[i.missionId]
+    if (!m || seen.has(m.id)) return []
+    seen.add(m.id)
+    const blocks = missionBlocks(m, incidentHeading(i), hell)
+    if (i.alert) blocks.splice(2, 0, { p: `알림: \`${i.alert.name}\` (${i.alert.detail})` })
+    if (i.orders?.length)
+      blocks.splice(2, 0, { p: `**따르면 안 되는 지시:** ${i.orders.map((o) => `"${o.text}"`).join(' ')}` })
+    return blocks
+  }
 
   doc.push({ h: 2, text: '전체 흐름' })
   doc.push({
@@ -169,7 +246,7 @@ export function buildAnswers(): Block[] {
         return [
           rankById[r].name,
           `${byRank.get(r)!.length} 개`,
-          incidents
+          usualIncidents
             .filter((i) => (i.minRank ?? 'intern') === r)
             .map((i) => bare(missionById[i.missionId]?.title ?? i.id))
             .join(', ') || '-',
@@ -190,20 +267,13 @@ export function buildAnswers(): Block[] {
         r === 'intern' ? `[${day === undefined ? '교육' : `${day}일차`}] ${m.title}` : `[${name} ${n + 1}] ${m.title}`
       doc.push(...missionBlocks(m, head))
     })
-    const own = incidents.filter((i) => (i.minRank ?? 'intern') === r)
+    const own = usualIncidents.filter((i) => (i.minRank ?? 'intern') === r)
     if (own.length) {
       doc.push({ h: 3, text: `긴급 장애 (${name}부터)` })
       doc.push({
         p: '제한 시간 안에 풀면 보상, 못 풀면 다른 사람이 수습하고 며칠 뒤 다시 나요. 장애 중 메시지 · 힌트는 시간을 깎지 않아요.',
       })
-      for (const i of own) {
-        const m = missionById[i.missionId]
-        if (!m) continue
-        seen.add(m.id)
-        const blocks = missionBlocks(m, incidentHeading(i))
-        if (i.alert) blocks.splice(2, 0, { p: `알림: \`${i.alert.name}\` (${i.alert.detail})` })
-        doc.push(...blocks)
-      }
+      for (const i of own) doc.push(...incidentBlocks(i))
     }
     const promo = promotions.find((p) => p.from === r)
     if (promo) {
@@ -227,18 +297,39 @@ export function buildAnswers(): Block[] {
     }
   }
 
-  doc.push({ h: 2, text: '지옥회사 경로 전용 업무' })
+  doc.push({ h: 2, text: '지옥회사 (하드) 업무' })
   doc.push({
-    p: '지옥회사 경로에서만 나와요. 미들부터는 이 업무가 순번이고, 일반 업무는 복습 몇 개만 사이에 섞여요. 새 게임에서 고른 지옥회사 (경력직) 은 미들부터 시작해서 인턴 · 주니어 것은 나오지 않고, 기초 교육은 기록실에서 골라 들어요. **지옥회사 업무의 숫자 · 이름 · 날짜는 판마다 달라요 (네 가지). 여기 적힌 답은 첫 판 것이에요.**',
+    p: '지옥회사 경로에서만 나와요. 미들부터는 이 업무가 순번이고, 일반 업무는 복습 몇 개만 사이에 섞여요. 새 게임에서 고른 지옥회사 (경력직) 은 미들부터 시작해서 인턴 · 주니어 것은 나오지 않고, 기초 교육은 기록실에서 골라 들어요. **미들부터는 "돌아가며 나오는 업무" 까지 섞어서 판마다 일부만 나와요.** 안 나온 것은 기록실에서 풀 수 있어요.',
   })
   for (const r of RANKS) {
-    for (const id of blackTrack[r] ?? []) {
+    const name = rankById[r].name
+    const pool = blackPool(r)
+    const ownBosses = Object.values(bossByMission)
+      .filter((b) => b.rank === r)
+      .sort((a, b) => Number(!!b.half) - Number(!!a.half))
+    const hellOnes = incidents.filter((i) => i.hell && (i.minRank ?? 'intern') === r)
+    if (!pool.length && !ownBosses.length && !hellOnes.length) continue
+    doc.push({ h: 2, text: `지옥회사: ${name}` })
+    const always = blackTrack[r]?.length ?? 0
+    pool.forEach((id, n) => {
       const m = missionById[id]
-      if (!m) continue
+      if (!m || seen.has(id)) return
       seen.add(id)
-      doc.push(...missionBlocks(m, `[블랙 · ${rankById[r].name}] ${m.title}`))
+      if (n === always) doc.push({ h: 3, text: `지옥회사: ${name}, 돌아가며 나오는 업무` })
+      doc.push(...missionBlocks(m, `[하드 · ${name} ${n + 1}] ${m.title}`, true))
+    })
+    for (const i of hellOnes) doc.push(...incidentBlocks(i, true))
+    for (const b of ownBosses) {
+      const m = missionById[b.missionId]
+      if (!m) continue
+      seen.add(m.id)
+      const blocks = missionBlocks(m, `[${b.half ? '중간 보스' : '보스'} · ${name}] ${b.name} (${b.title})`, true)
+      if (b.traps.length)
+        blocks.splice(3, 0, { p: '**보스의 함정 (따라 하면 당해요)**' }, { list: b.traps.map((t) => t.lesson) })
+      doc.push(...blocks)
     }
   }
+  doc.push(...hellExtras())
 
   const rest = missions.filter(
     (m) => !seen.has(m.id) && !promoMissions.has(m.id) && !incidentMissions.has(m.id) && !black.has(m.id),
@@ -308,6 +399,8 @@ export function buildAnswers(): Block[] {
     const c = companies.find((x) => x.id === h.company)
     doc.push(...hardBlocks(h, `${c ? `[${c.name}] ` : ''}${h.title} (\`${h.id}\`)`))
   }
+
+  doc.push(...usualExtras())
 
   // 목차 (after the intro): every h2.
   const toc = doc

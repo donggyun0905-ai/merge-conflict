@@ -91,18 +91,19 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /** `code`, **bold** and [text](#anchor) links, everything else escaped. */
 export function inline(s: string): string {
-  const parts = s.split(/(`[^`]+`)/)
-  return parts
-    .map((part, i) => {
-      if (i % 2) return `<code>${esc(part.slice(1, -1))}</code>`
-      return esc(part)
-        .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-        .replace(/\[([^\]]+)\]\((#[^)\s]+)\)/g, '<a href="$2">$1</a>')
-    })
-    .join('')
+  const codes: string[] = []
+  // Code is set aside first, so that **bold** may hold some and nothing inside it is read as a mark.
+  const text = s.replace(/`([^`]+)`/g, (_, code: string) => `\u0000${codes.push(code) - 1}\u0000`)
+  return (
+    esc(text)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\[([^\]]+)\]\((#[^)\s]+)\)/g, '<a href="$2">$1</a>')
+      // eslint-disable-next-line no-control-regex
+      .replace(/\u0000(\d+)\u0000/g, (_, n: string) => `<code>${esc(codes[Number(n)]!)}</code>`)
+  )
 }
 
-/** Short tags (`<b>`, no `</li>`): the page has to fit in one D1 row (ADMIN_LIMITS.docBytes). */
+/** Short tags (`<b>`, no `</li>`): /admin takes a page up to ADMIN_LIMITS.docBytes. */
 function htmlBlocks(blocks: Block[]): string {
   return blocks
     .map((b) => {

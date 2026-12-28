@@ -91,7 +91,8 @@ export const createTable = (t: Table) =>
     .join(', ')};`
 export const shape = (t: Table) =>
   `${t.name}(${t.columns
-    .split(',')
+    // Not at the comma of `numeric(4, 1)`.
+    .split(/,(?![^(]*\))/)
     .map((c) => c.trim().split(' ')[0])
     .join(', ')})`
 
