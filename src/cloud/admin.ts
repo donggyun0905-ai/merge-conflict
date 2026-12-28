@@ -49,7 +49,8 @@ export const ADMIN_HEADERS: Record<string, string> = {
   'cache-control': 'no-store',
   'x-robots-tag': 'noindex, nofollow',
   'x-content-type-options': 'nosniff',
-  'referrer-policy': 'no-referrer',
+  // Not `no-referrer`: with it a browser sends the upload form with `Origin: null`, which looks like another site's.
+  'referrer-policy': 'same-origin',
   'x-frame-options': 'DENY',
   'content-security-policy':
     "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
@@ -178,8 +179,11 @@ const uploadForm = (note = '') =>
 export function sameOrigin(request: Request): boolean {
   const own = new URL(request.url).origin
   const origin = request.headers.get('origin')
+  const from = request.headers.get('sec-fetch-site')
+  // A page opened before the policy above still says `null`; the browser itself then says where it is from.
+  if (origin === 'null') return from === 'same-origin'
   if (origin !== null) return origin === own
-  return request.headers.get('sec-fetch-site') !== 'cross-site'
+  return from !== 'cross-site'
 }
 
 export async function handleAdmin(request: Request, env: AdminEnv): Promise<Response> {
