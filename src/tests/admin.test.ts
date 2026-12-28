@@ -109,6 +109,25 @@ describe('/admin 답지', { timeout: 30_000 }, () => {
     expect(await page.text()).not.toContain('가짜')
   })
 
+  it('Origin: null 은 브라우저가 같은 사이트라고 할 때만 받는다', async () => {
+    const send = async (site?: string) =>
+      (
+        await handleAdmin(
+          upload('<h1>답</h1>', good, { origin: 'null', ...(site ? { 'sec-fetch-site': site } : {}) }),
+          env,
+        )
+      ).status
+    expect(await send('same-origin')).toBe(303)
+    expect(await send('cross-site')).toBe(403)
+    expect(await send('same-site')).toBe(403)
+    expect(await send()).toBe(403)
+  })
+
+  it('올리기 화면은 브라우저가 Origin 을 null 로 지우지 않게 한다', async () => {
+    const res = await handleAdmin(req('/admin/upload', { auth: good }), env)
+    expect(res.headers.get('referrer-policy')).toBe('same-origin')
+  })
+
   it(`${ADMIN_LIMITS.failMax}번 틀리면 맞는 비밀번호도 잠시 막힌다`, async () => {
     for (let i = 0; i < ADMIN_LIMITS.failMax; i++)
       expect((await handleAdmin(req('/admin', { auth: basic('admin', `x${i}`) }), env)).status).toBe(401)

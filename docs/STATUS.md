@@ -7,6 +7,7 @@
 - 하드의 돌아가며 나오는 업무 · 긴급 상황 · 보스가 지옥회사 부분에 모이고, 업무 밖의 문제 (골든 타임 · 사건 수첩 · 가르치기 · 갈림길 · 재판 · 오늘의 문제 · 팀 프로젝트 · SW 역량 테스트 · 면접 연습 · 영상 문제 등) 도 들어가요 (`src/answers/extras.ts`). HTML 은 3.4MB 쯤 (한도 6MB).
 - 답지를 보다 찾은 것도 고쳤어요: 골든 타임 · 사건 수첩의 표 설명이 `numeric(4, 1)` 의 쉼표에서 끊겨 `worked, 1), paid, 1))` 처럼 보였어요 (`src/data/golden/types.ts` 의 `shape`).
 - **확인 못 한 것**: 새 HTML 을 라이브 `/admin/upload` 에 올리는 것 (사용자가 직접 올려요).
+- `/admin/upload` 가 정상 관리자도 403 으로 막던 버그를 고쳤어요: 페이지의 `referrer-policy: no-referrer` 때문에 크롬이 올리기 요청에 `Origin: null` 을 보냈어요. 이제 `same-origin` 이고, 실제 크롬으로 3.4MB 답지를 올려 확인했어요 (서버는 로컬, D1 은 흉내).
 - 관리자 비밀번호를 바꾸면 다시 배포해야 적용돼요. main 에 머지하면 Cloudflare Pages 가 알아서 배포해요 (README 의 "관리자 답지").
 
 그 앞: 2026-12-26, **시니어 앞쪽 업무 키우기** ([GAPS_PLAN.md](GAPS_PLAN.md) G-19).
