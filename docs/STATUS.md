@@ -1,7 +1,14 @@
 # 지금 상황 (인수인계 문서)
 
 여러 계정이 이어서 작업하기 위한 문서예요. PR 을 머지할 때마다 이 문서도 같이 고쳐요.
-마지막 갱신: 2026-12-26, **시니어 앞쪽 업무 키우기** ([GAPS_PLAN.md](GAPS_PLAN.md) G-19).
+마지막 갱신: 2026-12-28, **답지 최신화** (사용자 요청).
+
+- 답지에 네 판의 답이 모두 있어요: 풀이는 1번 판, 다른 판은 업무 끝에 다른 곳만 (`src/answers/deals.ts`). 앞의 "내 판 찾기" 표로 어느 판인지 봐요. 짝 업무 (`swapPairs`) 에는 "둘 중 하나" 라고 적혀요.
+- 하드의 돌아가며 나오는 업무 · 긴급 상황 · 보스가 지옥회사 부분에 모이고, 업무 밖의 문제 (골든 타임 · 사건 수첩 · 가르치기 · 갈림길 · 재판 · 오늘의 문제 · 팀 프로젝트 · SW 역량 테스트 · 면접 연습 · 영상 문제 등) 도 들어가요 (`src/answers/extras.ts`). HTML 은 3.4MB 쯤 (한도 6MB).
+- 답지를 보다 찾은 것도 고쳤어요: 골든 타임 · 사건 수첩의 표 설명이 `numeric(4, 1)` 의 쉼표에서 끊겨 `worked, 1), paid, 1))` 처럼 보였어요 (`src/data/golden/types.ts` 의 `shape`).
+- **확인 못 한 것**: 새 HTML 을 라이브 `/admin/upload` 에 올리는 것 (사용자가 직접 올려요).
+
+그 앞: 2026-12-26, **시니어 앞쪽 업무 키우기** ([GAPS_PLAN.md](GAPS_PLAN.md) G-19).
 
 - 시니어 업무 8개에 확인 단계 16개를 더해서, 미들에서 시니어로 진급하면 쉬워지던 곳을 없앴어요 (`src/missions/deeper/senior.ts`). `deeperAsks.test.ts` 가 시니어의 앞쪽이 미들의 뒤쪽보다 가볍지 않은지 봐요.
 - **확인 못 한 것**: 사람이 풀 때 걸리는 시간. 업무 하나가 길어져서 지루하지 않은지.
@@ -504,7 +511,7 @@
 - AI 문제 생성: `.github/workflows/ai-problems.yml` 매일 20:00 UTC. Groq 모델 `openai/gpt-oss-120b`. 비밀값 GROQ_API_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, D1_DATABASE_ID 는 들어가 있고 2026-12-07 실행이 성공했어요.
 - 기술 소식 (`/api/news`) 은 하루 최대 3번 모아요.
 - 관리자 답지 `/admin` (2026-12-08): Pages Secret `admin_id` · `admin_pw` 가 있어야 켜져요 (없으면 404). **사용자가 직접 넣어요.** 답지 본문은 저장소에 없고 사용자가 `/admin/upload` 로 올린 HTML 이 D1 `admin_docs` 에 있어요. 틀린 로그인은 D1 `admin_fails` (주소의 SHA-256) 에 세요. README "관리자 답지" 참고.
-- 답지는 `npm run answers` 가 게임 데이터 (업무 · 장애 · 진급 · 면접 · 시험 · 위키 문제 · 대회 · 캡스톤 · 하드 업무 · 회사 일) 에서 만들어 `answers-out/` (git 무시) 에 md · html 로 써요 (`src/answers/`). 저장소가 공개라 답지 파일은 커밋하지 않아요 (2026-12-20 사용자 결정, 예전 `docs/answers/` 는 지움. Git 기록에는 남아 있어요). 업무를 바꾸면 다시 만들어 html 을 `/admin/upload` 에 올려요. 업무가 하나라도 빠지면 `src/answers/answers.test.ts` 가 실패해요.
+- 답지는 `npm run answers` 가 게임 데이터 (업무 · 장애 · 진급 · 면접 · 시험 · 위키 문제 · 대회 · 캡스톤 · 하드 업무 · 회사 일 · 골든 타임 · 사건 수첩 · 영상 문제 등) 에서 만들어 `answers-out/` (git 무시) 에 md · html 로 써요 (`src/answers/`). 저장소가 공개라 답지 파일은 커밋하지 않아요 (2026-12-20 사용자 결정, 예전 `docs/answers/` 는 지움. Git 기록에는 남아 있어요). 업무를 바꾸면 다시 만들어 html 을 `/admin/upload` 에 올려요. 업무가 하나라도 빠지면 `src/answers/answers.test.ts` 가 실패해요.
 - `/api` 공통 검사: `functions/api/_middleware.ts` → `src/cloud/guard.ts` (GET · POST 만, 다른 사이트 POST 거절, 1.1MB 본문 제한, 오류 내용 숨김). 새 API 를 더하면 이 검사를 그대로 지나요.
 
 ## 최근 PR
